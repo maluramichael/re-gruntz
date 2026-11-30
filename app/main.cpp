@@ -1,8 +1,12 @@
 // gruntz.exe: eigenständige Engine für Gruntz (Monolith, 1999).
 // Liegt im Spielverzeichnis (neben GRUNTZ.REZ) oder bekommt es per -data <pfad>.
 //   gruntz.exe [-data <spielverzeichnis>] [-level 1 | -level AREA1/WORLDZ/LEVEL1] [-res 640x480] [-scale 1]
-//              [-cam <x> <y>] [-quit <sekunden>] [-shot <datei.bmp> [-shot-at <sekunden>]]
+//              [-cam <x> <y>] [-quit <sekunden>] [-shot <datei.bmp> [-shot-at <sekunden>]] [-grunts | -grunt-gallery]
+//              [-music <xmi, z. B. AREA1/MIDIZ/AMBIENT1>] [-sound <wav, z. B. GAME/SOUNDZ/FLAGRISE>]
 //              [-menu [ziel[:KNOPF]]]
+// -grunts: Vorschau ohne Spiellogik, an jedem GruntStartingPoint ein Grunt im Leerlauf (Paket anim).
+// -grunt-gallery: Prüfbild mit Werkzeugen, Teamfarben und allen 8 Richtungen am Levelstart (Paket anim).
+// -music und -sound sind zum Ausprobieren des Tonmoduls (engine/audio), Musik und Ton in Schleife.
 // Steuerung: Pfeiltasten/WASD oder Maus am Bildrand scrollen, Esc beendet.
 // -menu zeigt das Menü (engine/frontend) statt eines Levels, optional gleich an einem Ziel (Frontend::jump_to,
 // z. B. "main", "area3", "booty"); mit ":KNOPF" steht die Maus bei Bildaufnahmen auf diesem Knopf.
@@ -42,6 +46,9 @@ struct Options {
     double quit_after = 0;  // 0 = nie
     std::string shot_path;
     double shot_at = 3;
+    bool preview_grunts = false;
+    bool grunt_gallery = false;
+    std::string music, sound;
     bool menu = false;
     std::string menu_target;  // leer = Titelbilder
 };
@@ -63,6 +70,10 @@ Options parse_options() {
         } else if (a == "-quit" && has1) o.quit_after = std::atof(__argv[++i]);
         else if (a == "-shot" && has1) o.shot_path = __argv[++i];
         else if (a == "-shot-at" && has1) o.shot_at = std::atof(__argv[++i]);
+        else if (a == "-grunts") o.preview_grunts = true;
+        else if (a == "-grunt-gallery") o.grunt_gallery = true;
+        else if (a == "-music" && has1) o.music = __argv[++i];
+        else if (a == "-sound" && has1) o.sound = __argv[++i];
         else if (a == "-menu") {
             o.menu = true;
             if (has1 && __argv[i + 1][0] != '-') o.menu_target = __argv[++i];
