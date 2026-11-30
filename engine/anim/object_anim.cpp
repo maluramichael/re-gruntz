@@ -1,0 +1,172 @@
+#include "anim/object_anim.h"
+
+#include "assets/world.h"
+
+namespace gruntz {
+namespace {
+
+// Dizgruntled client/src/data/data.ts (TEAMS, COLORS) und logic/Pickup.ts (POWERUPS, CURSES).
+const char* const kTeams[] = {"KING", "NAPOLEAN", "PATTON", "VIKING"};
+const char* const kColors[] = {"ORANGE", "GREEN", "DKGREEN", "YELLOW", "PURPLE", "PINK",  "HOTPINK", "RED",
+                               "DKBLUE", "BLUE",  "CYAN",    "TURQ",   "DKRED",  "BLACK", "WHITE"};
+const char* const kPowerups[] = {"GHOST", "SUPERSPEED", "INVULNERABILITY", "CONVERSION", "DEATHTOUCH", "ROIDZ", "REACTIVEARMOR"};
+const char* const kCurses[] = {"BLACKSCREEN", "MINICAM", "RANDOMCOLORZ", "SCREENSHAKE"};
+
+template <size_t N>
+bool contains(const char* const (&table)[N], const std::string& s) {
+    for (const char* t : table)
+        if (s == t) return true;
+    return false;
+}
+
+template <size_t N>
+const char* pick(const char* const (&table)[N], int index) {
+    return index >= 0 && size_t(index) < N ? table[index] : nullptr;
+}
+
+bool starts_with(const std::string& s, const std::string& prefix) { return s.compare(0, prefix.size(), prefix) == 0; }
+
+std::string last_component(const std::string& path) {
+    const size_t slash = path.rfind('/');
+    return slash == std::string::npos ? path : path.substr(slash + 1);
+}
+
+// Teamfarbe eines Teams: in Dizgruntled hat nur das Spielerteam 0 eine Farbe (game/Game.ts getTeam: ORANGE).
+std::string team_color(int team) { return team == 0 ? "ORANGE" : ""; }
+
+ObjectVisual still(const std::string& images, const WwdObject& o) {
+    ObjectVisual v;
+    v.images = images;
+    v.still_frame = o.i < 1 ? 1 : o.i;
+    return v;
+}
+
+ObjectVisual cycle(const std::string& images, const std::string& ani = std::string()) {
+    ObjectVisual v;
+    v.images = images;
+    v.ani = ani;
+    v.animated = true;
+    return v;
+}
+
+// Glitzern über Pickups nach Dizgruntled views/PickupView.ts (getSparkle): Fluch grün, Powerup rot, Belohnung gold, Münze ohne.
+std::string pickup_sparkle(const std::string& images) {
+    const std::string item = last_component(images);
+    if (images.find("/INGAMEICONZ/POWERUPZ/") != std::string::npos) {
+        if (contains(kPowerups, item)) return "GAME/IMAGEZ/GLITTERRED";
+        if (contains(kCurses, item)) return "GAME/IMAGEZ/GLITTERGREEN";
+        return {};  // COIN, HEALTH1..3, MEGAPHONEZ, STOPWATCH
+    }
+    if (starts_with(item, "SECRET")) return "GAME/IMAGEZ/GLITTERGOLD";
+    return {};
+}
+
+}  // namespace
+
+bool is_editor_only_image(const std::string& image_set_path) {
+    return image_set_path.compare(0, 25, "GAME/IMAGEZ/WAPWORLDONLY/") == 0 || image_set_path == "GAME/IMAGEZ/WAPWORLDONLY";
+}
+
+std::string resolve_animation_ref(const WwdLevel& level, const std::string& ref) {
+    std::string p = level.resolve_image_set(ref);
+    if (p.empty()) return {};
+    const size_t at = p.find("/IMAGEZ/");
+    if (at == std::string::npos) return {};
+    p.replace(at, 8, "/ANIZ/");
+    return p + ".ANI";
+}
+
+std::string level_area(const WwdLevel& level) {
+    for (int i = 0; i < 4; ++i) {
+        if (level.prefixes[i] != "LEVEL") continue;
+        const std::string p = level.resolve_image_set("LEVEL_X");
+        const size_t slash = p.find('/');
+        return slash == std::string::npos ? std::string() : p.substr(0, slash);
+    }
+    return {};
+}
+
+std::vector<ObjectVisual> describe_object(const WwdLevel& level, const WwdObject& o) {
+    std::vector<ObjectVisual> out;
+    if (o.draw_flags & WwdObject::kNoDraw) return out;
+    const std::string& logic = o.logic;
+
+    // Pfützen haben im Level nur eine Editor-Marke als Bild (Dizgruntled views/GruntPuddleView.ts).
+    if (logic == "GruntPuddle") {
+        ObjectVisual v = cycle("GRUNTZ/IMAGEZ/GRUNTPUDDLE", "GRUNTZ/ANIZ/GRUNTPUDDLE/GRUNTPUDDLE2.ANI");
+        v.layer = DrawLayer::Floor;
+        v.floor_order = floor_order::kPuddle;
+        const char* c = pick(kColors, o.points);
+        v.color = c ? c : "";
+        out.push_back(v);
+        return out;
+    }
+
+    if (o.image_set.empty()) return out;
+    const std::string images = level.resolve_image_set(o.image_set);
+    if (images.empty() || is_editor_only_image(images)) return out;
+
+    if (logic == "EyeCandyAni" || logic == "BehindCandyAni") {
+        // Dizgruntled buildLogic.ts: animation = 4. Feld, views/EyeCandyView.ts: mit ANI oder alle Bilder.
+        ObjectVisual v = cycle(images, o.sound.empty() ? std::string() : resolve_animation_ref(level, o.sound));
+        if (logic == "BehindCandyAni") {
+            v.layer = DrawLayer::Floor;
+            v.floor_order = floor_order::kBehindCandy;
+        }
+        out.push_back(v);
+    } else if (logic == "BehindCandy" || logic == "DoNothing") {
+        ObjectVisual v = still(images, o);  // Dizgruntled: EyeCandy mit behind = true
+        v.layer = DrawLayer::Floor;
+        v.floor_order = floor_order::kBehindCandy;
+        out.push_back(v);
+    } else if (logic == "InGameIcon") {
+        ObjectVisual v = cycle(images);  // Dizgruntled views/PickupView.ts: alle Bilder, zIndex 150
+        v.layer = DrawLayer::Floor;
+        v.floor_order = floor_order::kPickup;
+        out.push_back(v);
+        const std::string sparkle = pickup_sparkle(images);
+        if (!sparkle.empty()) {
+            ObjectVisual s = cycle(sparkle);
+            s.layer = DrawLayer::Floor;
+            s.floor_order = floor_order::kPickup;
+            out.push_back(s);
+        }
+    } else if (logic == "ExitTrigger") {
+        // Dizgruntled views/FortView.ts: Fort mit allen Bildern, darüber der Warlord des Teams (smarts) im Leerlauf.
+        out.push_back(cycle(images));
+        const char* team = pick(kTeams, o.smarts);
+        if (team) {
+            ObjectVisual w = cycle(std::string("GRUNTZ/IMAGEZ/WARLORDZ/") + team + "/IDLE",
+                                   std::string("GRUNTZ/ANIZ/WARLORDZ/") + team + "/IDLE1.ANI");
+            w.color = team_color(o.smarts);
+            out.push_back(w);
+        }
+    } else if (logic == "FortressFlag") {
+        ObjectVisual v = cycle(images);  // Dizgruntled views/FortressFlagView.ts, Team in smarts
+        v.color = team_color(o.smarts);
+        out.push_back(v);
+    } else if (logic == "GruntCreationPoint") {
+        ObjectVisual v = cycle(images);  // Dizgruntled views/GruntCreationPointView.ts, Team in points, zIndex 50
+        v.layer = DrawLayer::Floor;
+        v.floor_order = floor_order::kCreationPoint;
+        v.color = team_color(o.points);
+        out.push_back(v);
+    } else if (logic == "InGameText" || logic == "RollingBall" || logic == "KitchenSlime" || logic == "ToobSpikez") {
+        // Hilfebuch, rollende Kugel im Leerlauf (rollt auf der Stelle), Schleim, Röhrenstacheln: alle Bilder im Kreis.
+        out.push_back(cycle(images));
+    } else if (logic == "StaticHazard") {
+        // Dizgruntled views/StaticHazardView.ts: <GEBIET>/ANIZ/STATICHAZARDIDLE (Verzögerung in points > 0) oder ...GO.
+        const std::string area = level_area(level);
+        out.push_back(cycle(area + "/IMAGEZ/STATICHAZARD", area + "/ANIZ/STATICHAZARD" + (o.points > 0 ? "IDLE" : "GO") + ".ANI"));
+    } else if (logic == "UFO") {
+        out.push_back(cycle(images, level_area(level) + "/ANIZ/UFO.ANI"));  // Dizgruntled views/UFOView.ts
+    } else {
+        // EyeCandy, CheckpointTrigger (Fahne erst bei Erreichen animiert), Teleporter, SpotLight, RainCloud und alles
+        // Übrige: Standbild wie in Meilenstein 2. Wurmloch, Scheinwerfer und Regenwolke sind Lichtbilder ohne Palette
+        // (PID-Flags 64/256), deren Darstellung noch offen ist.
+        out.push_back(still(images, o));
+    }
+    return out;
+}
+
+}  // namespace gruntz

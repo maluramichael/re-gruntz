@@ -2,7 +2,6 @@
 
 #include <algorithm>
 #include <cstdio>
-#include <cstdlib>
 #include <string>
 
 #include "assets/rez_archive.h"
@@ -10,11 +9,7 @@
 
 namespace gruntz {
 
-bool is_editor_only_image(const std::string& image_set_path) {
-    return image_set_path.compare(0, 25, "GAME/IMAGEZ/WAPWORLDONLY/") == 0 || image_set_path == "GAME/IMAGEZ/WAPWORLDONLY";
-}
-
-LevelView::LevelView(SpriteCache& sprites, const WwdLevel& level) {
+LevelView::LevelView(SpriteCache& sprites, const WwdLevel& level) : grunts_(sprites) {
     const std::string tile_root = normalize_rez_path(level.tile_directory);
     for (const WwdPlane& plane : level.planes) {
         PlaneView pv;
@@ -39,26 +34,57 @@ LevelView::LevelView(SpriteCache& sprites, const WwdLevel& level) {
         width_ = plane.tiles_x * plane.tile_width;
         height_ = plane.tiles_y * plane.tile_height;
         for (const WwdObject& o : plane.objects) {
-            if (o.image_set.empty() || (o.draw_flags & WwdObject::kNoDraw)) {
+            const std::vector<ObjectVisual> visuals = describe_object(level, o);
+            if (visuals.empty()) {
                 ++hidden_objects_;
                 continue;
             }
-            const std::string set_path = level.resolve_image_set(o.image_set);
-            if (is_editor_only_image(set_path)) {
-                ++hidden_objects_;
-                continue;
+            bool any = false;
+            for (const ObjectVisual& v : visuals) {
+                Placed p;
+                p.x = o.x;
+                p.y = o.y;
+                p.mirror = (o.draw_flags & WwdObject::kMirror) != 0;
+                p.layer = v.layer;
+                p.order = v.layer == DrawLayer::Floor ? v.floor_order : o.z;
+                p.mode = v.mode;
+                const Sprite* first = nullptr;
+                if (v.animated) {
+                    p.clip = sprites.clip(v.images, v.ani, v.color);
+                    if (p.clip && !p.clip->first()) p.clip = nullptr;
+                    if (p.clip) {
+                        first = p.clip->first();
+                        ++animated_;
+                    } else {
+                        // Keine ANI oder kein sichtbares Bild: Standbild des Objekts. Fall im Archiv: STATICHAZARDIDLE.ANI
+                        // in AREA4/AREA8 besteht nur aus der Endmarke (Bild 0). Dizgruntled zeigt dann nichts, hier steht
+                        // die Falle sichtbar still (vermutet: WAP behält bei Bild 0 das bisherige Objektbild).
+                        ++animation_fallbacks_;
+                    }
+                }
+                if (!p.clip) {
+                    const std::string still_set = v.animated ? level.resolve_image_set(o.image_set) : v.images;
+                    if (!still_set.empty() && !is_editor_only_image(still_set))
+                        p.still = sprites.frame(still_set, v.still_frame, v.color);
+                    first = p.still;
+                }
+                if (!first) continue;
+                // Zusatzbilder (Warlord auf dem Fort, Glitzern über dem Pickup) liegen direkt über dem Hauptbild:
+                // gleicher Sortierschlüssel, Reihenfolge über seq (Dizgruntled FortView.ts: zIndexOffset +1000).
+                if (any) {
+                    p.layer = objects_.back().layer;
+                    p.order = objects_.back().order;
+                    p.sort_y = objects_.back().sort_y;
+                } else {
+                    p.sort_y = sprite_bottom(*first, p.y);
+                }
+                p.seq = int(objects_.size());
+                objects_.push_back(p);
+                any = true;
             }
-            const Sprite* s = set_path.empty() ? nullptr : sprites.frame(set_path, o.i);
-            if (!s) {
-                ++unresolved_objects_;
-                continue;
-            }
-            objects_.push_back({s, o.x, o.y, o.z, (o.draw_flags & WwdObject::kMirror) != 0});
+            if (!any) ++unresolved_objects_;
         }
     }
-    std::stable_sort(objects_.begin(), objects_.end(), [](const Placed& a, const Placed& b) {
-        return a.z != b.z ? a.z < b.z : a.y < b.y;
-    });
 }
 
 void LevelView::draw_plane(Surface& target, const PlaneView& pv, int cam_x, int cam_y) const {
@@ -87,15 +113,27 @@ void LevelView::draw_plane(Surface& target, const PlaneView& pv, int cam_x, int 
     }
 }
 
-void LevelView::draw(Surface& target, int cam_x, int cam_y) const {
+void LevelView::draw(Surface& target, int cam_x, int cam_y, int32_t time_ms, const std::vector<GruntPose>& grunts) {
     for (const PlaneView& pv : planes_) draw_plane(target, pv, cam_x, cam_y);
+
+    items_.clear();
     for (const Placed& o : objects_) {
-        const Sprite& s = *o.sprite;
-        const int x = o.x - cam_x, y = o.y - cam_y;
-        if (x + s.width + std::abs(s.offset_x) < 0 || y + s.height + std::abs(s.offset_y) < 0) continue;
-        if (x - s.width - std::abs(s.offset_x) > target.width() || y - s.height - std::abs(s.offset_y) > target.height()) continue;
-        target.blit_anchored(s, x, y, o.mirror);
+        const Sprite* s = o.clip ? o.clip->at(time_ms, o.mode) : o.still;
+        if (!s) continue;
+        DrawItem d{s, o.x, o.y, o.mirror, o.layer, o.order, o.sort_y, o.seq};
+        if (draw_item_visible(d, target, cam_x, cam_y)) items_.push_back(d);
     }
+    int seq = int(objects_.size());
+    for (const GruntPose& g : grunts) {
+        const size_t before = items_.size();
+        grunts_.collect(g, time_ms, items_, seq);
+        // Unsichtbare Teile gleich wieder entfernen (Sortierung bleibt klein).
+        items_.erase(std::remove_if(items_.begin() + std::ptrdiff_t(before), items_.end(),
+                                    [&](const DrawItem& d) { return !draw_item_visible(d, target, cam_x, cam_y); }),
+                     items_.end());
+    }
+    sort_draw_items(items_);
+    for (const DrawItem& d : items_) target.blit_anchored(*d.sprite, d.x - cam_x, d.y - cam_y, d.mirror);
 }
 
 }  // namespace gruntz
