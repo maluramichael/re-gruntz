@@ -31,6 +31,8 @@ public:
     bool mouse_right() const { return mouse_right_; }
     // true, sobald die Maus einmal über dem Fenster bewegt wurde (vorher ist die Position unbekannt).
     bool mouse_seen() const { return mouse_seen_; }
+    // Esc schließt das Fenster (Vorgabe). Das Menü (Frontend) braucht Esc als Taste "zurück".
+    void set_escape_closes(bool on) { escape_closes_ = on; }
 
 private:
     static LRESULT CALLBACK window_proc(HWND, UINT, WPARAM, LPARAM);
@@ -46,6 +48,7 @@ private:
     bool mouse_left_ = false;
     bool mouse_right_ = false;
     bool mouse_seen_ = false;
+    bool escape_closes_ = true;
 };
 
 }  // namespace gruntz

@@ -1,0 +1,759 @@
+#include "frontend/frontend.h"
+
+#include <algorithm>
+#include <cstdint>
+#include <cstdio>
+#include <exception>
+
+#include "assets/rez_archive.h"
+#include "assets/world.h"
+#include "core/file.h"
+#include "core/log.h"
+#include "frontend/pcx.h"
+#include "scene/sprite_cache.h"
+
+// Menüaufbau: Die Bilder unter STATEZ/MENU/IMAGEZ sind belegt (je Seite ein Bildersatz TITLE und je Knopf ein
+// Bildersatz mit FRAME001 = normal, FRAME002 = hervorgehoben, FRAME003 = gesperrt, gesichtet als PNG,
+// docs/module-frontend.md). Nicht belegt und deshalb vermutet sind Reihenfolge und Lage der Knöpfe, der Hintergrund
+// (abgedunkeltes Titelbild wie im Unity-Nachbau gruntz-unityverse, MainMenu.unity mit MenuBackground_01 = TITLE1),
+// die Münze als Zeiger neben dem gewählten Knopf, Zeiten und die Zuordnung der Töne.
+
+namespace gruntz {
+
+struct Frontend::Button {
+    std::string id;
+    std::string dir;  // Bildersatz im Archiv
+    bool enabled = false;
+    Rect r;
+};
+
+namespace {
+constexpr int kScreenW = 640;
+constexpr int kScreenH = 480;
+constexpr int kTitleMs = 5000;      // Wechsel der Titelbilder (vermutet)
+constexpr int kLoadingMs = 1500;    // Mindestdauer des Ladebildschirms (vermutet, das Original lädt so lange es dauert)
+constexpr int kBootyLockMs = 500;   // Bootybildschirm nimmt erst danach Klicks an (vermutet)
+constexpr int kCreditsSpeed = 40;   // Abspann in Pixel je Sekunde (vermutet)
+constexpr int kBackgroundPercent = 35;  // Helligkeit des Titelbilds hinter dem Menü (vermutet)
+constexpr int kTextWidth = 600;         // größte Zeilenbreite für Namen und Abspann
+
+const char kMenuImages[] = "STATEZ/MENU/IMAGEZ";
+const char kSoundSelect[] = "STATEZ/MENU/SOUNDZ/SELECT.WAV";
+const char kSoundActivate[] = "STATEZ/MENU/SOUNDZ/ACTIVATE.WAV";
+const char kCursorSet[] = "STATEZ/MENU/IMAGEZ/CURSOR";
+const char kLoadingBar[] = "GAME/IMAGEZ/LOADINGBAR";
+
+uint32_t scale_color(uint32_t c, int percent) {
+    const uint32_t r = ((c >> 16) & 0xff) * uint32_t(percent) / 100;
+    const uint32_t g = ((c >> 8) & 0xff) * uint32_t(percent) / 100;
+    const uint32_t b = (c & 0xff) * uint32_t(percent) / 100;
+    return (r << 16) | (g << 8) | b;
+}
+
+std::string trim(const std::string& s) {
+    const size_t a = s.find_first_not_of(" \t\r\n");
+    if (a == std::string::npos) return "";
+    const size_t b = s.find_last_not_of(" \t\r\n");
+    return s.substr(a, b - a + 1);
+}
+
+std::string format_time(int ms) {
+    const int s = (std::max)(0, ms) / 1000;
+    char buf[32];
+    std::snprintf(buf, sizeof(buf), "%d:%02d:%02d", s / 3600, (s / 60) % 60, s % 60);
+    return buf;
+}
+
+// Levelnamen, wie das Spiel sie zeigt. Die WWD-Köpfe tragen nur "Gruntz - Level Set n" (alle 37 Questlevel in
+// GRUNTZ.REZ und die 7 im Patch, Feld bei 0x10 gelesen), die Namen stehen also woanders (vermutlich in der Exe,
+// nicht untersucht). Herkunft der Liste: Dizgruntled
+// client/src/ui/Menu.tsx (MIT), Reihenfolge Training 1 bis 4, dann Level 1 bis 32. Nicht am Archiv belegt.
+const char* const kLevelNames[36] = {
+    "Basic Controlz", "Toolz and Toyz", "Combat Exercisez", "Pyramidz, Bridgez, and Switchez",
+    "The giant rock", "Holy shovelz!", "Gruntz, start your enginez", "I get by with a little help from my friendz",
+    "Spyz like us", "Brick layerz have all the fun", "The Grunt that was left behind", "I want a rock right now!",
+    "Toobin it", "La la la la la bomba", "Now who put that warpstone piece there?!", "Guardz!  There's a thief on the premisez!",
+    "Just wing it", "Candlez and cupcakez and bombz, oh my!", "You take the high road and I'll take the low", "The intersection",
+    "Swordz akimbo", "I've always wanted to be a welder", "Back from the dead and into the pool", "Keep your eye on the ball",
+    "You should never play near electrical outletz!", "Pay no attention to the grunt with the shield", "The big split up",
+    "With four Gruntz, you can take on the world!",
+    "Come back with a friend", "Save that squeak toy!", "Golf anyone?", "Where's my buddy?",
+    "Use those sponge gunz!", "Would you like some holez to go with that?", "Could someone get those purple switchez for me?",
+    "The final battle",
+};
+
+// Index in kLevelNames aus dem Pfad (TRAININGn -> n - 1, LEVELn -> n + 3), sonst -1.
+int level_name_index(const std::string& normalized) {
+    const size_t slash = normalized.find_last_of('/');
+    const std::string file = normalized.substr(slash == std::string::npos ? 0 : slash + 1);
+    auto number = [&](const char* prefix) {
+        const size_t n = std::char_traits<char>::length(prefix);
+        if (file.compare(0, n, prefix) != 0) return -1;
+        int v = 0;
+        for (size_t i = n; i < file.size() && file[i] >= '0' && file[i] <= '9'; ++i) v = v * 10 + (file[i] - '0');
+        return v;
+    };
+    const int t = number("TRAINING");
+    if (t >= 1 && t <= 4) return t - 1;
+    const int l = number("LEVEL");
+    if (l >= 1 && l <= 32) return l + 3;
+    return -1;
+}
+
+// Bricht Text an Leerzeichen um, sodass jede Zeile höchstens max_width breit ist.
+std::vector<std::string> wrap(const BitmapFont& f, const std::string& text, int max_width) {
+    std::vector<std::string> lines;
+    std::string line, word;
+    auto flush_word = [&]() {
+        if (word.empty()) return;
+        const std::string candidate = line.empty() ? word : line + " " + word;
+        if (!line.empty() && f.text_width(candidate) > max_width) {
+            lines.push_back(line);
+            line = word;
+        } else {
+            line = candidate;
+        }
+        word.clear();
+    };
+    for (char c : text) {
+        if (c == ' ') flush_word();
+        else word += c;
+    }
+    flush_word();
+    if (!line.empty() || lines.empty()) lines.push_back(line);
+    return lines;
+}
+
+// Gebiet aus einem Levelpfad: "AREA3/..." -> 3, Trainingslevel -> 0.
+int area_of(const std::string& path) {
+    const std::string p = normalize_rez_path(path);
+    if (p.find("/TRAINING") != std::string::npos) return 0;
+    if (p.compare(0, 4, "AREA") == 0 && p.size() > 4 && p[4] >= '1' && p[4] <= '8') return p[4] - '0';
+    return 1;
+}
+}  // namespace
+
+Frontend::Frontend(const GameData& data, SpriteCache& sprites) : data_(data), sprites_(sprites) {
+    // Schriften neben GRUNTZ.REZ (sie liegen nicht im Archiv).
+    std::string dir = data_.rez().file_path();
+    const size_t cut = dir.find_last_of("/\\");
+    dir = cut == std::string::npos ? std::string(".") : dir.substr(0, cut);
+    auto load_font = [&](const char* name) -> std::unique_ptr<BitmapFont> {
+        try {
+            return std::make_unique<BitmapFont>(BitmapFont::load(path_join(dir, name)));
+        } catch (const std::exception& ex) {
+            log_line("Frontend: Schrift fehlt (%s)", ex.what());
+            return nullptr;
+        }
+    };
+    font_large_ = load_font("LARGE.FNT");
+    font_medium_ = load_font("MEDIUM.FNT");
+    font_small_ = load_font("SMALL.FNT");
+
+    if (const RezEntry* e = data_.find("STATEZ/MENU/ANIZ/CURSOR.ANI")) {
+        try {
+            cursor_anim_ = Animation::decode(data_.data(*e));
+        } catch (const std::exception& ex) {
+            log_line("Frontend: CURSOR.ANI nicht lesbar (%s)", ex.what());
+        }
+    }
+
+    // Titelbilder TITLE1.PCX bis TITLEn.PCX in Zahlenfolge (das Archiv listet sie unsortiert).
+    for (int i = 1; i < 100; ++i) {
+        const std::string p = "STATEZ/ATTRACT/SCREENZ/TITLE" + std::to_string(i) + ".PCX";
+        if (data_.find(p)) title_screens_.push_back(p);
+    }
+
+    // Abspann: Zeilen ohne Einrückung sind Überschriften, eingerückte sind Namen (gesehen in CREDITZ.TXT).
+    if (const RezEntry* e = data_.find("STATEZ/CREDITZ/CREDITZ.TXT")) {
+        const ByteView v = data_.data(*e);
+        std::string text(reinterpret_cast<const char*>(v.data), v.size), line;
+        text += '\n';
+        for (char c : text) {
+            if (c != '\n') {
+                line += c;
+                continue;
+            }
+            CreditLine l;
+            l.text = trim(line);
+            l.heading = !line.empty() && line[0] != ' ' && line[0] != '\t';
+            credit_lines_.push_back(l);
+            line.clear();
+        }
+    }
+    enter_attract();
+}
+
+Frontend::~Frontend() = default;
+
+// ---------------------------------------------------------------------------------------------------------------
+// Zustände
+
+void Frontend::enter_attract() {
+    state_ = State::Attract;
+    time_ms_ = 0;
+    title_index_ = 0;
+    buttons_.clear();
+    hover_ = pressed_ = -1;
+}
+
+void Frontend::enter_page(Page p, int area) {
+    state_ = State::Menu;
+    page_ = p;
+    if (p == Page::Area) area_ = area;
+    time_ms_ = 0;
+    hover_ = pressed_ = -1;
+    layout_page();
+}
+
+void Frontend::enter_loading(const std::string& level_path, int area) {
+    state_ = State::Loading;
+    area_ = area;
+    loading_path_ = level_path;
+    loading_reported_ = false;
+    time_ms_ = 0;
+    buttons_.clear();
+    hover_ = pressed_ = -1;
+}
+
+void Frontend::show_booty(const BootyStats& stats) {
+    booty_ = stats;
+    if (booty_.level_name.empty()) booty_.level_name = level_name(stats.level_path);
+    state_ = State::Booty;
+    area_ = area_of(stats.level_path);
+    time_ms_ = 0;
+    buttons_.clear();
+    hover_ = pressed_ = -1;
+    const bool perfect = stats.coins >= stats.coins_total && stats.secrets >= stats.secrets_total;
+    sound(perfect ? "STATEZ/BOOTY/SOUNDZ/PERFECT.WAV" : "STATEZ/BOOTY/SOUNDZ/FANFARE.WAV");
+}
+
+void Frontend::show_menu() {
+    if (!loading_path_.empty() || !booty_.level_path.empty()) enter_page(Page::Area, area_);
+    else enter_page(Page::Main);
+}
+
+bool Frontend::jump_to(const std::string& target) {
+    if (target == "attract") enter_attract();
+    else if (target == "main") enter_page(Page::Main);
+    else if (target == "single") enter_page(Page::SinglePlayer);
+    else if (target == "questz") enter_page(Page::Questz);
+    else if (target == "training") enter_page(Page::Area, 0);
+    else if (target.size() == 5 && target.compare(0, 4, "area") == 0 && target[4] >= '1' && target[4] <= '8')
+        enter_page(Page::Area, target[4] - '0');
+    else if (target == "multi") enter_page(Page::Multiplayer);
+    else if (target == "moviez") enter_page(Page::Moviez);
+    else if (target == "help") {
+        state_ = State::Help;
+        time_ms_ = 0;
+        buttons_.clear();
+    } else if (target == "credits") {
+        state_ = State::Credits;
+        time_ms_ = 0;
+        buttons_.clear();
+    } else if (target == "loading") enter_loading(level_path(1, 1), 1);
+    else if (target == "booty") {
+        // Vorführwerte, keine Spielergebnisse.
+        BootyStats demo;
+        demo.level_path = level_path(1, 1);
+        demo.time_ms = 4 * 60 * 1000 + 17 * 1000;
+        demo.coins = demo.coins_total = 20;
+        demo.secrets = demo.secrets_total = 2;
+        demo.deaths = 3;
+        show_booty(demo);
+    } else return false;
+    return true;
+}
+
+std::vector<std::string> Frontend::take_sounds() {
+    std::vector<std::string> out;
+    out.swap(sounds_);
+    return out;
+}
+
+std::string Frontend::music() const {
+    switch (state_) {
+    case State::Attract: return "STATEZ/ATTRACT/SOUNDZ/TITLE.WAV";
+    case State::Menu:
+    case State::Help: return "STATEZ/MENU/SOUNDZ/MENU.WAV";
+    case State::Credits: return "STATEZ/CREDITZ/MIDIZ/PLAY.XMI";
+    case State::Booty: return "STATEZ/BOOTY/SOUNDZ/LOOP.WAV";  // Dizgruntled FortController.ts spielt LOOP am Levelende
+    case State::Loading: break;
+    }
+    return "";
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Seiten und Knöpfe
+
+std::string Frontend::page_dir() const {
+    const char* name = "MAINMENU";
+    switch (page_) {
+    case Page::Main: name = "MAINMENU"; break;
+    case Page::SinglePlayer: name = "SINGLEPLAYER"; break;
+    case Page::Questz: name = "QUESTZ"; break;
+    case Page::Area: name = "AREAS"; break;
+    case Page::Multiplayer: name = "MULTIPLAYER"; break;
+    case Page::Moviez: name = "MOVIEZ"; break;
+    }
+    return std::string(kMenuImages) + "/" + name;
+}
+
+std::string Frontend::level_path(int area, int stage) const {
+    // Belegt an den Verzeichnissen: AREA1/WORLDZ/TRAINING1..4, AREAn/WORLDZ/LEVEL(4n-3)..LEVEL(4n).
+    if (area == 0) return "AREA1/WORLDZ/TRAINING" + std::to_string(stage) + ".WWD";
+    return "AREA" + std::to_string(area) + "/WORLDZ/LEVEL" + std::to_string((area - 1) * 4 + stage) + ".WWD";
+}
+
+std::string Frontend::level_name(const std::string& path) {
+    const std::string key = normalize_rez_path(path);
+    auto it = level_names_.find(key);
+    if (it != level_names_.end()) return it->second;
+    std::string name;
+    const int index = level_name_index(key);
+    if (index >= 0) {
+        level_names_[key] = kLevelNames[index];
+        return kLevelNames[index];
+    }
+    try {
+        if (data_.find(key)) name = WwdLevel::decode(data_.load(key)).name;
+    } catch (const std::exception& ex) {
+        log_line("Frontend: Levelname nicht lesbar: %s (%s)", key.c_str(), ex.what());
+    }
+    if (name.empty()) {
+        const size_t slash = key.find_last_of('/');
+        name = key.substr(slash == std::string::npos ? 0 : slash + 1);
+        if (name.size() > 4) name.resize(name.size() - 4);
+    }
+    level_names_[key] = name;
+    return name;
+}
+
+void Frontend::add_button(const std::string& id, bool enabled) {
+    Button b;
+    b.id = id;
+    b.dir = page_dir() + "/" + id;
+    b.enabled = enabled;
+    const Sprite* s = sprites_.frame(b.dir, 1);
+    if (!s) {
+        log_line("Frontend: Knopfbild fehlt: %s", b.dir.c_str());
+        return;
+    }
+    b.r.w = s->width;
+    b.r.h = s->height;
+    buttons_.push_back(b);
+}
+
+void Frontend::layout_page() {
+    buttons_.clear();
+    // Reihenfolge der Einträge vermutet; gesperrt ist, was die Engine noch nicht kann.
+    switch (page_) {
+    case Page::Main:
+        add_button("SINGLEPLAYER", true);
+        add_button("MULTIPLAYER", false);
+        add_button("OPTIONZ", false);
+        add_button("MOVIEZ", true);
+        add_button("HELP", true);
+        add_button("QUIT", true);
+        break;
+    case Page::SinglePlayer:
+        add_button("QUICKSTART", true);
+        add_button("QUESTZ", true);
+        add_button("LOADGAME", false);
+        add_button("CUSTOMLEVELZ", false);
+        add_button("BATTLEZ", false);
+        add_button("BACK", true);
+        break;
+    case Page::Questz:
+        add_button("TRAINING", true);
+        for (int a = 1; a <= 8; ++a) add_button("AREA" + std::to_string(a), true);
+        add_button("BACK", true);
+        break;
+    case Page::Area:
+        for (int s = 1; s <= 4; ++s) add_button("STAGE" + std::to_string(s), data_.find(level_path(area_, s)) != nullptr);
+        add_button("BACK", true);
+        break;
+    case Page::Multiplayer:
+        add_button("HOST", false);
+        add_button("JOIN", false);
+        add_button("BACK", true);
+        break;
+    case Page::Moviez:
+        add_button("INTRO", false);
+        add_button("FINAL", false);
+        add_button("LOGO", false);
+        add_button("CREDITZ", true);
+        add_button("BACK", true);
+        break;
+    }
+
+    // Überschrift oben mittig, darunter die Knöpfe als Spalte, mittig im freien Raum (vermutet).
+    std::string title = page_dir() + "/TITLE";
+    if (page_ == Page::Area)
+        title = page_dir() + "/" + (area_ == 0 ? std::string("TRAININGTITLE") : "AREA" + std::to_string(area_) + "TITLE");
+    const Sprite* t = sprites_.frame(title, 1);
+    title_rect_ = Rect{};
+    const int margin = page_ == Page::Area ? 10 : 16;
+    if (t) title_rect_ = Rect{(kScreenW - t->width) / 2, margin, t->width, t->height};
+    const int top = title_rect_.y + title_rect_.h + margin;
+    const int bottom = kScreenH - (page_ == Page::Area ? 52 : 16);  // Gebietsseite: Platz für den Levelnamen
+    int total = 0;
+    for (const Button& b : buttons_) total += b.r.h;
+    const int n = int(buttons_.size());
+    // Knopfbilder haben Schattenränder, leichtes Überlappen bei hohen Gebietstiteln ist unsichtbar.
+    const int gap = n > 1 ? (std::max)(-6, (std::min)(24, (bottom - top - total) / (n - 1))) : 0;
+    int y = top + (std::max)(0, (bottom - top - total - gap * (n - 1)) / 2);
+    for (Button& b : buttons_) {
+        b.r.x = (kScreenW - b.r.w) / 2;
+        b.r.y = y;
+        y += b.r.h + gap;
+    }
+}
+
+std::vector<Frontend::ButtonInfo> Frontend::buttons() const {
+    std::vector<ButtonInfo> out;
+    for (const Button& b : buttons_) out.push_back(ButtonInfo{b.id, b.r.x, b.r.y, b.r.w, b.r.h, b.enabled});
+    return out;
+}
+
+bool Frontend::button_center(const std::string& id, int& x, int& y) const {
+    for (const Button& b : buttons_) {
+        if (b.id != id) continue;
+        x = b.r.x + b.r.w / 2 + origin_x_;
+        y = b.r.y + b.r.h / 2 + origin_y_;
+        return true;
+    }
+    return false;
+}
+
+FrontendResult Frontend::click(const Button& b) {
+    FrontendResult r;
+    const std::string& id = b.id;
+    if (id == "BACK") {
+        go_back();
+        return r;
+    }
+    switch (page_) {
+    case Page::Main:
+        if (id == "SINGLEPLAYER") enter_page(Page::SinglePlayer);
+        else if (id == "MULTIPLAYER") enter_page(Page::Multiplayer);
+        else if (id == "MOVIEZ") enter_page(Page::Moviez);
+        else if (id == "HELP") {
+            state_ = State::Help;
+            time_ms_ = 0;
+            buttons_.clear();
+        } else if (id == "QUIT") r.action = FrontendResult::Action::Quit;
+        break;
+    case Page::SinglePlayer:
+        // Schnellstart: im Original vermutlich das nächste ungelöste Level; ohne Spielstand Level 1.
+        if (id == "QUICKSTART") enter_loading(level_path(1, 1), 1);
+        else if (id == "QUESTZ") enter_page(Page::Questz);
+        break;
+    case Page::Questz:
+        if (id == "TRAINING") enter_page(Page::Area, 0);
+        else if (id.compare(0, 4, "AREA") == 0) enter_page(Page::Area, id[4] - '0');
+        break;
+    case Page::Area:
+        if (id.compare(0, 5, "STAGE") == 0) enter_loading(level_path(area_, id[5] - '0'), area_);
+        break;
+    case Page::Moviez:
+        if (id == "CREDITZ") {
+            state_ = State::Credits;
+            time_ms_ = 0;
+            buttons_.clear();
+        }
+        break;
+    case Page::Multiplayer: break;
+    }
+    return r;
+}
+
+void Frontend::go_back() {
+    switch (page_) {
+    case Page::Main: break;
+    case Page::SinglePlayer:
+    case Page::Multiplayer:
+    case Page::Moviez: enter_page(Page::Main); break;
+    case Page::Questz: enter_page(Page::SinglePlayer); break;
+    case Page::Area: enter_page(Page::Questz); break;
+    }
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Schritt
+
+FrontendResult Frontend::update(int ms, const FrontendInput& in) {
+    FrontendResult result;
+    ms = (std::max)(0, ms);
+    time_ms_ += ms;
+    clock_ms_ += ms;
+
+    const bool down = in.mouse_left, esc = in.escape;
+    if (!input_armed_) {
+        // Tasten, die beim Start schon gedrückt sind, lösen nichts aus.
+        if (!down && !esc) input_armed_ = true;
+        mouse_was_down_ = down;
+        escape_was_down_ = esc;
+    }
+    const bool press = input_armed_ && down && !mouse_was_down_;
+    const bool release = input_armed_ && !down && mouse_was_down_;
+    const bool esc_press = input_armed_ && esc && !escape_was_down_;
+    mouse_was_down_ = down;
+    escape_was_down_ = esc;
+    const int mx = in.mouse_x < 0 ? -1 : in.mouse_x - origin_x_;
+    const int my = in.mouse_y < 0 ? -1 : in.mouse_y - origin_y_;
+
+    switch (state_) {
+    case State::Attract:
+        if (!title_screens_.empty()) title_index_ = (time_ms_ / kTitleMs) % int(title_screens_.size());
+        if (press || esc_press) {
+            sound(kSoundActivate);
+            enter_page(Page::Main);
+        }
+        break;
+    case State::Menu: {
+        int hover = -1;
+        for (int i = 0; i < int(buttons_.size()); ++i) {
+            const Rect& r = buttons_[size_t(i)].r;
+            if (buttons_[size_t(i)].enabled && mx >= r.x && mx < r.x + r.w && my >= r.y && my < r.y + r.h) hover = i;
+        }
+        if (hover != hover_ && hover >= 0) sound(kSoundSelect);
+        hover_ = hover;
+        if (press) pressed_ = hover_;
+        if (release) {
+            const int hit = pressed_;
+            pressed_ = -1;
+            if (hit >= 0 && hit == hover_) {
+                sound(kSoundActivate);
+                const Button b = buttons_[size_t(hit)];  // Kopie: click baut die Seite neu auf
+                result = click(b);
+            }
+        }
+        if (esc_press && state_ == State::Menu) {
+            if (page_ == Page::Main) result.action = FrontendResult::Action::Quit;
+            else go_back();
+        }
+        break;
+    }
+    case State::Help:
+        if (press || esc_press) enter_page(Page::Main);
+        break;
+    case State::Credits: {
+        const int scrolled = int(int64_t(time_ms_) * kCreditsSpeed / 1000);
+        if (press || esc_press || (credits_height_ > 0 && scrolled > credits_height_ + kScreenH)) enter_page(Page::Moviez);
+        break;
+    }
+    case State::Loading:
+        if (!loading_reported_ && time_ms_ >= kLoadingMs) {
+            loading_reported_ = true;
+            result.action = FrontendResult::Action::StartLevel;
+            result.level_path = loading_path_;
+        }
+        break;
+    case State::Booty:
+        if (time_ms_ >= kBootyLockMs && (press || esc_press)) {
+            sound(kSoundActivate);
+            enter_page(Page::Area, area_);
+        }
+        break;
+    }
+    return result;
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Zeichnen
+
+const Sprite* Frontend::pcx(const std::string& path) {
+    auto it = pcx_cache_.find(path);
+    if (it != pcx_cache_.end()) return it->second.get();
+    std::unique_ptr<Sprite> s;
+    if (const RezEntry* e = data_.find(path)) {
+        try {
+            s = std::make_unique<Sprite>(PcxImage::decode(data_.data(*e)).to_sprite());
+        } catch (const std::exception& ex) {
+            log_line("Frontend: PCX nicht lesbar: %s (%s)", path.c_str(), ex.what());
+        }
+    } else {
+        log_line("Frontend: PCX fehlt: %s", path.c_str());
+    }
+    const Sprite* out = s.get();
+    pcx_cache_.emplace(path, std::move(s));
+    return out;
+}
+
+const Sprite* Frontend::dimmed(const std::string& key, const Sprite* src, int percent) {
+    if (!src) return nullptr;
+    auto it = dim_cache_.find(key);
+    if (it != dim_cache_.end()) return it->second.get();
+    auto s = std::make_unique<Sprite>(*src);
+    for (uint32_t& c : s->pixels) c = scale_color(c, percent);
+    const Sprite* out = s.get();
+    dim_cache_.emplace(key, std::move(s));
+    return out;
+}
+
+const Sprite* Frontend::button_frame(const Button& b, int frame) {
+    if (frame == 3 && !data_.find(b.dir + "/FRAME003.PID"))
+        return dimmed("off:" + b.dir, sprites_.frame(b.dir, 1), 45);  // ohne eigenes Sperrbild: abgedunkelt
+    return sprites_.frame(b.dir, frame);
+}
+
+void Frontend::draw_cursor_coin(Surface& s, int cx, int cy) {
+    // CURSOR.ANI nennt Bilder 1 bis 19, im Bildersatz liegen 15: umbrechen (vermutet).
+    int image = 1 + (clock_ms_ / 100) % 15;
+    const int total = cursor_anim_.total_duration_ms();
+    if (total > 0) {
+        int t = clock_ms_ % total;
+        for (const AnimationFrame& f : cursor_anim_.frames) {
+            if (t < f.duration_ms) {
+                image = f.image;
+                break;
+            }
+            t -= f.duration_ms;
+        }
+        image = 1 + ((std::max)(1, image) - 1) % 15;
+    }
+    if (const Sprite* c = sprites_.frame(kCursorSet, image)) s.blit(*c, cx - c->width / 2, cy - c->height / 2);
+}
+
+void Frontend::draw_menu(Surface& s, int ox, int oy) {
+    const std::string bg = title_screens_.empty() ? std::string() : title_screens_[size_t(title_index_)];
+    if (const Sprite* b = dimmed("bg:" + bg, pcx(bg), kBackgroundPercent)) s.blit(*b, ox, oy);
+    std::string title = page_dir() + "/TITLE";
+    if (page_ == Page::Area)
+        title = page_dir() + "/" + (area_ == 0 ? std::string("TRAININGTITLE") : "AREA" + std::to_string(area_) + "TITLE");
+    if (const Sprite* t = sprites_.frame(title, 1)) s.blit(*t, ox + title_rect_.x, oy + title_rect_.y);
+
+    for (int i = 0; i < int(buttons_.size()); ++i) {
+        const Button& b = buttons_[size_t(i)];
+        const bool hot = i == hover_;
+        const bool held = hot && pressed_ == i && mouse_was_down_;
+        const Sprite* img = button_frame(b, !b.enabled ? 3 : hot ? 2 : 1);
+        if (!img) continue;
+        const int shift = held ? 2 : 0;  // gedrückt: um 2 Pixel versetzt (vermutet, es gibt kein eigenes Bild)
+        s.blit(*img, ox + b.r.x + shift, oy + b.r.y + shift);
+        if (hot) draw_cursor_coin(s, ox + b.r.x - 30, oy + b.r.y + b.r.h / 2);
+    }
+
+    // Gebietsseite: Name des gewählten (sonst des ersten) Levels unter den Knöpfen.
+    if (page_ == Page::Area && font_medium_) {
+        int stage = 1;
+        if (hover_ >= 0 && buttons_[size_t(hover_)].id.compare(0, 5, "STAGE") == 0) stage = buttons_[size_t(hover_)].id[5] - '0';
+        const std::string path = level_path(area_, stage);
+        if (data_.find(path)) draw_name(s, ox + kScreenW / 2, oy + kScreenH - 46, level_name(path), rgb(255, 216, 0), 2);
+    }
+}
+
+void Frontend::draw_name(Surface& s, int cx, int y, const std::string& text, uint32_t color, int shadow) {
+    // MEDIUM, wenn es in eine Zeile passt, sonst SMALL (umgebrochen, zentriert).
+    if (font_medium_ && font_medium_->text_width(text) <= kTextWidth) {
+        font_medium_->draw_centered(s, cx, y, text, color, shadow);
+        return;
+    }
+    const BitmapFont* f = font_small_ ? font_small_.get() : font_medium_.get();
+    if (!f) return;
+    for (const std::string& line : wrap(*f, text, kTextWidth)) {
+        f->draw_centered(s, cx, y, line, color, shadow);
+        y += f->height() * 3 / 4;
+    }
+}
+
+void Frontend::draw_loading(Surface& s, int ox, int oy) {
+    // Gebietsbild AREAn.PCX (Training: TRAINING.PCX): Bild im Rahmen, unten weißer Rand für Name und Balken.
+    const std::string bg = area_ == 0 ? std::string("AREA1/SCREENZ/TRAINING.PCX")
+                                      : "AREA" + std::to_string(area_) + "/SCREENZ/AREA" + std::to_string(area_) + ".PCX";
+    if (const Sprite* b = pcx(bg)) s.blit(*b, ox, oy);
+    draw_name(s, ox + kScreenW / 2, oy + 372, level_name(loading_path_), rgb(40, 32, 24), 0);
+
+    // Balken: FRAME001 ist die leere Rinne (272x21), FRAME002 ein rotes Füllstück (40x21). Füllen mit
+    // überlappenden Stücken von links (vermutet).
+    const Sprite* frame = sprites_.frame(kLoadingBar, 1);
+    const Sprite* fill = sprites_.frame(kLoadingBar, 2);
+    if (!frame) return;
+    const int bx = ox + (kScreenW - frame->width) / 2, by = oy + 430;
+    s.blit(*frame, bx, by);
+    if (!fill) return;
+    const int progress = (std::min)(1000, time_ms_ * 1000 / kLoadingMs);
+    const int span = frame->width - fill->width;
+    const int reach = span * progress / 1000;
+    for (int x = 0; x <= reach; x += fill->width * 3 / 4) s.blit(*fill, bx + x, by);
+    if (progress >= 1000) s.blit(*fill, bx + span, by);
+}
+
+void Frontend::draw_booty(Surface& s, int ox, int oy) {
+    if (const Sprite* b = pcx("STATEZ/BOOTY/SCREENZ/BG.PCX")) s.blit(*b, ox, oy);
+    // Münze dreht sich im Loch oben rechts (Lage aus dem Bild gemessen, Verwendung vermutet).
+    draw_cursor_coin(s, ox + 497, oy + 123);
+    const uint32_t yellow = rgb(255, 216, 0), white = rgb(255, 255, 255);
+    if (font_large_) font_large_->draw_shadowed(s, ox + 60, oy + 40, "Booty!", yellow);
+    if (font_medium_) {
+        draw_name(s, ox + kScreenW / 2, oy + 185, booty_.level_name, white, 2);
+        struct Row {
+            const char* label;
+            std::string value;
+        };
+        const Row rows[] = {
+            {"Time", format_time(booty_.time_ms)},
+            // Kein "/": das Zeichen ist in den Schriften nur ein Platzhalterkästchen (docs/module-frontend.md).
+            {"Coinz", std::to_string(booty_.coins) + " of " + std::to_string(booty_.coins_total)},
+            {"Secretz", std::to_string(booty_.secrets) + " of " + std::to_string(booty_.secrets_total)},
+            {"Deathz", std::to_string(booty_.deaths)},
+        };
+        int y = 240;
+        for (const Row& r : rows) {
+            font_medium_->draw_shadowed(s, ox + 100, oy + y, r.label, yellow);
+            font_medium_->draw_shadowed(s, ox + 540 - font_medium_->text_width(r.value), oy + y, r.value, white);
+            y += 40;
+        }
+    }
+    const bool perfect = booty_.coins >= booty_.coins_total && booty_.secrets >= booty_.secrets_total;
+    if (perfect)
+        if (const Sprite* p = sprites_.image("STATEZ/BOOTY/IMAGEZ/PERFECT/PERFECT.PID"))
+            s.blit(*p, ox + (kScreenW - p->width) / 2, oy + 408);
+}
+
+void Frontend::draw_credits(Surface& s, int ox, int oy) {
+    if (const Sprite* b = pcx("STATEZ/CREDITZ/SCREENZ/CREDITS.PCX")) s.blit(*b, ox, oy);
+    const BitmapFont* head = font_medium_.get();
+    const BitmapFont* body = font_small_ ? font_small_.get() : head;
+    if (!head || !body) return;
+    const int scrolled = int(int64_t(time_ms_) * kCreditsSpeed / 1000);
+    int y = kScreenH - scrolled;
+    for (const CreditLine& l : credit_lines_) {
+        const BitmapFont* f = l.heading ? head : body;
+        // Zeilenhöhe: die Zeichen nutzen etwa zwei Drittel der Glyphenhöhe (gemessen an "A" in SMALL und LARGE).
+        const int step = f->height() * 3 / 4;
+        if (l.text.empty()) {
+            y += f->height() / 3;
+            continue;
+        }
+        for (const std::string& line : wrap(*f, l.text, kTextWidth)) {
+            if (y > -f->height() && y < kScreenH)
+                f->draw_centered(s, ox + kScreenW / 2, oy + y, line, l.heading ? rgb(255, 216, 0) : rgb(255, 255, 255));
+            y += step;
+        }
+    }
+    credits_height_ = y + scrolled - kScreenH;
+}
+
+void Frontend::draw(Surface& s) {
+    origin_x_ = (std::max)(0, (s.width() - kScreenW) / 2);
+    origin_y_ = (std::max)(0, (s.height() - kScreenH) / 2);
+    const int ox = origin_x_, oy = origin_y_;
+    s.clear(rgb(0, 0, 0));
+    switch (state_) {
+    case State::Attract:
+        if (!title_screens_.empty())
+            if (const Sprite* b = pcx(title_screens_[size_t(title_index_)])) s.blit(*b, ox, oy);
+        break;
+    case State::Menu: draw_menu(s, ox, oy); break;
+    case State::Help:
+        if (const Sprite* b = pcx("STATEZ/HELP/SCREENZ/HELP.PCX")) s.blit(*b, ox, oy);
+        break;
+    case State::Credits: draw_credits(s, ox, oy); break;
+    case State::Loading: draw_loading(s, ox, oy); break;
+    case State::Booty: draw_booty(s, ox, oy); break;
+    }
+}
+
+}  // namespace gruntz

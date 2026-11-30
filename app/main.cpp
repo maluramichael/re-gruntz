@@ -3,10 +3,13 @@
 //   gruntz.exe [-data <spielverzeichnis>] [-level 1 | -level AREA1/WORLDZ/LEVEL1] [-res 640x480] [-scale 1]
 //              [-cam <x> <y>] [-quit <sekunden>] [-shot <datei.bmp> [-shot-at <sekunden>]] [-grunts | -grunt-gallery]
 //              [-music <xmi, z. B. AREA1/MIDIZ/AMBIENT1>] [-sound <wav, z. B. GAME/SOUNDZ/FLAGRISE>]
+//              [-menu [ziel[:KNOPF]]]
 // -grunts: Vorschau ohne Spiellogik, an jedem GruntStartingPoint ein Grunt im Leerlauf (Paket anim).
 // -grunt-gallery: Prüfbild mit Werkzeugen, Teamfarben und allen 8 Richtungen am Levelstart (Paket anim).
 // -music und -sound sind zum Ausprobieren des Tonmoduls (engine/audio), Musik und Ton in Schleife.
 // Steuerung: Pfeiltasten/WASD oder Maus am Bildrand scrollen, Esc beendet.
+// -menu zeigt das Menü (engine/frontend) statt eines Levels, optional gleich an einem Ziel (Frontend::jump_to,
+// z. B. "main", "area3", "booty"); mit ":KNOPF" steht die Maus bei Bildaufnahmen auf diesem Knopf.
 #include <windows.h>
 
 #include <algorithm>
@@ -24,6 +27,7 @@
 #include "audio/music_player.h"
 #include "core/file.h"
 #include "core/log.h"
+#include "frontend/frontend.h"
 #include "gfx/surface.h"
 #include "platform/window.h"
 #include "scene/level_view.h"
@@ -45,6 +49,8 @@ struct Options {
     bool preview_grunts = false;
     bool grunt_gallery = false;
     std::string music, sound;
+    bool menu = false;
+    std::string menu_target;  // leer = Titelbilder
 };
 
 Options parse_options() {
@@ -68,6 +74,10 @@ Options parse_options() {
         else if (a == "-grunt-gallery") o.grunt_gallery = true;
         else if (a == "-music" && has1) o.music = __argv[++i];
         else if (a == "-sound" && has1) o.sound = __argv[++i];
+        else if (a == "-menu") {
+            o.menu = true;
+            if (has1 && __argv[i + 1][0] != '-') o.menu_target = __argv[++i];
+        }
     }
     return o;
 }
@@ -104,12 +114,77 @@ private:
     LARGE_INTEGER freq_, start_;
 };
 
+// Menü allein (Meilenstein 6, bis zur Integration): "Level starten" wird nur geloggt, danach zurück ins Menü.
+int run_menu(const Options& opt, const GameData& data) {
+    SpriteCache sprites(data);
+    Frontend frontend(data, sprites);
+    std::string hover_button;
+    if (!opt.menu_target.empty()) {
+        const size_t colon = opt.menu_target.find(':');
+        const std::string target = opt.menu_target.substr(0, colon);
+        if (colon != std::string::npos) hover_button = opt.menu_target.substr(colon + 1);
+        if (!frontend.jump_to(target)) throw std::runtime_error("unbekanntes Menüziel: " + target);
+    }
+    Surface screen(opt.width, opt.height);
+    Window window("Gruntz (re-gruntz)", opt.width * opt.scale, opt.height * opt.scale);
+    window.set_escape_closes(false);
+    Clock clock;
+    double last = clock.seconds();
+    bool shot_done = false;
+    while (window.pump_messages()) {
+        const double now = clock.seconds();
+        // Ganze Millisekunden weitergeben, den Rest im nächsten Schritt; lange Pausen höchstens 100 ms.
+        int ms = int((now - last) * 1000.0);
+        if (ms > 100) {
+            ms = 100;
+            last = now;
+        } else {
+            last += ms / 1000.0;
+        }
+        if (opt.quit_after > 0 && now > opt.quit_after) break;
+
+        FrontendInput in;
+        if (!opt.shot_path.empty()) {
+            // Bildaufnahme: Maus nur auf dem gewünschten Knopf, nie die echte.
+            int x = 0, y = 0;
+            if (!hover_button.empty() && frontend.button_center(hover_button, x, y)) {
+                in.mouse_x = x;
+                in.mouse_y = y;
+            }
+        } else if (window.mouse_seen()) {
+            in.mouse_x = window.mouse_x() * opt.width / (std::max)(1, window.width());
+            in.mouse_y = window.mouse_y() * opt.height / (std::max)(1, window.height());
+            in.mouse_left = window.mouse_left();
+            in.escape = window.key_down(VK_ESCAPE);
+        }
+        const FrontendResult r = frontend.update(ms, in);
+        for (const std::string& s : frontend.take_sounds()) log_line("Ton: %s", s.c_str());
+        if (r.action == FrontendResult::Action::Quit) break;
+        if (r.action == FrontendResult::Action::StartLevel) {
+            log_line("Menü: Level starten %s (noch ohne Spiel, zurück ins Menü)", r.level_path.c_str());
+            frontend.show_menu();
+        }
+        frontend.draw(screen);
+        window.present(screen);
+
+        if (!opt.shot_path.empty() && !shot_done && now >= opt.shot_at) {
+            screen.save_bmp(opt.shot_path);
+            log_line("Bild gespeichert: %s (Menü)", opt.shot_path.c_str());
+            shot_done = true;
+            if (opt.quit_after <= 0) break;
+        }
+        Sleep(10);
+    }
+    return 0;
+}
+
 int run() {
     const Options opt = parse_options();
     log_open(path_join(exe_directory(), "gruntz.log"));
     log_line("gruntz: Spielverzeichnis %s", opt.data_dir.c_str());
 
     const GameData data(opt.data_dir);
+    if (opt.menu) return run_menu(opt, data);
     const std::string path = level_path(data, opt.level);
     const WwdLevel level = WwdLevel::decode(data.load(path));
     log_line("Level %s: \"%s\", %zu Ebenen, Start %d/%d", path.c_str(), level.name.c_str(), level.planes.size(),
