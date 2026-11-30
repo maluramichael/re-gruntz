@@ -1,5 +1,5 @@
 // Leser gegen die echten Spieldaten (Gruntz 1.01: GRUNTZ.REZ 77.280.710 Byte, GRUNTZ.ZZZ, GRUNTZ.VRZ).
-// Die Sollzahlen stammen aus einer Zählung der Verzeichnisse beim Aufbau (30.11.2026 auf Build-Rechner).
+// Die Sollzahlen stammen aus einer Zählung der Verzeichnisse beim Aufbau (30.11.2026 auf dem Entwicklungsrechner).
 #include <cstdio>
 #include <map>
 #include <string>
