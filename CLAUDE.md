@@ -17,6 +17,12 @@ Eigene Engine für Gruntz (Monolith Productions, 1999) in C++, nur für Windows 
 | | |
 |---|---|
 | Assets (Quelle, nur lesen) | vault `/tank/games/pc/Gruntz (1999)/`: `Gruntz.iso` (292 MB), `Installed/Gruntz/` (126 MB: `GRUNTZ.REZ`, `GRUNTZ.VRZ`, `GRUNTZ.ZZZ`, `Gruntz.exe`, dazu dgVoodoo-Dateien), `Patches/1_Gruntz101-eng`, `GruntzEd/` (Level-Editor). Michael erlaubt, dort zu suchen und zu kopieren (30.11.2026). Holen z. B. `scp -r "vault:/tank/games/pc/Gruntz (1999)/Installed/Gruntz" .local/game` |
-| Spieldaten lokal | `.local/game/` (gitignored) |
+| Plan, Quellen, Stand | `docs/xp-build.md`, Moduldokus `docs/module-*.md` |
+| Engine | `engine/` (Bibliothek: `core`, `assets`, `gfx`, `platform`, `scene`), `app/` (gruntz.exe), `tests/` (gruntz_test.exe) |
+| Bauen und testen | `pwsh -File tools/build.ps1` (CMake, VS 2022, `-A Win32 -T v141_xp`) → `.local/bin/`, danach läuft der Test gegen `.local/game` |
+| Starten | `.local/bin/gruntz.exe -data .local/game -level 1 [-shot bild.bmp -shot-at 2]` |
+| Auf usagi starten | `pwsh -File tools/run-usagi.ps1 [-ExtraArgs "-level 13"]` (Lock, Exe als `re-gruntz.exe` nach `C:/Games/Gruntz`, Bilder, räumt ab). Dort liegt Gruntz 1.00 ohne Patch |
+| Spieldaten lokal | `.local/game/` (gitignored), holen mit `pwsh -File tools/fetch-game.ps1` |
+| Fremde Quellen | `D:/development/projects/_extern/gruntz-dizgruntled` (MIT), `openclaw` (GPL, nur Formatwissen), `gruntz-tomalla` (aus der Exe, nur lesen), `gruntz-unityverse` (MIT) |
 | Screenshots | `~/.claude/screenshots/re-gruntz/3254/` |
 | usagi (XP) | vor jedem Start `uv run --no-project D:/development/projects/homelab/xpctl/client/xpctl.py --host 192.168.2.20 lock private-re-gruntz --minutes <n>`, danach `unlock`. Exit 1 heißt belegt: offline weiterarbeiten. |
