@@ -1,0 +1,1659 @@
+// Spiellogik von Gruntz. Regeln nachgebaut nach Dizgruntled (MIT, Stand 301536c), client/src/controllers/
+// (GruntController, grunt/MoveController, grunt/TileController, grunt/ToolController, grunt/DeathController,
+// PickupController, SwitchController, TriggerController, FortController, BrickzController,
+// GiantRockController, HiddenPickupController, CheckpointFlagController), client/src/logic/buildLogic.ts
+// (WWD-Felder) und client/src/utils/Flood.ts (Wegsuche). Abweichungen und Vereinfachungen stehen in
+// docs/module-game.md und an der jeweiligen Stelle.
+#include "game/game.h"
+
+#include <algorithm>
+#include <climits>
+#include <cstdlib>
+#include <map>
+#include <queue>
+#include <set>
+#include <stdexcept>
+
+#include "assets/rez_archive.h"
+#include "assets/world.h"
+#include "game/items.h"
+
+namespace gruntz {
+namespace {
+
+// Zeiten in Millisekunden, Herkunft Dizgruntled (Datei in Klammern).
+constexpr uint32_t kTeleportTime = 4600 + 1770;  // TELEPORT_SQUASH_TIME + TELEPORT_CLEANUP_TIME (GruntController)
+constexpr uint32_t kPickupDelay = 1240;          // PICKUP_DELAY (PickupController)
+constexpr uint32_t kHelpDelay = 1160;            // HELP_DELAY (PickupController)
+constexpr uint32_t kPowerupDuration = 30000;     // POWERUP_DURATION (PickupController)
+constexpr uint32_t kGauntletzDelay = 1200;       // GAUNTLETZ_DELAY (ToolController)
+constexpr uint32_t kFinishDelay = 600;           // FINISH_DELAY (ToolController)
+constexpr uint32_t kShovelDelays[4] = {600, 1200, 1200, 800};  // SHOVEL_DIG1..3, SHOVEL_FINISH_DIG (ToolController)
+constexpr uint32_t kSpikesHurtDelay = 1000;      // SPIKES_HURT_DELAY (TileController)
+constexpr int kSpikesDamage = 2;                 // SPIKES_DAMAGE (TileController)
+constexpr uint32_t kCrumbleDelay = 1000;         // CRUMBLE_DELAY (TileController)
+constexpr uint32_t kTinkleDelay = 3200;          // TINKLE_DELAY (FortController)
+constexpr uint32_t kWinDelay = 4960;             // WIN_DELAY (FortController)
+constexpr uint32_t kGooDeath = 3500;             // DEATH_TIMES.GOO (DeathController)
+// Eigene Werte (nicht aus einer Quelle): Warten auf einen blockierenden Grunt, KI-Takt.
+constexpr uint32_t kWalkRetryDelay = 300;
+constexpr int kWalkRetries = 5;
+constexpr uint32_t kThinkDelay = 500;
+constexpr uint32_t kAttackRetryDelay = 100;
+
+// Dauer der Todesanimationen (DeathController DEATH_TIMES).
+uint32_t death_time(const std::string& kind) {
+    static const std::map<std::string, uint32_t> t = {
+        {"BURN", 2260}, {"EXPLODE", 480}, {"ELECTROCUTE", 3250}, {"MELT", 600}, {"FALL", 7680}, {"GOO", kGooDeath},
+        {"HOLE", 1300}, {"KAROKE", 13650}, {"SINK", 1850}, {"SQUASH", 600}, {"SHATTER", 2000}};
+    const auto it = t.find(kind);
+    return it == t.end() ? 2000 : it->second;
+}
+
+// Reihenfolge wie Dizgruntled data.ts DIRECTIONS (bestimmt bei Gleichstand die Wahl der Wegsuche).
+struct Dir {
+    int dx, dy;
+};
+const Dir kDirs[8] = {{0, -1}, {0, 1}, {1, 0}, {-1, 0}, {-1, -1}, {1, -1}, {-1, 1}, {1, 1}};
+
+Facing facing_of(int dx, int dy) {
+    if (dx == 0 && dy < 0) return Facing::North;
+    if (dx > 0 && dy < 0) return Facing::NorthEast;
+    if (dx > 0 && dy == 0) return Facing::East;
+    if (dx > 0 && dy > 0) return Facing::SouthEast;
+    if (dx == 0 && dy > 0) return Facing::South;
+    if (dx < 0 && dy > 0) return Facing::SouthWest;
+    if (dx < 0 && dy == 0) return Facing::West;
+    return Facing::NorthWest;
+}
+
+void facing_delta(Facing f, int& dx, int& dy) {
+    static const int d[8][2] = {{0, -1}, {1, -1}, {1, 0}, {1, 1}, {0, 1}, {-1, 1}, {-1, 0}, {-1, -1}};
+    dx = d[static_cast<int>(f)][0];
+    dy = d[static_cast<int>(f)][1];
+}
+
+int chebyshev(TilePos a, TilePos b) { return std::max(std::abs(a.x - b.x), std::abs(a.y - b.y)); }
+
+bool starts_with(const std::string& s, const char* p) { return s.compare(0, std::char_traits<char>::length(p), p) == 0; }
+
+// Verknüpfung von Schaltern mit WWD-Rechtecken: jeder Wert ungleich 0 in move/hit/attack_rect ist
+// x * 256 + y einer Kachel (Dizgruntled buildLogic.ts getLinks).
+std::vector<TilePos> read_links(const WwdObject& o) {
+    std::vector<TilePos> r;
+    for (const WwdRect* rc : {&o.move_rect, &o.hit_rect, &o.attack_rect})
+        for (int32_t v : {rc->left, rc->top, rc->right, rc->bottom})
+            if (v) r.push_back(TilePos{v / 256, v % 256});
+    return r;
+}
+
+enum class TaskKind : uint8_t {
+    FinishMove, FinishEntrance, FinishPickup, ToolBreak, ToolDig, FinishTool, Charge, Hurt, DeathDone,
+    WalkRetry, Think, AttackHit, FinishAttack, FinishStruck, EndPowerup,
+    TriggerDown, TriggerUp, TriggerLoop, SwitchEnable, Crumble, Tinkle, WinDone,
+};
+
+struct Task {
+    TaskKind kind;
+    int32_t owner = 0;  // Grunt-Nummer oder Index von Auslöser/Schalter
+    uint32_t gen = 0;   // veraltet, wenn ungleich der aktuellen Generation des Besitzers
+    TilePos pos;
+    int32_t value = 0;
+};
+
+struct Grunt {
+    int32_t id = 0;
+    int team = 0;
+    int wwd_index = -1;
+    std::string tool, toy, powerup, ai, color;
+    TilePos tile;                 // Kachel, auf der der Grunt steht (beim Laufen die Startkachel)
+    TilePos move_to;
+    bool moving = false;
+    uint32_t move_start = 0;
+    int move_rate = 600;
+    int rate = 600;
+    Facing facing = Facing::South;
+    GruntAction action = GruntAction::Idle;
+    uint32_t action_start = 0;
+    int variant = 1;
+    std::string death_kind, entrance_kind;
+    int health = 20, stamina = 20;
+    bool dying = false, removed = false, exiting = false;
+    int32_t death_x = 0, death_y = 0;
+    uint32_t gen = 0;          // Hauptaufgabe (Schritt, Werkzeug, Aufheben ...)
+    uint32_t hurt_gen = 0;
+    bool hurting = false;
+    uint32_t charge_gen = 0;
+    int charge_step = 0;
+    uint32_t powerup_gen = 0;
+    int attack_count = 0;
+    // Laufauftrag
+    bool walking = false;
+    TilePos walk_target;
+    bool walk_use_tool = false;
+    int32_t enemy_id = 0;
+    int walk_retries = 0;
+    int alert_distance = 0;
+
+    TilePos occupied() const { return moving ? move_to : tile; }
+    bool alive() const { return !removed && !dying; }
+};
+
+struct ItemObj {
+    int32_t id = 0;
+    int wwd_index = -1;
+    TilePos tile;
+    std::string item;
+    bool hidden = false;    // CoveredPowerup: liegt unter einer Kachel
+    bool present = true;
+    int32_t reveal_tile = 0;  // Kachel nach dem Aufdecken (smarts), 0 = umschalten
+    bool help = false;        // InGameText (Hilfebuch)
+    int32_t help_text = 0;
+};
+
+struct TriggerObj {
+    TilePos tile;
+    int32_t delay = 0, duration = 0, release = 0, set_tile = 0;
+    std::vector<TilePos> links;
+    uint32_t gen_down = 0, gen_up = 0, gen_loop = 0;
+};
+
+struct SwitchObj {
+    TilePos tile;
+    bool disabled = false, pressed = false;
+    int32_t item = 0;
+    std::vector<TilePos> links;
+    uint32_t gen_enable = 0;
+};
+
+struct CheckpointObj {
+    TilePos tile;
+    std::vector<TilePos> links;
+    bool reached = false;
+};
+
+struct GiantRockObj {
+    TilePos center;
+    int32_t tiles[9] = {};
+    std::string item;
+    bool broken = false;
+};
+
+struct BrickzObj {
+    TilePos tile;
+    std::string value;  // Farben von unten nach oben: N, Y, R, B, K
+};
+
+struct FortObj {
+    TilePos center;
+    int team = 0;
+};
+
+struct LinkRef {
+    bool checkpoint = false;
+    size_t index = 0;
+};
+
+}  // namespace
+
+struct Game::Impl {
+    // Level
+    int32_t w = 0, h = 0;
+    std::vector<int32_t> tiles;
+    std::unique_ptr<TileRules> rules;
+    std::vector<int32_t> occ;  // Grunt-Nummer je Kachel, 0 = frei
+    // Objekte
+    std::vector<Grunt> grunts;
+    std::vector<ItemObj> items;
+    std::vector<TriggerObj> triggers;
+    std::vector<SwitchObj> switches;
+    std::vector<CheckpointObj> checkpoints;
+    std::vector<GiantRockObj> rocks;
+    std::vector<BrickzObj> brickz;
+    std::vector<FortObj> forts;
+    std::map<int32_t, std::vector<LinkRef>> links;  // Kachelindex des Schalters -> Auslöser/Fahnen
+    std::vector<TilePos> red_pyramids;
+    std::set<int32_t> crumbling;
+    std::vector<int32_t> selection;
+    int32_t next_item_id = 1;
+    // Zeit und Aufgaben
+    uint32_t now = 0;
+    uint32_t acc = 0;
+    uint64_t seq = 0;
+    std::multimap<std::pair<uint32_t, uint64_t>, Task> tasks;
+    uint32_t rng = 0x1999u;
+    // Ausgaben
+    std::vector<TileChange> tile_changes;
+    std::vector<ObjectChange> object_changes;
+    std::vector<GameEvent> events;
+    GameState state = GameState::Running;
+    bool exit_started = false;
+    int coins = 0;
+    std::string letters;
+    // Archivwissen
+    std::set<std::string> wav_paths;
+    std::map<std::string, std::string> item_images;
+    size_t missing = 0;
+
+    // ---- Grundlagen ----
+    bool valid(TilePos p) const { return p.x >= 0 && p.y >= 0 && p.x < w && p.y < h; }
+    int32_t index(TilePos p) const { return p.y * w + p.x; }
+    int32_t tile_at(TilePos p) const { return valid(p) ? tiles[size_t(index(p))] : -1; }
+    uint64_t traits_at(TilePos p) const { return valid(p) ? rules->traits(tile_at(p)) : 0; }
+    bool has(TilePos p, uint64_t t) const { return (traits_at(p) & t) != 0; }
+
+    Grunt* find_grunt(int32_t id) {
+        for (Grunt& g : grunts)
+            if (g.id == id && !g.removed) return &g;
+        return nullptr;
+    }
+    const Grunt* find_grunt(int32_t id) const { return const_cast<Impl*>(this)->find_grunt(id); }
+    Grunt* grunt_on(TilePos p) {
+        if (!valid(p)) return nullptr;
+        const int32_t id = occ[size_t(index(p))];
+        return id ? find_grunt(id) : nullptr;
+    }
+
+    uint32_t random(uint32_t n) {
+        // Lineare Kongruenz (Numerical Recipes), deterministisch je Ablauf.
+        rng = rng * 1664525u + 1013904223u;
+        return n ? (rng >> 8) % n : 0;
+    }
+
+    void schedule(uint32_t delay, const Task& t) { tasks.emplace(std::make_pair(now + delay, seq++), t); }
+    void schedule_grunt(Grunt& g, uint32_t delay, TaskKind kind, TilePos pos = {}, int32_t value = 0) {
+        Task t{kind, g.id, g.gen, pos, value};
+        schedule(delay, t);
+    }
+
+    // ---- Ereignisse ----
+    GameEvent& push_event(GameEventKind kind, int32_t x, int32_t y, int32_t grunt_id = 0) {
+        GameEvent e;
+        e.kind = kind;
+        e.time_ms = now;
+        e.x = x;
+        e.y = y;
+        e.grunt_id = grunt_id;
+        events.push_back(e);
+        return events.back();
+    }
+    // Ton nur, wenn die Datei existiert (sonst zählt missing).
+    bool wav_ok(const std::string& path) {
+        if (wav_paths.count(path)) return true;
+        ++missing;
+        return false;
+    }
+    void sound(const std::string& base, int32_t x, int32_t y, const std::vector<const char*>& variants = {}) {
+        std::string path = base;
+        if (!variants.empty()) path += variants[random(uint32_t(variants.size()))];
+        path += ".WAV";
+        if (!wav_ok(path)) return;
+        push_event(GameEventKind::Sound, x, y).sound = path;
+    }
+    void voice(const Grunt& g, const std::string& base, const std::vector<const char*>& variants) {
+        std::string path = base;
+        if (!variants.empty()) path += variants[random(uint32_t(variants.size()))];
+        path += ".WAV";
+        if (!wav_ok(path)) return;
+        int32_t x, y;
+        position(g, x, y);
+        push_event(GameEventKind::Voice, x, y, g.id).sound = path;
+    }
+    void voice(const Grunt& g, const VoiceSet& v) { voice(g, v.prefix, v.variants); }
+    void animate(const std::string& animation, const std::string& images, TilePos p, const std::string& snd = "") {
+        const int32_t x = tile_center(p.x), y = tile_center(p.y);
+        GameEvent& e = push_event(GameEventKind::Animation, x, y);
+        e.animation = animation;
+        e.images = images;
+        if (!snd.empty()) sound(snd, x, y);
+    }
+
+    // ---- Kacheln ----
+    void set_tile(TilePos p, int32_t t) {
+        if (!valid(p)) return;
+        tiles[size_t(index(p))] = t;
+        tile_changes.push_back(TileChange{p.x, p.y, t});
+    }
+    // Dizgruntled Registry.toggleTile: Gegenkachel nach TileToggles oder next, Animation und Ton nur mit Animation.
+    void toggle_tile(TilePos p, int32_t next = 0) {
+        if (!valid(p)) return;
+        TileToggleEffect fx;
+        const int32_t cur = tile_at(p);
+        const int32_t t = rules->toggled(cur, &fx);
+        if (!fx.animation.empty()) animate(fx.animation, fx.images, p, fx.sound);
+        if (!next && t == cur) return;
+        set_tile(p, next ? next : t);
+    }
+    // Dizgruntled TileController.updateTile: Grunt auf der Kachel prüft den Tod.
+    void update_tile(TilePos p) {
+        if (Grunt* g = grunt_on(p)) check_tile_death(*g);
+    }
+
+    // ---- Bewegung (MoveController) ----
+    bool can_move_between(TilePos from, TilePos to) const {
+        const int dx = to.x - from.x, dy = to.y - from.y;
+        if (dx != 0 && dy != 0) {
+            // Diagonale nur, wenn beide Nachbarn keine Wand (solid) sind; nogo (Hügelrand, Wasserkante) erlaubt.
+            if (has(TilePos{from.x, from.y + dy}, kTraitSolid) || has(TilePos{from.x + dx, from.y}, kTraitSolid)) return false;
+        }
+        return true;
+    }
+    bool can_move_to(const Grunt& g, TilePos from, TilePos to) const {
+        if (!valid(to) || chebyshev(from, to) != 1) return false;
+        if (!can_move_between(from, to)) return false;
+        const uint64_t tr = traits_at(to);
+        if (tr & (kTraitNogo | kTraitSolid)) return false;
+        if ((tr & kTraitWater) && !is_water_tool(g.tool)) return false;
+        const int32_t o = occ[size_t(index(to))];
+        return o == 0 || o == g.id;
+    }
+    void position(const Grunt& g, int32_t& x, int32_t& y) const {
+        if (g.dying) {
+            x = g.death_x;
+            y = g.death_y;
+            return;
+        }
+        x = tile_center(g.tile.x);
+        y = tile_center(g.tile.y);
+        if (g.moving && g.move_rate > 0) {
+            const int64_t t = std::min<int64_t>(int64_t(now) - g.move_start, g.move_rate);
+            x += int32_t((tile_center(g.move_to.x) - x) * t / g.move_rate);
+            y += int32_t((tile_center(g.move_to.y) - y) * t / g.move_rate);
+        }
+    }
+    void face(Grunt& g, TilePos to) {
+        const int dx = to.x - g.tile.x, dy = to.y - g.tile.y;
+        if (dx || dy) g.facing = facing_of(dx > 0 ? 1 : dx < 0 ? -1 : 0, dy > 0 ? 1 : dy < 0 ? -1 : 0);
+    }
+    void set_action(Grunt& g, GruntAction a, int variant = 1) {
+        g.action = a;
+        g.variant = variant;
+        g.action_start = now;
+    }
+    void exit_tile(Grunt& g) {
+        for (SwitchObj& s : switches)
+            if (s.tile == g.tile) release_switch(s);
+        if (valid(g.tile) && occ[size_t(index(g.tile))] == g.id) occ[size_t(index(g.tile))] = 0;
+    }
+    void enter_tile(Grunt& g, TilePos to) {
+        if (Grunt* other = grunt_on(to))
+            if (other->id != g.id) squash(*other);
+        occ[size_t(index(to))] = g.id;
+    }
+    // Dizgruntled MoveController.move: nur Nachbarkacheln, keine Prüfung der Kachel (Pfeile schieben auch in Wände).
+    bool move(Grunt& g, TilePos to) {
+        if (g.exiting || !valid(to) || chebyshev(g.tile, to) != 1) return false;
+        face(g, to);
+        exit_tile(g);
+        if (!g.alive()) return true;  // Loslassen eines Schalters hat die eigene Kachel umgeschaltet (z. B. Brücke)
+        enter_tile(g, to);
+        const bool continuing = g.action == GruntAction::Walk;
+        g.moving = true;
+        g.move_to = to;
+        g.move_start = now;
+        g.move_rate = g.powerup == "SUPERSPEED" ? g.rate / 2 : g.rate;
+        if (!continuing) set_action(g, GruntAction::Walk);
+        schedule_grunt(g, uint32_t(g.move_rate), TaskKind::FinishMove, to);
+        int32_t x, y;
+        position(g, x, y);
+        push_event(GameEventKind::Step, x, y, g.id);
+        return true;
+    }
+    void finish_move(Grunt& g) {
+        g.tile = g.move_to;
+        g.moving = false;
+        check_idle(g);
+    }
+
+    // ---- Wegsuche (Dizgruntled Flood.ts, als A* von der Startkachel) ----
+    // Kosten wie Dizgruntled math.ts getWalkDistance: gerade 1000, diagonal 1001.
+    // Gesperrt: nogo, solid, Wasser (ohne Schwimmwerkzeug). Tod und Loch nur als Ziel des Spielers
+    // (Dizgruntled lässt den Spieler auch hindurch planen: hier bewusst nicht, siehe Doku). Stacheln und Pfeile
+    // für den Spieler mit Aufschlag von 20 Kacheln, für die KI gesperrt (Flood.ts getFloodAllow).
+    // Stehende Gegner ohne Auftrag sperren (Flood.isValidPoint), mit block_grunts jeder andere Grunt.
+    bool passable(const Grunt& g, TilePos p, bool is_goal, bool block_grunts, int32_t& extra) const {
+        extra = 0;
+        if (!valid(p)) return false;
+        const uint64_t tr = traits_at(p);
+        if (tr & (kTraitNogo | kTraitSolid)) return false;
+        if ((tr & kTraitWater) && !is_water_tool(g.tool)) return false;
+        if (tr & (kTraitDeath | kTraitHole)) {
+            if (!(is_goal && g.team == 0)) return false;
+        }
+        if (tr & (kTraitPain | kTraitArrow)) {
+            if (g.team != 0) return false;
+            extra = 20000;
+        }
+        const int32_t o = occ[size_t(index(p))];
+        if (o && o != g.id) {
+            if (block_grunts) return false;
+            const Grunt* other = find_grunt(o);
+            if (other && other->team != g.team && !other->walking) return false;
+        }
+        return true;
+    }
+    bool goal_adjacent(const Grunt& g, TilePos target, bool use_tool) const {
+        int32_t extra;
+        return use_tool || !passable(g, target, true, false, extra);
+    }
+    // Weg ab der nächsten Kachel. found = false, wenn es keinen gibt. Ist from schon Ziel, ist der Weg leer.
+    std::vector<TilePos> plan(const Grunt& g, TilePos from, TilePos target, bool use_tool, bool block_grunts, bool& found) const {
+        found = false;
+        std::vector<TilePos> path;
+        if (!valid(from) || !valid(target)) return path;
+        const bool adjacent = goal_adjacent(g, target, use_tool);
+        auto is_goal = [&](TilePos p) { return adjacent ? chebyshev(p, target) == 1 : p == target; };
+        if (is_goal(from)) {
+            found = true;
+            return path;
+        }
+        const size_t n = size_t(w) * size_t(h);
+        std::vector<int32_t> best(n, INT32_MAX);
+        std::vector<int32_t> parent(n, -1);
+        auto heuristic = [&](TilePos p) {
+            const int dx = std::abs(p.x - target.x), dy = std::abs(p.y - target.y);
+            int d = std::min(dx, dy), s = std::max(dx, dy) - d;
+            if (adjacent && d + s > 0) {  // Ziel ist eine Nachbarkachel: einen Schritt weniger
+                if (s > 0) --s;
+                else --d;
+            }
+            return d * 1001 + s * 1000;
+        };
+        struct Open {
+            int32_t f;
+            uint64_t order;
+            int32_t idx;
+            bool operator<(const Open& o) const { return f != o.f ? f > o.f : order > o.order; }
+        };
+        std::priority_queue<Open> open;
+        uint64_t order = 0;
+        const int32_t start = index(from);
+        best[size_t(start)] = 0;
+        open.push(Open{heuristic(from), order++, start});
+        int32_t goal = -1;
+        while (!open.empty()) {
+            const Open cur = open.top();
+            open.pop();
+            const TilePos p{cur.idx % w, cur.idx / w};
+            const int32_t gcost = best[size_t(cur.idx)];
+            if (cur.f > gcost + heuristic(p)) continue;  // veralteter Eintrag
+            if (is_goal(p)) {
+                goal = cur.idx;
+                break;
+            }
+            for (const Dir& d : kDirs) {
+                const TilePos q{p.x + d.dx, p.y + d.dy};
+                int32_t extra;
+                if (!passable(g, q, !adjacent && q == target, block_grunts, extra)) continue;
+                if (!can_move_between(p, q)) continue;
+                const int32_t cost = gcost + ((d.dx && d.dy) ? 1001 : 1000) + extra;
+                const size_t qi = size_t(index(q));
+                if (cost >= best[qi]) continue;
+                best[qi] = cost;
+                parent[qi] = cur.idx;
+                open.push(Open{cost + heuristic(q), order++, int32_t(qi)});
+            }
+        }
+        if (goal < 0) return path;
+        found = true;
+        for (int32_t i = goal; i != start; i = parent[size_t(i)]) path.push_back(TilePos{i % w, i / w});
+        std::reverse(path.begin(), path.end());
+        return path;
+    }
+
+    // ---- Ablauf eines Grunts (GruntController.checkIdle) ----
+    bool busy(const Grunt& g) const {
+        return g.moving || g.dying || g.exiting ||
+               !(g.action == GruntAction::Idle || g.action == GruntAction::AttackIdle);
+    }
+    void set_idle(Grunt& g) {
+        if (g.action != GruntAction::Idle) set_action(g, GruntAction::Idle);
+    }
+    void check_idle(Grunt& g) {
+        if (!g.alive() || g.exiting) return;
+        if (check_tile(g)) return;
+        if (g.health <= 0) {
+            goo(g);
+            return;
+        }
+        if (g.walking && continue_walk(g)) return;
+        if (!g.ai.empty() && ai_think(g)) return;
+        set_idle(g);
+    }
+    // Neue Hauptaufgabe ohne laufende: alte geplante Aufgaben (Warten, Denken) verwerfen.
+    void restart(Grunt& g) {
+        ++g.gen;
+        check_idle(g);
+    }
+
+    bool continue_walk(Grunt& g) {
+        TilePos target = g.walk_target;
+        bool use_tool = g.walk_use_tool;
+        if (g.enemy_id) {
+            Grunt* e = find_grunt(g.enemy_id);
+            if (!e || !e->alive()) {
+                g.walking = false;
+                g.enemy_id = 0;
+                return false;
+            }
+            target = e->occupied();
+            if (chebyshev(g.tile, target) == 1) return start_attack(g, *e);
+            use_tool = true;  // neben den Gegner
+        } else {
+            if (g.tile == target) {
+                g.walking = false;
+                return false;
+            }
+            if (use_tool && !g.tool.empty() && chebyshev(g.tile, target) == 1) {
+                if (use_tool_on(g, target)) {
+                    g.walking = false;
+                    return true;
+                }
+                g.walk_use_tool = use_tool = false;  // Werkzeug passt nicht: hinlaufen (ToolController.useTool false)
+            }
+        }
+        bool found = false;
+        std::vector<TilePos> path = plan(g, g.tile, target, use_tool, false, found);
+        if (!found || path.empty()) {
+            g.walking = false;
+            face(g, target);
+            return false;
+        }
+        if (can_move_to(g, g.tile, path[0])) {
+            g.walk_retries = 0;
+            return move(g, path[0]);
+        }
+        path = plan(g, g.tile, target, use_tool, true, found);
+        if (found && !path.empty() && can_move_to(g, g.tile, path[0])) {
+            g.walk_retries = 0;
+            return move(g, path[0]);
+        }
+        face(g, path.empty() ? target : path[0]);
+        if (g.walk_retries < kWalkRetries) {
+            ++g.walk_retries;
+            set_idle(g);
+            schedule_grunt(g, kWalkRetryDelay, TaskKind::WalkRetry);
+            return true;
+        }
+        g.walking = false;
+        return false;
+    }
+
+    // ---- Kachel unter dem Grunt (TileController.checkTile, checkTileDeath) ----
+    bool check_tile(Grunt& g) {
+        if (check_tile_death(g)) return true;
+        const TilePos p = g.tile;
+        for (ItemObj& it : items) {
+            if (!it.present || it.hidden || it.tile != p) continue;
+            if (it.help) pickup_help(g, it);
+            else pickup(g, it);
+            return true;
+        }
+        for (SwitchObj& s : switches)
+            if (s.tile == p) press_switch(s, &g);
+        if (!g.alive()) return true;
+        for (const FortObj& f : forts)
+            if (chebyshev(f.center, p) <= 1 && starts_with(g.tool, "WARPSTONE")) {
+                win(g);
+                return true;
+            }
+        Facing dir;
+        if (TileRules::arrow_direction(tile_at(p), dir)) {
+            int dx, dy;
+            facing_delta(dir, dx, dy);
+            g.walking = false;
+            const TilePos to{p.x + dx, p.y + dy};
+            if (valid(to)) return move(g, to);
+        }
+        return false;
+    }
+
+    bool check_tile_death(Grunt& g) {
+        if (!g.alive() || g.exiting) return false;
+        const TilePos p = g.occupied();
+        const uint64_t tr = traits_at(p);
+        if ((tr & kTraitCrumble) && !crumbling.count(index(p))) {
+            crumbling.insert(index(p));
+            Task t{TaskKind::Crumble, 0, 0, p, 0};
+            schedule(kCrumbleDelay, t);
+        }
+        if (tr & kTraitPain) {
+            if (!g.hurting) hurt(g, 0);
+        } else if (g.hurting) {
+            g.hurting = false;
+            ++g.hurt_gen;
+        }
+        if (tr & (kTraitSolid | kTraitNogo)) {
+            explode(g);
+            return true;
+        }
+        int32_t x, y;
+        position(g, x, y);
+        if (tr & kTraitHole) {
+            set_death(g, "HOLE");
+            voice(g, "VOICES/DEATHZ/HOLE", {"A", "B", "C", "D"});
+            sound("GRUNTZ/SOUNDZ/DEATHZ/DEATHZHOLEZ1", x, y, {"A", "B"});
+            return true;
+        }
+        if (tr & kTraitWater) {
+            if (g.tool == "TOOB") {
+                // Vereinfacht: ohne Einsteige-Animation (MoveController.startSwimming 1400 ms).
+                g.tool = "TOOBWATER";
+                g.rate = tool_info(g.tool).rate;
+            } else if (!is_water_tool(g.tool)) {
+                set_death(g, "SINK");
+                sound("GRUNTZ/SOUNDZ/DEATHZ/DEATHZSINK1", x, y, {"A", "B", "C"});
+                return true;
+            }
+        } else if (g.tool == "TOOBWATER") {
+            g.tool = "TOOB";
+            g.rate = tool_info(g.tool).rate;
+        }
+        if (tr & kTraitDeath) {
+            const std::string kind = rules->area_info().death;
+            set_death(g, kind);
+            // Dizgruntled spielt hier immer DEATHZSINK1; der Ton zur Todesart ist vermutet.
+            if (kind == "SINK") sound("GRUNTZ/SOUNDZ/DEATHZ/DEATHZSINK1", x, y, {"A", "B", "C"});
+            else sound("GRUNTZ/SOUNDZ/DEATHZ/DEATHZ" + kind + "1A", x, y);
+            return true;
+        }
+        return false;
+    }
+
+    void hurt(Grunt& g, int count) {
+        g.hurting = true;
+        const bool can_hurt = g.tool != "GRAVITYBOOTZ" && g.tool != "WINGZ";
+        if (can_hurt) g.health = std::max(0, g.health - kSpikesDamage);
+        if (g.health == 0) {
+            g.hurting = false;
+            goo(g);
+            return;
+        }
+        if (can_hurt && count % 3 == 0) voice(g, voices_spikez());
+        Task t{TaskKind::Hurt, g.id, ++g.hurt_gen, {}, count + 1};
+        schedule(kSpikesHurtDelay, t);
+    }
+
+    // ---- Tod (DeathController) ----
+    void interrupt(Grunt& g) { ++g.gen; }
+    void set_death(Grunt& g, const std::string& kind, uint32_t duration = 0) {
+        if (g.dying || g.removed) return;
+        position(g, g.death_x, g.death_y);
+        interrupt(g);
+        if (valid(g.tile) && occ[size_t(index(g.tile))] == g.id) occ[size_t(index(g.tile))] = 0;
+        if (g.moving && occ[size_t(index(g.move_to))] == g.id) occ[size_t(index(g.move_to))] = 0;
+        g.moving = false;
+        g.walking = false;
+        g.hurting = false;
+        g.dying = true;
+        g.death_kind = kind == "DEATH" ? "" : kind;
+        set_action(g, GruntAction::Death);
+        selection.erase(std::remove(selection.begin(), selection.end(), g.id), selection.end());
+        push_event(GameEventKind::Death, g.death_x, g.death_y, g.id).detail = kind;
+        Task t{TaskKind::DeathDone, g.id, g.gen, {}, 0};
+        schedule(duration ? duration : death_time(kind), t);
+    }
+    void explode(Grunt& g) {
+        if (g.dying) return;
+        int32_t x, y;
+        position(g, x, y);
+        set_death(g, "EXPLODE");
+        sound("GRUNTZ/SOUNDZ/DEATHZ/DEATHZEXPLODE1A", x, y);
+        voice(g, "VOICES/DEATHZ/EXPLODE", {"A", "B", "C", "D", "E", "F"});
+    }
+    void squash(Grunt& g) {
+        if (g.dying) return;
+        int32_t x, y;
+        position(g, x, y);
+        set_death(g, "SQUASH");
+        sound("GRUNTZ/SOUNDZ/DEATHZ/DEATHZSQUASH1A", x, y);
+    }
+    // Lebenspunkte 0: Todesanimation des Werkzeugs (GruntPose.death_kind leer = DEATH.ANI).
+    void goo(Grunt& g) {
+        if (g.dying) return;
+        int32_t x, y;
+        position(g, x, y);
+        voice(g, voices_goo_death());
+        sound("GRUNTZ/SOUNDZ/NORMALGRUNT/NORMALGRUNTD1A", x, y);
+        const ToolInfo& info = tool_info(g.tool);
+        set_death(g, "DEATH", info.death_duration ? uint32_t(info.death_duration) : kGooDeath);
+    }
+    void death_done(Grunt& g) {
+        g.removed = true;
+        g.dying = false;
+        check_lost();
+    }
+    void check_lost() {
+        if (state != GameState::Running || exit_started) return;
+        for (const Grunt& g : grunts)
+            if (g.team == 0 && (!g.removed)) return;
+        state = GameState::Lost;
+        push_event(GameEventKind::Lost, 0, 0);
+    }
+
+    // ---- Aufheben (PickupController) ----
+    static std::string pickup_animation_name(const std::string& item) {
+        if (item == "MEGAPHONEZ") return "MEGAPHONE";
+        if (starts_with(item, "WARPSTONEZ")) return "WARPSTONE";
+        if (starts_with(item, "SECRET") && item.size() == 7) return item.substr(6);
+        return item;
+    }
+    void remove_item(ItemObj& it) {
+        it.present = false;
+        ObjectChange c;
+        c.kind = ObjectChange::Kind::Removed;
+        c.wwd_index = it.wwd_index;
+        c.item_id = it.id;
+        c.x = tile_center(it.tile.x);
+        c.y = tile_center(it.tile.y);
+        c.item = it.item;
+        object_changes.push_back(c);
+    }
+    void pickup(Grunt& g, ItemObj& it) {
+        interrupt(g);
+        remove_item(it);
+        const ItemType type = item_type(it.item);
+        switch (type) {
+            case ItemType::Tool:
+                g.tool = it.item;
+                g.rate = tool_info(it.item).rate;
+                g.walk_use_tool = false;
+                break;
+            case ItemType::Toy:
+                g.toy = it.item;
+                break;
+            case ItemType::Powerup: {
+                g.powerup = it.item;
+                if (it.item == "DEATHTOUCH") g.rate = 800;
+                Task t{TaskKind::EndPowerup, g.id, ++g.powerup_gen, {}, 0};
+                schedule(kPowerupDuration, t);
+                break;
+            }
+            case ItemType::Utility:
+                if (it.item == "HEALTH1") g.health = std::min(20, g.health + 5);
+                else if (it.item == "HEALTH2") g.health = std::min(20, g.health + 10);
+                else if (it.item == "HEALTH3") g.health = 20;
+                break;
+            case ItemType::Reward:
+                if (g.team == 0) {
+                    if (it.item == "COIN") ++coins;
+                    else if (starts_with(it.item, "SECRET")) letters += it.item.substr(6);
+                }
+                break;
+            default:
+                break;
+        }
+        set_action(g, GruntAction::Item);
+        const int32_t x = tile_center(g.tile.x), y = tile_center(g.tile.y);
+        GameEvent& e = push_event(GameEventKind::Pickup, x, y, g.id);
+        e.detail = it.item;
+        e.animation = "GRUNTZ/ANIZ/PICKUPS/" + pickup_animation_name(it.item);
+        e.images = "GRUNTZ/IMAGEZ/PICKUPS";
+        sound(type == ItemType::Powerup || starts_with(it.item, "SECRET") ? "GAME/SOUNDZ/POWERUP" : "GAME/SOUNDZ/TREASURE", x, y);
+        if (item_type(it.item) != ItemType::Reward || it.item == "COIN")
+            voice(g, "VOICES/PICKUPZ/" + pickup_voice_name(it.item) + "PICKUP", {"A", "B"});
+        schedule_grunt(g, kPickupDelay, TaskKind::FinishPickup);
+    }
+    void pickup_help(Grunt& g, ItemObj& it) {
+        interrupt(g);
+        remove_item(it);
+        set_action(g, GruntAction::Item);
+        GameEvent& e = push_event(GameEventKind::Help, tile_center(g.tile.x), tile_center(g.tile.y), g.id);
+        e.detail = std::to_string(it.help_text);
+        e.animation = "GRUNTZ/ANIZ/PICKUPS/HELPBOX";
+        e.images = "GRUNTZ/IMAGEZ/PICKUPS";
+        voice(g, "VOICES/PICKUPZ/HELPBOOKPICKUPA", {});
+        schedule_grunt(g, kHelpDelay, TaskKind::FinishPickup);
+    }
+    void finish_pickup(Grunt& g) {
+        if (starts_with(g.tool, "WARPSTONE") && g.action == GruntAction::Item)
+            sound("GAME/SOUNDZ/WARPSTONEFLY", tile_center(g.tile.x), tile_center(g.tile.y));
+        set_idle(g);
+        check_idle(g);
+    }
+    ItemObj& add_item(TilePos p, const std::string& item) {
+        ItemObj it;
+        it.id = next_item_id++;
+        it.tile = p;
+        it.item = item;
+        items.push_back(it);
+        ObjectChange c;
+        c.kind = ObjectChange::Kind::Added;
+        c.item_id = it.id;
+        c.x = tile_center(p.x);
+        c.y = tile_center(p.y);
+        c.item = item;
+        const auto img = item_images.find(item);
+        if (img != item_images.end()) c.image_set = img->second;
+        else ++missing;
+        object_changes.push_back(c);
+        return items.back();
+    }
+    // HiddenPickupController.reveal: Gegenstand erscheint, Kachel wird umgeschaltet (oder auf reveal_tile gesetzt).
+    void reveal(ItemObj& it) {
+        if (!it.hidden || !it.present) return;
+        it.present = false;
+        const TilePos p = it.tile;
+        const std::string item = it.item == "WARPSTONE" ? "WARPSTONEZ1" : it.item;  // Stufe 1 vermutet (Dizgruntled: map.stage)
+        const int32_t next = it.reveal_tile;
+        if (!item.empty() && item != "TIMEBOMB") add_item(p, item);
+        toggle_tile(p, next);
+        update_tile(p);
+    }
+    ItemObj* hidden_item_at(TilePos p) {
+        for (ItemObj& it : items)
+            if (it.hidden && it.present && it.tile == p) return &it;
+        return nullptr;
+    }
+
+    // ---- Werkzeuge (ToolController) ----
+    void charge_stamina(Grunt& g, bool attack) {
+        const ToolInfo& info = tool_info(g.tool);
+        if (info.recharge == 0 || g.powerup == "ROIDZ") return;
+        g.stamina = 0;
+        const int total = attack || info.item_recharge == 0 ? info.recharge : info.item_recharge;
+        g.charge_step = std::max(1, (total + 10) / 20);
+        Task t{TaskKind::Charge, g.id, ++g.charge_gen, {}, 0};
+        schedule(uint32_t(g.charge_step), t);
+    }
+    bool use_tool_on(Grunt& g, TilePos target) {
+        face(g, target);
+        if (g.stamina < 20) return false;
+        const uint64_t tr = traits_at(target);
+        if (g.tool == "GAUNTLETZ") {
+            if (!(tr & kTraitBreak)) return false;
+            set_action(g, GruntAction::UseItem);
+            voice(g, voices_gauntletz());
+            sound("GRUNTZ/SOUNDZ/GAUNTLETZGRUNT/USEGAUNTLETSWING", tile_center(g.tile.x), tile_center(g.tile.y));
+            schedule_grunt(g, kGauntletzDelay, TaskKind::ToolBreak, target);
+        } else if (g.tool == "SHOVEL") {
+            if (!(tr & kTraitDig)) return false;
+            set_action(g, GruntAction::UseItem);
+            voice(g, voices_shovel());
+            schedule_grunt(g, kShovelDelays[0], TaskKind::ToolDig, target, 1);
+        } else {
+            return false;  // weitere Werkzeuge (Bombe, Ziegel, Zauberstab ...) noch offen
+        }
+        GameEvent& e = push_event(GameEventKind::ToolUse, tile_center(target.x), tile_center(target.y), g.id);
+        e.detail = g.tool;
+        return true;
+    }
+    void tool_break(Grunt& g, TilePos target) {
+        break_tile(target, &g);
+        if (!g.tool.empty()) charge_stamina(g, false);
+        schedule_grunt(g, kFinishDelay, TaskKind::FinishTool);
+    }
+    void tool_dig(Grunt& g, TilePos target, int step) {
+        if (step <= 3) {
+            animate("GAME/ANIZ/DIRT", "AREA" + std::to_string(rules->area()) + "/IMAGEZ/DIRT", target);
+            sound("GRUNTZ/SOUNDZ/SHOVELGRUNT/SHOVELGRUNTUI1", tile_center(target.x), tile_center(target.y));
+            schedule_grunt(g, kShovelDelays[step], TaskKind::ToolDig, target, step + 1);
+            return;
+        }
+        if (ItemObj* it = hidden_item_at(target)) {
+            reveal(*it);
+        } else {
+            toggle_tile(target);
+            update_tile(target);
+        }
+        charge_stamina(g, false);
+        set_idle(g);
+        check_idle(g);
+    }
+    // TileController.breakTile
+    void break_tile(TilePos target, Grunt* by) {
+        for (GiantRockObj& r : rocks)
+            if (!r.broken && chebyshev(r.center, target) <= 1) {
+                break_rock(r);
+                return;
+            }
+        for (BrickzObj& b : brickz)
+            if (b.tile == target && !b.value.empty()) {
+                break_brick(b, by);
+                return;
+            }
+        if (ItemObj* it = hidden_item_at(target)) {
+            reveal(*it);
+            return;
+        }
+        toggle_tile(target);
+        update_tile(target);
+    }
+    void break_rock(GiantRockObj& r) {
+        r.broken = true;
+        const std::string area = "AREA" + std::to_string(rules->area());
+        sound(area + "/SOUNDZ/ROCKBREAK", tile_center(r.center.x), tile_center(r.center.y));
+        if (!r.item.empty()) add_item(r.center, r.item);
+        int n = 0;
+        for (int dy = -1; dy <= 1; ++dy)
+            for (int dx = -1; dx <= 1; ++dx, ++n) {
+                const TilePos p{r.center.x + dx, r.center.y + dy};
+                set_tile(p, r.tiles[n] ? r.tiles[n] : 1);
+                animate(area + "/ANIZ/ROCKBREAK", area + "/IMAGEZ/ROCKBREAK", p);
+                if (ItemObj* it = hidden_item_at(p)) reveal(*it);
+                update_tile(p);
+            }
+    }
+    // BrickzController.break (ohne schwarze Ziegel als Sprengsatz und ohne Gold-Sonderfall, offen).
+    void break_brick(BrickzObj& b, Grunt* by) {
+        static const std::map<char, std::string> colors = {{'N', ""}, {'Y', "GOLD"}, {'R', "RED"}, {'B', "BLUE"}, {'K', "BLACK"}};
+        const char c = b.value.back();
+        if (by && by->tool == "GAUNTLETZ" && c == 'R') by->tool.clear();  // roter Ziegel kostet den Handschuh
+        const auto col = colors.find(c);
+        animate("GAME/ANIZ/BRICKBREAK", "GAME/IMAGEZ/" + (col == colors.end() ? std::string() : col->second) + "BRICKBREAK", b.tile,
+                "GAME/SOUNDZ/BRICKBREAK");
+        b.value.pop_back();
+        const int32_t t = rules->first_tile_of(b.value.empty() ? "METAL_TILE" : "BRICKZ_" + b.value);
+        if (t > 0) set_tile(b.tile, t);
+        if (b.value.empty())
+            if (ItemObj* it = hidden_item_at(b.tile)) reveal(*it);
+        update_tile(b.tile);
+    }
+
+    // ---- Kampf (stark vereinfacht nach AttackController) ----
+    bool start_attack(Grunt& g, Grunt& e) {
+        face(g, e.occupied());
+        if (g.stamina < 20) {
+            if (g.action != GruntAction::AttackIdle) set_action(g, GruntAction::AttackIdle);
+            schedule_grunt(g, kAttackRetryDelay, TaskKind::WalkRetry);
+            return true;
+        }
+        const ToolInfo& info = tool_info(g.tool);
+        set_action(g, GruntAction::Attack, 1 + (g.attack_count++ % 2));
+        schedule_grunt(g, uint32_t(info.attack_delay), TaskKind::AttackHit, {}, e.id);
+        return true;
+    }
+    void attack_hit(Grunt& g, int32_t enemy_id) {
+        const ToolInfo& info = tool_info(g.tool);
+        Grunt* e = find_grunt(enemy_id);
+        charge_stamina(g, true);
+        if (e && e->alive() && chebyshev(g.tile, e->occupied()) == 1) {
+            e->health = std::max(0, e->health - info.damage);
+            sound("GAME/SOUNDZ/STRIKE", tile_center(e->tile.x), tile_center(e->tile.y));
+            if (e->health == 0) {
+                goo(*e);
+            } else if (!busy(*e)) {
+                // Getroffen: kurz zucken, danach wehrt sich der Grunt (Spieler) oder die KI denkt neu.
+                face(*e, g.tile);
+                ++e->gen;
+                set_action(*e, GruntAction::Struck, 1);
+                if (e->team == 0 && !e->walking) {
+                    e->walking = true;
+                    e->enemy_id = g.id;
+                    e->walk_target = g.tile;
+                    e->walk_use_tool = true;
+                }
+                schedule_grunt(*e, uint32_t(tool_info(e->tool).struck_delay), TaskKind::FinishStruck);
+            }
+        }
+        schedule_grunt(g, uint32_t(info.attack_idle_delay), TaskKind::FinishAttack);
+    }
+
+    // ---- KI (stark vereinfacht: stehen, Nachbarn angreifen, Jäger verfolgen) ----
+    bool ai_think(Grunt& g) {
+        Grunt* target = nullptr;
+        int best = INT_MAX;
+        const int radius = g.alert_distance > 0 ? g.alert_distance : 1;
+        for (Grunt& o : grunts) {
+            if (!o.alive() || o.team == g.team || o.exiting) continue;
+            const int d = chebyshev(o.occupied(), g.tile);
+            if (d <= radius && d < best) {
+                best = d;
+                target = &o;
+            }
+        }
+        if (target && best == 1) return start_attack(g, *target);
+        if (target && (g.ai == "DumbChaser" || g.ai == "SmartChaser" || g.ai == "HitAndRun")) {
+            g.walking = true;
+            g.enemy_id = target->id;
+            g.walk_retries = 0;
+            if (continue_walk(g)) return true;
+        }
+        set_idle(g);
+        schedule_grunt(g, kThinkDelay, TaskKind::Think);
+        return true;
+    }
+
+    // ---- Schalter und Auslöser (SwitchController, TriggerController) ----
+    std::vector<LinkRef>* links_of(TilePos p) {
+        const auto it = links.find(index(p));
+        return it == links.end() ? nullptr : &it->second;
+    }
+    void trigger_toggle(size_t ti) {
+        TriggerObj& t = triggers[ti];
+        const int32_t current = tile_at(t.tile);
+        if (t.delay) schedule(uint32_t(t.delay), Task{TaskKind::TriggerDown, int32_t(ti), ++t.gen_down, {}, 0});
+        else trigger_down(t);
+        if (t.duration)
+            schedule(uint32_t(t.duration + t.delay), Task{TaskKind::TriggerUp, int32_t(ti), ++t.gen_up, {}, current});
+    }
+    void trigger_down(TriggerObj& t) {
+        if (t.set_tile) set_tile(t.tile, t.set_tile);
+        else toggle_tile(t.tile);
+        update_tile(t.tile);
+    }
+    void trigger_up(TriggerObj& t, int32_t previous) {
+        if (t.set_tile) set_tile(t.tile, previous);
+        else toggle_tile(t.tile);
+        update_tile(t.tile);
+    }
+    void trigger_loop(size_t ti) {
+        TriggerObj& t = triggers[ti];
+        toggle_tile(t.tile);
+        update_tile(t.tile);
+        if (t.duration) {
+            schedule(uint32_t(t.duration), Task{TaskKind::TriggerDown, int32_t(ti), ++t.gen_down, {}, 0});
+            if (t.release) schedule(uint32_t(t.duration + t.release), Task{TaskKind::TriggerLoop, int32_t(ti), ++t.gen_loop, {}, 0});
+        }
+    }
+    // Rote Pyramiden wechseln alle gemeinsam (SwitchController.toggleRedPyramids).
+    void toggle_red_pyramids() {
+        for (const TilePos& p : red_pyramids) {
+            toggle_tile(p);
+            update_tile(p);
+        }
+    }
+    void reach_checkpoint(CheckpointObj& c) {
+        c.reached = true;
+        sound("GAME/SOUNDZ/FLAGRISE", tile_center(c.tile.x), tile_center(c.tile.y));
+        push_event(GameEventKind::Checkpoint, tile_center(c.tile.x), tile_center(c.tile.y));
+    }
+    void set_pressed(SwitchObj& s, bool pressed) {
+        if (s.pressed == pressed) return;
+        toggle_tile(s.tile);
+        s.pressed = pressed;
+    }
+    SwitchObj* switch_at(TilePos p) {
+        for (SwitchObj& s : switches)
+            if (s.tile == p) return &s;
+        return nullptr;
+    }
+    void press_switch(SwitchObj& s, Grunt* g) {
+        const uint64_t tr = traits_at(s.tile);
+        if (!(tr & kTraitSwitch) || (tr & kTraitLowSwitch)) return;
+        // Kontrollpunkt-Schalter verlangen ein bestimmtes Werkzeug oder Spielzeug (item = Pickup-Nummer).
+        if ((tr & kTraitCheckpointSwitch) && s.item) {
+            const std::string need = pickup_item(s.item);
+            const bool ok = g && (starts_with(need, "WARPSTONE") ? starts_with(g->tool, "WARPSTONEZ") : g->tool == need || g->toy == need);
+            if (!need.empty() && !ok) return;
+        }
+        const int32_t sx = tile_center(s.tile.x), sy = tile_center(s.tile.y);
+        if (!(tr & kTraitCheckpointSwitch)) sound("GAME/SOUNDZ/SWITCHDOWN", sx, sy);
+        set_pressed(s, true);
+        std::vector<LinkRef> refs;
+        if (std::vector<LinkRef>* l = links_of(s.tile)) refs = *l;
+        if (tr & kTraitTimeSwitch) {
+            s.disabled = true;
+            int32_t max_time = 0;
+            for (const LinkRef& r : refs)
+                if (!r.checkpoint) max_time = std::max(max_time, triggers[r.index].delay + triggers[r.index].duration);
+            const size_t si = size_t(&s - switches.data());
+            schedule(uint32_t(max_time), Task{TaskKind::SwitchEnable, int32_t(si), ++s.gen_enable, {}, 0});
+        }
+        if (tr & kTraitManySwitch) {
+            bool all = true;
+            for (const LinkRef& r : refs) {
+                if (r.checkpoint) continue;
+                for (const TilePos& sw : triggers[r.index].links)
+                    if (sw != s.tile && !has(sw, kTraitLowSwitch)) all = false;
+            }
+            if (all) {
+                for (const LinkRef& r : refs) {
+                    if (r.checkpoint) reach_checkpoint(checkpoints[r.index]);
+                    else trigger_toggle(r.index);
+                }
+                if (tr & kTraitCheckpointSwitch)
+                    for (const LinkRef& r : refs)
+                        if (!r.checkpoint)
+                            for (const TilePos& sw : triggers[r.index].links)
+                                if (SwitchObj* o = switch_at(sw)) o->disabled = true;
+            }
+        } else if (tr & kTraitRedSwitch) {
+            toggle_red_pyramids();
+        } else {
+            for (const LinkRef& r : refs)
+                if (!r.checkpoint) trigger_toggle(r.index);
+            if (tr & kTraitOrangeSwitch) {
+                for (const TilePos& sw : s.links) {
+                    SwitchObj* o = switch_at(sw);
+                    if (!o || !o->disabled) continue;
+                    enable_switch(*o);
+                    if (std::vector<LinkRef>* l = links_of(sw)) {
+                        const std::vector<LinkRef> copy = *l;
+                        for (const LinkRef& r : copy)
+                            if (!r.checkpoint) trigger_toggle(r.index);
+                    }
+                }
+            }
+        }
+        if (tr & kTraitSecretSwitch) {
+            sound("GAME/SOUNDZ/SECRETSWITCH", sx, sy);
+            if (g) voice(*g, "VOICES/SECRETSWITCH/SECRETSWITCH", {"A", "B", "C", "D", "E", "F", "G", "H"});
+        }
+        if (tr & (kTraitOneSwitch | kTraitOrangeSwitch | kTraitTimeSwitch | kTraitSecretSwitch)) s.disabled = true;
+    }
+    void enable_switch(SwitchObj& s) {
+        set_pressed(s, false);
+        s.disabled = false;
+    }
+    void release_switch(SwitchObj& s) {
+        if (s.disabled) return;
+        const uint64_t tr = traits_at(s.tile);
+        if (!(tr & kTraitLowSwitch)) return;
+        if (!(tr & kTraitCheckpointSwitch)) sound("GAME/SOUNDZ/SWITCHUP", tile_center(s.tile.x), tile_center(s.tile.y));
+        set_pressed(s, false);
+        std::vector<LinkRef> refs;
+        if (std::vector<LinkRef>* l = links_of(s.tile)) refs = *l;
+        if (tr & kTraitPurpleSwitch) {
+            for (const LinkRef& r : refs)
+                if (!r.checkpoint) trigger_toggle(r.index);
+        } else if (tr & kTraitHoldSwitch) {
+            if (tr & kTraitRedSwitch) toggle_red_pyramids();
+            else
+                for (const LinkRef& r : refs)
+                    if (!r.checkpoint) trigger_toggle(r.index);
+        }
+    }
+
+    // ---- Ausgang (FortController) ----
+    void win(Grunt& by) {
+        if (exit_started) return;
+        exit_started = true;
+        voice(by, voices_exit());
+        push_event(GameEventKind::LevelExit, tile_center(by.tile.x), tile_center(by.tile.y), by.id);
+        for (Grunt& g : grunts) {
+            if (g.team != by.team || !g.alive()) continue;
+            interrupt(g);
+            g.walking = false;
+            g.exiting = true;
+            set_action(g, GruntAction::Exit);
+        }
+        selection.clear();
+        schedule(kTinkleDelay, Task{TaskKind::Tinkle, 0, 0, by.tile, 0});
+        schedule(kWinDelay, Task{TaskKind::WinDone, 0, 0, {}, 0});
+    }
+
+    // ---- Aufgaben ausführen ----
+    void run(const Task& t) {
+        switch (t.kind) {
+            case TaskKind::TriggerDown:
+                if (triggers[size_t(t.owner)].gen_down == t.gen) trigger_down(triggers[size_t(t.owner)]);
+                return;
+            case TaskKind::TriggerUp:
+                if (triggers[size_t(t.owner)].gen_up == t.gen) trigger_up(triggers[size_t(t.owner)], t.value);
+                return;
+            case TaskKind::TriggerLoop:
+                if (triggers[size_t(t.owner)].gen_loop == t.gen) trigger_loop(size_t(t.owner));
+                return;
+            case TaskKind::SwitchEnable:
+                if (switches[size_t(t.owner)].gen_enable == t.gen) enable_switch(switches[size_t(t.owner)]);
+                return;
+            case TaskKind::Crumble:
+                crumbling.erase(index(t.pos));
+                toggle_tile(t.pos);
+                update_tile(t.pos);
+                return;
+            case TaskKind::Tinkle:
+                sound("GAME/SOUNDZ/FINISHLEVEL", tile_center(t.pos.x), tile_center(t.pos.y));
+                return;
+            case TaskKind::WinDone:
+                for (Grunt& g : grunts)
+                    if (g.exiting) g.removed = true;
+                state = GameState::Won;
+                push_event(GameEventKind::Won, 0, 0);
+                return;
+            default:
+                break;
+        }
+        Grunt* g = find_grunt(t.owner);
+        if (!g) return;
+        switch (t.kind) {
+            case TaskKind::Hurt:
+                if (g->hurt_gen == t.gen && g->hurting && g->alive()) hurt(*g, t.value);
+                return;
+            case TaskKind::Charge:
+                if (g->charge_gen != t.gen || g->removed) return;
+                if (g->stamina < 20) ++g->stamina;
+                if (g->stamina < 20) schedule(uint32_t(g->charge_step), Task{TaskKind::Charge, g->id, g->charge_gen, {}, 0});
+                return;
+            case TaskKind::EndPowerup:
+                if (g->powerup_gen == t.gen) {
+                    g->powerup.clear();
+                    g->rate = tool_info(g->tool).rate;
+                }
+                return;
+            default:
+                break;
+        }
+        if (g->gen != t.gen) return;  // abgebrochen
+        if (t.kind == TaskKind::DeathDone) {
+            death_done(*g);
+            return;
+        }
+        if (!g->alive() || g->exiting) return;
+        switch (t.kind) {
+            case TaskKind::FinishMove: finish_move(*g); break;
+            case TaskKind::FinishEntrance:
+            case TaskKind::FinishTool:
+            case TaskKind::FinishStruck:
+                set_idle(*g);
+                check_idle(*g);
+                break;
+            case TaskKind::FinishPickup: finish_pickup(*g); break;
+            case TaskKind::ToolBreak: tool_break(*g, t.pos); break;
+            case TaskKind::ToolDig: tool_dig(*g, t.pos, t.value); break;
+            case TaskKind::WalkRetry:
+            case TaskKind::Think: check_idle(*g); break;
+            case TaskKind::AttackHit: attack_hit(*g, t.value); break;
+            case TaskKind::FinishAttack:
+                set_action(*g, GruntAction::AttackIdle);
+                check_idle(*g);
+                break;
+            default: break;
+        }
+    }
+
+    void step() {
+        now += kStepMs;
+        while (!tasks.empty() && tasks.begin()->first.first <= now) {
+            const Task t = tasks.begin()->second;
+            tasks.erase(tasks.begin());
+            run(t);
+        }
+    }
+
+    // ---- Aufbau ----
+    void build_asset_index(const GameData& data) {
+        for (const RezArchive* a : {&data.rez(), data.voices()}) {
+            if (!a) continue;
+            for (const RezEntry& e : a->entries()) {
+                const std::string& p = e.path;
+                if (p.size() > 4 && p.compare(p.size() - 4, 4, ".WAV") == 0) wav_paths.insert(p);
+            }
+        }
+        // Bildersätze der Gegenstände: GAME/IMAGEZ/INGAMEICONZ/<ART>/<NAME>/FRAMEnnn.PID oder .../<NAME>.PID.
+        const std::string prefix = "GAME/IMAGEZ/INGAMEICONZ/";
+        for (const RezEntry& e : data.rez().entries()) {
+            if (e.path.compare(0, prefix.size(), prefix) != 0) continue;
+            std::string set = e.path.substr(0, e.path.size() - 4);
+            const size_t slash = set.rfind('/');
+            if (set.compare(slash + 1, 5, "FRAME") == 0) set = set.substr(0, slash);
+            std::string ref = set.substr(std::string("GAME/IMAGEZ/").size());
+            std::replace(ref.begin(), ref.end(), '/', '_');
+            const std::string item = pickup_item_from_image(ref);
+            if (!item.empty() && !item_images.count(item)) item_images[item] = set;
+        }
+    }
+
+    void load(const GameData& data, const WwdLevel& level) {
+        build_asset_index(data);
+        rules = std::make_unique<TileRules>(level_area(level));
+        const WwdPlane& plane = level.main_plane();
+        if (plane.tile_width != kTileSize || plane.tile_height != kTileSize)
+            throw std::runtime_error("Spiellogik: Hauptebene hat keine 32er Kacheln");
+        w = plane.tiles_x;
+        h = plane.tiles_y;
+        tiles = plane.tiles;
+        occ.assign(tiles.size(), 0);
+        int32_t next_grunt = 1;
+        for (size_t i = 0; i < plane.objects.size(); ++i) {
+            const WwdObject& o = plane.objects[i];
+            const TilePos p = gruntz::tile_at(o.x, o.y);
+            if (!valid(p)) continue;
+            const std::string& logic = o.logic;
+            if (logic == "GruntStartingPoint") {
+                // buildLogic.ts GruntStartingPoint: points = KI, powerup = Werkzeug, damage = Spielzeug,
+                // smarts = Team, direction = Alarmweite.
+                Grunt g;
+                g.id = next_grunt++;
+                g.wwd_index = int(i);
+                g.team = o.smarts;
+                g.ai = ai_name(o.points);
+                const std::string forced = ai_tool(g.ai);
+                g.tool = !forced.empty() ? forced : tool_from_index(o.powerup);
+                g.toy = toy_from_index(o.damage);
+                // Farbe wie Dizgruntled: Gegner ohne KI nach Team, sonst COLORS[points] (Spieler: ORANGE, vermutet).
+                g.color = g.ai.empty() && g.team > 0 ? team_color_name(g.team) : color_name(o.points);
+                g.alert_distance = o.direction;
+                g.rate = tool_info(g.tool).rate;
+                g.tile = p;
+                if (occ[size_t(index(p))]) continue;  // doppelter Startpunkt
+                occ[size_t(index(p))] = g.id;
+                if (g.team == 0) {
+                    set_action(g, GruntAction::Entrance);
+                    g.entrance_kind = "ONE";
+                }
+                grunts.push_back(g);
+            } else if (logic == "InGameIcon") {
+                ItemObj it;
+                it.id = next_item_id++;
+                it.wwd_index = int(i);
+                it.tile = p;
+                it.item = pickup_item_from_image(o.image_set);
+                items.push_back(it);
+            } else if (logic == "CoveredPowerup") {
+                ItemObj it;
+                it.id = next_item_id++;
+                it.wwd_index = int(i);
+                it.tile = p;
+                it.item = pickup_item(o.powerup);
+                it.hidden = true;
+                it.reveal_tile = o.smarts;
+                items.push_back(it);
+            } else if (logic == "InGameText") {
+                ItemObj it;
+                it.id = next_item_id++;
+                it.wwd_index = int(i);
+                it.tile = p;
+                it.item = "HELPBOX";
+                it.help = true;
+                it.help_text = o.smarts;
+                items.push_back(it);
+            } else if (logic == "TileTrigger" || logic == "TileSecretTrigger") {
+                // buildLogic.ts: points = Verzögerung, damage = Dauer, health = Rückstellzeit (TileTrigger),
+                // smarts = feste Kachel (TileSecretTrigger).
+                TriggerObj t;
+                t.tile = p;
+                t.delay = o.points;
+                t.duration = o.damage;
+                if (logic == "TileTrigger") t.release = o.health > 0 ? o.health : o.damage;
+                else t.set_tile = o.smarts;
+                t.links = read_links(o);
+                for (const TilePos& l : t.links) links[index(l)].push_back(LinkRef{false, triggers.size()});
+                triggers.push_back(t);
+            } else if (logic == "TileTriggerSwitch") {
+                SwitchObj s;
+                s.tile = p;
+                s.item = o.smarts;
+                s.links = read_links(o);
+                switches.push_back(s);
+            } else if (logic == "CheckpointTrigger") {
+                CheckpointObj c;
+                c.tile = p;
+                c.links = read_links(o);
+                for (const TilePos& l : c.links) links[index(l)].push_back(LinkRef{true, checkpoints.size()});
+                checkpoints.push_back(c);
+            } else if (logic == "GiantRock") {
+                // buildLogic.ts GiantRock: 9 Kacheln nach dem Bruch aus move/hit/attack_rect (je left, top, right),
+                // powerup = Gegenstand darunter.
+                GiantRockObj r;
+                r.center = p;
+                const WwdRect* rc[3] = {&o.move_rect, &o.hit_rect, &o.attack_rect};
+                for (int k = 0; k < 3; ++k) {
+                    r.tiles[k * 3 + 0] = rc[k]->left;
+                    r.tiles[k * 3 + 1] = rc[k]->top;
+                    r.tiles[k * 3 + 2] = rc[k]->right;
+                }
+                r.item = pickup_item(o.powerup);
+                rocks.push_back(r);
+            } else if (logic == "Brickz") {
+                BrickzObj b;
+                b.tile = p;
+                b.value = "";
+                brickz.push_back(b);
+            } else if (logic == "ExitTrigger") {
+                forts.push_back(FortObj{p, o.smarts});
+            }
+        }
+        // Ziegelstapel aus der Kachel ablesen (BrickzController.restore).
+        for (BrickzObj& b : brickz) {
+            const std::string& type = rules->type_name(tile_at(b.tile));
+            if (starts_with(type, "BRICKZ_")) b.value = type.substr(7);
+        }
+        // Schalter, die unten beginnen, gelten als gedrückt (SwitchController.init).
+        for (SwitchObj& s : switches) {
+            const uint64_t tr = traits_at(s.tile);
+            if (tr & kTraitLowSwitch) {
+                if (tr & kTraitOrangeSwitch) s.disabled = true;
+                s.pressed = true;
+            }
+        }
+        for (int32_t y = 0; y < h; ++y)
+            for (int32_t x = 0; x < w; ++x)
+                if (has(TilePos{x, y}, kTraitRedPyramid)) red_pyramids.push_back(TilePos{x, y});
+        // Selbstlaufende Auslöser (TriggerController.init).
+        for (size_t i = 0; i < triggers.size(); ++i) {
+            TriggerObj& t = triggers[i];
+            if (!has(t.tile, kTraitAuto)) continue;
+            if (t.delay) schedule(uint32_t(t.delay), Task{TaskKind::TriggerLoop, int32_t(i), ++t.gen_loop, {}, 0});
+            else trigger_loop(i);
+        }
+        // Eigene Grunts kommen durch ein Wurmloch (GruntController.init: Enter, TELEPORT_TIME).
+        bool first = true;
+        for (Grunt& g : grunts) {
+            if (g.action == GruntAction::Entrance) {
+                schedule_grunt(g, kTeleportTime, TaskKind::FinishEntrance);
+                if (first) voice(g, voices_entry());
+                first = false;
+            } else {
+                check_idle(g);
+            }
+        }
+        tile_changes.clear();
+    }
+};
+
+Game::Game() : impl_(std::make_unique<Impl>()) {}
+Game::~Game() = default;
+
+void Game::load(const GameData& data, const WwdLevel& level) {
+    impl_ = std::make_unique<Impl>();
+    impl_->load(data, level);
+}
+
+bool Game::select(int32_t id, bool add) {
+    Impl& m = *impl_;
+    const Grunt* g = m.find_grunt(id);
+    if (!g || g->team != 0 || !g->alive() || g->exiting) return false;
+    if (!add) m.selection.clear();
+    if (std::find(m.selection.begin(), m.selection.end(), id) == m.selection.end()) m.selection.push_back(id);
+    m.voice(*g, voices_select());
+    return true;
+}
+
+bool Game::select_at(int32_t x, int32_t y, bool add) {
+    Impl& m = *impl_;
+    const TilePos p = tile_at(x, y);
+    for (const Grunt& g : m.grunts) {
+        if (g.team != 0 || !g.alive() || g.exiting) continue;
+        int32_t gx, gy;
+        m.position(g, gx, gy);
+        if (tile_at(gx, gy) == p || g.occupied() == p) return select(g.id, add);
+    }
+    return false;  // Auswahl bleibt: ein Klick daneben ist ein Befehl (command_use/command_move)
+}
+
+int Game::select_rect(int32_t x0, int32_t y0, int32_t x1, int32_t y1, bool add) {
+    Impl& m = *impl_;
+    if (!add) m.selection.clear();
+    const int32_t l = std::min(x0, x1), r = std::max(x0, x1), t = std::min(y0, y1), b = std::max(y0, y1);
+    int n = 0;
+    for (const Grunt& g : m.grunts) {
+        if (g.team != 0 || !g.alive() || g.exiting) continue;
+        int32_t gx, gy;
+        m.position(g, gx, gy);
+        if (gx < l || gx > r || gy < t || gy > b) continue;
+        if (std::find(m.selection.begin(), m.selection.end(), g.id) == m.selection.end()) m.selection.push_back(g.id);
+        ++n;
+    }
+    if (n) m.voice(*m.find_grunt(m.selection.front()), voices_select());
+    return n;
+}
+
+void Game::clear_selection() { impl_->selection.clear(); }
+std::vector<int32_t> Game::selection() const { return impl_->selection; }
+
+namespace {
+bool issue(Game::Impl& m, int32_t x, int32_t y, bool use_tool) {
+    if (m.state != GameState::Running) return false;
+    const TilePos target = tile_at(x, y);
+    if (!m.valid(target)) return false;
+    Grunt* enemy = m.grunt_on(target);
+    if (enemy && (enemy->team == 0 || !enemy->alive())) enemy = nullptr;
+    if (enemy) use_tool = true;
+    Grunt* first = nullptr;
+    for (int32_t id : m.selection) {
+        Grunt* g = m.find_grunt(id);
+        if (!g || !g->alive() || g->exiting) continue;
+        bool found = false;
+        m.plan(*g, g->moving ? g->move_to : g->tile, target, use_tool, false, found);
+        if (!found) continue;
+        g->walking = true;
+        g->walk_target = target;
+        g->walk_use_tool = use_tool;
+        g->enemy_id = enemy ? enemy->id : 0;
+        g->walk_retries = 0;
+        if (!first) first = g;
+        if (!m.busy(*g)) m.restart(*g);
+    }
+    if (first) m.voice(*first, enemy ? voices_attack_command() : voices_good_command());
+    else if (!m.selection.empty())
+        if (const Grunt* g = m.find_grunt(m.selection.front())) m.voice(*g, voices_bad_command());
+    return first != nullptr;
+}
+}  // namespace
+
+bool Game::command_move(int32_t x, int32_t y) { return issue(*impl_, x, y, false); }
+bool Game::command_use(int32_t x, int32_t y) { return issue(*impl_, x, y, true); }
+
+void Game::tick(uint32_t ms) {
+    Impl& m = *impl_;
+    m.acc += ms;
+    while (m.acc >= kStepMs) {
+        m.acc -= kStepMs;
+        m.step();
+    }
+}
+
+std::vector<GruntPose> Game::poses() const {
+    const Impl& m = *impl_;
+    std::vector<GruntPose> out;
+    for (const Grunt& g : m.grunts) {
+        if (g.removed) continue;
+        GruntPose p;
+        p.id = g.id;
+        m.position(g, p.x, p.y);
+        p.facing = g.facing;
+        p.action = g.action;
+        p.variant = g.variant;
+        if (g.powerup == "DEATHTOUCH") p.tool = "REAPER";
+        else if (g.powerup == "CONVERSION") p.tool = "HAREKRISHNA";
+        else if (g.tool.empty()) p.tool = "NORMAL";
+        else if (starts_with(g.tool, "WARPSTONE")) p.tool = "WARPSTONE";
+        else p.tool = g.tool;
+        p.color = g.color;
+        p.death_kind = g.action == GruntAction::Death ? g.death_kind : "";
+        p.entrance_kind = g.action == GruntAction::Entrance ? g.entrance_kind : "";
+        p.action_time_ms = int32_t(m.now - g.action_start);
+        p.selected = std::find(m.selection.begin(), m.selection.end(), g.id) != m.selection.end();
+        p.health = g.health;
+        out.push_back(p);
+    }
+    return out;
+}
+
+std::vector<TileChange> Game::take_tile_changes() { return std::move(impl_->tile_changes); }
+std::vector<ObjectChange> Game::take_object_changes() { return std::move(impl_->object_changes); }
+std::vector<GameEvent> Game::take_events() { return std::move(impl_->events); }
+GameState Game::state() const { return impl_->state; }
+uint32_t Game::time_ms() const { return impl_->now; }
+
+const TileRules& Game::rules() const {
+    if (!impl_->rules) throw std::logic_error("Spiellogik: kein Level geladen");
+    return *impl_->rules;
+}
+int32_t Game::tiles_x() const { return impl_->w; }
+int32_t Game::tiles_y() const { return impl_->h; }
+int32_t Game::tile(TilePos p) const { return impl_->tile_at(p); }
+uint64_t Game::traits(TilePos p) const { return impl_->traits_at(p); }
+
+namespace {
+GruntInfo info_of(const Game::Impl& m, const Grunt& g) {
+    GruntInfo i;
+    i.id = g.id;
+    i.team = g.team;
+    i.tile = g.tile;
+    i.tool = g.tool;
+    i.toy = g.toy;
+    i.ai = g.ai;
+    i.health = g.health;
+    i.stamina = g.stamina;
+    i.alive = g.alive();
+    i.busy = m.busy(g);
+    i.action = g.action;
+    return i;
+}
+}  // namespace
+
+std::vector<GruntInfo> Game::grunts() const {
+    std::vector<GruntInfo> out;
+    for (const Grunt& g : impl_->grunts)
+        if (!g.removed) out.push_back(info_of(*impl_, g));
+    return out;
+}
+
+bool Game::grunt(int32_t id, GruntInfo& out) const {
+    const Grunt* g = impl_->find_grunt(id);
+    if (!g) return false;
+    out = info_of(*impl_, *g);
+    return true;
+}
+
+int32_t Game::grunt_at(TilePos p) const {
+    const Impl& m = *impl_;
+    return m.valid(p) ? m.occ[size_t(m.index(p))] : 0;
+}
+
+std::vector<Game::Item> Game::items() const {
+    std::vector<Item> out;
+    for (const ItemObj& it : impl_->items)
+        if (it.present && !it.hidden) out.push_back(Item{it.id, it.wwd_index, it.tile, it.item});
+    return out;
+}
+
+int Game::hidden_items() const {
+    int n = 0;
+    for (const ItemObj& it : impl_->items)
+        if (it.present && it.hidden) ++n;
+    return n;
+}
+
+int Game::coins() const { return impl_->coins; }
+std::string Game::secret_letters() const { return impl_->letters; }
+size_t Game::missing_assets() const { return impl_->missing; }
+
+std::vector<TilePos> Game::find_path(int32_t grunt_id, TilePos to, bool use_tool) const {
+    const Impl& m = *impl_;
+    const Grunt* g = m.find_grunt(grunt_id);
+    if (!g) return {};
+    bool found = false;
+    return m.plan(*g, g->moving ? g->move_to : g->tile, to, use_tool, false, found);
+}
+
+void Game::set_tile(TilePos p, int32_t t) {
+    Impl& m = *impl_;
+    if (!m.valid(p)) return;
+    m.set_tile(p, t);
+    m.update_tile(p);
+}
+
+bool Game::give_tool(int32_t grunt_id, const std::string& tool) {
+    Grunt* g = impl_->find_grunt(grunt_id);
+    if (!g || !g->alive()) return false;
+    g->tool = tool;
+    g->rate = tool_info(tool).rate;
+    return true;
+}
+
+bool Game::place_grunt(int32_t grunt_id, TilePos p) {
+    Impl& m = *impl_;
+    Grunt* g = m.find_grunt(grunt_id);
+    if (!g || !g->alive() || g->moving || !m.valid(p)) return false;
+    if (m.occ[size_t(m.index(p))] && m.occ[size_t(m.index(p))] != g->id) return false;
+    m.occ[size_t(m.index(g->tile))] = 0;
+    g->tile = p;
+    m.occ[size_t(m.index(p))] = g->id;
+    return true;
+}
+
+}  // namespace gruntz

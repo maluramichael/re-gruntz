@@ -1,0 +1,147 @@
+# Modul game: Steuerung und Spiellogik (Meilenstein 4)
+
+Karte #3254. Ordner `engine/game/`, Test `tests/test_game.cpp`. Die Logik zeichnet nichts, braucht keine Windows-Header und rechnet deterministisch. Sie liest nur `WwdLevel` (Hauptebene) und für Pfadprüfungen das Verzeichnis von `GameData`.
+
+## Dateien
+
+| Datei | Inhalt |
+|---|---|
+| `game/grunt_pose.h` | Vertrag zur Darstellung (unverändert übernommen) |
+| `game/tile_rules.h/.cpp` | Kachelnummer -> Typ -> Merkmale, Umschaltregeln, Gebietswerte, Pfeilrichtung, Gebietsnummer aus dem WWD-Kopf |
+| `game/items.h/.cpp` | Gegenstände (Pickup-Nummern, Bildverweis -> Gegenstand), Werkzeugwerte, Teamfarben, KI-Namen, Sprachvarianten |
+| `game/game.h/.cpp` | `Game`: Levelzustand, Grunts, Auswahl, Befehle, Wegsuche, Werkzeuge, Schalter, Tod, Ausgang, Ereignisse |
+
+## API
+
+```cpp
+Game game;
+game.load(data, level);                 // GameData (nur Pfadprüfung), WwdLevel
+game.select_at(x, y, add);              // Weltpixel; true bei eigenem Grunt, sonst bleibt die Auswahl
+game.select_rect(x0, y0, x1, y1, add);  // Rahmen, liefert Anzahl
+game.command_use(x, y);                 // Linksklick auf Boden: hingehen und Werkzeug anwenden / angreifen
+game.command_move(x, y);                // Rechtsklick: nur hingehen
+game.tick(ms);                          // Zeit vorrücken, intern in Schritten zu 10 ms
+game.poses();                           // std::vector<GruntPose>
+game.take_tile_changes();               // neue Kachelnummern der Hauptebene seit dem letzten Aufruf
+game.take_object_changes();             // Gegenstände weg (aufgehoben) oder neu (freigelegt)
+game.take_events();                     // Ton, Stimme, Animation, Schritt, Pickup, Tod, Hilfe, Checkpoint, Ausgang
+game.state();                           // Running, Won, Lost
+```
+
+Abfragen: `tile`, `traits`, `rules`, `grunts`, `grunt(id)`, `grunt_at`, `items`, `hidden_items`, `coins`, `secret_letters`, `find_path`, `missing_assets`. Hilfen für Tests und Schummeltasten: `set_tile` (wie ein Auslöser, prüft den Grunt darauf), `give_tool`, `place_grunt`.
+
+Koordinaten: Weltpixel der Hauptebene wie die WWD-Objekte, Kachel = Pixel / 32, Grunts stehen in der Kachelmitte (`tile_center`). Beim Laufen liefert die Pose die linear eingeblendete Position zwischen zwei Kachelmitten.
+
+### Zeitmodell
+
+`tick(ms)` sammelt Zeit und rechnet ganze Schritte zu 10 ms (`Game::kStepMs`), der Rest bleibt für den nächsten Aufruf. Alle zeitlichen Abläufe sind Aufgaben mit fester Fälligkeit (wie die Aufgabenliste in Dizgruntled `logic/Registry.ts`). Abbrechen läuft über Generationszähler je Grunt, Auslöser und Schalter. Zufall (Sprachvarianten) kommt aus einem festen Kongruenzgenerator. Zwei Läufe mit denselben Eingaben ergeben dieselben Ereignisse, auch bei ungleichmäßigen Zeitscheiben (geprüft in `game_selection_and_determinism`).
+
+## Regeln und Herkunft
+
+Hauptquelle ist Dizgruntled (MIT, `<projekte>/_extern/gruntz-dizgruntled`, Stand `301536c`). Tabellen und Regeln sind nachgebaut, nicht als Code übernommen; jede Stelle nennt die Datei im Kommentar. Keine Zeile stammt aus `Gruntz.exe`.
+
+| Regel | Quelle | Stand |
+|---|---|---|
+| Kachelnummer n -> Typ (Liste 1..329, einige Todeskacheln je nach Gebiet 1..4 oder 5..8, Kachel 267 Loch nur in Gebiet 2) | `data/TileTypes.ts`, `logic/Registry.ts` (Typ für `i + 1`) | übernommen, am Archiv geprüft (unten) |
+| Merkmale je Typ (`nogo`, `solid`, `water`, `death`, `hole`, `pain`, `break`, `dig`, Schalterarten, Pyramiden, Brücken ...) | `data/TileTraits.ts` | übernommen |
+| Kachelnummer über 100000 oder -1 (leer) = Tod | `Registry.getTileTraits` | übernommen; -1 kommt in den Hauptebenen nur in Gebiet 4, 5 und 8 vor (8587 Kacheln), alle mit Todesart FALL: Abgrund, passt |
+| Umschalten (Brücke hoch/runter, Pyramide, Schalter, Fels -> Boden, Erdhügel <-> Loch, Ziegel, Bröckelbrücke) mit Animation, Bildersatz, Ton | `data/TileToggles.ts`; Zieltyp = erste Nummer dieses Typs (`Registry.tileIds`) | übernommen |
+| Todesart der Todeskacheln je Gebiet (SINK, BURN, FALL, MELT) | `data/AreaInfo.ts` | übernommen |
+| Gebietsnummer aus dem Kachelverzeichnis des WWD-Kopfs (`\AREA1\TILEZ`) | `rez/getWorldRez.ts` (Byte 469) | belegt: passt bei allen 54 Leveln zum Archivpfad |
+| Pfeilrichtung 201..208 (N, S, W, O je zweimal) | `data/data.ts getTileDirection` | belegt, siehe Befunde |
+| Objekte aus WWD: GruntStartingPoint (points = KI, powerup = Werkzeug, damage = Spielzeug, smarts = Team, direction = Alarmweite), InGameIcon (Gegenstand aus dem Bildverweis), CoveredPowerup (powerup = Gegenstand, smarts = Kachel danach), InGameText (smarts = Textnummer), TileTrigger (points Verzögerung, damage Dauer, health Rückstellzeit), TileSecretTrigger (smarts = feste Kachel), TileTriggerSwitch (smarts = verlangter Gegenstand), Verknüpfungen in move/hit/attack_rect als `x * 256 + y`, CheckpointTrigger, GiantRock (9 Kacheln aus den Rechtecken), Brickz, ExitTrigger | `logic/buildLogic.ts`, `logic/Pickup.ts` | übernommen, an LEVEL1 nachgezählt |
+| Gegenstandsnummern, Werkzeug- und Spielzeuglisten | `logic/Pickup.ts` | übernommen |
+| Werkzeugwerte (Schrittdauer 600 ms, Schaden, Erholung, Angriffszeiten, Todesdauer) | `data/GruntInfo.ts` | übernommen (bei zwei Werten der erste) |
+| Laufen: ein Schritt je Kachel in `rate` ms, auch diagonal; Superspeed halbiert | `controllers/grunt/MoveController.ts` | übernommen |
+| Diagonale nur, wenn keine der beiden Ecken `solid` ist (`nogo` erlaubt) | `Registry.canMoveBetween` | übernommen |
+| Betreten: nicht `nogo`, nicht `solid`, Wasser nur mit TOOB/WINGZ, Kachel frei (Zielkachel wird beim Losgehen belegt) | `MoveController.canMoveTo`, `enterTile/exitTile` | übernommen |
+| Ankunft auf einer Kachel: Tod prüfen, Gegenstand aufheben, Schalter drücken, Festung mit Warpstein, Pfeil schiebt weiter (Auftrag endet) | `grunt/TileController.checkTile` | übernommen |
+| Tod: `solid`/`nogo` unter dem Grunt = EXPLODE, Loch = HOLE, Wasser = SINK, Todeskachel = Gebietstod, 0 Lebenspunkte = DEATH des Werkzeugs; Dauer je Art | `TileController.checkTileDeath`, `grunt/DeathController.ts` | übernommen |
+| Stacheln: 2 Punkte sofort, dann alle 1000 ms | `TileController.hurt` | übernommen |
+| Bröckelbrücke schaltet 1000 ms nach dem Betreten um | `TileController` (CRUMBLE_DELAY) | übernommen |
+| Aufheben: 1240 ms, Werkzeug ersetzt das alte, Ton TREASURE oder POWERUP, Stimme `VOICES/PICKUPZ/<NAME>PICKUP<A/B>` | `controllers/PickupController.ts` | übernommen |
+| Gauntletz: nur auf `break`, Bruch nach 1200 ms, fertig nach weiteren 600 ms; Riesenfels bricht ganz, Ziegel einzeln, verdeckter Gegenstand erscheint | `grunt/ToolController.ts`, `GiantRockController.ts`, `BrickzController.ts`, `HiddenPickupController.ts` | übernommen |
+| Schaufel: nur auf `dig`, drei Erdwürfe nach 600/1200/1200 ms, Umschalten nach weiteren 800 ms | `ToolController.useShovel` | übernommen |
+| Ausdauer: nach Werkzeug 0, erholt sich in 20 Stufen über `itemRecharge` (sonst `recharge`) | `AttackController.chargeStamina` | übernommen |
+| Schalter (Tritt-, Halte-, Einmal-, Mehrfach-, Zeit-, Orange-, Rot-, Geheim-, Kontrollpunktschalter) und Auslöser (Verzögerung, Dauer, Rückstellung, Selbstlauf) | `controllers/SwitchController.ts`, `TriggerController.ts` | übernommen |
+| Kontrollpunkt: Fahne bei allen gedrückten Mehrfachschaltern | `CheckpointFlagController.ts` | übernommen (ohne Speichern) |
+| Ausgang: Grunt mit Warpstein betritt die Festung oder eine der 8 Nachbarkacheln, alle eigenen Grunts gehen ab, nach 4960 ms geschafft | `controllers/FortController.ts` | übernommen |
+| Eigene Grunts kommen zu Beginn durch ein Wurmloch (Aktion Entrance, Art ONE, 6370 ms) | `GruntController.init` | übernommen |
+| Teamfarbe: Gegner ohne KI nach Team (ORANGE, GREEN, BLUE, RED), sonst `COLORS[points]`, eigene Grunts damit ORANGE | `buildLogic.ts` | vermutet (Dizgruntled-Deutung) |
+
+### Wegsuche
+
+A* von der Kachel des Grunts zum Ziel, 8 Richtungen in der Reihenfolge von Dizgruntled `DIRECTIONS`, Kosten 1000 gerade und 1001 diagonal (`utils/math.ts getWalkDistance`), Gleichstand nach Einfügereihenfolge (deterministisch). Gesperrt sind `nogo`, `solid`, Wasser ohne Schwimmwerkzeug und stehende Gegner ohne Auftrag (`utils/Flood.ts isValidPoint`). Ist das Ziel selbst nicht betretbar (Fels, Wand, Gegner) oder ist ein Werkzeug verlangt, endet der Weg auf einer Nachbarkachel (Dizgruntled erreicht das über die Flut vom Ziel aus). Der Weg wird nach jedem Schritt neu berechnet, damit Brücken und Pyramiden sofort zählen. Blockiert ein eigener Grunt, wird mit allen Grunts als Hindernis neu gesucht, sonst bis zu fünfmal 300 ms gewartet.
+
+Abweichungen von Dizgruntled (eigene Entscheidung, nicht belegt):
+
+- Tod und Loch sind für den Spieler nur als Ziel erlaubt. Dizgruntled lässt den Spieler auch hindurch planen (`getFloodAllow`), dann laufen Grunts beim Umweg in Löcher. Stacheln und Pfeile bleiben für den Spieler begehbar, kosten aber 20 Kacheln Aufschlag; für die KI sind sie gesperrt wie in Dizgruntled.
+- Warten auf blockierende Grunts (Dizgruntled gibt sofort auf, mit Vermerk TODO).
+
+## Befunde am Archiv
+
+Geprüft in `tile_rules_match_levels` an allen 54 Leveln aus `GRUNTZ.REZ` (Patch überlagert):
+
+- Gebietsnummer aus dem WWD-Kopf stimmt bei allen Leveln mit dem Verzeichnis `AREAn` überein.
+- Jede Kachelnummer der Hauptebenen hat einen Typ. Ausnahme: 91 bis 95 (460 Kacheln) stehen in Dizgruntled als `INVALID` (ohne Merkmale, also begehbar). Sie kommen nur in Gebiet 5 und 6 und in den Mehrspielerleveln vor; die Bilder sind Bodenkacheln (Teppichränder in Gebiet 5, blaue Fliesen in Gebiet 6, angesehen), die Nachbarn sind Boden und Brücken. Behandlung als begehbarer Boden ist damit belegt genug, ein eigener Typname fehlt.
+- Pfeile: Mit der Richtung aus `getTileDirection` (205 Nord, 206 Süd, 207 West, 208 Ost) schieben nur 2 von 2692 Pfeilen in eine feste Wand (je einer in Gebiet 4 und 7). Nach den Typnamen aus `TileTypes.ts` (205 ARROW_T, 206 ARROW_R, 207 ARROW_B, 208 ARROW_L) wären es 623. Die Typnamen der Pfeile sind also irreführend, die Richtung ist belegt. An LEVEL1 zusätzlich von Hand: Pfeile 207 in Reihe 2 schieben auf Boden, 208 in Spalte 17 nicht in die Treppe.
+- Alle 1196 TileTriggerSwitch liegen auf Schalterkacheln, 69 davon verdeckt: unter Fels oder Erdhügel liegt ein CoveredPowerup, dessen `smarts` die Schalterkachel ist, unter einem Riesenfelsen steht sie in dessen Kachelliste. Das Aufdecken setzt die Schalterkachel.
+- Alle 561 Startpunkte liegen auf betretbaren Kacheln, alle 1242 InGameIcon auch, alle 911 CoveredPowerup unter brech- oder grabbaren Kacheln.
+- Leere Kacheln (-1) gibt es nur in Gebiet 4, 5 und 8, deren Todesart FALL ist (Abgrund); Dizgruntled wertet sie als Todeskachel, das passt.
+- Von 6544 TileTrigger liegt einer nicht auf einer umschaltbaren Kachel (LEVEL24 bei 55,7 auf DEF, ohne Wirkung).
+
+LEVEL1 (Gebiet 1): 3 Grunts (Startgrunt bei (15,14), gefangener Keulen-Grunt bei (2,4) hinter einer Pyramide, Gegner Defender mit Goober bei (4,23)), 9 sichtbare Gegenstände (Gauntletz, Warpstein, Münze, Wasserball, Buchstabe W, 4 Hilfebücher), 2 verdeckte Münzen. Der Test `game_win_level1` spielt das Level nur mit Befehlen durch: blauer Schalter (Brücke) -> Gauntletz -> Kontrollpunktschalter mit Gauntletz (Pyramiden runter) -> Pfeile schieben bis (10,2) -> Fels (3,16) -> Riesenfels (9,23) -> Warpstein -> Festung, geschafft nach rund 78 s Spielzeit.
+
+## Offene Punkte
+
+- Werkzeuge außer Gauntletz und Schaufel (Bombe, Ziegel legen, Zauberstab, Spion, Zeitbombe, Feder, Flügel, Toobz-Animation) und alle Spielzeuge: Gegenstände werden aufgehoben und getragen, aber nicht angewendet.
+- Kampf und KI stark vereinfacht: Nahkampf mit Schaden und Ausdauer aus `GruntInfo.ts`, Gegner greifen Nachbarn an, Jäger-KI (DumbChaser, SmartChaser, HitAndRun) verfolgt innerhalb der Alarmweite. Keine Fernwaffen, kein Ausweichen, keine Wachposten, keine Teleporter, Rollkugeln, Statische Gefahren, UFOs, Schleim, Regenwolken.
+- Schwarze Ziegel als Sprengsatz und goldene Ziegel mit Gauntletz fehlen.
+- Pfützen (GruntPuddle), Goober, Grunt-Öfen, Megaphon, Zeitstopp, Kontrollpunkt speichern.
+- Warpstein unter einem CoveredPowerup wird `WARPSTONEZ1` (Dizgruntled nimmt die Stufe des Levels).
+- Toob im Wasser schaltet sofort auf `TOOBWATER` ohne die Ein- und Aussteigezeit (1400/1520 ms).
+- Teamfarbe des Spielers (ORANGE) ist Dizgruntled-Deutung.
+
+## Integration
+
+Bestehende Dateien wurden nicht geändert (auch `grunt_pose.h` nicht). `app/main.cpp` bleibt unverändert; die Einbindung ist Aufgabe des Integrationsschritts.
+
+### app/main.cpp: Maus und Zeit
+
+- Nach dem Laden des Levels: `Game game; game.load(data, level);`
+- Je Bild: `game.tick(vergangene_ms)` mit der echten Bildzeit (ungleichmäßig ist in Ordnung). Bei Pause nicht ticken. Große Sprünge (Fenster verschoben) auf z. B. 250 ms kappen.
+- Maus in Weltpixel umrechnen: `wx = cam_x + mx / scale`, `wy = cam_y + my / scale` (Hauptebene, ohne Parallaxe).
+- Linksklick: `if (!game.select_at(wx, wy, shift)) game.command_use(wx, wy);` (wie Dizgruntled: Linksklick auf Boden = hingehen und Werkzeug benutzen, auf Gegner = angreifen). Ziehen mit links: `select_rect`.
+- Rechtsklick: `game.command_move(wx, wy)` (nur laufen).
+- `state()` nach jedem Tick: `Won` -> Bootybildschirm/Menü, `Lost` -> Neustart oder Menü. Das Ereignis `LevelExit` kommt 4960 ms vor `Won` (Abgangsanimation).
+
+### anim (engine/scene): Posen, Kacheln, Gegenstände
+
+- `poses()` je Bild zeichnen. Belegung der Aktionen durch die Logik:
+  - `Idle` (variant 1), `Walk`, `Attack` (variant 1/2), `AttackIdle`, `Struck`.
+  - `UseItem`: Werkzeug auf einer Kachel. Dizgruntled spielt dafür `GRUNTZ/ANIZ/<WERKZEUG>GRUNT/ITEM.ANI` (`views/GruntView.ts`, Fall `Tool`); `USE-ITEM.ANI` gibt es nicht für jedes Werkzeug (GAUNTLETZGRUNT hat nur ITEM.ANI, belegt am Archiv). Empfehlung: ITEM.ANI, USE-ITEM.ANI nur, wenn vorhanden und passend.
+  - `Item`: Aufheben eines Gegenstands (1240 ms) oder Hilfebuchs (1160 ms). Dizgruntled zeigt dafür `GRUNTZ/ANIZ/PICKUPS/<NAME>.ANI` mit Bildern `GRUNTZ/IMAGEZ/PICKUPS`; der Pfad steht im gleichzeitigen Ereignis `Pickup` bzw. `Help` (`animation`, `images`, `grunt_id`).
+  - `Death`: `death_kind` leer = `DEATH.ANI` des Werkzeugs (0 Lebenspunkte), sonst `GRUNTZ/ANIZ/DEATHZ/<death_kind>` (SINK, HOLE, EXPLODE, SQUASH, BURN, FALL, MELT). Nach der Todesdauer verschwindet die Pose.
+  - `Entrance` mit `entrance_kind` "ONE" (6370 ms), `Exit` beim Abgang (Dizgruntled: `GRUNTZ/ANIZ/EXITZ/ONE`, Bilder `GRUNTZ/IMAGEZ/EXITZ`).
+  - `tool`: Ordnerpräfix (NORMAL, GAUNTLETZ, SHOVEL, WARPSTONE für WARPSTONEZ1..4, TOOBWATER, REAPER/HAREKRISHNA bei Powerups).
+  - `action_time_ms` läuft beim Gehen über mehrere Kacheln weiter (Laufanimation ohne Neustart je Schritt).
+- `take_tile_changes()` je Bild: jede Änderung `(x, y, tile)` setzt die Kachel der Hauptebene neu (`AREAn/TILEZ/ACTION/<tile>.PID`). Mehrere Änderungen derselben Kachel in einem Bild der Reihe nach anwenden.
+- `take_object_changes()`: `Removed` mit `wwd_index` blendet das WWD-Objekt aus (aufgehobener Gegenstand, Hilfebuch); `Added` zeigt einen neuen Gegenstand (Münze unter Fels) mit `image_set` an `(x, y)`, entfernt wird er später über `item_id`.
+- Ereignisse `Animation`: Effekt einmal abspielen an `(x, y)` (`animation` ohne `.ANI`, Bilder `images`), z. B. `AREA1/ANIZ/ROCKBREAK`, `GAME/ANIZ/PYRAMIDDOWN`, `AREA1/ANIZ/BRIDGEUP`, `GAME/ANIZ/DIRT`, `GAME/ANIZ/BRICKBREAK`.
+- `selected` und `health` stehen in der Pose (Gesundheitsbalken).
+
+### audio (engine/audio): Ereignisse
+
+`take_events()` je Bild (nur einmal pro Bild aufrufen und an anim und audio verteilen). Jedes Ereignis mit gesetztem `sound` nennt eine vorhandene Datei mit Endung `.WAV`:
+
+- `Sound`: Geräusch an `(x, y)` aus `GRUNTZ.REZ`, z. B. `GAME/SOUNDZ/SWITCHDOWN.WAV`, `GAME/SOUNDZ/TREASURE.WAV`, `AREA1/SOUNDZ/ROCKBREAK.WAV`, `GRUNTZ/SOUNDZ/DEATHZ/DEATHZSINK1A.WAV`, `GAME/SOUNDZ/FINISHLEVEL.WAV`.
+- `Voice`: Stimme von `grunt_id` aus `GRUNTZ.VRZ`, z. B. `VOICES/ACKNOWLEDGE/SELECTGRUNT1A.WAV` (Auswahl), `.../GOODCOMMANDA.WAV` / `BADCOMMANDA.WAV` (Befehl), `VOICES/PICKUPZ/GAUNTLETZPICKUPA.WAV`, `VOICES/ENTRANCEZ/...`, `VOICES/EXITZ/...`. Pro Grunt sollte höchstens eine Stimme gleichzeitig laufen (neue ersetzt alte, wie Dizgruntled `speak`).
+- `Animation`: trägt selbst keinen Ton; der Ton zum Effekt (Felsbruch, Brücke, Pyramide, Ziegel) folgt als eigenes `Sound`-Ereignis an derselben Stelle.
+- `Step`: Grunt beginnt einen Schritt (ohne Datei). Schrittgeräusche liefert sonst das ANI-Ereignis der Laufanimation (anim) oder `GRUNTZ/SOUNDZ/NORMALGRUNT/WALKEARTH1/2.WAV` je nach Boden (vermutet).
+- `Death`, `Pickup`, `ToolUse`, `Help`, `Checkpoint`, `LevelExit`, `Won`, `Lost`: für Musikwechsel, Hilfetext (`detail` = Textnummer des InGameText) und Anzeige.
+
+`missing_assets()` zählt Pfade, die die Logik nennen wollte, aber im Archiv fehlen; diese Ereignisse werden nicht ausgegeben. Im Test bleibt der Zähler auf 0.
+
+## Tests
+
+`tests/test_game.cpp` (Filter `tile_rules` und `game_`), 87 Prüfungen, alle bestanden: Tabellen, Zuordnung an allen 54 Leveln, alle Level laden und laufen 15 s, LEVEL1-Objekte, Wegsuche (Wände, Wasser, Ecken, Ziel auf Wand), Schalter hebt Brücke, Gauntletz aufheben, Fels brechen mit Münze darunter, Schaufel, Tod durch Wasser/Loch/Todeskachel (Gebiet 3: BURN), Stacheln, Pfeil, Nahkampf, Auswahl, Determinismus und der Durchlauf von LEVEL1 bis zum Ausgang.

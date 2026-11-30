@@ -1,0 +1,175 @@
+#pragma once
+// Spiellogik von Gruntz (Meilenstein 4): Levelzustand aus dem WWD, Grunts mit Auswahl, Laufbefehl,
+// Wegsuche, Werkzeugen, Schaltern, Tod und Ausgang. Zeichnet nichts und braucht keine Windows-Header.
+// Die Darstellung bekommt je Grunt eine GruntPose (game/grunt_pose.h), dazu Kachelwechsel, Objektwechsel
+// und Ereignisse für Ton und Effekte. Regeln und Herkunft: docs/module-game.md.
+//
+// Zeit: die Logik rechnet in festen Schritten zu 10 ms (kStepMs). tick(ms) sammelt Zeit an und rechnet so
+// viele Schritte, wie hineinpassen; gleiche Eingaben ergeben immer denselben Ablauf.
+#include <cstdint>
+#include <memory>
+#include <string>
+#include <vector>
+
+#include "game/grunt_pose.h"
+#include "game/tile_rules.h"
+
+namespace gruntz {
+
+class GameData;
+struct WwdLevel;
+
+struct TilePos {
+    int32_t x = 0, y = 0;
+    bool operator==(const TilePos& o) const { return x == o.x && y == o.y; }
+    bool operator!=(const TilePos& o) const { return !(*this == o); }
+};
+
+enum class GameState : uint8_t { Running, Won, Lost };
+
+enum class GameEventKind : uint8_t {
+    Sound,       // Geräusch an Position: sound = Archivpfad mit .WAV (GRUNTZ.REZ)
+    Voice,       // Grunt spricht: sound = Pfad in GRUNTZ.VRZ ("VOICES/...WAV"), grunt_id gesetzt
+    Animation,   // Effekt an Position: animation (ANI ohne Endung), images (Bildersatz), z. B. Felsbruch, Erde
+    Step,        // Grunt beginnt einen Schritt (für Schrittgeräusche, sound leer)
+    Pickup,      // grunt_id hebt detail auf (Darstellung: GRUNTZ/ANIZ/PICKUPS/<animation-Name>)
+    ToolUse,     // grunt_id benutzt sein Werkzeug detail auf Kachel (x, y)
+    Death,       // grunt_id stirbt, detail = Todesart (SINK, HOLE, EXPLODE, DEATH ...)
+    Help,        // Hilfebuch aufgehoben, detail = Textnummer (smarts des InGameText)
+    Checkpoint,  // Kontrollpunkt erreicht (Fahne bei x, y)
+    LevelExit,   // Grunt mit Warpstein am Ausgang: alle eigenen Grunts gehen ab
+    Won,         // Level geschafft (nach dem Abgang)
+    Lost,        // kein eigener Grunt mehr am Leben
+};
+
+struct GameEvent {
+    GameEventKind kind = GameEventKind::Sound;
+    uint32_t time_ms = 0;
+    int32_t grunt_id = 0;
+    int32_t x = 0, y = 0;    // Weltpixel
+    std::string sound;       // Archivpfad mit Endung, nur gesetzt, wenn die Datei in den Spieldaten liegt
+    std::string animation;   // z. B. "AREA1/ANIZ/ROCKBREAK" oder "GRUNTZ/ANIZ/PICKUPS/GAUNTLETZ"
+    std::string images;      // z. B. "AREA1/IMAGEZ/ROCKBREAK"
+    std::string detail;
+};
+
+// Neue Kachelnummer der Hauptebene an (x, y) in Kacheln. Die Darstellung zeichnet diese Kachel neu.
+struct TileChange {
+    int32_t x = 0, y = 0;
+    int32_t tile = 0;
+};
+
+// Gegenstand am Boden verschwindet (aufgehoben) oder erscheint (unter Fels oder Ziegel freigelegt).
+struct ObjectChange {
+    enum class Kind : uint8_t { Removed, Added } kind = Kind::Removed;
+    int32_t wwd_index = -1;   // Index in WwdLevel::main_plane().objects, -1 für neue Gegenstände
+    int32_t item_id = 0;      // eigene Nummer des Gegenstands
+    int32_t x = 0, y = 0;     // Weltpixel (Kachelmitte)
+    std::string item;         // z. B. "COIN", "GAUNTLETZ"
+    std::string image_set;    // Archivpfad des Bildersatzes, nur bei Added (z. B. "GAME/IMAGEZ/INGAMEICONZ/POWERUPZ/COIN")
+};
+
+// Lesbarer Zustand eines Grunts (für Anzeige, Tests und Seitenleiste).
+struct GruntInfo {
+    int32_t id = 0;
+    int team = 0;              // 0 = Spieler
+    TilePos tile;              // Kachel, auf der der Grunt steht (beim Laufen: Startkachel)
+    std::string tool;          // intern: "", "GAUNTLETZ", "WARPSTONEZ1", "TOOBWATER" ...
+    std::string toy;
+    std::string ai;            // leer = Spieler oder ohne KI
+    int health = 20;
+    int stamina = 20;
+    bool alive = true;
+    bool busy = false;         // Aktion läuft (Laufen, Werkzeug, Aufheben, Tod ...)
+    GruntAction action = GruntAction::Idle;
+};
+
+class Game {
+public:
+    static constexpr int32_t kTileSize = 32;
+    static constexpr uint32_t kStepMs = 10;
+
+    Game();
+    ~Game();
+    Game(const Game&) = delete;
+    Game& operator=(const Game&) = delete;
+
+    // Baut den Levelzustand aus der Hauptebene. data dient nur zum Prüfen von Ton- und Bildpfaden
+    // (Ereignisse nennen nur vorhandene Dateien) und muss während load gültig sein.
+    void load(const GameData& data, const WwdLevel& level);
+
+    // Eingabe in Weltpixeln der Hauptebene.
+    // Auswahl: eigener Grunt auf der Kachel unter (x, y). add = zur Auswahl hinzufügen. true bei Treffer;
+    // ohne Treffer bleibt die Auswahl unverändert (der Klick ist dann ein Befehl).
+    bool select_at(int32_t x, int32_t y, bool add = false);
+    // Alle eigenen Grunts im Rechteck (Weltpixel, Ecken beliebig).
+    int select_rect(int32_t x0, int32_t y0, int32_t x1, int32_t y1, bool add = false);
+    bool select(int32_t grunt_id, bool add = false);
+    void clear_selection();
+    std::vector<int32_t> selection() const;
+
+    // Laufbefehl für die Auswahl zur Kachel unter (x, y). false, wenn kein ausgewählter Grunt einen Weg hat.
+    bool command_move(int32_t x, int32_t y);
+    // Wie command_move, aber mit Werkzeug: der Grunt geht neben die Kachel und wendet sein Werkzeug an
+    // (Schaufel gräbt, Gauntletz bricht Fels und Ziegel). Steht ein Gegner dort, greift er an. Passt das
+    // Werkzeug nicht, läuft er hin (wie Dizgruntled: Linksklick = useTool, Rechtsklick = nur laufen).
+    bool command_use(int32_t x, int32_t y);
+
+    // Zeit vorrücken (wird in Schritte zu kStepMs zerlegt, Rest bleibt für den nächsten Aufruf).
+    void tick(uint32_t ms);
+
+    // Darstellung
+    std::vector<GruntPose> poses() const;
+    std::vector<TileChange> take_tile_changes();
+    std::vector<ObjectChange> take_object_changes();
+    std::vector<GameEvent> take_events();
+    GameState state() const;
+    uint32_t time_ms() const;
+
+    // Zustand
+    const TileRules& rules() const;
+    int32_t tiles_x() const;
+    int32_t tiles_y() const;
+    int32_t tile(TilePos p) const;          // -1 außerhalb
+    uint64_t traits(TilePos p) const;       // Merkmale der aktuellen Kachel
+    std::vector<GruntInfo> grunts() const;  // lebende und sterbende Grunts
+    bool grunt(int32_t id, GruntInfo& out) const;
+    int32_t grunt_at(TilePos p) const;      // 0 = keiner
+    // Gegenstände, die gerade am Boden liegen (sichtbar, nicht verdeckt).
+    struct Item {
+        int32_t id = 0;
+        int32_t wwd_index = -1;
+        TilePos tile;
+        std::string item;
+    };
+    std::vector<Item> items() const;
+    int hidden_items() const;               // noch verdeckt (unter Fels oder Ziegel)
+    int coins() const;                      // vom Spieler eingesammelte Münzen
+    std::string secret_letters() const;     // eingesammelte Buchstaben (W, A, R, P)
+    // Fehlende Ton- oder Bildpfade, die die Logik nennen wollte (sollte 0 sein).
+    size_t missing_assets() const;
+
+    // Wegsuche wie für einen Laufbefehl: Kacheln ab der nächsten bis zum Ziel (oder bis neben das Ziel bei
+    // use_tool), leer, wenn es keinen Weg gibt oder der Grunt schon da ist.
+    std::vector<TilePos> find_path(int32_t grunt_id, TilePos to, bool use_tool = false) const;
+
+    // Hilfen für Tests und Schummeltasten.
+    void set_tile(TilePos p, int32_t tile);           // wie ein Auslöser: Grunt darauf prüft Tod
+    bool give_tool(int32_t grunt_id, const std::string& tool);
+    bool place_grunt(int32_t grunt_id, TilePos p);    // nur auf freie Kachel, ohne Prüfung der Kachel
+
+    struct Impl;  // nur in game.cpp definiert (öffentlich deklariert für Hilfsfunktionen dort)
+
+private:
+    std::unique_ptr<Impl> impl_;
+};
+
+// Kachel unter Weltpixeln.
+inline TilePos tile_at(int32_t x, int32_t y) {
+    return TilePos{x >= 0 ? x / Game::kTileSize : (x - Game::kTileSize + 1) / Game::kTileSize,
+                   y >= 0 ? y / Game::kTileSize : (y - Game::kTileSize + 1) / Game::kTileSize};
+}
+// Mitte einer Kachel in Weltpixeln (Dizgruntled math.ts coordToPosition).
+inline int32_t tile_center(int32_t t) { return t * Game::kTileSize + Game::kTileSize / 2; }
+
+}  // namespace gruntz
