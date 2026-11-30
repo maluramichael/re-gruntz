@@ -1,0 +1,132 @@
+#pragma once
+// Ein laufendes Level: Spiellogik (engine/game), Darstellung (engine/scene) und Ton (über SoundSink) zusammen.
+// Nimmt Eingaben in Bildpixeln, rechnet sie mit der Kamera in Weltpixel um und gibt Befehle an Game; reicht Kachel-
+// und Objektwechsel und Effekte an LevelView weiter und spielt Spielereignisse, ANI-Ereignistöne der Grunts und
+// Ambient-Geräusche ab. Aufbau und Belege: docs/module-flow.md.
+#include <cstdint>
+#include <map>
+#include <memory>
+#include <set>
+#include <string>
+#include <vector>
+
+#include "assets/animation.h"
+#include "assets/world.h"
+#include "flow/level_totals.h"
+#include "flow/pointer.h"
+#include "flow/sound_sink.h"
+#include "frontend/frontend.h"
+#include "game/game.h"
+#include "scene/level_view.h"
+#include "scene/sprite_cache.h"
+
+namespace gruntz {
+
+class GameData;
+class Surface;
+
+struct LevelInput {
+    PointerInput pointer;  // Bildpixel
+    bool scroll_left = false, scroll_right = false, scroll_up = false, scroll_down = false;
+    bool edge_scroll = false;  // Maus am Bildrand scrollt (nur mit echter Maus im Vordergrund)
+};
+
+// Lautstärke und Balance eines Geräuschs an (x, y) bei der Kamera (cam_x, cam_y) und Bildgröße view_w x view_h.
+// Eigene Festlegung (nicht am Original geprüft): im Bild volle Lautstärke, außerhalb linear leiser bis 0 bei einer
+// halben Bildbreite (bzw. -höhe) Abstand vom Rand; Balance nach waagerechtem Abstand zur Bildmitte, höchstens 0,7.
+void sound_position(int x, int y, int cam_x, int cam_y, int view_w, int view_h, float& volume, float& pan);
+
+// Lautstärke eines Ambient-Geräuschs mit Rechteck (Dizgruntled game/SoundManager.ts flush): in der Rechteckmitte
+// voll, zum Rand hin nach Wurzel des Abstands leiser, außerhalb 0. Ohne Rechteck (leer) überall base.
+float ambient_rect_volume(float base, const WwdRect& rect, int mid_x, int mid_y);
+
+class LevelPlay {
+public:
+    // Lädt das Level (Archivpfad mit .WWD) und baut Logik und Ansicht. sink darf nullptr sein (stumm).
+    LevelPlay(const GameData& data, const std::string& level_path, int view_w, int view_h, SoundSink* sink);
+    ~LevelPlay();
+    LevelPlay(const LevelPlay&) = delete;
+    LevelPlay& operator=(const LevelPlay&) = delete;
+
+    void update(int ms, const LevelInput& in);
+    void draw(Surface& target);
+
+    // Kamera (Weltpixel der linken oberen Bildecke), wird auf das Level begrenzt.
+    void set_camera(int x, int y);
+    int cam_x() const { return int(cam_x_); }
+    int cam_y() const { return int(cam_y_); }
+
+    // Bildpixel des n-ten eigenen Grunts (1 = erster, lebend), false wenn es ihn nicht gibt.
+    bool own_grunt_screen(int n, int& x, int& y) const;
+    // Bildpixel der Mitte einer Kachel der Hauptebene.
+    void tile_screen(int tx, int ty, int& x, int& y) const;
+
+    // Posen wie gezeichnet (mit Aufhebe-Animation aus dem Pickup-Ereignis, siehe Integration in docs/module-flow.md).
+    const std::vector<GruntPose>& poses() const { return poses_; }
+    GameState state() const { return game_.state(); }
+    BootyStats booty() const;
+    const std::string& path() const { return path_; }
+    int area() const { return area_; }
+
+    Game& game() { return game_; }
+    LevelView& view() { return *view_; }
+    const WwdLevel& level() const { return level_; }
+    size_t animation_sounds() const { return animation_sounds_; }  // ausgelöste ANI-Ereignistöne (Diagnose, Tests)
+
+private:
+    struct AniInfo {
+        bool ok = false;
+        Animation anim;
+        std::vector<FrameTiming> timing;
+    };
+    struct GruntSound {
+        std::string ani;
+        int frame = -1;
+        SoundSink::Handle voice = 0;
+    };
+    struct Ambient {
+        std::string path;
+        float volume = 0;
+        WwdRect rect;
+        bool loop = false;
+        int32_t play_min = 0, play_max = 0, pause_min = 0, pause_max = 0;
+        bool paused = false;
+        int32_t next_ms = 0;
+        SoundSink::Handle handle = 0;
+    };
+
+    void handle_pointer(const LevelInput& in);
+    void apply_changes();
+    void handle_events();
+    void update_poses();
+    void grunt_animation_sounds();
+    void update_ambient();
+    void play_at(const std::string& path, int x, int y, float gain = 1.0f);
+    const AniInfo& ani_info(const std::string& path);
+    uint32_t random();
+
+    const GameData& data_;
+    std::string path_;
+    WwdLevel level_;
+    SpriteCache sprites_;
+    std::unique_ptr<LevelView> view_;
+    Game game_;
+    SoundSink* sink_;
+    int view_w_, view_h_;
+    int area_ = 1;
+    double cam_x_ = 0, cam_y_ = 0;
+    PointerTracker pointer_;
+    std::vector<GruntPose> poses_;
+    std::map<int32_t, std::string> pickup_anim_;  // Grunt -> Name der Aufhebe-Animation (PICKUPS/<NAME>)
+    std::map<int32_t, GruntSound> grunt_sounds_;
+    std::map<std::string, AniInfo> anis_;
+    std::set<std::string> logged_events_;  // ANI|Ereignis, je Paar einmal ins Log
+    std::set<std::string> frame_sounds_;   // in diesem Schritt schon gespielte Töne
+    std::vector<Ambient> ambient_;
+    LevelTotals totals_;
+    int deaths_ = 0;
+    uint32_t rng_ = 0x2545f491u;
+    size_t animation_sounds_ = 0;
+};
+
+}  // namespace gruntz

@@ -864,7 +864,8 @@ struct Game::Impl {
             if (!(tr & kTraitBreak)) return false;
             set_action(g, GruntAction::UseItem);
             voice(g, voices_gauntletz());
-            sound("GRUNTZ/SOUNDZ/GAUNTLETZGRUNT/USEGAUNTLETSWING", tile_center(g.tile.x), tile_center(g.tile.y));
+            // Schwungton USEGAUNTLETSWING kommt aus dem ANI-Ereignis von GAUNTLETZGRUNT/ITEM.ANI (Integration, engine/flow),
+            // sonst klänge er doppelt.
             schedule_grunt(g, kGauntletzDelay, TaskKind::ToolBreak, target);
         } else if (g.tool == "SHOVEL") {
             if (!(tr & kTraitDig)) return false;
@@ -885,8 +886,8 @@ struct Game::Impl {
     }
     void tool_dig(Grunt& g, TilePos target, int step) {
         if (step <= 3) {
+            // Grabton SHOVELGRUNTUI1 kommt aus dem ANI-Ereignis von SHOVELGRUNT/ITEM.ANI (Integration, engine/flow).
             animate("GAME/ANIZ/DIRT", "AREA" + std::to_string(rules->area()) + "/IMAGEZ/DIRT", target);
-            sound("GRUNTZ/SOUNDZ/SHOVELGRUNT/SHOVELGRUNTUI1", tile_center(target.x), tile_center(target.y));
             schedule_grunt(g, kShovelDelays[step], TaskKind::ToolDig, target, step + 1);
             return;
         }
@@ -1287,7 +1288,7 @@ struct Game::Impl {
 
     void load(const GameData& data, const WwdLevel& level) {
         build_asset_index(data);
-        rules = std::make_unique<TileRules>(level_area(level));
+        rules = std::make_unique<TileRules>(level_area_number(level));
         const WwdPlane& plane = level.main_plane();
         if (plane.tile_width != kTileSize || plane.tile_height != kTileSize)
             throw std::runtime_error("Spiellogik: Hauptebene hat keine 32er Kacheln");

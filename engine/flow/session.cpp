@@ -1,0 +1,176 @@
+#include "flow/session.h"
+
+#include <algorithm>
+#include <exception>
+#include <stdexcept>
+
+#include "assets/rez_archive.h"
+#include "core/log.h"
+#include "gfx/surface.h"
+
+namespace gruntz {
+
+namespace {
+constexpr int kFrontendW = 640, kFrontendH = 480;  // Frontend zeichnet 640x480 mittig (frontend/frontend.h)
+}
+
+std::string find_level_path(const GameData& data, const std::string& level) {
+    const bool numeric = !level.empty() && level.find_first_not_of("0123456789") == std::string::npos;
+    if (!numeric) {
+        std::string p = normalize_rez_path(level);
+        if (p.size() < 4 || p.compare(p.size() - 4, 4, ".WWD") != 0) p += ".WWD";
+        return p;
+    }
+    const std::string name = "LEVEL" + level + ".WWD";
+    for (int area = 1; area <= 8; ++area) {
+        const std::string p = "AREA" + std::to_string(area) + "/WORLDZ/" + name;
+        if (data.find(p)) return p;
+    }
+    throw std::runtime_error("Level nicht gefunden: " + name);
+}
+
+Session::Session(const GameData& data, int width, int height, SoundSink* sink)
+    : data_(data), width_(width), height_(height), sink_(sink), sprites_(data), frontend_(data, sprites_) {}
+
+Session::~Session() {
+    level_.reset();
+    if (sink_) sink_->stop_all();
+}
+
+bool Session::jump_to(const std::string& target) { return frontend_.jump_to(target); }
+
+void Session::start_level(const std::string& level_path) { enter_level(level_path); }
+
+void Session::enter_level(const std::string& level_path) {
+    try {
+        level_.reset();
+        if (sink_) sink_->stop_all();
+        music_.clear();
+        level_ = std::make_unique<LevelPlay>(data_, level_path, width_, height_, sink_);
+        ++levels_started_;
+    } catch (const std::exception& ex) {
+        // Kaputtes oder fehlendes Level: zurück ins Menü statt Abbruch.
+        log_line("Level %s nicht ladbar: %s", level_path.c_str(), ex.what());
+        level_.reset();
+        frontend_.show_menu();
+    }
+    input_armed_ = false;
+    escape_was_down_ = false;
+    end_timer_ms_ = -1;
+}
+
+void Session::leave_level(bool booty) {
+    if (!level_) return;
+    if (booty) {
+        last_booty_ = level_->booty();
+        log_line("Level %s beendet (%s): %d ms, Münzen %d von %d, Geheimnisse %d von %d, %d Tode", level_->path().c_str(),
+                 level_->state() == GameState::Won ? "geschafft" : "verloren", last_booty_.time_ms, last_booty_.coins,
+                 last_booty_.coins_total, last_booty_.secrets, last_booty_.secrets_total, last_booty_.deaths);
+        frontend_.show_booty(last_booty_);
+    } else {
+        log_line("Level %s mit Esc verlassen", level_->path().c_str());
+        frontend_.show_menu();
+    }
+    level_.reset();
+    if (sink_) sink_->stop_all();
+    music_.clear();
+    input_armed_ = false;
+}
+
+void Session::update_music() {
+    const std::string m = frontend_.music();
+    if (m == music_) return;
+    music_ = m;
+    if (sink_) sink_->music("", m);
+}
+
+void Session::update(int ms, const SessionInput& in) {
+    if (quit_) return;
+    // Nach einem Wechsel zwischen Level und Menü zählen Tasten erst nach dem Loslassen (kein Durchklicken, Esc im
+    // Level führt nicht gleich eine Menüseite zurück).
+    if (!input_armed_ && !in.pointer.left && !in.pointer.right && !in.escape) input_armed_ = true;
+    SessionInput eff = in;
+    if (!input_armed_) {
+        eff.pointer.left = eff.pointer.right = false;
+        eff.escape = false;
+    }
+
+    if (!pending_level_.empty()) {
+        // Der Ladebildschirm ist gezeichnet, jetzt laden (blockiert für die Dauer des Ladens).
+        const std::string path = pending_level_;
+        pending_level_.clear();
+        enter_level(path);
+        return;
+    }
+
+    if (level_) {
+        const bool esc_press = eff.escape && !escape_was_down_;
+        escape_was_down_ = eff.escape;
+        if (esc_press) {
+            leave_level(false);
+            return;
+        }
+        LevelInput li;
+        li.pointer = eff.pointer;
+        li.scroll_left = eff.scroll_left;
+        li.scroll_right = eff.scroll_right;
+        li.scroll_up = eff.scroll_up;
+        li.scroll_down = eff.scroll_down;
+        li.edge_scroll = eff.edge_scroll;
+        level_->update(ms, li);
+        if (level_->state() == GameState::Won) {
+            leave_level(true);
+        } else if (level_->state() == GameState::Lost) {
+            if (end_timer_ms_ < 0) end_timer_ms_ = 0;
+            end_timer_ms_ += ms;
+            if (end_timer_ms_ >= kLostDelayMs) leave_level(true);
+        }
+        return;
+    }
+
+    FrontendInput fi;
+    fi.mouse_x = eff.pointer.x;
+    fi.mouse_y = eff.pointer.y;
+    fi.mouse_left = eff.pointer.left;
+    fi.escape = eff.escape;
+    const FrontendResult r = frontend_.update(ms, fi);
+    for (const std::string& s : frontend_.take_sounds())
+        if (sink_) sink_->play(s, 1.0f, 0.0f, false);
+    if (r.action == FrontendResult::Action::Quit) quit_ = true;
+    if (r.action == FrontendResult::Action::StartLevel) {
+        log_line("Menü: Level %s", r.level_path.c_str());
+        pending_level_ = r.level_path;
+    }
+    update_music();
+}
+
+void Session::draw(Surface& target) {
+    if (level_ && pending_level_.empty()) {
+        level_->draw(target);
+        return;
+    }
+    target.clear(rgb(0, 0, 0));
+    frontend_.draw(target);
+}
+
+bool Session::locate(const ScriptStep& step, int& x, int& y) {
+    switch (step.kind) {
+    case ScriptStep::Kind::Button:
+        if (level_ || !frontend_.button_center(step.text, x, y)) return false;
+        // Knöpfe liegen in 640x480, das Frontend zeichnet diese Fläche mittig.
+        x += (std::max)(0, (width_ - kFrontendW) / 2);
+        y += (std::max)(0, (height_ - kFrontendH) / 2);
+        return true;
+    case ScriptStep::Kind::Grunt:
+        return level_ && level_->own_grunt_screen(step.v[0], x, y);
+    case ScriptStep::Kind::Tile:
+    case ScriptStep::Kind::RightTile:
+        if (!level_) return false;
+        level_->tile_screen(step.v[0], step.v[1], x, y);
+        return true;
+    default:
+        return false;
+    }
+}
+
+}  // namespace gruntz

@@ -123,6 +123,6 @@ private:
 // Gebietsnummer aus dem WWD-Kopf: Kachelverzeichnis "\AREA1\TILEZ" (Dizgruntled getWorldRez.ts liest das
 // Zeichen bei Kopfoffset 469 = Kachelverzeichnis[5]). Ersatzweise der erste Bildersatz "AREA1\IMAGEZ".
 // Wirft, wenn keine Nummer 1..8 zu finden ist.
-int level_area(const WwdLevel& level);
+int level_area_number(const WwdLevel& level);
 
 }  // namespace gruntz

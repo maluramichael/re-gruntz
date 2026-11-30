@@ -1,0 +1,24 @@
+#pragma once
+// Ziel für Ton und Musik aus dem Spielablauf. gruntz.exe gibt es an AudioDevice und MusicPlayer weiter
+// (app/audio_sink), die Tests zeichnen die Aufrufe nur auf. So bleibt der Ablauf (engine/flow) ohne Tongerät prüfbar.
+#include <cstdint>
+#include <string>
+
+namespace gruntz {
+
+class SoundSink {
+public:
+    using Handle = uint32_t;  // 0 = kein Ton (wie SoundHandle in audio/mixer.h)
+
+    virtual ~SoundSink() = default;
+    // WAV aus den Archiven (mit oder ohne .WAV), volume 0..1, pan -1..1, loop bis stop.
+    virtual Handle play(const std::string& path, float volume, float pan, bool loop) = 0;
+    virtual void stop(Handle h) = 0;
+    virtual void set_volume(Handle h, float volume) = 0;
+    virtual void stop_all() = 0;
+    // Hintergrundmusik: intro einmal, danach theme in Schleife. XMI läuft über MIDI, WAV als Tonschleife;
+    // intro leer = gleich das Thema, beide leer = Stille. Gleiche Musik wie bisher läuft ungestört weiter.
+    virtual void music(const std::string& intro, const std::string& theme) = 0;
+};
+
+}  // namespace gruntz

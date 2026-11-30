@@ -9,31 +9,36 @@
 
 namespace gruntz {
 
-LevelView::LevelView(SpriteCache& sprites, const WwdLevel& level) : grunts_(sprites) {
+namespace {
+// Effekte der Spiellogik (Felsbruch, Erde, Brücke, Pyramide) liegen auf dem Boden über BehindCandy (10) und unter
+// GruntCreationPoint (50). Eigene Festlegung: die Effekte ersetzen eine Kachel und gehören zum Boden.
+constexpr int kEffectFloorOrder = 20;
+}  // namespace
+
+LevelView::LevelView(SpriteCache& sprites, const WwdLevel& level) : sprites_(sprites), grunts_(sprites) {
     const std::string tile_root = normalize_rez_path(level.tile_directory);
     for (const WwdPlane& plane : level.planes) {
         PlaneView pv;
         pv.plane = &plane;
+        pv.tiles = plane.tiles;
         const std::string set = plane.image_sets.empty() ? std::string("ACTION") : plane.image_sets.front();
+        pv.tile_dir = tile_root + "/" + set;
         int32_t max_tile = -1;
         for (int32_t t : plane.tiles) max_tile = (std::max)(max_tile, t);
         pv.tile_sprites.assign(size_t(max_tile + 1), nullptr);
-        std::vector<bool> seen(pv.tile_sprites.size(), false);
+        pv.tile_loaded.assign(pv.tile_sprites.size(), false);
         for (int32_t t : plane.tiles) {
-            if (t < 0 || seen[size_t(t)]) continue;
-            seen[size_t(t)] = true;
-            // Kacheldateien heißen nach ihrer Nummer, mindestens dreistellig ("001.PID", "323.PID"; belegt in AREA1..8).
-            char name[24];
-            std::snprintf(name, sizeof(name), "/%03d.PID", t);
-            pv.tile_sprites[size_t(t)] = sprites.image(tile_root + "/" + set + name);
-            if (!pv.tile_sprites[size_t(t)]) ++missing_tiles_;
+            if (t < 0 || pv.tile_loaded[size_t(t)]) continue;
+            if (!tile_sprite(pv, t)) ++missing_tiles_;
         }
+        if (&plane == &level.main_plane()) main_plane_ = planes_.size();
         planes_.push_back(std::move(pv));
 
         if (&plane != &level.main_plane()) continue;
         width_ = plane.tiles_x * plane.tile_width;
         height_ = plane.tiles_y * plane.tile_height;
-        for (const WwdObject& o : plane.objects) {
+        for (size_t index = 0; index < plane.objects.size(); ++index) {
+            const WwdObject& o = plane.objects[index];
             const std::vector<ObjectVisual> visuals = describe_object(level, o);
             if (visuals.empty()) {
                 ++hidden_objects_;
@@ -44,6 +49,7 @@ LevelView::LevelView(SpriteCache& sprites, const WwdLevel& level) : grunts_(spri
                 Placed p;
                 p.x = o.x;
                 p.y = o.y;
+                p.wwd_index = int(index);
                 p.mirror = (o.draw_flags & WwdObject::kMirror) != 0;
                 p.layer = v.layer;
                 p.order = v.layer == DrawLayer::Floor ? v.floor_order : o.z;
@@ -85,6 +91,96 @@ LevelView::LevelView(SpriteCache& sprites, const WwdLevel& level) : grunts_(spri
             if (!any) ++unresolved_objects_;
         }
     }
+    next_seq_ = int(objects_.size());
+}
+
+const Sprite* LevelView::tile_sprite(PlaneView& pv, int32_t t) {
+    if (t < 0) return nullptr;
+    if (size_t(t) >= pv.tile_sprites.size()) {
+        pv.tile_sprites.resize(size_t(t) + 1, nullptr);
+        pv.tile_loaded.resize(size_t(t) + 1, false);
+    }
+    if (!pv.tile_loaded[size_t(t)]) {
+        pv.tile_loaded[size_t(t)] = true;
+        // Kacheldateien heißen nach ihrer Nummer, mindestens dreistellig ("001.PID", "323.PID"; belegt in AREA1..8).
+        char name[24];
+        std::snprintf(name, sizeof(name), "/%03d.PID", t);
+        pv.tile_sprites[size_t(t)] = sprites_.image(pv.tile_dir + name);
+    }
+    return pv.tile_sprites[size_t(t)];
+}
+
+void LevelView::set_tile(int tx, int ty, int32_t tile) {
+    if (planes_.empty()) return;
+    PlaneView& pv = planes_[main_plane_];
+    const WwdPlane& p = *pv.plane;
+    if (tx < 0 || ty < 0 || tx >= p.tiles_x || ty >= p.tiles_y) return;
+    pv.tiles[size_t(ty) * size_t(p.tiles_x) + size_t(tx)] = tile;
+    tile_sprite(pv, tile);
+}
+
+int32_t LevelView::tile(int tx, int ty) const {
+    if (planes_.empty()) return -1;
+    const PlaneView& pv = planes_[main_plane_];
+    const WwdPlane& p = *pv.plane;
+    if (tx < 0 || ty < 0 || tx >= p.tiles_x || ty >= p.tiles_y) return -1;
+    return pv.tiles[size_t(ty) * size_t(p.tiles_x) + size_t(tx)];
+}
+
+void LevelView::set_object_hidden(int wwd_index, bool hidden) {
+    for (Placed& o : objects_)
+        if (o.wwd_index == wwd_index && wwd_index >= 0) o.hidden = hidden;
+}
+
+bool LevelView::object_hidden(int wwd_index) const {
+    bool found = false;
+    for (const Placed& o : objects_) {
+        if (o.wwd_index != wwd_index || wwd_index < 0) continue;
+        if (!o.hidden) return false;
+        found = true;
+    }
+    return found;
+}
+
+void LevelView::add_item(int32_t item_id, const std::string& image_set, int x, int y) {
+    // Wie ein InGameIcon (anim/object_anim: alle Bilder, Bodenreihenfolge 150).
+    const SpriteClip* clip = image_set.empty() ? nullptr : sprites_.clip(image_set, "");
+    if (!clip || !clip->first()) return;
+    Placed p;
+    p.clip = clip;
+    p.x = x;
+    p.y = y;
+    p.layer = DrawLayer::Floor;
+    p.order = floor_order::kPickup;
+    p.sort_y = sprite_bottom(*clip->first(), y);
+    p.seq = next_seq_++;
+    p.item_id = item_id;
+    objects_.push_back(p);
+}
+
+void LevelView::remove_item(int32_t item_id) {
+    for (Placed& o : objects_)
+        if (o.item_id == item_id && item_id != 0) o.hidden = true;
+}
+
+bool LevelView::add_effect(const std::string& ani, const std::string& images, int x, int y, int32_t start_ms) {
+    std::string ani_path = ani;
+    if (!ani_path.empty() && (ani_path.size() < 4 || ani_path.compare(ani_path.size() - 4, 4, ".ANI") != 0)) ani_path += ".ANI";
+    const SpriteClip* clip = sprites_.clip(images, ani_path);
+    if (!clip || !clip->first()) return false;
+    Placed p;
+    p.clip = clip;
+    p.mode = PlayMode::Once;
+    p.x = x;
+    p.y = y;
+    p.layer = DrawLayer::Floor;
+    p.order = kEffectFloorOrder;
+    p.sort_y = sprite_bottom(*clip->first(), y);
+    p.seq = next_seq_++;
+    p.start_ms = start_ms;
+    p.end_ms = start_ms + (std::max)(1, total_duration_ms(clip->timing));
+    effects_.push_back(p);
+    return true;
 }
 
 void LevelView::draw_plane(Surface& target, const PlaneView& pv, int cam_x, int cam_y) const {
@@ -106,7 +202,7 @@ void LevelView::draw_plane(Surface& target, const PlaneView& pv, int cam_x, int 
             int mx = tx;
             if (wrap_x) mx = ((tx % p.tiles_x) + p.tiles_x) % p.tiles_x;
             else if (tx < 0 || tx >= p.tiles_x) continue;
-            const int32_t t = p.tile(mx, my);
+            const int32_t t = pv.tiles[size_t(my) * size_t(p.tiles_x) + size_t(mx)];
             if (t < 0 || size_t(t) >= pv.tile_sprites.size() || !pv.tile_sprites[size_t(t)]) continue;
             target.blit(*pv.tile_sprites[size_t(t)], tx * tw - px, ty * th - py);
         }
@@ -116,14 +212,21 @@ void LevelView::draw_plane(Surface& target, const PlaneView& pv, int cam_x, int 
 void LevelView::draw(Surface& target, int cam_x, int cam_y, int32_t time_ms, const std::vector<GruntPose>& grunts) {
     for (const PlaneView& pv : planes_) draw_plane(target, pv, cam_x, cam_y);
 
+    // Abgelaufene Effekte entfernen.
+    effects_.erase(std::remove_if(effects_.begin(), effects_.end(), [&](const Placed& e) { return time_ms >= e.end_ms; }),
+                   effects_.end());
+
     items_.clear();
-    for (const Placed& o : objects_) {
-        const Sprite* s = o.clip ? o.clip->at(time_ms, o.mode) : o.still;
-        if (!s) continue;
-        DrawItem d{s, o.x, o.y, o.mirror, o.layer, o.order, o.sort_y, o.seq};
-        if (draw_item_visible(d, target, cam_x, cam_y)) items_.push_back(d);
+    for (const std::vector<Placed>* list : {&objects_, &effects_}) {
+        for (const Placed& o : *list) {
+            if (o.hidden) continue;
+            const Sprite* s = o.clip ? o.clip->at(time_ms - o.start_ms, o.mode) : o.still;
+            if (!s) continue;
+            DrawItem d{s, o.x, o.y, o.mirror, o.layer, o.order, o.sort_y, o.seq};
+            if (draw_item_visible(d, target, cam_x, cam_y)) items_.push_back(d);
+        }
     }
-    int seq = int(objects_.size());
+    int seq = next_seq_;
     for (const GruntPose& g : grunts) {
         const size_t before = items_.size();
         grunts_.collect(g, time_ms, items_, seq);

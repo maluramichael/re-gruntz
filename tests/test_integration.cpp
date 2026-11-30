@@ -1,0 +1,429 @@
+// Integration (engine/flow): Mausumrechnung, Klick und Rahmen, Testskript, Tonlage, Kachel- und Objektwechsel in der
+// Levelansicht und der ganze Ablauf Menü -> Level -> Booty ohne Fenster und ohne Tongerät gegen die echten Spieldaten.
+#include <algorithm>
+#include <map>
+#include <stdexcept>
+#include <string>
+#include <vector>
+
+#include "assets/rez_archive.h"
+#include "check.h"
+#include "flow/level_play.h"
+#include "flow/pointer.h"
+#include "flow/script.h"
+#include "flow/session.h"
+#include "flow/sound_sink.h"
+#include "gfx/surface.h"
+
+using namespace gruntz;
+using gruntz::test::check;
+
+namespace {
+
+std::string num(long long v) { return std::to_string(v); }
+
+bool starts_with(const std::string& s, const std::string& p) { return s.compare(0, p.size(), p) == 0; }
+
+// Zeichnet alle Aufrufe auf, statt Ton auszugeben.
+class RecordingSink : public SoundSink {
+public:
+    struct Play {
+        std::string path;
+        float volume = 0, pan = 0;
+        bool loop = false;
+    };
+    std::vector<Play> plays;
+    std::vector<std::pair<std::string, std::string>> musics;
+    int stops = 0, stop_alls = 0;
+
+    Handle play(const std::string& path, float volume, float pan, bool loop) override {
+        plays.push_back({path, volume, pan, loop});
+        return Handle(plays.size());
+    }
+    void stop(Handle) override { ++stops; }
+    void set_volume(Handle, float) override {}
+    void stop_all() override { ++stop_alls; }
+    void music(const std::string& intro, const std::string& theme) override { musics.emplace_back(intro, theme); }
+
+    bool played(const std::string& prefix) const {
+        for (const Play& p : plays)
+            if (starts_with(p.path, prefix)) return true;
+        return false;
+    }
+};
+
+size_t diff_pixels(const Surface& a, const Surface& b) {
+    size_t d = 0;
+    for (size_t i = 0; i < size_t(a.width()) * size_t(a.height()); ++i)
+        if (a.pixels()[i] != b.pixels()[i]) ++d;
+    return d;
+}
+
+size_t lit_pixels(const Surface& s) {
+    size_t n = 0;
+    for (size_t i = 0; i < size_t(s.width()) * size_t(s.height()); ++i)
+        if (s.pixels()[i] != 0) ++n;
+    return n;
+}
+
+// Bilder zu 16 ms mit Skript, bis cond() gilt oder max_ms vergangen sind. Liefert die Ablaufzeit danach.
+template <class F>
+int32_t run_frames(Session& s, ScriptPlayer* script, int32_t& clock, int32_t max_ms, F cond) {
+    const int32_t end = clock + max_ms;
+    while (clock < end && !cond()) {
+        clock += 16;
+        SessionInput in;
+        if (script) {
+            const ScriptFrame f = script->frame(clock, [&](const ScriptStep& st, int& x, int& y) { return s.locate(st, x, y); });
+            in.pointer = f.pointer;
+            in.escape = f.escape;
+        }
+        s.update(16, in);
+    }
+    return clock;
+}
+
+}  // namespace
+
+GRUNTZ_TEST(integration_pointer) {
+    int x = 0, y = 0;
+    window_to_surface(640, 480, 1280, 960, 640, 480, x, y);
+    check(x == 320 && y == 240, "Fenster 1280x960 (-scale 2): (640, 480) ist Bildpunkt (320, 240)");
+    window_to_surface(1279, 959, 1280, 960, 640, 480, x, y);
+    check(x == 639 && y == 479, "rechte untere Fensterecke bleibt im Bild");
+    window_to_surface(-1, 5, 640, 480, 640, 480, x, y);
+    check(x == -1 && y == -1, "unbekannte Maus bleibt unbekannt");
+    surface_to_world(100, 50, 300, 200, x, y);
+    check(x == 400 && y == 250, "Bildpunkt + Kamera = Weltpixel");
+
+    PointerTracker t;
+    PointerInput in;
+    in.x = 10;
+    in.y = 10;
+    in.left = true;
+    check(t.update(in).empty(), "beim Start gedrückte Taste zählt nicht");
+    in.left = false;
+    t.update(in);
+    in.left = true;
+    t.update(in);
+    in.x = 12;  // kleine Bewegung bleibt ein Klick
+    t.update(in);
+    in.left = false;
+    std::vector<PointerAction> a = t.update(in);
+    check(a.size() == 1 && a[0].kind == PointerAction::Kind::Click && a[0].x0 == 10 && a[0].y0 == 10,
+          "Drücken und Loslassen mit 2 Pixeln Bewegung: Klick an der Druckstelle");
+    in.left = true;
+    t.update(in);
+    in.x = 60;
+    in.y = 80;
+    t.update(in);
+    check(t.dragging(), "Ziehen über 4 Pixel: Rahmen läuft");
+    in.left = false;
+    in.shift = true;
+    a = t.update(in);
+    check(a.size() == 1 && a[0].kind == PointerAction::Kind::Box && a[0].x0 == 12 && a[0].y0 == 10 && a[0].x1 == 60 &&
+              a[0].y1 == 80 && a[0].shift,
+          "Loslassen nach Ziehen: Rahmen (12,10)-(60,80) mit Umschalt");
+    in.right = true;
+    a = t.update(in);
+    check(a.size() == 1 && a[0].kind == PointerAction::Kind::RightClick && a[0].x0 == 60, "Rechtsklick löst beim Drücken aus");
+    check(t.update(in).empty(), "gehaltene rechte Taste löst nicht erneut aus");
+}
+
+GRUNTZ_TEST(integration_script) {
+    const std::vector<ScriptStep> s = parse_script("t=500:rclick 600 400; +250:shot a.bmp ;t=1000:drag 1 2 3 4; button QUICKSTART; quit");
+    check(s.size() == 5, "5 Schritte gelesen");
+    check(s[0].kind == ScriptStep::Kind::RightClick && s[0].time_ms == 500 && s[0].v[0] == 600 && s[0].v[1] == 400,
+          "t=500:rclick 600 400");
+    check(s[1].kind == ScriptStep::Kind::Shot && s[1].time_ms == 750 && s[1].text == "a.bmp", "+250:shot a.bmp nach 750 ms");
+    check(s[2].kind == ScriptStep::Kind::Drag && s[2].v[3] == 4 && s[3].time_ms == 1000 && s[3].text == "QUICKSTART" &&
+              s[4].kind == ScriptStep::Kind::Quit,
+          "drag mit 4 Werten, Schritte ohne Zeit erben die vorige");
+    int errors = 0;
+    for (const char* bad : {"t=5:fly 1 2", "t=5:click 1", "t=x:quit", "t=500:quit; t=100:quit", "grunt 0", "click 1 zwei"}) {
+        try {
+            parse_script(bad);
+        } catch (const std::runtime_error&) {
+            ++errors;
+        }
+    }
+    check(errors == 6, "6 fehlerhafte Skripte abgelehnt (" + num(errors) + ")");
+    const std::vector<ScriptStep> c = parse_script("t=7500:grunt,1;+300:rtile,19,15;+600:shot,a.bmp");
+    check(c.size() == 3 && c[0].v[0] == 1 && c[1].time_ms == 7800 && c[1].v[1] == 15 && c[2].text == "a.bmp",
+          "Komma statt Leerzeichen (Befehlszeile ohne Anführungszeichen)");
+
+    // Abspielen: Rechtsklick = hinfahren, drücken, loslassen in drei Bildern; danach die Bildaufnahme.
+    ScriptPlayer p(parse_script("t=100:rclick 600 400; t=100:shot a.bmp; t=200:tile 3 4; t=300:esc"));
+    ScriptPlayer::Locator loc = [](const ScriptStep& st, int& x, int& y) {
+        x = st.v[0] * 32 + 16;
+        y = st.v[1] * 32 + 16;
+        return st.kind == ScriptStep::Kind::Tile;
+    };
+    std::vector<ScriptFrame> f;
+    for (int32_t t = 0; t <= 400; t += 20) f.push_back(p.frame(t, loc));
+    check(f[4].pointer.x == -1 && !f[4].pointer.right, "vor 100 ms keine Maus");
+    check(f[5].pointer.x == 600 && !f[5].pointer.right && f[6].pointer.right && !f[7].pointer.right,
+          "100 ms: hinfahren, drücken, loslassen in drei Bildern");
+    check(f[8].shots.size() == 1 && f[8].shots[0] == "a.bmp", "danach die Bildaufnahme");
+    check(f[10].pointer.x == 3 * 32 + 16 && f[11].pointer.left && !f[12].pointer.left, "tile 3 4: Klick auf die Kachelmitte");
+    check(f[15].escape && !f[16].escape && f[16].pointer.x == 3 * 32 + 16, "esc: ein Bild gedrückt, Maus bleibt");
+    check(p.done(), "Skript abgearbeitet");
+}
+
+GRUNTZ_TEST(integration_sound_position) {
+    float v = 0, pan = 0;
+    sound_position(320, 240, 0, 0, 640, 480, v, pan);
+    check(v == 1.0f && pan > -0.01f && pan < 0.01f, "Bildmitte: volle Lautstärke, Mitte");
+    sound_position(10, 240, 0, 0, 640, 480, v, pan);
+    check(v == 1.0f && pan < -0.6f, "linker Rand: voll, links");
+    sound_position(640 + 160, 240, 0, 0, 640, 480, v, pan);
+    check(v > 0.45f && v < 0.55f && pan == 0.7f, "eine Viertelbildbreite rechts außerhalb: halbe Lautstärke, rechts");
+    sound_position(2000, 240, 0, 0, 640, 480, v, pan);
+    check(v == 0.0f, "weit außerhalb: still");
+    const WwdRect r{0, 0, 1000, 1000};
+    check(ambient_rect_volume(0.2f, r, 500, 500) > 0.199f, "Ambient in der Rechteckmitte: volle Stärke");
+    check(ambient_rect_volume(0.2f, r, 1500, 500) == 0.0f, "Ambient außerhalb des Rechtecks: still");
+    check(ambient_rect_volume(0.2f, WwdRect{}, 1500, 500) > 0.199f, "Ambient ohne Rechteck: überall gleich");
+}
+
+GRUNTZ_TEST(integration_level_view_changes) {
+    const GameData data(game_dir);
+    LevelPlay play(data, "AREA1/WORLDZ/LEVEL1.WWD", 640, 480, nullptr);
+    LevelView& view = play.view();
+    Game& game = play.game();
+    play.update(7000, LevelInput());  // Eintritt der eigenen Grunts abwarten
+
+    // Kachelwechsel der Logik kommt in der Ansicht an.
+    const int32_t before = view.tile(18, 15);
+    game.set_tile(TilePos{18, 15}, 1);
+    play.update(16, LevelInput());
+    check(view.tile(18, 15) == 1 && game.tile(TilePos{18, 15}) == 1,
+          "set_tile (18,15) von " + num(before) + " auf 1: Logik und Ansicht gleich");
+
+    // Effekt: einmal abspielen, nach seiner Dauer weg.
+    Surface s(640, 480);
+    check(view.add_effect("AREA1/ANIZ/ROCKBREAK", "AREA1/IMAGEZ/ROCKBREAK", 500, 400, int32_t(game.time_ms())),
+          "Effekt AREA1/ANIZ/ROCKBREAK ladbar");
+    play.draw(s);
+    check(view.effect_count() == 1, "Effekt läuft");
+    play.update(10000, LevelInput());
+    play.draw(s);
+    check(view.effect_count() == 0, "Effekt nach seiner Dauer entfernt");
+
+    // Münze aufheben: Objekt verschwindet, Pose zeigt GRUNTZ/ANIZ/PICKUPS/COIN.
+    int32_t id = 0;
+    for (const GruntInfo& g : game.grunts())
+        if (g.team == 0 && g.tile == (TilePos{15, 14})) id = g.id;
+    Game::Item coin;
+    for (const Game::Item& it : game.items())
+        if (it.item == "COIN") coin = it;
+    check(id != 0 && coin.id != 0, "Startgrunt und sichtbare Münze in LEVEL1 gefunden");
+    const uint64_t bad = kTraitNogo | kTraitSolid | kTraitWater | kTraitDeath | kTraitHole | kTraitPain | kTraitArrow;
+    bool placed = false;
+    for (int dy = -1; dy <= 1 && !placed; ++dy)
+        for (int dx = -1; dx <= 1 && !placed; ++dx) {
+            const TilePos n{coin.tile.x + dx, coin.tile.y + dy};
+            if ((dx || dy) && !(game.traits(n) & bad) && game.grunt_at(n) == 0) placed = game.place_grunt(id, n);
+        }
+    check(placed, "Grunt neben die Münze gestellt");
+    game.select(id);
+    check(game.command_move(tile_center(coin.tile.x), tile_center(coin.tile.y)), "Laufbefehl auf die Münze");
+    bool item_pose = false, coin_anim = false;
+    for (int t = 0; t < 2000 && !item_pose; t += 16) {
+        play.update(16, LevelInput());
+        for (const GruntPose& p : play.poses()) {
+            if (p.id != id || p.action != GruntAction::Item) continue;
+            item_pose = true;
+            const GruntRenderer::Resolved& r = view.grunts().resolve(p);
+            coin_anim = p.tool == "COIN" && r.clip && r.ani == "GRUNTZ/ANIZ/PICKUPS/COIN.ANI" && !r.fallback;
+        }
+    }
+    check(item_pose && coin_anim, "Aufheben: Pose Item mit GRUNTZ/ANIZ/PICKUPS/COIN.ANI ohne Rückfall");
+    check(view.object_hidden(coin.wwd_index), "aufgehobene Münze ist in der Ansicht ausgeblendet");
+    play.update(2000, LevelInput());
+    bool normal = false;
+    for (const GruntPose& p : play.poses())
+        if (p.id == id) normal = p.tool == "NORMAL" && p.action != GruntAction::Item;
+    check(normal, "nach dem Aufheben wieder NORMAL");
+    check(play.booty().coins == 1 && play.booty().coins_total == 3 && play.booty().secrets_total == 1,
+          "Booty: 1 von 3 Münzen (1 sichtbar, 2 verdeckt), 1 Geheimbuchstabe im Level");
+}
+
+GRUNTZ_TEST(integration_session_flow) {
+    const GameData data(game_dir);
+    RecordingSink sink;
+    Session s(data, 640, 480, &sink);
+    Surface screen(640, 480);
+    int32_t clock = 0;
+    check(s.mode() == Session::Mode::Frontend && s.frontend().state() == Frontend::State::Attract, "Start: Titelbilder");
+
+    ScriptPlayer menu(parse_script("t=100:click 320 240; t=400:button SINGLEPLAYER; t=700:button QUICKSTART"));
+    run_frames(s, &menu, clock, 5000, [&] { return s.mode() == Session::Mode::Level; });
+    check(s.mode() == Session::Mode::Level && s.levels_started() == 1 && s.level()->path() == "AREA1/WORLDZ/LEVEL1.WWD",
+          "Titel -> Hauptmenü -> Single Player -> Quick Start -> Laden -> Level 1 nach " + num(clock) + " ms");
+    bool menu_music = false, level_music = false;
+    for (const auto& m : sink.musics) {
+        if (m.second == "STATEZ/MENU/SOUNDZ/MENU.WAV") menu_music = true;
+        if (m.first == "AREA1/MIDIZ/INTRO1.XMI" && m.second == "AREA1/MIDIZ/AMBIENT1.XMI") level_music = true;
+    }
+    check(menu_music && level_music, "Musik: Menü als WAV, im Level AREA1 INTRO1 dann AMBIENT1 (XMI)");
+    check(sink.played("STATEZ/MENU/SOUNDZ/ACTIVATE"), "Menütöne aus Frontend::take_sounds");
+
+    // Eintritt (6370 ms) abwarten, dann Grunt 1 wählen und per Rechtsklick laufen lassen.
+    run_frames(s, nullptr, clock, 7000, [] { return false; });
+    LevelPlay& lp = *s.level();
+    int32_t id = 0;
+    for (const GruntInfo& g : lp.game().grunts())
+        if (g.team == 0 && g.tile == (TilePos{15, 14})) id = g.id;
+    GruntPose start;
+    for (const GruntPose& p : lp.poses())
+        if (p.id == id) start = p;
+    s.draw(screen);
+    Surface before = screen;
+    check(lit_pixels(screen) > 200000, "Level 1 gezeichnet (" + num(lit_pixels(screen)) + " Pixel nicht schwarz)");
+    // ANI-Ereignistöne: im Leerlauf blinzeln die Grunts (GRUNTZ_NORMALGRUNT_EYEBLINK in IDLE-ANIs, belegt am Archiv).
+    check(lp.animation_sounds() > 0 && sink.played("GRUNTZ/SOUNDZ/NORMALGRUNT/"),
+          "ANI-Ereignistöne der Grunts im Leerlauf (" + num(lp.animation_sounds()) + ")");
+    sink.plays.clear();
+    ScriptPlayer cmd(parse_script("t=" + num(clock + 50) + ":grunt 1; +200:rtile 19 15"));
+    bool walked = false;
+    run_frames(s, &cmd, clock, 400, [] { return false; });
+    const std::vector<int32_t> sel = lp.game().selection();
+    check(sel.size() == 1 && sel[0] == id, "Skript \"grunt 1\": Startgrunt ausgewählt");
+    check(sink.played("VOICES/ACKNOWLEDGE/SELECTGRUNT"), "Stimme bei Auswahl (Game::take_events -> SoundSink)");
+    run_frames(s, nullptr, clock, 4000, [&] {
+        for (const GruntPose& p : lp.poses())
+            if (p.id == id && p.action == GruntAction::Walk) walked = true;
+        GruntInfo i;
+        return walked && lp.game().grunt(id, i) && !i.busy;
+    });
+    GruntInfo info;
+    lp.game().grunt(id, info);
+    check(walked && info.tile == (TilePos{19, 15}), "Rechtsklick auf (19,15): Grunt läuft (Pose Walk) und kommt an");
+    check(sink.played("VOICES/ACKNOWLEDGE/GOODCOMMAND"), "Stimme beim Laufbefehl");
+    s.draw(screen);
+    check(diff_pixels(before, screen) > 1000, "Bild nach dem Laufen anders (" + num(diff_pixels(before, screen)) + " Pixel)");
+    GruntPose end;
+    for (const GruntPose& p : lp.poses())
+        if (p.id == id) end = p;
+    check(end.x == start.x + 4 * 32 && end.y == start.y + 32 && end.color == "ORANGE", "Pose am Ziel, Spielerfarbe ORANGE");
+
+    // Esc: zurück zur Levelwahl von Gebiet 1, Tasten danach erst nach dem Loslassen.
+    ScriptPlayer esc(parse_script("t=" + num(clock + 50) + ":esc"));
+    run_frames(s, &esc, clock, 200, [] { return false; });
+    check(s.mode() == Session::Mode::Frontend && s.frontend().state() == Frontend::State::Menu &&
+              s.frontend().page() == Frontend::Page::Area && s.frontend().area() == 1,
+          "Esc im Level: zurück zur Levelwahl Gebiet 1");
+    check(sink.stop_alls > 0, "Leveltöne beim Verlassen gestoppt");
+    s.draw(screen);
+    check(lit_pixels(screen) > 10000, "Menü gezeichnet");
+}
+
+GRUNTZ_TEST(integration_lost_booty) {
+    const GameData data(game_dir);
+    RecordingSink sink;
+    Session s(data, 640, 480, &sink);
+    s.start_level(find_level_path(data, "1"));
+    check(s.mode() == Session::Mode::Level, "-level 1: gleich im Level");
+    int32_t clock = 0;
+    run_frames(s, nullptr, clock, 7000, [] { return false; });
+    Game& g = s.level()->game();
+    int own = 0;
+    for (const GruntInfo& i : g.grunts())
+        if (i.team == 0) {
+            g.set_tile(i.tile, 157);  // Wasser unter jeden eigenen Grunt
+            ++own;
+        }
+    run_frames(s, nullptr, clock, 10000, [&] { return s.mode() == Session::Mode::Frontend; });
+    check(own == 2 && s.mode() == Session::Mode::Frontend && s.frontend().state() == Frontend::State::Booty,
+          "beide eigenen Grunts ertrinken: nach Tod und " + num(Session::kLostDelayMs) + " ms Bootybildschirm");
+    const BootyStats& b = s.last_booty();
+    check(b.deaths == 2 && b.coins == 0 && b.coins_total == 3 && b.level_path == "AREA1/WORLDZ/LEVEL1.WWD",
+          "Booty: 2 Tode, 0 von 3 Münzen");
+    ScriptPlayer click(parse_script("t=" + num(clock + 3000) + ":click 320 240"));
+    run_frames(s, &click, clock, 3500, [&] { return s.frontend().state() == Frontend::State::Menu; });
+    bool booty_music = false;
+    for (const auto& m : sink.musics)
+        if (m.second == "STATEZ/BOOTY/SOUNDZ/LOOP.WAV") booty_music = true;
+    check(booty_music && sink.played("STATEZ/BOOTY/SOUNDZ/FANFARE"), "Booty: Fanfare und Schleife");
+    check(s.frontend().state() == Frontend::State::Menu && s.frontend().page() == Frontend::Page::Area,
+          "Klick auf dem Bootybildschirm: zurück zur Levelwahl");
+    check(find_level_path(data, "AREA1/WORLDZ/LEVEL2") == "AREA1/WORLDZ/LEVEL2.WWD", "Levelpfad ohne Endung wird ergänzt");
+    bool thrown = false;
+    try {
+        find_level_path(data, "99");
+    } catch (const std::runtime_error&) {
+        thrown = true;
+    }
+    check(thrown, "Level 99 gibt es nicht");
+}
+
+GRUNTZ_TEST(integration_tool_use) {
+    // Gauntletz auf einen Fels: Werkzeugpose ITEM.ANI, Schwungton nur einmal (Logik und ANI-Ereignis nennen ihn beide),
+    // danach Felsbruch als Effekt in der Ansicht und neue Kachel.
+    const GameData data(game_dir);
+    RecordingSink sink;
+    LevelPlay play(data, "AREA1/WORLDZ/LEVEL1.WWD", 640, 480, &sink);
+    Game& game = play.game();
+    play.update(7000, LevelInput());
+    int32_t id = 0;
+    for (const GruntInfo& g : game.grunts())
+        if (g.team == 0 && g.tile == (TilePos{15, 14})) id = g.id;
+    const uint64_t bad = kTraitNogo | kTraitSolid | kTraitWater | kTraitDeath | kTraitHole | kTraitPain | kTraitArrow | kTraitBreak;
+    TilePos rock{-1, -1}, stand{-1, -1};
+    for (int32_t y = 1; y + 1 < game.tiles_y() && rock.x < 0; ++y)
+        for (int32_t x = 1; x + 1 < game.tiles_x() && rock.x < 0; ++x) {
+            if (!(game.traits(TilePos{x, y}) & kTraitBreak) || (game.traits(TilePos{x, y}) & kTraitGiantRock)) continue;
+            for (const TilePos n : {TilePos{x + 1, y}, TilePos{x - 1, y}, TilePos{x, y + 1}, TilePos{x, y - 1}})
+                if (rock.x < 0 && !(game.traits(n) & bad) && game.grunt_at(n) == 0) {
+                    rock = TilePos{x, y};
+                    stand = n;
+                }
+        }
+    check(rock.x >= 0 && game.give_tool(id, "GAUNTLETZ") && game.place_grunt(id, stand),
+          "Fels (" + num(rock.x) + "," + num(rock.y) + ") gefunden, Grunt mit Gauntletz daneben");
+    const int32_t before = play.view().tile(rock.x, rock.y);
+    game.select(id);
+    sink.plays.clear();
+    check(game.command_use(tile_center(rock.x), tile_center(rock.y)), "Werkzeugbefehl auf den Fels");
+    bool use_pose = false, effect = false;
+    std::string swing_times;
+    for (int t = 0; t < 3000; t += 16) {
+        const size_t n = sink.plays.size();
+        play.update(16, LevelInput());
+        for (size_t k = n; k < sink.plays.size(); ++k)
+            if (sink.plays[k].path.find("USEGAUNTLETSWING") != std::string::npos) swing_times += " " + num(t);
+        for (const GruntPose& p : play.poses())
+            if (p.id == id && p.action == GruntAction::UseItem)
+                use_pose = use_pose || play.view().grunts().resolve(p).ani == "GRUNTZ/ANIZ/GAUNTLETZGRUNT/ITEM.ANI";
+        effect = effect || play.view().effect_count() > 0;
+    }
+    check(use_pose, "Pose UseItem zeigt GAUNTLETZGRUNT/ITEM.ANI (USE-ITEM gibt es dort nicht)");
+    // ITEM.ANI läuft während der 1800 ms in Schleife, der Schwung liegt auf Bild 1 (belegt im Log): je Durchlauf ein Ton,
+    // keiner doppelt aus Logik und ANI.
+    check(swing_times == " 144 1184", "Schwungton je Durchlauf von ITEM.ANI einmal, bei" + swing_times + " ms");
+    check(effect && sink.played("AREA1/SOUNDZ/ROCKBREAK"), "Felsbruch: Effekt in der Ansicht und Ton");
+    check(play.view().tile(rock.x, rock.y) != before && play.view().tile(rock.x, rock.y) == game.tile(rock),
+          "Kachel des Felses gewechselt (" + num(before) + " -> " + num(play.view().tile(rock.x, rock.y)) + ")");
+
+    // Schaufel auf einen Erdhügel (wie game_shovel_digs): Grabton aus dem ANI-Ereignis, Erde als Effekt.
+    const TilePos hole{stand.x + (rock.x - stand.x), stand.y + (rock.y - stand.y)};
+    game.give_tool(id, "SHOVEL");
+    game.set_tile(hole, 195);  // Erdhügel (FHOLE)
+    play.update(8000, LevelInput());  // Ausdauer nach den Gauntletz erholt sich
+    sink.plays.clear();
+    check(game.command_use(tile_center(hole.x), tile_center(hole.y)), "Schaufel auf Erdhügel");
+    int digs = 0;
+    bool dirt = false;
+    std::string shovel_ani;
+    for (int t = 0; t < 4500; t += 16) {
+        play.update(16, LevelInput());
+        dirt = dirt || play.view().effect_count() > 0;
+        for (const GruntPose& p : play.poses())
+            if (p.id == id && p.action == GruntAction::UseItem) shovel_ani = play.view().grunts().resolve(p).ani;
+    }
+    for (const RecordingSink::Play& p : sink.plays)
+        if (p.path.find("SHOVELGRUNTUI1") != std::string::npos) ++digs;
+    check(digs >= 1 && dirt && play.view().tile(hole.x, hole.y) == 196,
+          "Schaufel (" + shovel_ani + "): " + num(digs) + " Grabtöne aus dem ANI-Ereignis, Erde als Effekt, Loch (196)");
+}

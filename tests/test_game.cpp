@@ -127,7 +127,7 @@ GRUNTZ_TEST(tile_rules_match_levels) {
     for (const auto& lv : all_levels(data)) {
         const WwdLevel& w = lv.second;
         ++levels;
-        const int area = level_area(w);
+        const int area = level_area_number(w);
         const size_t p = lv.first.find("AREA");
         if (p == std::string::npos || lv.first[p + 4] - '0' == area) ++area_ok;
         const TileRules rules(area);
