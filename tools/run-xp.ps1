@@ -1,44 +1,46 @@
-# gruntz.exe auf usagi (XP) starten, Bild und Log holen, alles wieder abräumen.
-#   pwsh -File tools/run-usagi.ps1 [-Seconds 10] [-ExtraArgs "-level 13"]
-# Holt das xpctl-Lock private-re-gruntz, bricht ab, wenn usagi belegt ist oder dort ein Spiel vorne läuft.
+# gruntz.exe auf dem XP-Testrechner starten, Bild und Log holen, alles wieder abräumen.
+#   pwsh -File tools/run-xp.ps1 [-Seconds 10] [-ExtraArgs "-level 13"]
+# Steuert den Rechner über xpctl (eigenes Werkzeug), Angaben aus .local/machine.json (tools/machine.ps1).
+# Holt das xpctl-Lock, bricht ab, wenn der Rechner belegt ist oder dort ein Spiel vorne läuft.
 # Die Exe liegt während des Laufs als re-gruntz.exe im Spielverzeichnis, GRUNTZ.EXE bleibt unangetastet.
-# Zwei Bilder: das eigene der Engine (-shot, exakt) und ein Bildschirmfoto von usagi (zeigt das Fenster).
+# Zwei Bilder: das eigene der Engine (-shot, exakt) und ein Bildschirmfoto des Rechners (zeigt das Fenster).
 param([int]$Seconds = 10, [string]$ExtraArgs = "")
 $ErrorActionPreference = "Stop"
 $repo = Split-Path -Parent $PSScriptRoot
-$xpctl = "D:/development/projects/homelab/xpctl/client/xpctl.py"
-$game = "C:/Games/Gruntz"
+. (Join-Path $PSScriptRoot "machine.ps1")
+$cfg = Get-MachineConfig $repo
+$game = $cfg.xp_game_dir
 $exe = Join-Path $repo ".local/bin/gruntz.exe"
-$shots = Join-Path $env:USERPROFILE ".claude/screenshots/re-gruntz/3254"
+$shots = $cfg.screenshots
 $env:PYTHONIOENCODING = "utf-8"
-function Invoke-Xpctl([string[]]$a) { & uv run --no-project python $xpctl --host 192.168.2.20 @a }
+function Invoke-Xpctl([string[]]$a) { & uv run --no-project python $cfg.xpctl --host $cfg.xp_host @a }
 
 if (-not (Test-Path $exe)) { throw "erst bauen: pwsh -File tools/build.ps1" }
-Invoke-Xpctl @("lock", "private-re-gruntz", "--minutes", "10")
-if ($LASTEXITCODE -ne 0) { throw "usagi belegt (Lock), später erneut" }
+Invoke-Xpctl @("lock", $cfg.xp_lock, "--minutes", "10")
+if ($LASTEXITCODE -ne 0) { throw "XP-Rechner belegt (Lock), später erneut" }
 try {
 	$ps = Invoke-Xpctl @("ps") | Out-String
-	if ($ps -match "(?i)gruntz\.exe|speed\.exe") { throw "auf usagi läuft schon ein Spiel (Gruntz oder NFSU)" }
+	if ($ps -match "(?i)gruntz\.exe|speed\.exe") { throw "auf dem XP-Rechner läuft schon ein Spiel" }
 	New-Item -ItemType Directory -Force $shots | Out-Null
 	$stamp = Get-Date -Format "yyyyMMdd-HHmmss"
 	Invoke-Xpctl @("put", $exe, "$game/re-gruntz.exe") | Select-Object -Last 1
 	try {
 		Invoke-Xpctl @("run", "--detach", "--cwd", $game, "`"$game/re-gruntz.exe`" -quit $($Seconds + 10) -shot $game/re-gruntz-shot.bmp -shot-at $([Math]::Max(1, $Seconds - 3)) $ExtraArgs") | Select-Object -Last 1
 		Start-Sleep -Seconds $Seconds
-		$screen = Join-Path $shots "usagi-$stamp-bildschirm.png"
+		$screen = Join-Path $shots "xp-$stamp-bildschirm.png"
 		Invoke-Xpctl @("shot", "--out", $screen) | Select-Object -Last 1
-		$bmp = Join-Path $repo ".local/usagi-shot.bmp"
+		$bmp = Join-Path $repo ".local/xp-shot.bmp"
 		Invoke-Xpctl @("get", "$game/re-gruntz-shot.bmp", $bmp) | Select-Object -Last 1
 		if (Test-Path $bmp) {
 			Add-Type -AssemblyName System.Drawing
 			$img = [System.Drawing.Image]::FromFile($bmp)
-			$img.Save((Join-Path $shots "usagi-$stamp-engine.png"), [System.Drawing.Imaging.ImageFormat]::Png)
+			$img.Save((Join-Path $shots "xp-$stamp-engine.png"), [System.Drawing.Imaging.ImageFormat]::Png)
 			$img.Dispose()
 		}
-		$log = Join-Path $repo ".local/gruntz-usagi.log"
+		$log = Join-Path $repo ".local/gruntz-xp.log"
 		Invoke-Xpctl @("get", "$game/gruntz.log", $log) | Select-Object -Last 1
 		Get-Content $log
-		Write-Host "Bilder: $shots/usagi-$stamp-*.png"
+		Write-Host "Bilder: $shots/xp-$stamp-*.png"
 	}
 	finally {
 		Invoke-Xpctl @("kill", "re-gruntz.exe") 2>$null | Out-Null
@@ -47,5 +49,5 @@ try {
 	}
 }
 finally {
-	Invoke-Xpctl @("unlock", "private-re-gruntz") | Out-Null
+	Invoke-Xpctl @("unlock", $cfg.xp_lock) | Out-Null
 }

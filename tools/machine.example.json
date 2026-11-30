@@ -1,0 +1,11 @@
+{
+	"xpctl": "<pfad>/xpctl/client/xpctl.py",
+	"xp_host": "<adresse des xp-rechners>",
+	"xp_lock": "re-gruntz",
+	"xp_game_dir": "C:/Games/Gruntz",
+	"game_source": "<host>:<verzeichnis mit GRUNTZ.REZ>",
+	"screenshots": "<ordner für bilder>",
+	"public_remote": "github",
+	"public_name": "<name>",
+	"public_email": "<id>+<login>@users.noreply.github.com"
+}

@@ -7,7 +7,10 @@ $repo = Split-Path -Parent $PSScriptRoot
 # Spieldaten: eigene .local/game, sonst die des Hauptarbeitsbaums (Worktrees haben keine Kopie).
 if (-not $Game) {
 	$Game = Join-Path $repo ".local/game"
-	if (-not (Test-Path $Game)) { $Game = "D:/development/projects/re/re-gruntz/.local/game" }
+	if (-not (Test-Path $Game)) {
+		. (Join-Path $PSScriptRoot "machine.ps1")
+		$Game = Join-Path (Get-MainWorktree $repo) ".local/game"
+	}
 }
 $build = Join-Path $repo ".local/build"
 $bin = Join-Path $repo ".local/bin"
