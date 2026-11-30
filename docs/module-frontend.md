@@ -1,6 +1,6 @@
 # Modul frontend (Meilenstein 6: Menü)
 
-Karte #3254. Ordner `engine/frontend/`: PCX-Leser, Schriften (`*.FNT`), Menü mit allen Zwischenbildschirmen als Zustandsautomat. Zeichnet nur in einen `Surface`, spielt keinen Ton selbst, sondern meldet Tonpfade. Kein Code aus `Gruntz.exe`, nichts aus der Exe disassembliert; alle Formatbefunde stammen aus den Dateien selbst.
+Ordner `engine/frontend/`: PCX-Leser, Schriften (`*.FNT`), Menü mit allen Zwischenbildschirmen als Zustandsautomat. Zeichnet nur in einen `Surface`, spielt keinen Ton selbst, sondern meldet Tonpfade. Kein Code aus `Gruntz.exe`, nichts aus der Exe disassembliert; alle Formatbefunde stammen aus den Dateien selbst.
 
 ## Dateien
 
@@ -129,7 +129,7 @@ Vermutet (nicht aus dem Original belegt, Dizgruntled baut das Originalmenü nich
 
 ## Beweisbilder
 
-Auf Build-Rechner mit `.local/bin/gruntz.exe -data <projekte>/re/re-gruntz/.local/game -menu <ziel[:KNOPF]> -shot <datei>.bmp -shot-at 2`, umgewandelt nach PNG unter `<bilder>/re-gruntz/3254/`:
+Auf Entwicklungsrechner mit `.local/bin/gruntz.exe -data .local/game -menu <ziel[:KNOPF]> -shot <datei>.bmp -shot-at 2`, umgewandelt nach PNG unter dem Bilderordner (`screenshots` in `.local/machine.json`):
 
 `frontend-attract.png`, `frontend-main.png` (Single Player hervorgehoben), `frontend-single.png`, `frontend-questz.png`, `frontend-area3.png`, `frontend-area6.png`, `frontend-training.png`, `frontend-moviez.png`, `frontend-help.png`, `frontend-credits.png`, `frontend-loading.png`, `frontend-booty.png`.
 
@@ -140,7 +140,7 @@ Auf Build-Rechner mit `.local/bin/gruntz.exe -data <projekte>/re/re-gruntz/.loca
 - Bootybildschirm ohne Geheimbuchstaben W, A, R, P und ohne `MISSED`-Zeichen, ohne Glitzern (`GLITTER1.ANI`).
 - `STATEZ/BOOTY/SCREENZ/MULTI.PCX` und `CUSTOMLEVEL.PCX` werden noch nicht genutzt.
 - Ob die FNT-Pixelwerte Deckkraft oder Palettenindizes sind, ist offen.
-- Lauf auf XP-Testrechner steht aus (dieses Paket lief nur auf Build-Rechner).
+- Lauf auf dem XP-Testrechner steht aus (dieses Paket lief nur auf dem Entwicklungsrechner).
 
 ## Integration
 
@@ -157,4 +157,4 @@ Auf Build-Rechner mit `.local/bin/gruntz.exe -data <projekte>/re/re-gruntz/.loca
 - Dieses Paket ist unverändert. `run_menu` ist aus `app/main.cpp` entfernt; das Frontend läuft in `Session` (ohne Optionen ab den Titelbildern, mit `-menu ziel[:KNOPF]` am Sprungziel). "Level starten" spielt jetzt das Level: der Ladebildschirm bleibt bis zum Ende des Ladens stehen, am Levelende kommt `show_booty` mit Werten aus der Logik (Zeit, Münzen von allen sichtbaren und verdeckten, Geheimbuchstaben, eigene Tode), Esc im Level führt über `show_menu` zur Levelwahl.
 - Esc ist im ganzen Spiel `set_escape_closes(false)`. Nach jedem Wechsel Level/Menü gibt die Session Maus und Esc erst nach dem Loslassen weiter; das Frontend sperrt selbst nur beim Start.
 - Skriptbefehl `button ID` klickt auf `button_center` (versetzt um die Lage der 640x480-Fläche im Bild).
-- XP-Testrechner (30.11.2026) lief mit `-level 1`; der Menüablauf ist auf Build-Rechner belegt (`integration-attract.png`, `integration-menu-area1.png`, `integration-loading.png`, `integration-esc-menu.png`, `integration-win-4-booty.png`).
+- XP-Testrechner (30.11.2026) lief mit `-level 1`; der Menüablauf ist auf dem Entwicklungsrechner belegt (`integration-attract.png`, `integration-menu-area1.png`, `integration-loading.png`, `integration-esc-menu.png`, `integration-win-4-booty.png`).

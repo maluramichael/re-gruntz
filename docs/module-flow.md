@@ -1,6 +1,6 @@
 # Modul flow: Zusammenspiel der Pakete (Integration)
 
-Karte #3254. Ordner `engine/flow/`, Test `tests/test_integration.cpp`. Führt die vier Pakete anim/scene, game, audio und frontend zu einem Spiel zusammen: Titelbilder, Menü, Levelwahl, Ladebildschirm, Level mit Maus, Bootybildschirm, zurück ins Menü. Kennt kein Fenster und kein Tongerät; `gruntz.exe` (`app/`) gibt Eingaben in Bildpixeln hinein, zeichnet in einen `Surface` und reicht Töne an DirectSound und MIDI weiter. So läuft der ganze Ablauf auch im Test ohne Fenster.
+Ordner `engine/flow/`, Test `tests/test_integration.cpp`. Führt die vier Pakete anim/scene, game, audio und frontend zu einem Spiel zusammen: Titelbilder, Menü, Levelwahl, Ladebildschirm, Level mit Maus, Bootybildschirm, zurück ins Menü. Kennt kein Fenster und kein Tongerät; `gruntz.exe` (`app/`) gibt Eingaben in Bildpixeln hinein, zeichnet in einen `Surface` und reicht Töne an DirectSound und MIDI weiter. So läuft der ganze Ablauf auch im Test ohne Fenster.
 
 ## Dateien
 
@@ -58,7 +58,7 @@ Abhängigkeiten: `flow` nutzt `game`, `scene`, `anim`, `frontend`, `audio/sound_
 
 Schreibweise in `engine/flow/script.h`. Zeiten zählen in Ablaufzeit: Summe der Schritte an die Session, je Bild höchstens 100 ms. Damit liegen Skriptzeiten fest zur Spielzeit, auch wenn das Laden dauert. Zielbefehle (`button`, `grunt`, `tile`, `rtile`) suchen ihr Ziel erst, wenn sie an der Reihe sind. Ein Klick braucht drei Bilder (hinfahren, drücken, loslassen). Mit Skript wird die echte Maus und Tastatur nicht gelesen. `,` trennt wie ein Leerzeichen, für Aufrufe ohne Anführungszeichen (XP-Testrechner startet über `cmd.exe`).
 
-Beispiele (Build-Rechner, Bilder unter `<bilder>/re-gruntz/3254/`):
+Beispiele (Entwicklungsrechner, Bilder unter dem Bilderordner (`screenshots` in `.local/machine.json`)):
 
 ```
 gruntz.exe -level 1 -script "t=7500:shot l1.bmp; +100:grunt 1; +300:rtile 19 15; +600:shot lauf.bmp; +2500:shot da.bmp; +100:quit"
@@ -73,8 +73,8 @@ Level 1 ganz per Skript (nach der Reihenfolge von `game_win_level1`): `integrati
 
 ## Offene Punkte
 
-- Ton nur nach Lage zur Kamera, Werte eigene Festlegung. Hörprobe auf XP-Testrechner steht aus (dort lief der Ton, angehört wurde nichts).
+- Ton nur nach Lage zur Kamera, Werte eigene Festlegung. Hörprobe auf dem XP-Testrechner steht aus (dort lief der Ton, angehört wurde nichts).
 - ANI-Ereignisse der Levelobjekte (Vögel, Fallen, Warlord) werden nicht abgespielt, nur die der Grunts.
 - Kein Mauszeiger aus dem Spiel (Windows-Pfeil), keine Seitenleiste, kein Hilfetext bei Hilfebüchern (Ereignis `Help` wird nicht angezeigt), keine Pause.
 - Nach Niederlage gibt es kein "Nochmal", der Bootybildschirm kommt wie nach einem Sieg.
-- Laden blockiert die Schleife (Level 1: unter einer Sekunde auf Build-Rechner).
+- Laden blockiert die Schleife (Level 1: unter einer Sekunde auf dem Entwicklungsrechner).

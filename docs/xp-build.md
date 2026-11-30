@@ -1,14 +1,14 @@
 # XP-Build: eigene Engine für Gruntz
 
-Karte #3254 (Board "RE Gruntz"). Auftrag von Projektinhaber (30.11.2026): für Gruntz (Monolith Productions, 1999) dasselbe wie bei re-nfsu, eine eigenständige Engine in C++ für Windows XP, die die Original-Spieldaten liest. Kein Code aus `Gruntz.exe`, keine Hooks, keine Original-DLLs (`MSS32.DLL`, `SMACKW32.DLL` bleiben unbenutzt).
+Ziel: für Gruntz (Monolith Productions, 1999) eine eigenständige Engine in C++ für Windows XP, die die Original-Spieldaten liest. Kein Code aus `Gruntz.exe`, keine Hooks, keine Original-DLLs (`MSS32.DLL`, `SMACKW32.DLL` bleiben unbenutzt).
 
 ## Ziel
 
-`gruntz.exe` startet auf XP-Testrechner (XP SP3) aus dem Spielverzeichnis oder mit `-data <pfad>`, lädt `GRUNTZ.REZ` (dazu `GRUNTZ.ZZZ` und `GRUNTZ.VRZ`, wenn vorhanden) und spielt am Ende ein Level vom Menü bis zum Ausgang. Anspruch wie bei re-nfsu: klare Module mit festen Grenzen, RAII, Fehler als Ausnahmen mit lesbarer Meldung, jede Formatannahme mit Herkunft im Kommentar, belegt und vermutet getrennt.
+`gruntz.exe` startet auf dem XP-Testrechner (XP SP3) aus dem Spielverzeichnis oder mit `-data <pfad>`, lädt `GRUNTZ.REZ` (dazu `GRUNTZ.ZZZ` und `GRUNTZ.VRZ`, wenn vorhanden) und spielt am Ende ein Level vom Menü bis zum Ausgang. Anspruch wie bei re-nfsu: klare Module mit festen Grenzen, RAII, Fehler als Ausnahmen mit lesbarer Meldung, jede Formatannahme mit Herkunft im Kommentar, belegt und vermutet getrennt.
 
 ## Wissensquellen
 
-Alle Klone liegen unter `<projekte>/_extern/`, nur gelesen, nichts ausgeführt, nichts kopiert.
+Alle Klone liegen unter `_extern/`, nur gelesen, nichts ausgeführt, nichts kopiert.
 
 | Quelle | Klon, Stand | Lizenz | Wofür |
 |---|---|---|---|
@@ -18,16 +18,16 @@ Alle Klone liegen unter `<projekte>/_extern/`, nur gelesen, nichts ausgeführt, 
 | gruntz-unityverse (Unity-Nachbau) | `gruntz-unityverse`, `ec4294d` | MIT | Spielregeln und Werte als zweite Meinung zu Dizgruntled |
 | Formatbeschreibung von kijanek6 im GooRoos-Forum | https://gooroosgruntz.proboards.com/thread/2046 (in Dizgruntled `getImageRez.ts` zitiert) | | PID-Format, noch nicht selbst gelesen |
 
-Die Vermutung der Karte stimmt: Gruntz nutzt die WAP32-Engine wie Captain Claw (REZ "RezMgr Version 1", WWD mit 1524-Byte-Kopf, PID, ANI, PAL), belegt am echten Archiv.
+Die Vermutung stimmt: Gruntz nutzt die WAP32-Engine wie Captain Claw (REZ "RezMgr Version 1", WWD mit 1524-Byte-Kopf, PID, ANI, PAL), belegt am echten Archiv.
 
 ## Spieldaten
 
 | Ort | Inhalt |
 |---|---|
-| Server `/pfad/Gruntz (1999)/Installed/Gruntz` | Fassung 1.01 (Patch `GRUNTZ.ZZZ` mit 7 Leveln), `GRUNTZ.REZ` 77.280.710 Byte, `GRUNTZ.VRZ` 90.809.128 Byte |
+| Installierte Fassung (Quelle `game_source` in `.local/machine.json`) | Fassung 1.01 (Patch `GRUNTZ.ZZZ` mit 7 Leveln), `GRUNTZ.REZ` 77.280.710 Byte, `GRUNTZ.VRZ` 90.809.128 Byte |
 | `.local/game/` | Kopie davon (gitignored), holen mit `pwsh -File tools/fetch-game.ps1` |
 | XP-Testrechner `C:/Games/Gruntz` | installierte Fassung 1.00 (`GRUNTZ.REZ` 73,7 MB, ohne `GRUNTZ.ZZZ`), dort läuft die Abnahme |
-| ISO auf Server | 292 MB, enthält vermutlich Smacker-Filme und CD-Audio, noch nicht ausgewertet |
+| CD-Image | 292 MB, enthält vermutlich Smacker-Filme und CD-Audio, noch nicht ausgewertet |
 
 Inhalt von `GRUNTZ.REZ` (gezählt): 19.953 PID, 660 ANI, 523 WAV, 54 WWD, 37 XMI, 36 PAL, 35 PCX. Gebiete `AREA1` bis `AREA8` mit je `TILEZ/ACTION` (Kacheln `001.PID` ...), `IMAGEZ`, `ANIZ`, `SOUNDZ`, `MIDIZ`, `SCREENZ`, `WORLDZ`; dazu `GAME/` (gemeinsame Bilder, Mehrspieler-Level in `MULTI` und `BATTLEZ`), `GRUNTZ/` (Grunt-Bilder und -Animationen je Werkzeug, Teampaletten `PALETTEZ/<FARBE>TOOL.PAL`), `STATEZ/` (Menü, Abspann, Titelbilder, Bootybildschirm).
 
@@ -68,12 +68,12 @@ Abhängigkeiten nur von oben nach unten: `app` → `flow` → `frontend`, `scene
 
 ## Meilensteine
 
-Jeder Meilenstein endet mit einem Lauf auf XP-Testrechner (`pwsh -File tools/run-XP-Testrechner.ps1`) und Bildern unter `<bilder>/re-gruntz/3254/`.
+Jeder Meilenstein endet mit einem Lauf auf dem XP-Testrechner (`pwsh -File tools/run-xp.ps1`) und Bildern unter dem Bilderordner (`screenshots` in `.local/machine.json`).
 
 | Nr | Inhalt | Fertig, wenn |
 |---|---|---|
 | 1 | Archive und Bilder: REZ, PID, PAL, ANI, WWD, Inflate, Testrahmen gegen alle Dateien | alle 19.953 Bilder, 660 Animationen, 61 Level lesbar |
-| 2 | Level zeichnen: Kachelebenen mit Hintergrund, Objekte als Standbild, Scrollen | Level 1 steht auf XP-Testrechner im Fenster |
+| 2 | Level zeichnen: Kachelebenen mit Hintergrund, Objekte als Standbild, Scrollen | Level 1 steht auf dem XP-Testrechner im Fenster |
 | 3 | Einheiten und Animationen: ANI abspielen, Grunts an den Startpunkten mit Teamfarbe, animierte Objekte (Wasser, Fahnen, Kugeln) | Level 1 bewegt sich, Grunts stehen an ihren Plätzen |
 | 4 | Steuerung und Spiellogik: Auswahl per Maus, Laufen auf dem Kachelraster mit Wegsuche, Kacheltypen (Wand, Wasser, Tod), Werkzeuge aufnehmen, Schalter und Brücken, Ausgang | Level 1 lässt sich von Hand durchspielen |
 | 5 | Ton: WAV über DirectSound, Sprachausgabe aus VRZ, Musik XMI über MIDI | Schritte, Stimmen und Musik in Level 1 |
@@ -83,22 +83,22 @@ Jeder Meilenstein endet mit einem Lauf auf XP-Testrechner (`pwsh -File tools/run
 
 | Nr | Stand |
 |---|---|
-| 1 | erledigt (30.11.2026): `gruntz_test.exe` besteht auf Build-Rechner, alle Dateien aller drei Archive lesbar, eigenes Inflate gegen Testvektor und alle 61 Level |
-| 2 | erledigt (30.11.2026): Level 1, 13 (mit Hintergrundebene) und 29 (aus dem Patch) auf Build-Rechner, Level 1 auf XP-Testrechner aus `C:/Games/Gruntz` (Fassung 1.00), Bilder `Build-Rechner-level1.png`, `Build-Rechner-level13.png`, `Build-Rechner-level29.png`, `XP-Testrechner-20261130-164102-*.png`. Noch offen: Objekte ohne Animation, Sortierung nur nach z und y, Logikobjekte ohne eigenes Bild (z. B. Brickz in Reihen) zeigen nur ihr Grundbild |
-| 3 | erledigt (30.11.2026): Paket anim, Objekte animiert (7.620 Objektbilder über alle Level), Grunts mit Teamfarbe, Auswahl und Lebensbalken; im Spiel aus `Game::poses()`. Bilder `anim-*.png`, `integration-level1.png`, XP-Testrechner `XP-Testrechner-20261130-173650-engine.png`. Test `anim_*` 60 Prüfungen |
-| 4 | erledigt (30.11.2026): Paket game, Maus im Spiel (Auswahl, Rahmen, Werkzeug, Laufen). Level 1 per Skript über die echte Eingabe durchgespielt (geschafft nach 116 s Spielzeit), Bilder `integration-win-1-gauntletz.png` bis `integration-win-5-menu.png`, `integration-walk.png`, `integration-walk-arrived.png`; XP-Testrechner `XP-Testrechner-20261130-173650-ri-walk.png`, `-ri-arrived.png` (Laufbefehl per Skript). Tests `game_*`/`tile_rules_*` 87, `integration_*` 70 Prüfungen. Von Hand mit der Maus auf XP-Testrechner noch nicht gespielt |
-| 5 | technisch erledigt (30.11.2026): Paket audio, im Spiel Levelmusik, Menümusik, Stimmen, Werkzeug-, Tod- und Aufhebetöne, ANI-Ereignistöne, Ambient. DirectSound und MIDI öffnen auf Build-Rechner und XP-Testrechner ohne Fehler, 0 Aussetzer im Log. Test `audio_*` 47 Prüfungen. Angehört wurde noch nichts (Hörprobe auf XP-Testrechner offen) |
+| 1 | erledigt (30.11.2026): `gruntz_test.exe` besteht auf dem Entwicklungsrechner, alle Dateien aller drei Archive lesbar, eigenes Inflate gegen Testvektor und alle 61 Level |
+| 2 | erledigt (30.11.2026): Level 1, 13 (mit Hintergrundebene) und 29 (aus dem Patch) auf dem Entwicklungsrechner, Level 1 auf dem XP-Testrechner aus `C:/Games/Gruntz` (Fassung 1.00), Bilder `dev-level1.png`, `dev-level13.png`, `dev-level29.png`, `xp-20261130-164102-*.png`. Noch offen: Objekte ohne Animation, Sortierung nur nach z und y, Logikobjekte ohne eigenes Bild (z. B. Brickz in Reihen) zeigen nur ihr Grundbild |
+| 3 | erledigt (30.11.2026): Paket anim, Objekte animiert (7.620 Objektbilder über alle Level), Grunts mit Teamfarbe, Auswahl und Lebensbalken; im Spiel aus `Game::poses()`. Bilder `anim-*.png`, `integration-level1.png`, XP-Testrechner `xp-20261130-173650-engine.png`. Test `anim_*` 60 Prüfungen |
+| 4 | erledigt (30.11.2026): Paket game, Maus im Spiel (Auswahl, Rahmen, Werkzeug, Laufen). Level 1 per Skript über die echte Eingabe durchgespielt (geschafft nach 116 s Spielzeit), Bilder `integration-win-1-gauntletz.png` bis `integration-win-5-menu.png`, `integration-walk.png`, `integration-walk-arrived.png`; XP-Testrechner `xp-20261130-173650-ri-walk.png`, `-ri-arrived.png` (Laufbefehl per Skript). Tests `game_*`/`tile_rules_*` 87, `integration_*` 70 Prüfungen. Von Hand mit der Maus auf dem XP-Testrechner noch nicht gespielt |
+| 5 | technisch erledigt (30.11.2026): Paket audio, im Spiel Levelmusik, Menümusik, Stimmen, Werkzeug-, Tod- und Aufhebetöne, ANI-Ereignistöne, Ambient. DirectSound und MIDI öffnen auf Entwicklungsrechner und XP-Testrechner ohne Fehler, 0 Aussetzer im Log. Test `audio_*` 47 Prüfungen. Angehört wurde noch nichts (Hörprobe auf dem XP-Testrechner offen) |
 | 6 | erledigt (30.11.2026): Paket frontend, vom Titelbild über Hauptmenü, Questz, Gebiet, Stage ins Level und über Esc oder Booty zurück. Bilder `frontend-*.png`, `integration-attract.png`, `integration-menu-area1.png`, `integration-loading.png`, `integration-menu-level1.png`, `integration-esc-menu.png`, `integration-win-4-booty.png`. Test `frontend_*` 35 Prüfungen |
 
-Tests gesamt (Build-Rechner, 30.11.2026): 42 Fälle, 321 Prüfungen, 0 Fehler (`pwsh -File tools/build.ps1`). `dumpbin /imports`: GDI32, USER32, KERNEL32, DSOUND (nach Ordinalzahl), WINMM (`midiOut*`, `timeBeginPeriod`/`timeEndPeriod`), nichts ab Vista.
+Tests gesamt (Entwicklungsrechner, 30.11.2026): 42 Fälle, 321 Prüfungen, 0 Fehler (`pwsh -File tools/build.ps1`). `dumpbin /imports`: GDI32, USER32, KERNEL32, DSOUND (nach Ordinalzahl), WINMM (`midiOut*`, `timeBeginPeriod`/`timeEndPeriod`), nichts ab Vista.
 
-Abnahme XP-Testrechner (XP SP3, Gruntz 1.00 ohne Patch, 30.11.2026): `pwsh -File tools/run-XP-Testrechner.ps1 -Seconds 20 "-ExtraArgs:-level 1 -script t=7500:grunt,1;+300:rtile,19,15;+700:shot,ri-walk.bmp;+2500:shot,ri-arrived.bmp" -Shots "ri-walk.bmp,ri-arrived.bmp"`. Level 1 lädt aus `C:/Games/Gruntz`, Ton und MIDI offen, der Grunt wird gewählt und läuft nach (19,15). Das Bildschirmfoto von XP-Testrechner selbst schlug fehl (`BitBlt fehlgeschlagen`, vermutlich gesperrter Bildschirm), die Bilder der Engine kamen an.
+Abnahme XP-Testrechner (XP SP3, Gruntz 1.00 ohne Patch, 30.11.2026): `pwsh -File tools/run-xp.ps1 -Seconds 20 "-ExtraArgs:-level 1 -script t=7500:grunt,1;+300:rtile,19,15;+700:shot,ri-walk.bmp;+2500:shot,ri-arrived.bmp" -Shots "ri-walk.bmp,ri-arrived.bmp"`. Level 1 lädt aus `C:/Games/Gruntz`, Ton und MIDI offen, der Grunt wird gewählt und läuft nach (19,15). Das Bildschirmfoto vom XP-Testrechner selbst schlug fehl (`BitBlt fehlgeschlagen`, vermutlich gesperrter Bildschirm), die Bilder der Engine kamen an.
 
 ## Offene Punkte (gesammelt aus den Paketen)
 
 - anim: Lichtbilder ohne Palette (Flags 64/256) als Graustufen-Standbild, UFO und Pfützen ohne Durchsichtigkeit, FLYUP.ANI mit mehr Bildern als der Ordner, SPRINGGRUNT/ITEM fällt auf den Leerlauf zurück, Warlords der Gegner ohne Teamfarbe, z-Reihenfolge über Grunts vermutet.
 - game: Werkzeuge außer Gauntletz und Schaufel und alle Spielzeuge nur tragbar, nicht anwendbar; Kampf und KI vereinfacht (keine Fernwaffen, Teleporter, Rollkugeln, Fallen, UFOs, Schleim); schwarze und goldene Ziegel, Pfützen, Goober, Megafon, Zeitstopp, Kontrollpunkt speichern fehlen; Warpstein unter Fels immer Stufe 1; Toob ohne Ein- und Aussteigezeit.
-- audio: Hörprobe auf XP-Testrechner; Instrumente (TIMB, DLS) nicht ausgewertet; Pause zwischen Thema-Wiederholungen offen; Zuordnung der Menü- und Abspannmusik nach Namen vermutet.
+- audio: Hörprobe auf dem XP-Testrechner; Instrumente (TIMB, DLS) nicht ausgewertet; Pause zwischen Thema-Wiederholungen offen; Zuordnung der Menü- und Abspannmusik nach Namen vermutet.
 - frontend: Optionen, Laden/Speichern, eigene Level, Battlez, Mehrspieler, Filme (Smacker) gesperrt; kein Freischalten; Bootybildschirm ohne Geheimbuchstaben-Bilder und Glitzern; FNT-Werte als Deckkraft vermutet.
 - Integration: Tonlage nach Kamera eigene Festlegung; ANI-Ereignistöne nur für Grunts, nicht für Levelobjekte; kein Spiel-Mauszeiger, keine Seitenleiste, keine Hilfetexte, keine Pause; nach Niederlage kein "Nochmal"; Laden blockiert die Schleife; `struct VoiceSet` doppelt in `game/items.h` und `audio/sound_table.h` (nicht in einer Datei einbindbar); Spielerfarbe ORANGE und viele Werte nach Dizgruntled, nicht am Original gesehen.
 
@@ -109,4 +109,4 @@ Wie bei re-nfsu: ab dem Gerüst arbeiten Agenten in eigenen Worktrees (`.claude/
 - Neues Modul in eigenem Ordner unter `engine/` (Glob in `engine/CMakeLists.txt`, keine gemeinsame Dateiliste), Tests als eigene `tests/test_<modul>.cpp`.
 - Bestehende Dateien nur ändern, wo es nicht anders geht, und das in der Moduldoku `docs/module-<modul>.md` unter "Integration" nennen.
 - `tools/build.ps1` findet die Spieldaten aus Worktrees über den Hauptarbeitsbaum.
-- XP-Testrechner nur mit Lock `private-re-gruntz` und nur über `tools/run-XP-Testrechner.ps1`.
+- XP-Testrechner nur mit Lock (`xp_lock` in `.local/machine.json`) und nur über `tools/run-xp.ps1`.

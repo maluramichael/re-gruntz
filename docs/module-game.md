@@ -1,6 +1,6 @@
 # Modul game: Steuerung und Spiellogik (Meilenstein 4)
 
-Karte #3254. Ordner `engine/game/`, Test `tests/test_game.cpp`. Die Logik zeichnet nichts, braucht keine Windows-Header und rechnet deterministisch. Sie liest nur `WwdLevel` (Hauptebene) und für Pfadprüfungen das Verzeichnis von `GameData`.
+Ordner `engine/game/`, Test `tests/test_game.cpp`. Die Logik zeichnet nichts, braucht keine Windows-Header und rechnet deterministisch. Sie liest nur `WwdLevel` (Hauptebene) und für Pfadprüfungen das Verzeichnis von `GameData`.
 
 ## Dateien
 
@@ -38,7 +38,7 @@ Koordinaten: Weltpixel der Hauptebene wie die WWD-Objekte, Kachel = Pixel / 32, 
 
 ## Regeln und Herkunft
 
-Hauptquelle ist Dizgruntled (MIT, `<projekte>/_extern/gruntz-dizgruntled`, Stand `301536c`). Tabellen und Regeln sind nachgebaut, nicht als Code übernommen; jede Stelle nennt die Datei im Kommentar. Keine Zeile stammt aus `Gruntz.exe`.
+Hauptquelle ist Dizgruntled (MIT, `_extern/gruntz-dizgruntled`, Stand `301536c`). Tabellen und Regeln sind nachgebaut, nicht als Code übernommen; jede Stelle nennt die Datei im Kommentar. Keine Zeile stammt aus `Gruntz.exe`.
 
 | Regel | Quelle | Stand |
 |---|---|---|

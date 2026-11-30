@@ -1,6 +1,6 @@
 # Modul audio: Ton, Stimmen, Musik (Meilenstein 5)
 
-Karte #3254. Ordner `engine/audio/`, Test `tests/test_audio.cpp`. Eigene Ausgabe über DirectSound 8 und `midiOut` (winmm), kein Miles (`MSS32.DLL` bleibt unbenutzt), kein Code aus `Gruntz.exe`, keine fremde Bibliothek.
+Ordner `engine/audio/`, Test `tests/test_audio.cpp`. Eigene Ausgabe über DirectSound 8 und `midiOut` (winmm), kein Miles (`MSS32.DLL` bleibt unbenutzt), kein Code aus `Gruntz.exe`, keine fremde Bibliothek.
 
 ## Aufbau
 
@@ -107,11 +107,11 @@ Quellen fürs Formatwissen, nur gelesen, kein Code übernommen: ModdingWiki "XMI
 - `audio_sequencer`: AREA1 Intro spielt 8,66 s mit allen 106 Noten, danach das Thema in Schleife mit allen 918 Noten je Durchlauf, Lautstärke über Controller 7, Stopp ohne hängende Noten, FOR/NEXT mit 2 Durchläufen und endlos an einer handgebauten SMF.
 - `audio_sound_table`: jeder Pfad der Tabellen liegt im Archiv (318 Stimmen, alle Geräusche und Musik), alle Ambient-Objekte und alle ANI-Ereignisse aufgelöst.
 
-Gerätepfad auf Build-Rechner (Windows 11) kurz geprüft: `gruntz.exe -music AREA1/MIDIZ/INTRO1 -sound GAME/SOUNDZ/FLAGRISE -quit 2` öffnet DirectSound und den MIDI-Mapper, schreibt 2,0 s ohne Aussetzer (Log `Ton: 2.0 s ausgegeben, 0 Aussetzer`), beendet sich mit 0. Angehört wurde nichts. `dumpbin /imports` zeigt nur `DSOUND.dll` (`DirectSoundCreate8`) und `WINMM.dll` (`midiOut*`, `timeBeginPeriod/timeEndPeriod`) zusätzlich, beides auf XP SP3 vorhanden.
+Gerätepfad auf dem Entwicklungsrechner (Windows 11) kurz geprüft: `gruntz.exe -music AREA1/MIDIZ/INTRO1 -sound GAME/SOUNDZ/FLAGRISE -quit 2` öffnet DirectSound und den MIDI-Mapper, schreibt 2,0 s ohne Aussetzer (Log `Ton: 2.0 s ausgegeben, 0 Aussetzer`), beendet sich mit 0. Angehört wurde nichts. `dumpbin /imports` zeigt nur `DSOUND.dll` (`DirectSoundCreate8`) und `WINMM.dll` (`midiOut*`, `timeBeginPeriod/timeEndPeriod`) zusätzlich, beides auf XP SP3 vorhanden.
 
 ## Offene Punkte
 
-- Hörprobe auf XP-Testrechner (XP, echte Soundkarte, "Microsoft GS Wavetable SW Synth") steht aus: Klang, Tempo der Musik, Latenz.
+- Hörprobe auf dem XP-Testrechner (XP, echte Soundkarte, "Microsoft GS Wavetable SW Synth") steht aus: Klang, Tempo der Musik, Latenz.
 - Instrumente: Die XMI tragen `TIMB`-Blöcke (Bank/Patch für Miles). Wir schicken nur die Program-Change- und Bank-Controller der Stücke an den GM-Synthesizer; ob Gruntz eigene Klänge (DLS) mitbringt, ist nicht untersucht.
 - Ob das Original zwischen Thema-Wiederholungen eine Pause macht, ist offen (Dizgruntled wartet 1 s, wir spielen nahtlos).
 - Raumklang nach Abstand zur Kamera (Dizgruntled `SoundManager.flush`) gehört in die Spiellogik; `set_volume`/`set_pan` sind dafür da.
