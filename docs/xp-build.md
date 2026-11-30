@@ -37,12 +37,12 @@ Inhalt von `GRUNTZ.REZ` (gezählt): 19.953 PID, 660 ANI, 523 WAV, 54 WWD, 37 XMI
 - Grafik: Software-Renderer in 32 Bit (`gfx/surface`), Ausgabe per GDI `StretchDIBits`. Begründung: Gruntz ist 2D in 640x480, fast jedes Bild trägt eine eigene 256-Farben-Palette, das Original mischt über DirectDraw in 8 Bit. In RGB zu mischen spart die Palettenverwaltung, GDI gibt es auf jedem XP ohne Geräteverlust. Direct3D 9 nur, falls Skalierung oder VSync später nötig werden.
 - Entpacken: eigenes Inflate nach RFC 1950/1951 (`core/inflate`), kein zlib.
 - Archive per Speicherabbild (`core/file` `MappedFile`), nichts wird vorab ganz gelesen.
-- Ton (Meilenstein 5): DirectSound oder `waveOut` für WAV, Musik XMI nach MIDI über `midiOut`.
+- Ton (Meilenstein 5): eigener Software-Mischer (32 Töne, 16 Bit Stereo 22050 Hz) über DirectSound 8 (`dsound.dll`, Ringpuffer 500 ms, eigener Faden), WAV aus REZ und Stimmen aus VRZ; Musik XMI nach Standard-MIDI gewandelt und über `midiOut` (winmm, MIDI-Mapper) mit eigenem Taktgeber gespielt. Kein Miles. Ohne Soundkarte oder MIDI-Gerät läuft alles still weiter. Einzelheiten `docs/module-audio.md`.
 - Keine API ab Vista, keine neueren CRT-DLLs. Prüfen mit `dumpbin /imports`.
 
 ### Aufbau
 
-Abhängigkeiten nur von oben nach unten: `app` → `scene` → `gfx`, `platform` → `assets` → `core`. `assets` kennt kein Windows-Grafik-API, `gfx` liest keine Dateien (bekommt fertige `PidImage`).
+Abhängigkeiten nur von oben nach unten: `app` → `flow` → `frontend`, `scene`, `game`, `audio` → `anim`, `gfx`, `platform` → `assets` → `core`. `assets` kennt kein Windows-Grafik-API, `gfx` liest keine Dateien (bekommt fertige `PidImage`), `game` und `flow` brauchen keine Windows-Header (ohne Fenster und Tongerät testbar), Fenster, DirectSound und MIDI kennt nur `app` (und `platform`, `audio`).
 
 | Ort | Inhalt |
 |---|---|
@@ -50,9 +50,14 @@ Abhängigkeiten nur von oben nach unten: `app` → `scene` → `gfx`, `platform`
 | `engine/assets/` | `rez_archive` (REZ-Verzeichnis, `GameData` mit REZ + Patch ZZZ + Sprache VRZ), `image` (PID, PAL, Schlüsselfarbe), `animation` (ANI), `world` (WWD: Kopf, Ebenen, Kacheln, Objekte, Bildverweise) |
 | `engine/gfx/` | `surface` (Bildspeicher, Sprite aus PID mit Palette und Farbtausch, Blit mit Spiegeln, BMP speichern) |
 | `engine/platform/` | `window` (Win32-Fenster, Tasten, Maus, Ausgabe per GDI) |
-| `engine/scene/` | `sprite_cache` (PID einmal dekodieren), `level_view` (Kachelebenen mit Parallaxe und Umbruch, Objekte nach z und y) |
-| `app/main.cpp` | gruntz.exe: `-data`, `-level 1` oder Archivpfad, `-res`, `-scale`, `-cam x y`, `-quit s`, `-shot datei.bmp`, `-shot-at s` |
-| `tests/test_assets.cpp` | gruntz_test.exe: alle Leser gegen alle Dateien der echten Archive |
+| `engine/anim/` | ANI-Bildwahl nach Zeit, Teamfarben, Grunt-Animation je Werkzeug/Aktion/Richtung, Darstellung der Levelobjekte (`docs/module-anim.md`) |
+| `engine/scene/` | `sprite_cache` (PID einmal dekodieren, je Teamfarbe, Bildfolgen), `level_view` (Kachelebenen mit Parallaxe und Umbruch, animierte Objekte, Grunts, Kachel- und Objektwechsel, Effekte), `grunt_view`, `draw_list` |
+| `engine/game/` | Spiellogik ohne Grafik: Kachelregeln, Levelzustand, Grunts, Wegsuche, Werkzeuge, Schalter, Tod, Ausgang, Ereignisse; Vertrag `grunt_pose.h` (`docs/module-game.md`) |
+| `engine/audio/` | WAV, Mischer, DirectSound, XMI nach MIDI, Sequenzer, `midiOut`, Tontabellen (`docs/module-audio.md`) |
+| `engine/frontend/` | PCX, FNT-Schriften, Titelbilder, Menüseiten, Ladebildschirm, Bootybildschirm, Abspann (`docs/module-frontend.md`) |
+| `engine/flow/` | Zusammenspiel: `Session` (Menü, Laden, Level, Booty), `LevelPlay` (Logik + Ansicht + Ton), Maus, Testskript (`docs/module-flow.md`) |
+| `app/` | gruntz.exe: `main.cpp` (Fenster, Hauptschleife), `options.cpp`, `audio_sink` (DirectSound und MIDI hinter `SoundSink`), `preview.cpp` (Prüfoptionen ohne Spiellogik). Optionen: `-data`, `-level 1` oder Archivpfad, `-menu [ziel[:KNOPF]]`, `-res`, `-scale`, `-cam x y`, `-quit s`, `-shot datei.bmp`, `-shot-at s`, `-script "..."`, `-grunts`, `-grunt-gallery`, `-music xmi`, `-sound wav` |
+| `tests/` | gruntz_test.exe: `test_assets` (alle Leser gegen alle Dateien), `test_anim`, `test_game`, `test_audio`, `test_frontend`, `test_integration` |
 
 ### Formatbefunde (belegt am Archiv)
 
@@ -80,7 +85,22 @@ Jeder Meilenstein endet mit einem Lauf auf XP-Testrechner (`pwsh -File tools/run
 |---|---|
 | 1 | erledigt (30.11.2026): `gruntz_test.exe` besteht auf Build-Rechner, alle Dateien aller drei Archive lesbar, eigenes Inflate gegen Testvektor und alle 61 Level |
 | 2 | erledigt (30.11.2026): Level 1, 13 (mit Hintergrundebene) und 29 (aus dem Patch) auf Build-Rechner, Level 1 auf XP-Testrechner aus `C:/Games/Gruntz` (Fassung 1.00), Bilder `Build-Rechner-level1.png`, `Build-Rechner-level13.png`, `Build-Rechner-level29.png`, `XP-Testrechner-20261130-164102-*.png`. Noch offen: Objekte ohne Animation, Sortierung nur nach z und y, Logikobjekte ohne eigenes Bild (z. B. Brickz in Reihen) zeigen nur ihr Grundbild |
-| 3 bis 6 | parallel in Worktrees, siehe Abschnitt "Parallele Arbeit" |
+| 3 | erledigt (30.11.2026): Paket anim, Objekte animiert (7.620 Objektbilder über alle Level), Grunts mit Teamfarbe, Auswahl und Lebensbalken; im Spiel aus `Game::poses()`. Bilder `anim-*.png`, `integration-level1.png`, XP-Testrechner `XP-Testrechner-20261130-173650-engine.png`. Test `anim_*` 60 Prüfungen |
+| 4 | erledigt (30.11.2026): Paket game, Maus im Spiel (Auswahl, Rahmen, Werkzeug, Laufen). Level 1 per Skript über die echte Eingabe durchgespielt (geschafft nach 116 s Spielzeit), Bilder `integration-win-1-gauntletz.png` bis `integration-win-5-menu.png`, `integration-walk.png`, `integration-walk-arrived.png`; XP-Testrechner `XP-Testrechner-20261130-173650-ri-walk.png`, `-ri-arrived.png` (Laufbefehl per Skript). Tests `game_*`/`tile_rules_*` 87, `integration_*` 70 Prüfungen. Von Hand mit der Maus auf XP-Testrechner noch nicht gespielt |
+| 5 | technisch erledigt (30.11.2026): Paket audio, im Spiel Levelmusik, Menümusik, Stimmen, Werkzeug-, Tod- und Aufhebetöne, ANI-Ereignistöne, Ambient. DirectSound und MIDI öffnen auf Build-Rechner und XP-Testrechner ohne Fehler, 0 Aussetzer im Log. Test `audio_*` 47 Prüfungen. Angehört wurde noch nichts (Hörprobe auf XP-Testrechner offen) |
+| 6 | erledigt (30.11.2026): Paket frontend, vom Titelbild über Hauptmenü, Questz, Gebiet, Stage ins Level und über Esc oder Booty zurück. Bilder `frontend-*.png`, `integration-attract.png`, `integration-menu-area1.png`, `integration-loading.png`, `integration-menu-level1.png`, `integration-esc-menu.png`, `integration-win-4-booty.png`. Test `frontend_*` 35 Prüfungen |
+
+Tests gesamt (Build-Rechner, 30.11.2026): 42 Fälle, 321 Prüfungen, 0 Fehler (`pwsh -File tools/build.ps1`). `dumpbin /imports`: GDI32, USER32, KERNEL32, DSOUND (nach Ordinalzahl), WINMM (`midiOut*`, `timeBeginPeriod`/`timeEndPeriod`), nichts ab Vista.
+
+Abnahme XP-Testrechner (XP SP3, Gruntz 1.00 ohne Patch, 30.11.2026): `pwsh -File tools/run-XP-Testrechner.ps1 -Seconds 20 "-ExtraArgs:-level 1 -script t=7500:grunt,1;+300:rtile,19,15;+700:shot,ri-walk.bmp;+2500:shot,ri-arrived.bmp" -Shots "ri-walk.bmp,ri-arrived.bmp"`. Level 1 lädt aus `C:/Games/Gruntz`, Ton und MIDI offen, der Grunt wird gewählt und läuft nach (19,15). Das Bildschirmfoto von XP-Testrechner selbst schlug fehl (`BitBlt fehlgeschlagen`, vermutlich gesperrter Bildschirm), die Bilder der Engine kamen an.
+
+## Offene Punkte (gesammelt aus den Paketen)
+
+- anim: Lichtbilder ohne Palette (Flags 64/256) als Graustufen-Standbild, UFO und Pfützen ohne Durchsichtigkeit, FLYUP.ANI mit mehr Bildern als der Ordner, SPRINGGRUNT/ITEM fällt auf den Leerlauf zurück, Warlords der Gegner ohne Teamfarbe, z-Reihenfolge über Grunts vermutet.
+- game: Werkzeuge außer Gauntletz und Schaufel und alle Spielzeuge nur tragbar, nicht anwendbar; Kampf und KI vereinfacht (keine Fernwaffen, Teleporter, Rollkugeln, Fallen, UFOs, Schleim); schwarze und goldene Ziegel, Pfützen, Goober, Megafon, Zeitstopp, Kontrollpunkt speichern fehlen; Warpstein unter Fels immer Stufe 1; Toob ohne Ein- und Aussteigezeit.
+- audio: Hörprobe auf XP-Testrechner; Instrumente (TIMB, DLS) nicht ausgewertet; Pause zwischen Thema-Wiederholungen offen; Zuordnung der Menü- und Abspannmusik nach Namen vermutet.
+- frontend: Optionen, Laden/Speichern, eigene Level, Battlez, Mehrspieler, Filme (Smacker) gesperrt; kein Freischalten; Bootybildschirm ohne Geheimbuchstaben-Bilder und Glitzern; FNT-Werte als Deckkraft vermutet.
+- Integration: Tonlage nach Kamera eigene Festlegung; ANI-Ereignistöne nur für Grunts, nicht für Levelobjekte; kein Spiel-Mauszeiger, keine Seitenleiste, keine Hilfetexte, keine Pause; nach Niederlage kein "Nochmal"; Laden blockiert die Schleife; `struct VoiceSet` doppelt in `game/items.h` und `audio/sound_table.h` (nicht in einer Datei einbindbar); Spielerfarbe ORANGE und viele Werte nach Dizgruntled, nicht am Original gesehen.
 
 ## Parallele Arbeit
 

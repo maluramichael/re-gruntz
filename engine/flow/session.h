@@ -1,0 +1,87 @@
+#pragma once
+// Spielablauf von gruntz.exe: Titelbilder -> Hauptmenü -> Levelwahl -> Ladebildschirm -> Level -> Bootybildschirm
+// -> Levelwahl. Hält Frontend (engine/frontend) und das laufende Level (LevelPlay) und verteilt Eingaben, Zeit und
+// Ton. Kennt kein Fenster: gruntz.exe gibt Eingaben in Bildpixeln und zeichnet in einen Surface, die Tests ebenso.
+#include <cstdint>
+#include <memory>
+#include <string>
+
+#include "flow/level_play.h"
+#include "flow/pointer.h"
+#include "flow/script.h"
+#include "flow/sound_sink.h"
+#include "frontend/frontend.h"
+#include "scene/sprite_cache.h"
+
+namespace gruntz {
+
+class GameData;
+class Surface;
+
+struct SessionInput {
+    PointerInput pointer;  // Bildpixel
+    bool escape = false;   // Esc gedrückt (Zustand)
+    bool scroll_left = false, scroll_right = false, scroll_up = false, scroll_down = false;
+    bool edge_scroll = false;
+};
+
+// "-level 5" sucht LEVEL5.WWD in allen Gebieten (Patch zuerst, wie GameData::find), sonst gilt der Wert als
+// Archivpfad (".WWD" wird ergänzt). Wirft, wenn eine Levelnummer nicht zu finden ist.
+std::string find_level_path(const GameData& data, const std::string& level);
+
+class Session {
+public:
+    enum class Mode { Frontend, Level };
+
+    // width x height: Bildgröße (Surface). sink darf nullptr sein (stumm).
+    Session(const GameData& data, int width, int height, SoundSink* sink);
+    ~Session();
+    Session(const Session&) = delete;
+    Session& operator=(const Session&) = delete;
+
+    // Gleich ins Level (-level N), ohne Ladebildschirm. Danach geht es wie gewohnt über den Bootybildschirm ins Menü.
+    void start_level(const std::string& level_path);
+    // Frontend an einem Ziel beginnen (-menu ziel), siehe Frontend::jump_to.
+    bool jump_to(const std::string& target);
+
+    // Ein Schritt um ms Millisekunden (Ablaufzeit; der Aufrufer kappt lange Pausen).
+    void update(int ms, const SessionInput& in);
+    void draw(Surface& target);
+
+    bool quit() const { return quit_; }
+    Mode mode() const { return level_ ? Mode::Level : Mode::Frontend; }
+    Frontend& frontend() { return frontend_; }
+    LevelPlay* level() { return level_.get(); }
+    // Letzte Ergebnisse (für Tests und Log).
+    const BootyStats& last_booty() const { return last_booty_; }
+    int levels_started() const { return levels_started_; }
+
+    // Bildpixel eines Skriptziels (button, grunt, tile, rtile), für ScriptPlayer.
+    bool locate(const ScriptStep& step, int& x, int& y);
+
+    // Wie lange nach Niederlage (kein eigener Grunt mehr) das Level noch läuft, bevor der Bootybildschirm kommt.
+    // Bei Sieg kommt er sofort: die Logik meldet Won erst nach der Abgangsanimation (4960 ms).
+    static constexpr int kLostDelayMs = 2000;
+
+private:
+    void enter_level(const std::string& level_path);
+    void leave_level(bool booty);
+    void update_music();
+
+    const GameData& data_;
+    int width_, height_;
+    SoundSink* sink_;
+    SpriteCache sprites_;  // Bilder des Frontends; jedes Level hat einen eigenen Speicher
+    Frontend frontend_;
+    std::unique_ptr<LevelPlay> level_;
+    std::string pending_level_;
+    std::string music_;        // laufende Frontend-Musik
+    bool input_armed_ = true;  // nach Wechsel Level <-> Frontend erst nach Loslassen aller Tasten reagieren
+    bool escape_was_down_ = false;
+    int end_timer_ms_ = -1;
+    bool quit_ = false;
+    BootyStats last_booty_;
+    int levels_started_ = 0;
+};
+
+}  // namespace gruntz

@@ -1,0 +1,80 @@
+# Modul flow: Zusammenspiel der Pakete (Integration)
+
+Karte #3254. Ordner `engine/flow/`, Test `tests/test_integration.cpp`. Führt die vier Pakete anim/scene, game, audio und frontend zu einem Spiel zusammen: Titelbilder, Menü, Levelwahl, Ladebildschirm, Level mit Maus, Bootybildschirm, zurück ins Menü. Kennt kein Fenster und kein Tongerät; `gruntz.exe` (`app/`) gibt Eingaben in Bildpixeln hinein, zeichnet in einen `Surface` und reicht Töne an DirectSound und MIDI weiter. So läuft der ganze Ablauf auch im Test ohne Fenster.
+
+## Dateien
+
+| Datei | Inhalt |
+|---|---|
+| `flow/pointer.h/.cpp` | `window_to_surface`, `surface_to_world`, `PointerTracker` (Klick, Rahmen, Rechtsklick aus dem Tastenzustand je Bild) |
+| `flow/script.h/.cpp` | `parse_script`, `ScriptPlayer`: Testskript für `-script` |
+| `flow/sound_sink.h` | `SoundSink`: Schnittstelle für Töne und Musik |
+| `flow/level_totals.h/.cpp` | Münzen und Geheimbuchstaben eines Levels für den Bootybildschirm |
+| `flow/level_play.h/.cpp` | `LevelPlay`: Game + LevelView + Ton für ein Level, Kamera, Maus, Ereignisse, ANI-Ereignistöne, Ambient |
+| `flow/session.h/.cpp` | `Session`: Frontend und Level im Wechsel, Musik, Esc, Sieg und Niederlage; `find_level_path` |
+| `app/main.cpp` | Fenster, Hauptschleife, Optionen an die Session, Skript, Bildaufnahmen |
+| `app/options.cpp`, `app/app.h` | Befehlszeile, Uhr |
+| `app/audio_sink.h/.cpp` | `DeviceSink`: `SoundSink` über `AudioDevice` und `MusicPlayer` |
+| `app/preview.cpp` | Prüfoptionen ohne Spiellogik (`-grunts`, `-grunt-gallery`, `-music`, `-sound`), wie vor der Integration |
+
+Abhängigkeiten: `flow` nutzt `game`, `scene`, `anim`, `frontend`, `audio/sound_table` und `assets`, keine Windows-Header. Nur `app/` kennt Fenster, DirectSound und MIDI.
+
+## Ablauf
+
+| Zustand | Weiter mit |
+|---|---|
+| Frontend (Titel, Menü, Hilfe, Abspann) | `Frontend::update` mit Maus und Esc; `StartLevel` setzt das Level als ausstehend |
+| Laden | Frontend zeigt den Ladebildschirm; im nächsten Schritt lädt `LevelPlay` (blockiert, die Bildzeit danach wird auf 100 ms gekappt) |
+| Level | `LevelPlay::update`; Esc: `Frontend::show_menu` (Levelwahl des Gebiets); `Won`: sofort `show_booty` (die Logik meldet Won erst nach der Abgangsanimation); `Lost`: nach 2 s `show_booty` |
+| Booty | Klick: Levelwahl des Gebiets |
+
+- `-level N` beginnt gleich im Level, danach geht es wie gewohnt über den Bootybildschirm ins Menü. `-menu ziel` beginnt das Frontend an einem Sprungziel; "Level starten" spielt jetzt das Level.
+- Nach jedem Wechsel zwischen Level und Menü zählen Maus und Esc erst nach dem Loslassen. Sonst würde das Esc, das das Level verlässt, im Menü gleich noch eine Seite zurückgehen (das Frontend selbst sperrt nur beim Start).
+- `Window::set_escape_closes(false)` gilt im ganzen Spiel; das Fenster schließt nur über den Rahmen oder "Quit" im Hauptmenü.
+
+## Maus im Level
+
+- Fensterpixel auf Bildpixel: `x * bild_breite / fenster_breite` (wie `run_menu` im Frontend-Paket), stimmt bei `-scale 2` und bei vergrößertem Fenster. Bildpixel auf Weltpixel: `kamera + x` (Hauptebene, ohne Parallaxe), wie in `docs/module-game.md`.
+- Linksklick (Loslassen mit höchstens 4 Pixeln Bewegung): `select_at`, sonst `command_use`. Ziehen mit links: `select_rect`, der Rahmen wird weiß gezeichnet. Umschalt fügt zur Auswahl hinzu. Rechtsklick (beim Drücken): `command_move`. Die Schwelle von 4 Pixeln ist eigene Festlegung.
+- Scrollen wie bisher: Pfeiltasten/WASD oder Maus am Bildrand (8 Pixel, 400 Pixel je Sekunde, vermutet), Mausrand nur mit echter Maus und Fenster im Vordergrund.
+
+## Darstellung
+
+- `Game::tick` mit der Bildzeit (höchstens 100 ms je Schritt), danach `take_tile_changes` an `LevelView::set_tile`, `take_object_changes` an `set_object_hidden` (WWD-Objekt) bzw. `add_item`/`remove_item` (freigelegte Gegenstände), Ereignis `Animation` an `add_effect`, dann `poses()` an `LevelView::draw` mit `Game::time_ms` als Levelzeit.
+- Spielerfarbe: die Logik setzt sie selbst (Team 0 ohne KI `COLORS[0]` = ORANGE, Dizgruntled-Deutung, `docs/module-game.md`), die Integration reicht `GruntPose::color` nur durch.
+- Aufheben: `grunt_animation_candidates` sucht für `Item` die ANI `GRUNTZ/ANIZ/PICKUPS/<tool>`. Den Gegenstand kennt nur das Ereignis `Pickup`/`Help` (`animation` = `GRUNTZ/ANIZ/PICKUPS/COIN` ...). `LevelPlay` setzt deshalb für die Dauer des Aufhebens `pose.tool` auf diesen Namen (COIN, GAUNTLETZ, HELPBOX, W ...), wie Dizgruntled `views/GruntView.ts` (Fall Pickup). Der Vertrag `grunt_pose.h` bleibt unverändert. Belegt im Test: Münze aufheben zeigt `PICKUPS/COIN.ANI` ohne Rückfall.
+- Werkzeug: `UseItem` nimmt schon im anim-Paket `ITEM.ANI` vor `USE-ITEM.ANI`; belegt im Test für GAUNTLETZGRUNT und SHOVELGRUNT.
+
+## Ton
+
+- `AudioDevice` und `MusicPlayer` werden einmal angelegt (`DeviceSink`). Musik: XMI über MIDI (Level: `level_music_for_path`, Intro dann Thema; Abspann), WAV als Tonschleife (Titel, Menü, Booty aus `Frontend::music`). Frontend-Töne aus `take_sounds`.
+- Spielereignisse: `Sound` an der Stelle, `Voice` höchstens eine je Grunt (neue ersetzt alte), eigene Grunts mindestens halb laut.
+- Lautstärke und Balance nach Lage zur Kamera (eigene Festlegung, nicht am Original geprüft): im Bild voll, außerhalb bis zu einer halben Bildbreite Abstand linear leiser, Balance bis 0,7.
+- ANI-Ereignistöne der Grunts: beim Wechsel auf ein Bild mit Ereignis einer der genannten Töne (`animation_event_sounds`, mehrere Namen: zufällig einer). Belegt im Log: `ENTRANCEZ/ONE.ANI` Bild 17 (Aufprall), `GAUNTLETZGRUNT/ITEM.ANI` Bild 1 (Schwung), `SHOVELGRUNT/ITEM.ANI` (Graben), `GOOBERGRUNT/ATTACK1.ANI` Bild 4, `EXITZ/ONE.ANI` Bild 22. Laufen hat in NORMALGRUNT kein Ereignis, Schritte sind also still.
+- Derselbe Ton höchstens einmal je Schritt. Die Logik meldete Schwung (`USEGAUNTLETSWING`) und Graben (`SHOVELGRUNTUI1`) zusätzlich selbst, rund 150 ms vor dem ANI-Ereignis; diese beiden Aufrufe sind in `game.cpp` entfernt (siehe `docs/module-game.md`, Integration).
+- Ambient (`GlobalAmbientSound`): Dauerschleifen beim Levelstart, die übrigen nach Spiel- und Pausenzeit (Dizgruntled `SoundController.ts`, `SoundView.ts`); Lautstärke nach Lage der Bildmitte im Rechteck des Objekts (Dizgruntled `SoundManager.flush`).
+
+## Testskript (-script)
+
+Schreibweise in `engine/flow/script.h`. Zeiten zählen in Ablaufzeit: Summe der Schritte an die Session, je Bild höchstens 100 ms. Damit liegen Skriptzeiten fest zur Spielzeit, auch wenn das Laden dauert. Zielbefehle (`button`, `grunt`, `tile`, `rtile`) suchen ihr Ziel erst, wenn sie an der Reihe sind. Ein Klick braucht drei Bilder (hinfahren, drücken, loslassen). Mit Skript wird die echte Maus und Tastatur nicht gelesen. `,` trennt wie ein Leerzeichen, für Aufrufe ohne Anführungszeichen (XP-Testrechner startet über `cmd.exe`).
+
+Beispiele (Build-Rechner, Bilder unter `<bilder>/re-gruntz/3254/`):
+
+```
+gruntz.exe -level 1 -script "t=7500:shot l1.bmp; +100:grunt 1; +300:rtile 19 15; +600:shot lauf.bmp; +2500:shot da.bmp; +100:quit"
+gruntz.exe -script "t=1000:shot titel.bmp; t=1200:click 320 240; +500:button SINGLEPLAYER; +500:button QUESTZ; +300:button AREA1; +200:shot gebiet.bmp; +100:button STAGE1; +700:shot laden.bmp; +9000:shot level.bmp; +100:esc; +800:shot menu.bmp; +100:quit"
+```
+
+Level 1 ganz per Skript (nach der Reihenfolge von `game_win_level1`): `integration-win-*.png`, geschafft nach 116 s Spielzeit, Bootybildschirm mit echten Werten (Zeit 0:01:56, Münzen 0 von 3, Geheimnisse 0 von 1, Tode 0), Klick zurück zur Levelwahl.
+
+## Prüfung
+
+`tests/test_integration.cpp`, 7 Fälle, 70 Prüfungen: Mausumrechnung und Klick/Rahmen/Rechtsklick, Skript lesen und abspielen (auch Fehler), Tonlage, Kachelwechsel, Effekt, Münze aufheben (Pose, Ansicht, Booty-Zähler), ganzer Ablauf Titel -> Menü -> Quick Start -> Level 1 -> Auswahl -> Laufen -> Esc (mit aufgezeichneten Tönen und Musik), Niederlage -> Booty -> Menü, Werkzeuge Gauntletz und Schaufel mit Effekt, Ton und Kachel.
+
+## Offene Punkte
+
+- Ton nur nach Lage zur Kamera, Werte eigene Festlegung. Hörprobe auf XP-Testrechner steht aus (dort lief der Ton, angehört wurde nichts).
+- ANI-Ereignisse der Levelobjekte (Vögel, Fallen, Warlord) werden nicht abgespielt, nur die der Grunts.
+- Kein Mauszeiger aus dem Spiel (Windows-Pfeil), keine Seitenleiste, kein Hilfetext bei Hilfebüchern (Ereignis `Help` wird nicht angezeigt), keine Pause.
+- Nach Niederlage gibt es kein "Nochmal", der Bootybildschirm kommt wie nach einem Sieg.
+- Laden blockiert die Schleife (Level 1: unter einer Sekunde auf Build-Rechner).

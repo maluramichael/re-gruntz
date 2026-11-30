@@ -170,3 +170,10 @@ view.draw(screen, cam_x, cam_y, level_time_ms, poses);
 - `GruntRenderer::sprite(pose)` liefert das aktuelle Bild, z. B. für Mausauswahl über die Bildgrenzen (`Sprite::width/height/offset_x/offset_y`, Mitte = Anker + Versatz).
 - Für den Ton (audio-Paket): `Animation::decode(...).frames[i].event` enthält Tonverweise wie `GRUNTZ_NORMALGRUNT_THUD1`; welches Bild gerade läuft, liefert `frame_at_time`.
 - `docs/xp-build.md` (Aufbau, Stand Meilenstein 3) ist nicht angefasst; die Integration trägt dort die neuen Module und Optionen ein.
+
+### Stand nach der Integration (engine/flow, `docs/module-flow.md`)
+
+- `engine/scene/level_view.h/.cpp` erweitert: Kopie der Kachelnummern je Ebene, `set_tile`/`tile` (Hauptebene, Bild wird bei Bedarf nachgeladen), `set_object_hidden`/`object_hidden` (WWD-Objekt nach Index), `add_item`/`remove_item` (freigelegte Gegenstände wie InGameIcon, Boden 150), `add_effect` (Effekt der Logik einmal abspielen, Boden 20, verschwindet nach seiner Dauer; eigene Festlegung), `effect_count`. Das Zeichnen ist sonst unverändert.
+- `GruntPose` kommt jetzt aus `Game::poses()`. Für `Item` setzt `LevelPlay` `pose.tool` auf den Namen der Aufhebe-Animation aus dem Pickup-Ereignis (COIN, GAUNTLETZ, HELPBOX ...), damit `PICKUPS/<tool>` greift; der Vertrag bleibt unverändert.
+- ANI-Ereignistöne der Grunts spielt `LevelPlay` ab (Bildwechsel über `frame_at_time`); die der Levelobjekte noch nicht.
+- `-grunts` und `-grunt-gallery` laufen weiter über `app/preview.cpp` ohne Spiellogik.

@@ -124,3 +124,10 @@ Gerätepfad auf Build-Rechner (Windows 11) kurz geprüft: `gruntz.exe -music ARE
 - `app/main.cpp`: nur zwei Optionen zum Ausprobieren, `-music <xmi>` (Schleife) und `-sound <wav>` (Schleife), sonst unverändert. Für das Spiel: `AudioDevice` und `MusicPlayer` nach dem Fenster anlegen, beim Levelstart `music.play_intro_then(level_music_for_path(path))`, `GlobalAmbientSound`-Objekte über `ambient_sound_path` starten, ANI-Ereignisse beim Bildwechsel über `animation_event_sounds` abspielen, Stimmen bei Auswahl und Befehl über `voice_path`.
 - Prüfdateien schreibt der Test nach `.local/audio/` (gitignored).
 - `docs/xp-build.md` nicht angefasst; beim Zusammenführen dort Meilenstein 5, die Tabelle "Aufbau" (`engine/audio/`) und die Zeile "Ton" unter "Technik" nachtragen.
+
+### Stand nach der Integration (engine/flow, `docs/module-flow.md`)
+
+- Dieses Paket ist unverändert. `app/audio_sink` legt `AudioDevice` und `MusicPlayer` einmal an (`DeviceSink`): XMI über MIDI, WAV-Musik (Titel, Menü, Booty) als Tonschleife mit Lautstärke 0,7.
+- Levelmusik über `level_music_for_path`, Frontend-Musik aus `Frontend::music`, Menütöne aus `take_sounds`, Spielereignisse (`Sound`, `Voice`) aus `Game::take_events`, ANI-Ereignistöne der Grunts über `animation_event_sounds`, `GlobalAmbientSound` über `ambient_sound_path`/`ambient_volume` mit Spiel- und Pausenzeit. `voice_path` und die Tabellen `sound::k...` braucht die Integration nicht direkt, die Logik nennt ihre Pfade selbst.
+- XP-Testrechner (XP SP3, 30.11.2026): DirectSound 22050 Hz und MIDI-Mapper öffnen ohne Fehler (Log `Ton: DirectSound`, `Musik: MIDI`); die Hörprobe steht weiter aus.
+- `-music` und `-sound` laufen weiter über `app/preview.cpp`.

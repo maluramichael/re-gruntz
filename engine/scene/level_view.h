@@ -27,6 +27,22 @@ public:
     void draw(Surface& target, int cam_x, int cam_y, int32_t time_ms = 0,
               const std::vector<GruntPose>& grunts = std::vector<GruntPose>());
 
+    // ---- Änderungen aus der Spiellogik (engine/game: take_tile_changes, take_object_changes, Ereignis Animation) ----
+    // Neue Kachelnummer der Hauptebene an (tx, ty) in Kacheln; das Bild wird bei Bedarf nachgeladen.
+    void set_tile(int tx, int ty, int32_t tile);
+    int32_t tile(int tx, int ty) const;  // aktuelle Kachel der Hauptebene, -1 außerhalb
+    // WWD-Objekt der Hauptebene (Index in main_plane().objects) aus- oder wieder einblenden (aufgehobener Gegenstand).
+    void set_object_hidden(int wwd_index, bool hidden);
+    bool object_hidden(int wwd_index) const;
+    // Neuer Gegenstand am Boden (freigelegt unter Fels oder Ziegel): alle Bilder des Bildersatzes je 100 ms wie ein
+    // InGameIcon, Bodenreihenfolge der Pickups. remove_item blendet ihn über dieselbe Nummer wieder aus.
+    void add_item(int32_t item_id, const std::string& image_set, int x, int y);
+    void remove_item(int32_t item_id);
+    // Effekt einmal abspielen (Felsbruch, Erde, Brücke, Pyramide): ani ohne Endung, Bilder images, ab Levelzeit start_ms.
+    // Liegt auf dem Boden über den BehindCandy-Objekten und verschwindet nach seiner Dauer. false, wenn nicht ladbar.
+    bool add_effect(const std::string& ani, const std::string& images, int x, int y, int32_t start_ms);
+    size_t effect_count() const { return effects_.size(); }
+
     int width() const { return width_; }
     int height() const { return height_; }
     size_t object_count() const { return objects_.size(); }
@@ -41,7 +57,10 @@ public:
 private:
     struct PlaneView {
         const WwdPlane* plane = nullptr;
+        std::vector<int32_t> tiles;               // Kopie der Kachelnummern (Hauptebene: von der Logik änderbar)
         std::vector<const Sprite*> tile_sprites;  // je Kachelnummer, nullptr = fehlt
+        std::vector<bool> tile_loaded;            // Bild schon gesucht
+        std::string tile_dir;                     // z. B. "AREA1/TILEZ/ACTION"
     };
     struct Placed {
         const SpriteClip* clip = nullptr;  // animiert
@@ -53,11 +72,21 @@ private:
         int order = 0;   // Boden: floor_order, sonst WWD-z
         int sort_y = 0;  // Unterkante des ersten Bilds
         int seq = 0;
+        int wwd_index = -1;   // Objekt der Hauptebene, -1 bei neuen Gegenständen und Effekten
+        int32_t item_id = 0;  // neuer Gegenstand (add_item)
+        bool hidden = false;
+        int32_t start_ms = 0;   // Effekt: Beginn in Levelzeit
+        int32_t end_ms = -1;    // Effekt: Ende in Levelzeit, -1 = bleibt
     };
 
+    const Sprite* tile_sprite(PlaneView& pv, int32_t t);
     void draw_plane(Surface& target, const PlaneView& pv, int cam_x, int cam_y) const;
 
+    SpriteCache& sprites_;
     GruntRenderer grunts_;
+    size_t main_plane_ = 0;
+    std::vector<Placed> effects_;
+    int next_seq_ = 0;
     std::vector<PlaneView> planes_;
     std::vector<Placed> objects_;
     std::vector<DrawItem> items_;  // Zeichenliste, je Bild neu gefüllt

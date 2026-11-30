@@ -106,6 +106,15 @@ LEVEL1 (Gebiet 1): 3 Grunts (Startgrunt bei (15,14), gefangener Keulen-Grunt bei
 
 Bestehende Dateien wurden nicht geändert (auch `grunt_pose.h` nicht). `app/main.cpp` bleibt unverändert; die Einbindung ist Aufgabe des Integrationsschritts.
 
+### Stand nach der Integration (engine/flow, `docs/module-flow.md`)
+
+Eingebunden wie unten beschrieben (`LevelPlay`). Änderungen an diesem Paket dabei:
+
+- `int level_area(const WwdLevel&)` heißt jetzt `level_area_number` (`tile_rules.h/.cpp`, `game.cpp`, `tests/test_game.cpp`). Grund: `anim/object_anim.h` deklariert `std::string level_area(const WwdLevel&)`; beide Header in einer Datei (Logik und Ansicht zusammen) ergeben einen Übersetzungsfehler.
+- `use_tool_on` meldet den Schwungton `GRUNTZ/SOUNDZ/GAUNTLETZGRUNT/USEGAUNTLETSWING` und `tool_dig` den Grabton `GRUNTZ/SOUNDZ/SHOVELGRUNT/SHOVELGRUNTUI1` nicht mehr. Beide stehen als Ereignis in `GAUNTLETZGRUNT/ITEM.ANI` bzw. `SHOVELGRUNT/ITEM.ANI`, das die Integration abspielt; mit beiden Quellen klang der Schwung doppelt (Logik bei 0 ms, ANI bei 144 ms, belegt in `integration_tool_use`).
+- Mausumrechnung wie unten, Bildzeit je Schritt höchstens 100 ms. `Lost` führt nach 2 s zum Bootybildschirm, `Won` sofort.
+- `items.h` und `audio/sound_table.h` definieren beide `struct VoiceSet`; sie lassen sich nicht in dieselbe Datei einbinden. Die Integration umgeht das (`flow/level_totals.cpp` eigene Datei), aufgelöst ist es nicht.
+
 ### app/main.cpp: Maus und Zeit
 
 - Nach dem Laden des Levels: `Game game; game.load(data, level);`
