@@ -1,7 +1,9 @@
 // gruntz.exe: eigenständige Engine für Gruntz (Monolith, 1999).
 // Liegt im Spielverzeichnis (neben GRUNTZ.REZ) oder bekommt es per -data <pfad>.
 //   gruntz.exe [-data <spielverzeichnis>] [-level 1 | -level AREA1/WORLDZ/LEVEL1] [-res 640x480] [-scale 1]
-//              [-cam <x> <y>] [-quit <sekunden>] [-shot <datei.bmp> [-shot-at <sekunden>]]
+//              [-cam <x> <y>] [-quit <sekunden>] [-shot <datei.bmp> [-shot-at <sekunden>]] [-grunts | -grunt-gallery]
+// -grunts: Vorschau ohne Spiellogik, an jedem GruntStartingPoint ein Grunt im Leerlauf (Paket anim).
+// -grunt-gallery: Prüfbild mit Werkzeugen, Teamfarben und allen 8 Richtungen am Levelstart (Paket anim).
 // Steuerung: Pfeiltasten/WASD oder Maus am Bildrand scrollen, Esc beendet.
 #include <windows.h>
 
@@ -10,7 +12,9 @@
 #include <cstdlib>
 #include <exception>
 #include <string>
+#include <vector>
 
+#include "anim/grunt_anim.h"
 #include "assets/rez_archive.h"
 #include "assets/world.h"
 #include "core/file.h"
@@ -33,6 +37,8 @@ struct Options {
     double quit_after = 0;  // 0 = nie
     std::string shot_path;
     double shot_at = 3;
+    bool preview_grunts = false;
+    bool grunt_gallery = false;
 };
 
 Options parse_options() {
@@ -52,6 +58,8 @@ Options parse_options() {
         } else if (a == "-quit" && has1) o.quit_after = std::atof(__argv[++i]);
         else if (a == "-shot" && has1) o.shot_path = __argv[++i];
         else if (a == "-shot-at" && has1) o.shot_at = std::atof(__argv[++i]);
+        else if (a == "-grunts") o.preview_grunts = true;
+        else if (a == "-grunt-gallery") o.grunt_gallery = true;
     }
     return o;
 }
@@ -100,10 +108,15 @@ int run() {
              level.start_x, level.start_y);
 
     SpriteCache sprites(data);
-    const LevelView view(sprites, level);
+    LevelView view(sprites, level);
+    std::vector<GruntPose> grunts;
+    if (opt.preview_grunts) grunts = starting_grunt_poses(level);
+    if (opt.grunt_gallery) grunts = gallery_grunt_poses(level.start_x - opt.width / 2, level.start_y - opt.height / 2);
     log_line("Levelansicht: %dx%d Pixel, %zu Objekte sichtbar, %zu verborgen, %zu ohne Bild, %zu Kacheln fehlen",
              view.width(), view.height(), view.object_count(), view.hidden_objects(), view.unresolved_objects(),
              view.missing_tiles());
+    log_line("Animationen: %zu Objekte animiert, %zu als Standbild, %zu Vorschau-Grunts", view.animated_objects(),
+             view.animation_fallbacks(), grunts.size());
 
     Surface screen(opt.width, opt.height);
     Window window("Gruntz (re-gruntz)", opt.width * opt.scale, opt.height * opt.scale);
@@ -133,7 +146,9 @@ int run() {
         cam_y = (std::max)(0.0, (std::min)(cam_y, double((std::max)(0, view.height() - opt.height))));
 
         screen.clear(rgb(0, 0, 0));
-        view.draw(screen, int(cam_x), int(cam_y));
+        const int32_t now_ms = int32_t(now * 1000.0);
+        for (size_t i = 0; i < grunts.size(); ++i) grunts[i].action_time_ms = now_ms + int32_t(i) * 350;  // Vorschau: versetzt
+        view.draw(screen, int(cam_x), int(cam_y), now_ms, grunts);
         window.present(screen);
 
         if (!opt.shot_path.empty() && !shot_done && now >= opt.shot_at) {
