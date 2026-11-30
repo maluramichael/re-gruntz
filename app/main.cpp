@@ -2,6 +2,8 @@
 // Liegt im Spielverzeichnis (neben GRUNTZ.REZ) oder bekommt es per -data <pfad>.
 //   gruntz.exe [-data <spielverzeichnis>] [-level 1 | -level AREA1/WORLDZ/LEVEL1] [-res 640x480] [-scale 1]
 //              [-cam <x> <y>] [-quit <sekunden>] [-shot <datei.bmp> [-shot-at <sekunden>]]
+//              [-music <xmi, z. B. AREA1/MIDIZ/AMBIENT1>] [-sound <wav, z. B. GAME/SOUNDZ/FLAGRISE>]
+// -music und -sound sind zum Ausprobieren des Tonmoduls (engine/audio), Musik und Ton in Schleife.
 // Steuerung: Pfeiltasten/WASD oder Maus am Bildrand scrollen, Esc beendet.
 #include <windows.h>
 
@@ -9,10 +11,13 @@
 #include <cstdio>
 #include <cstdlib>
 #include <exception>
+#include <memory>
 #include <string>
 
 #include "assets/rez_archive.h"
 #include "assets/world.h"
+#include "audio/audio_device.h"
+#include "audio/music_player.h"
 #include "core/file.h"
 #include "core/log.h"
 #include "gfx/surface.h"
@@ -33,6 +38,7 @@ struct Options {
     double quit_after = 0;  // 0 = nie
     std::string shot_path;
     double shot_at = 3;
+    std::string music, sound;
 };
 
 Options parse_options() {
@@ -52,6 +58,8 @@ Options parse_options() {
         } else if (a == "-quit" && has1) o.quit_after = std::atof(__argv[++i]);
         else if (a == "-shot" && has1) o.shot_path = __argv[++i];
         else if (a == "-shot-at" && has1) o.shot_at = std::atof(__argv[++i]);
+        else if (a == "-music" && has1) o.music = __argv[++i];
+        else if (a == "-sound" && has1) o.sound = __argv[++i];
     }
     return o;
 }
@@ -107,6 +115,18 @@ int run() {
 
     Surface screen(opt.width, opt.height);
     Window window("Gruntz (re-gruntz)", opt.width * opt.scale, opt.height * opt.scale);
+
+    // Tonmodul zum Ausprobieren; ohne Soundkarte oder MIDI-Gerät läuft beides still weiter.
+    std::unique_ptr<AudioDevice> audio;
+    std::unique_ptr<MusicPlayer> music;
+    if (!opt.sound.empty()) {
+        audio = std::make_unique<AudioDevice>(window.handle(), data);
+        if (!audio->play(opt.sound, 1.0f, true)) log_line("Ton %s nicht spielbar", opt.sound.c_str());
+    }
+    if (!opt.music.empty()) {
+        music = std::make_unique<MusicPlayer>(data);
+        if (!music->play(opt.music, true)) log_line("Musik %s nicht spielbar", opt.music.c_str());
+    }
 
     double cam_x = opt.cam_set ? opt.cam_x : level.start_x - opt.width / 2;
     double cam_y = opt.cam_set ? opt.cam_y : level.start_y - opt.height / 2;
