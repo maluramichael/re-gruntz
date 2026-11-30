@@ -1,0 +1,151 @@
+#pragma once
+#include <map>
+#include <memory>
+#include <string>
+#include <vector>
+
+#include "assets/animation.h"
+#include "frontend/font.h"
+#include "gfx/surface.h"
+
+namespace gruntz {
+
+class GameData;
+class SpriteCache;
+
+// Eingabe für einen Schritt des Frontends, in Bildschirmpixeln des Surface (nicht des Fensters).
+struct FrontendInput {
+    int mouse_x = -1;  // -1: Maus unbekannt
+    int mouse_y = -1;
+    bool mouse_left = false;  // Taste gedrückt (Zustand, keine Flanke)
+    bool escape = false;      // Esc gedrückt (Zustand, keine Flanke)
+};
+
+// Ergebnis eines Schritts an den Aufrufer.
+struct FrontendResult {
+    enum class Action { None, StartLevel, Quit };
+    Action action = Action::None;
+    std::string level_path;  // bei StartLevel: Archivpfad mit Endung, z. B. "AREA1/WORLDZ/LEVEL1.WWD"
+};
+
+// Werte für den Bootybildschirm nach einem Level (liefert die Spiellogik).
+struct BootyStats {
+    std::string level_path;  // wie bei StartLevel
+    std::string level_name;  // Anzeigename, leer = aus dem Pfad
+    int time_ms = 0;
+    int coins = 0, coins_total = 0;
+    int secrets = 0, secrets_total = 0;
+    int deaths = 0;
+};
+
+// Menüs und Zwischenbildschirme von Gruntz: Titelbilder, Hauptmenü mit Untermenüs, Levelwahl,
+// Ladebildschirm, Bootybildschirm, Hilfe, Abspann. Zeichnet nur in einen Surface, spielt selbst keinen Ton,
+// sondern meldet Tonpfade (take_sounds, music). Aufbau und Belege: docs/module-frontend.md.
+class Frontend {
+public:
+    enum class State { Attract, Menu, Help, Credits, Loading, Booty };
+    enum class Page { Main, SinglePlayer, Questz, Area, Multiplayer, Moviez };
+
+    // Schriften liegen neben GRUNTZ.REZ (LARGE.FNT ...). Fehlt eine, bleibt Text dieser Größe aus (Log).
+    Frontend(const GameData& data, SpriteCache& sprites);
+    ~Frontend();
+    Frontend(const Frontend&) = delete;
+    Frontend& operator=(const Frontend&) = delete;
+
+    // Ein Schritt um ms Millisekunden. StartLevel und Quit kommen genau einmal.
+    FrontendResult update(int ms, const FrontendInput& in);
+    // Zeichnet den aktuellen Zustand, 640x480 mittig im Surface.
+    void draw(Surface& s);
+
+    // Nach dem Level: Bootybildschirm, ein Klick führt zurück zur Levelwahl des Gebiets.
+    void show_booty(const BootyStats& stats);
+    // Zurück ins Menü (Levelwahl des zuletzt gestarteten Gebiets, sonst Hauptmenü).
+    void show_menu();
+    // Springt direkt in einen Zustand (für Bildbelege und Tests): "attract", "main", "single", "questz",
+    // "training", "area1" bis "area8", "multi", "moviez", "help", "credits", "loading" (Level 1),
+    // "booty" (mit Vorführwerten). false, wenn das Ziel unbekannt ist.
+    bool jump_to(const std::string& target);
+
+    State state() const { return state_; }
+    Page page() const { return page_; }
+    int area() const { return area_; }  // 0 = Training, 1 bis 8
+
+    // Tonereignisse seit dem letzten Aufruf als Archivpfade (z. B. "STATEZ/MENU/SOUNDZ/SELECT.WAV").
+    std::vector<std::string> take_sounds();
+    // Hintergrundmusik des aktuellen Zustands als Archivpfad einer WAV-Schleife (leer = keine).
+    std::string music() const;
+
+    // Knöpfe der aktuellen Seite: id ist der Name des Bildersatzes ("SINGLEPLAYER", "STAGE1", "BACK" ...).
+    struct ButtonInfo {
+        std::string id;
+        int x = 0, y = 0, w = 0, h = 0;  // in 640x480
+        bool enabled = false;
+    };
+    std::vector<ButtonInfo> buttons() const;
+    // Mitte eines Knopfs der aktuellen Seite; false, wenn es ihn nicht gibt.
+    bool button_center(const std::string& id, int& x, int& y) const;
+
+private:
+    struct Button;
+    struct Rect {
+        int x = 0, y = 0, w = 0, h = 0;
+    };
+
+    void enter_attract();
+    void enter_page(Page p, int area = 0);
+    void enter_loading(const std::string& level_path, int area);
+    void layout_page();
+    void add_button(const std::string& id, bool enabled);
+    FrontendResult click(const Button& b);
+    void go_back();
+
+    const Sprite* pcx(const std::string& path);
+    const Sprite* dimmed(const std::string& key, const Sprite* src, int percent);
+    const Sprite* button_frame(const Button& b, int frame);
+    std::string page_dir() const;
+    std::string level_path(int area, int stage) const;
+    std::string level_name(const std::string& path);
+    void draw_menu(Surface& s, int ox, int oy);
+    void draw_loading(Surface& s, int ox, int oy);
+    void draw_booty(Surface& s, int ox, int oy);
+    void draw_credits(Surface& s, int ox, int oy);
+    void draw_cursor_coin(Surface& s, int cx, int cy);
+    void draw_name(Surface& s, int cx, int y, const std::string& text, uint32_t color, int shadow);
+    void sound(const std::string& path) { sounds_.push_back(path); }
+
+    const GameData& data_;
+    SpriteCache& sprites_;
+    std::unique_ptr<BitmapFont> font_large_, font_medium_, font_small_;
+    Animation cursor_anim_;
+    std::map<std::string, std::unique_ptr<Sprite>> pcx_cache_;
+    std::map<std::string, std::unique_ptr<Sprite>> dim_cache_;
+    std::map<std::string, std::string> level_names_;
+    std::vector<std::string> title_screens_;
+    struct CreditLine {
+        std::string text;
+        bool heading = false;  // Zeile ohne Einrückung in CREDITZ.TXT
+    };
+    std::vector<CreditLine> credit_lines_;
+
+    State state_ = State::Attract;
+    Page page_ = Page::Main;
+    int area_ = 1;
+    int time_ms_ = 0;    // seit Eintritt in den Zustand
+    int clock_ms_ = 0;   // seit Start (Animationen)
+    int title_index_ = 0;
+    std::vector<Button> buttons_;
+    Rect title_rect_;
+    int origin_x_ = 0, origin_y_ = 0;  // Lage der 640x480 im Surface beim letzten draw
+    int credits_height_ = 0;
+    int hover_ = -1;
+    int pressed_ = -1;
+    bool mouse_was_down_ = false;
+    bool escape_was_down_ = false;
+    bool input_armed_ = false;  // erst nach dem Loslassen aller Tasten reagieren (kein Durchklicken)
+    std::string loading_path_;
+    bool loading_reported_ = false;
+    BootyStats booty_;
+    std::vector<std::string> sounds_;
+};
+
+}  // namespace gruntz
