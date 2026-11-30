@@ -151,3 +151,10 @@ Auf beast mit `.local/bin/gruntz.exe -data D:/development/projects/re/re-gruntz/
 - Mauskoordinaten auf den Surface umrechnen: `x * surface_breite / window.width()` (siehe `run_menu`).
 - Ton: `take_sounds()` je Bild abholen und an das Audio-Paket geben, `music()` bei Zustandswechsel vergleichen und die Schleife wechseln.
 - Das Frontend nutzt den gemeinsamen `SpriteCache` für alle PID-Bilder; PCX hält es selbst (je Bild 1,2 MB, nur bei Bedarf geladen).
+
+### Stand nach der Integration (engine/flow, `docs/module-flow.md`)
+
+- Dieses Paket ist unverändert. `run_menu` ist aus `app/main.cpp` entfernt; das Frontend läuft in `Session` (ohne Optionen ab den Titelbildern, mit `-menu ziel[:KNOPF]` am Sprungziel). "Level starten" spielt jetzt das Level: der Ladebildschirm bleibt bis zum Ende des Ladens stehen, am Levelende kommt `show_booty` mit Werten aus der Logik (Zeit, Münzen von allen sichtbaren und verdeckten, Geheimbuchstaben, eigene Tode), Esc im Level führt über `show_menu` zur Levelwahl.
+- Esc ist im ganzen Spiel `set_escape_closes(false)`. Nach jedem Wechsel Level/Menü gibt die Session Maus und Esc erst nach dem Loslassen weiter; das Frontend sperrt selbst nur beim Start.
+- Skriptbefehl `button ID` klickt auf `button_center` (versetzt um die Lage der 640x480-Fläche im Bild).
+- usagi (30.11.2026) lief mit `-level 1`; der Menüablauf ist auf beast belegt (`integration-attract.png`, `integration-menu-area1.png`, `integration-loading.png`, `integration-esc-menu.png`, `integration-win-4-booty.png`).

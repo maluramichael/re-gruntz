@@ -1,0 +1,34 @@
+#pragma once
+// SoundSink für gruntz.exe: Töne über AudioDevice (DirectSound), Musik als XMI über MusicPlayer (midiOut) oder als
+// WAV-Schleife über AudioDevice (Menü, Titel, Booty). Ohne Soundkarte oder MIDI-Gerät läuft alles still weiter.
+#include <windows.h>
+
+#include <string>
+
+#include "audio/audio_device.h"
+#include "audio/music_player.h"
+#include "flow/sound_sink.h"
+
+namespace gruntz {
+
+class DeviceSink : public SoundSink {
+public:
+    DeviceSink(HWND window, const GameData& data);
+
+    Handle play(const std::string& path, float volume, float pan, bool loop) override;
+    void stop(Handle h) override { audio_.stop(h); }
+    void set_volume(Handle h, float volume) override { audio_.set_volume(h, volume); }
+    void stop_all() override;
+    void music(const std::string& intro, const std::string& theme) override;
+
+    AudioDevice& audio() { return audio_; }
+    MusicPlayer& player() { return player_; }
+
+private:
+    AudioDevice audio_;
+    MusicPlayer player_;
+    std::string intro_, theme_;
+    Handle wav_music_ = 0;
+};
+
+}  // namespace gruntz

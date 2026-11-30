@@ -1,0 +1,363 @@
+#include "flow/level_play.h"
+
+#include <algorithm>
+#include <cmath>
+
+#include "assets/rez_archive.h"
+#include "audio/sound_table.h"
+#include "core/log.h"
+#include "gfx/surface.h"
+
+namespace gruntz {
+
+namespace {
+// Scrollen wie bisher in app/main.cpp: 400 Pixel je Sekunde (vermutet), Bildrand 8 Pixel.
+constexpr double kScrollSpeed = 400.0;
+constexpr int kEdge = 8;
+// Stimmen der eigenen Grunts sind Rückmeldung auf Befehle: nie leiser als die Hälfte (eigene Festlegung).
+constexpr float kVoiceMinVolume = 0.5f;
+
+std::string last_component(const std::string& path) {
+    const size_t slash = path.find_last_of('/');
+    return slash == std::string::npos ? path : path.substr(slash + 1);
+}
+}  // namespace
+
+void sound_position(int x, int y, int cam_x, int cam_y, int view_w, int view_h, float& volume, float& pan) {
+    const int sx = x - cam_x, sy = y - cam_y;
+    const float fade_x = (std::max)(1.0f, view_w * 0.5f), fade_y = (std::max)(1.0f, view_h * 0.5f);
+    float out_x = 0, out_y = 0;
+    if (sx < 0) out_x = float(-sx);
+    else if (sx >= view_w) out_x = float(sx - view_w + 1);
+    if (sy < 0) out_y = float(-sy);
+    else if (sy >= view_h) out_y = float(sy - view_h + 1);
+    volume = (std::max)(0.0f, 1.0f - (std::max)(out_x / fade_x, out_y / fade_y));
+    const float half = (std::max)(1.0f, view_w * 0.5f);
+    pan = (std::max)(-0.7f, (std::min)(0.7f, (sx - half) / half * 0.7f));
+}
+
+float ambient_rect_volume(float base, const WwdRect& rect, int mid_x, int mid_y) {
+    if (!(rect.right > rect.left && rect.bottom > rect.top)) return (std::min)(1.0f, base);
+    const float x = float(mid_x - rect.left) / float(rect.right - rect.left);
+    const float y = float(mid_y - rect.top) / float(rect.bottom - rect.top);
+    const float dx = (std::max)(0.0f, x > 0.5f ? 1.0f - x : x) * 2.0f;
+    const float dy = (std::max)(0.0f, y > 0.5f ? 1.0f - y : y) * 2.0f;
+    const float offset = std::sqrt((std::min)(dx, dy)) + (base > 1.0f ? base - 1.0f : 0.0f);
+    return (std::min)(1.0f, base * offset);
+}
+
+LevelPlay::LevelPlay(const GameData& data, const std::string& level_path, int view_w, int view_h, SoundSink* sink)
+    : data_(data),
+      path_(level_path),
+      level_(WwdLevel::decode(data.load(level_path))),
+      sprites_(data),
+      sink_(sink),
+      view_w_(view_w),
+      view_h_(view_h) {
+    view_ = std::make_unique<LevelView>(sprites_, level_);
+    game_.load(data, level_);
+    area_ = game_.rules().area();
+    totals_ = count_level_totals(level_);
+    set_camera(level_.start_x - view_w / 2, level_.start_y - view_h / 2);
+    log_line("Level %s: \"%s\", Gebiet %d, %zu Grunts, %d Münzen, %d Geheimbuchstaben, %zu Objekte animiert",
+             level_path.c_str(), level_.name.c_str(), area_, game_.grunts().size(), totals_.coins, totals_.secrets,
+             view_->animated_objects());
+
+    if (sink_) {
+        // Levelmusik: Intro einmal, dann Thema (audio/sound_table.h, Dizgruntled Game.ts getMap).
+        const LevelMusic m = level_music_for_path(level_path);
+        sink_->music(m.intro, m.theme);
+    }
+    // Ambient-Geräusche (GlobalAmbientSound): Dizgruntled logic/buildLogic.ts, controllers/SoundController.ts,
+    // views/SoundView.ts. move_rect.left/top = Spielzeit min/max, right/bottom = Pause min/max; Pause 0 = Dauerschleife.
+    for (const WwdObject& o : level_.main_plane().objects) {
+        if (o.logic != "GlobalAmbientSound") continue;
+        Ambient a;
+        a.path = ambient_sound_path(area_, o.sound);
+        if (a.path.empty()) continue;
+        a.volume = ambient_volume(o.damage);
+        a.rect = WwdRect{o.min_x, o.min_y, o.max_x, o.max_y};
+        a.play_min = o.move_rect.left;
+        a.play_max = o.move_rect.top;
+        a.pause_min = o.move_rect.right;
+        a.pause_max = o.move_rect.bottom;
+        a.loop = a.pause_min == 0;
+        a.paused = !a.loop;
+        ambient_.push_back(a);
+    }
+    for (Ambient& a : ambient_) {
+        if (a.loop) {
+            if (sink_) a.handle = sink_->play(a.path, ambient_rect_volume(a.volume, a.rect, cam_x() + view_w_ / 2, cam_y() + view_h_ / 2), 0.0f, true);
+        } else {
+            const int32_t span = (std::max)(0, a.pause_max - a.pause_min);
+            a.next_ms = a.pause_min + int32_t(span > 0 ? random() % uint32_t(span + 1) : 0);
+        }
+    }
+    update_poses();
+}
+
+LevelPlay::~LevelPlay() {
+    if (!sink_) return;
+    for (const Ambient& a : ambient_)
+        if (a.handle) sink_->stop(a.handle);
+    for (const auto& g : grunt_sounds_)
+        if (g.second.voice) sink_->stop(g.second.voice);
+}
+
+uint32_t LevelPlay::random() {
+    // xorshift32, fester Anfangswert: zwei Läufe mit denselben Eingaben klingen gleich.
+    rng_ ^= rng_ << 13;
+    rng_ ^= rng_ >> 17;
+    rng_ ^= rng_ << 5;
+    return rng_;
+}
+
+void LevelPlay::set_camera(int x, int y) {
+    cam_x_ = (std::max)(0, (std::min)(x, (std::max)(0, view_->width() - view_w_)));
+    cam_y_ = (std::max)(0, (std::min)(y, (std::max)(0, view_->height() - view_h_)));
+}
+
+void LevelPlay::update(int ms, const LevelInput& in) {
+    ms = (std::max)(0, ms);
+    frame_sounds_.clear();
+    // Scrollen: Tasten oder Maus am Bildrand.
+    const double step = kScrollSpeed * ms / 1000.0;
+    const PointerInput& p = in.pointer;
+    const bool edge = in.edge_scroll && p.x >= 0 && p.y >= 0;
+    double cx = cam_x_, cy = cam_y_;
+    if (in.scroll_left || (edge && p.x < kEdge)) cx -= step;
+    if (in.scroll_right || (edge && p.x >= view_w_ - kEdge)) cx += step;
+    if (in.scroll_up || (edge && p.y < kEdge)) cy -= step;
+    if (in.scroll_down || (edge && p.y >= view_h_ - kEdge)) cy += step;
+    cam_x_ = (std::max)(0.0, (std::min)(cx, double((std::max)(0, view_->width() - view_w_))));
+    cam_y_ = (std::max)(0.0, (std::min)(cy, double((std::max)(0, view_->height() - view_h_))));
+
+    handle_pointer(in);
+    game_.tick(uint32_t(ms));
+    apply_changes();
+    handle_events();
+    update_poses();
+    grunt_animation_sounds();
+    update_ambient();
+}
+
+void LevelPlay::handle_pointer(const LevelInput& in) {
+    for (const PointerAction& a : pointer_.update(in.pointer)) {
+        int wx0 = 0, wy0 = 0, wx1 = 0, wy1 = 0;
+        surface_to_world(a.x0, a.y0, cam_x(), cam_y(), wx0, wy0);
+        surface_to_world(a.x1, a.y1, cam_x(), cam_y(), wx1, wy1);
+        switch (a.kind) {
+        case PointerAction::Kind::Click:
+            // docs/module-game.md: Linksklick wählt einen eigenen Grunt, sonst Werkzeugbefehl (hingehen und benutzen).
+            if (!game_.select_at(wx0, wy0, a.shift)) game_.command_use(wx0, wy0);
+            break;
+        case PointerAction::Kind::Box:
+            game_.select_rect(wx0, wy0, wx1, wy1, a.shift);
+            break;
+        case PointerAction::Kind::RightClick:
+            game_.command_move(wx0, wy0);
+            break;
+        }
+    }
+}
+
+void LevelPlay::apply_changes() {
+    // Mehrere Änderungen derselben Kachel in einem Bild der Reihe nach (docs/module-game.md).
+    for (const TileChange& c : game_.take_tile_changes()) view_->set_tile(c.x, c.y, c.tile);
+    for (const ObjectChange& c : game_.take_object_changes()) {
+        if (c.kind == ObjectChange::Kind::Added) {
+            view_->add_item(c.item_id, c.image_set, c.x, c.y);
+        } else if (c.wwd_index >= 0) {
+            view_->set_object_hidden(c.wwd_index, true);
+        } else {
+            view_->remove_item(c.item_id);
+        }
+    }
+}
+
+void LevelPlay::play_at(const std::string& path, int x, int y, float gain) {
+    if (!sink_ || path.empty()) return;
+    // Derselbe Ton nur einmal je Bild: die Logik meldet z. B. GAUNTLETZGRUNT/USEGAUNTLETSWING selbst, und ITEM.ANI trägt
+    // ihn im ersten Bild als Ereignis (belegt im Log); beides käme im selben Schritt.
+    std::string key = normalize_rez_path(path);
+    if (key.size() < 4 || key.compare(key.size() - 4, 4, ".WAV") != 0) key += ".WAV";
+    if (!frame_sounds_.insert(key).second) return;
+    float volume = 0, pan = 0;
+    sound_position(x, y, cam_x(), cam_y(), view_w_, view_h_, volume, pan);
+    volume *= gain;
+    if (volume < 0.01f) return;
+    sink_->play(path, volume, pan, false);
+}
+
+void LevelPlay::handle_events() {
+    for (const GameEvent& e : game_.take_events()) {
+        switch (e.kind) {
+        case GameEventKind::Sound:
+            play_at(e.sound, e.x, e.y);
+            break;
+        case GameEventKind::Voice: {
+            if (!sink_ || e.sound.empty()) break;
+            // Höchstens eine Stimme je Grunt: die neue ersetzt die alte (Dizgruntled speak).
+            GruntSound& gs = grunt_sounds_[e.grunt_id];
+            if (gs.voice) sink_->stop(gs.voice);
+            float volume = 0, pan = 0;
+            sound_position(e.x, e.y, cam_x(), cam_y(), view_w_, view_h_, volume, pan);
+            GruntInfo info;
+            if (game_.grunt(e.grunt_id, info) && info.team == 0) volume = (std::max)(volume, kVoiceMinVolume);
+            gs.voice = volume >= 0.01f ? sink_->play(e.sound, volume, pan, false) : 0;
+            break;
+        }
+        case GameEventKind::Animation:
+            if (!view_->add_effect(e.animation, e.images, e.x, e.y, int32_t(e.time_ms)))
+                log_line("Effekt nicht ladbar: %s (%s)", e.animation.c_str(), e.images.c_str());
+            break;
+        case GameEventKind::Pickup:
+        case GameEventKind::Help:
+            // Aufhebe-Animation GRUNTZ/ANIZ/PICKUPS/<NAME> steht im Ereignis, nicht in der Pose (siehe update_poses).
+            if (!e.animation.empty()) pickup_anim_[e.grunt_id] = last_component(e.animation);
+            break;
+        case GameEventKind::Death: {
+            GruntInfo info;
+            if (game_.grunt(e.grunt_id, info) && info.team == 0) ++deaths_;
+            break;
+        }
+        default:
+            break;
+        }
+    }
+}
+
+void LevelPlay::update_poses() {
+    poses_ = game_.poses();
+    for (GruntPose& p : poses_) {
+        auto it = pickup_anim_.find(p.id);
+        if (it == pickup_anim_.end()) continue;
+        if (p.action != GruntAction::Item) {
+            pickup_anim_.erase(it);
+            continue;
+        }
+        // Darstellung wählt für Item GRUNTZ/ANIZ/PICKUPS/<tool> (anim/grunt_anim.cpp); die Logik meldet den Gegenstand
+        // im Pickup-Ereignis. tool trägt deshalb für die Dauer des Aufhebens den Namen der Aufhebe-Animation
+        // (COIN, GAUNTLETZ, HELPBOX ...), wie Dizgruntled views/GruntView.ts (Fall Pickup).
+        p.tool = it->second;
+    }
+}
+
+const LevelPlay::AniInfo& LevelPlay::ani_info(const std::string& path) {
+    auto it = anis_.find(path);
+    if (it != anis_.end()) return it->second;
+    AniInfo info;
+    if (const RezEntry* e = data_.find(path)) {
+        try {
+            info.anim = Animation::decode(data_.data(*e));
+            info.timing = frame_timings(info.anim);
+            info.ok = !info.timing.empty();
+        } catch (const std::exception& ex) {
+            log_line("ANI %s unlesbar: %s", path.c_str(), ex.what());
+        }
+    }
+    return anis_.emplace(path, std::move(info)).first->second;
+}
+
+void LevelPlay::grunt_animation_sounds() {
+    // Töne aus den ANI-Ereignissen (Schritte, Werkzeug, Augenzwinkern), belegt in docs/module-audio.md: beim Wechsel auf
+    // ein Bild mit Ereignis einen der genannten Töne abspielen (mehrere Namen: zufällig einer, vermutet).
+    for (const GruntPose& p : poses_) {
+        const GruntRenderer::Resolved& r = view_->grunts().resolve(p);
+        if (!r.clip) continue;
+        const AniInfo& info = ani_info(r.ani);
+        if (!info.ok) continue;
+        const int frame = frame_at_time(info.timing, p.action_time_ms, r.mode);
+        GruntSound& gs = grunt_sounds_[p.id];
+        if (gs.ani != r.ani) {
+            gs.ani = r.ani;
+            gs.frame = -1;
+        }
+        if (frame == gs.frame) continue;
+        gs.frame = frame;
+        if (frame < 0 || size_t(frame) >= info.anim.frames.size()) continue;
+        const std::string& event = info.anim.frames[size_t(frame)].event;
+        if (event.empty()) continue;
+        const std::vector<std::string> sounds = animation_event_sounds(event, area_);
+        if (sounds.empty()) continue;
+        ++animation_sounds_;
+        if (logged_events_.insert(r.ani + "|" + event).second)
+            log_line("ANI-Ereignis %s Bild %d: %s", r.ani.c_str(), frame, event.c_str());
+        play_at(sounds[random() % sounds.size()], p.x, p.y);
+    }
+}
+
+void LevelPlay::update_ambient() {
+    if (!sink_) return;
+    const int mid_x = cam_x() + view_w_ / 2, mid_y = cam_y() + view_h_ / 2;
+    const int32_t now = int32_t(game_.time_ms());
+    for (Ambient& a : ambient_) {
+        const float volume = ambient_rect_volume(a.volume, a.rect, mid_x, mid_y);
+        if (a.loop) {
+            if (a.handle) sink_->set_volume(a.handle, volume);
+            continue;
+        }
+        if (now < a.next_ms) continue;
+        if (a.paused) {
+            // SoundView: beim Fortsetzen einmal abspielen, dann nach der Spielzeit wieder Pause.
+            if (volume >= 0.01f) sink_->play(a.path, volume, 0.0f, false);
+            a.paused = false;
+            const int32_t span = (std::max)(0, a.play_max - a.play_min);
+            a.next_ms = now + a.play_min + int32_t(span > 0 ? random() % uint32_t(span + 1) : 0);
+        } else {
+            a.paused = true;
+            const int32_t span = (std::max)(0, a.pause_max - a.pause_min);
+            a.next_ms = now + (std::max)(1, a.pause_min + int32_t(span > 0 ? random() % uint32_t(span + 1) : 0));
+        }
+    }
+}
+
+void LevelPlay::draw(Surface& target) {
+    target.clear(rgb(0, 0, 0));
+    view_->draw(target, cam_x(), cam_y(), int32_t(game_.time_ms()), poses_);
+    if (pointer_.dragging()) {
+        int x0 = 0, y0 = 0, x1 = 0, y1 = 0;
+        pointer_.drag_rect(x0, y0, x1, y1);
+        if (x0 > x1) std::swap(x0, x1);
+        if (y0 > y1) std::swap(y0, y1);
+        const uint32_t c = rgb(255, 255, 255);
+        target.fill_rect(x0, y0, x1 - x0 + 1, 1, c);
+        target.fill_rect(x0, y1, x1 - x0 + 1, 1, c);
+        target.fill_rect(x0, y0, 1, y1 - y0 + 1, c);
+        target.fill_rect(x1, y0, 1, y1 - y0 + 1, c);
+    }
+}
+
+bool LevelPlay::own_grunt_screen(int n, int& x, int& y) const {
+    std::vector<int32_t> ids;
+    for (const GruntInfo& g : game_.grunts())
+        if (g.team == 0 && g.alive) ids.push_back(g.id);
+    std::sort(ids.begin(), ids.end());
+    if (n < 1 || size_t(n) > ids.size()) return false;
+    for (const GruntPose& p : poses_) {
+        if (p.id != ids[size_t(n - 1)]) continue;
+        x = p.x - cam_x();
+        y = p.y - cam_y();
+        return true;
+    }
+    return false;
+}
+
+void LevelPlay::tile_screen(int tx, int ty, int& x, int& y) const {
+    x = tile_center(tx) - cam_x();
+    y = tile_center(ty) - cam_y();
+}
+
+BootyStats LevelPlay::booty() const {
+    BootyStats b;
+    b.level_path = path_;
+    b.time_ms = int(game_.time_ms());
+    b.coins = game_.coins();
+    b.coins_total = totals_.coins;
+    b.secrets = int(game_.secret_letters().size());
+    b.secrets_total = totals_.secrets;
+    b.deaths = deaths_;
+    return b;
+}
+
+}  // namespace gruntz

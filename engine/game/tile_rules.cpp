@@ -528,7 +528,7 @@ bool TileRules::arrow_direction(int32_t tile, Facing& dir) {
     }
 }
 
-int level_area(const WwdLevel& level) {
+int level_area_number(const WwdLevel& level) {
     for (const std::string* s : {&level.tile_directory, &level.image_sets[0]}) {
         std::string up;
         for (char c : *s) up += char(std::toupper(static_cast<unsigned char>(c)));
