@@ -146,7 +146,7 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
         return gruntz::run();
     } catch (const std::exception& ex) {
         gruntz::log_line("Abbruch: %s", ex.what());
-        // Unbeaufsichtigte Läufe (-shot, -quit, -script auf usagi) dürfen nicht an einem Dialog hängen bleiben.
+        // Unbeaufsichtigte Läufe (-shot, -quit, -script auf dem XP-Testrechner) dürfen nicht an einem Dialog hängen bleiben.
         bool unattended = false;
         for (int i = 1; i < __argc; ++i) {
             const std::string a = __argv[i];

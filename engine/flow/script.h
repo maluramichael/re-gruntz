@@ -1,6 +1,6 @@
 #pragma once
 // Testskript für gruntz.exe -script: Eingaben und Bildaufnahmen zu festen Zeitpunkten, damit sich Menüablauf und
-// Laufbefehle ohne echte Maus belegen lassen (beast und usagi, keine Eingabe-Automatik nötig).
+// Laufbefehle ohne echte Maus belegen lassen (Entwicklungsrechner und XP-Testrechner, keine Eingabe-Automatik nötig).
 //
 // Schreibweise: Schritte mit ';' getrennt, jeder "t=<ms>:<befehl> <werte>" (Zeit ab Programmstart in Ablaufzeit,
 // siehe Session) oder "+<ms>:<befehl>" (nach dem vorigen Schritt); ohne Zeitangabe gilt die Zeit des vorigen.
