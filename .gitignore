@@ -1,0 +1,9 @@
+.local/
+.claude/worktrees/
+*.exe
+*.dll
+*.rez
+*.REZ
+*.vrz
+*.dmp
+__pycache__/
