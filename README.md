@@ -1,12 +1,52 @@
 # re-gruntz
 
-Eigene Engine für Gruntz (Monolith Productions, 1999) in C++ für Windows XP. Sie liest die Spieldaten einer gekauften Installation (`GRUNTZ.REZ`, `GRUNTZ.ZZZ`, `GRUNTZ.VRZ`) und baut das Spiel nach, ohne Code aus der Original-Exe.
+[![Support me on Ko-fi](https://malura.de/assets/badge/kofi.svg)](https://malura.de/go/kofi?ref=re-gruntz)
+[![Check out my page](https://malura.de/assets/badge/malura.svg)](https://malura.de/go/site?ref=re-gruntz)
 
-Privat. Keine Spieldateien, keine Exe im Repo. Plan, Quellen und Stand: `docs/xp-build.md` (Karte #3254, Board "RE Gruntz").
+A new engine for Gruntz (Monolith Productions, 1999), written from scratch in C++17 and built to run on Windows XP. It reads the data files of an original installation (`GRUNTZ.REZ`, the 1.01 patch `GRUNTZ.ZZZ` and the voice archive `GRUNTZ.VRZ`) and plays the game without any code from the original executable, without hooks and without the original DLLs.
+
+You need your own copy of Gruntz. No game data is included.
+
+## Status
+
+| Part | State |
+|---|---|
+| Archives and images: REZ, PID, PAL, ANI, WWD, own inflate | done, tested against every file of the 1.01 archives |
+| Levels: tile planes with parallax background, objects | done |
+| Animation: animated objects, grunts in team colours, all eight directions | done |
+| Game logic: tile rules, path finding, tools (gauntletz, shovel), hazards, exit | first playable version |
+| Sound: WAV mixer on DirectSound, XMI music via MIDI | done, being wired into the game |
+| Menu: title screens, main menu, level select, booty screen, original fonts | done |
+
+Plan, sources and findings (in German): [`docs/xp-build.md`](docs/xp-build.md) and the module notes in [`docs/`](docs).
+
+## Building
+
+Visual Studio 2022 with the "MSVC v141" toolset and "C++ Windows XP Support for VS 2017 (v141)", plus CMake.
 
 ```
-pwsh -File tools/fetch-game.ps1     # Spieldaten von vault nach .local/game
-pwsh -File tools/build.ps1          # bauen und testen
-.local/bin/gruntz.exe -data .local/game -level 1
-pwsh -File tools/run-usagi.ps1      # Abnahme auf usagi (XP)
+pwsh -File tools/build.ps1     # configures Win32 / v141_xp, builds, runs the tests against .local/game
 ```
+
+Copy `GRUNTZ.REZ`, `GRUNTZ.VRZ`, `GRUNTZ.ZZZ` (if patched) and the `*.FNT` files of your installation to `.local/game/`. The test program checks all readers against these files.
+
+## Running
+
+```
+.local/bin/gruntz.exe -data <gruntz directory>          # menu
+.local/bin/gruntz.exe -data <gruntz directory> -level 1 # straight into a level
+```
+
+Or place `gruntz.exe` next to `GRUNTZ.REZ`. Further options are listed at the top of `app/main.cpp`.
+
+## Layout
+
+`engine/core` (bytes, files, inflate), `engine/assets` (archive and format readers), `engine/gfx` (software renderer), `engine/platform` (window, input), `engine/scene` and `engine/anim` (level and sprite drawing), `engine/game` (rules), `engine/audio` (sound and music), `engine/frontend` (menus), `app/` (the executable), `tests/` (checks against the real data).
+
+## Credits
+
+File formats and rules were worked out from the game data and from open projects, mainly [Dizgruntled](https://github.com/Dizgruntled/Dizgruntled) (MIT) and the format knowledge in [OpenClaw](https://github.com/pjasicek/OpenClaw). Details in [`THIRD_PARTY.md`](THIRD_PARTY.md).
+
+## License
+
+MIT, see [`LICENSE`](LICENSE). Gruntz is a trademark of its respective owners.

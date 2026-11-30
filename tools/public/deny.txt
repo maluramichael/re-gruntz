@@ -13,7 +13,8 @@ homelab
 kanboard
 malura\.org
 michael@
-\bmichael\b
+\bauftrag von michael\b
+\bmichael (erlaubt|gibt|sagt|hat|will)\b
 start-my-day
 private-re-
 karte #

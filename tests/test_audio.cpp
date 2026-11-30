@@ -1,5 +1,5 @@
 // Ton und Musik (engine/audio) gegen die echten Spieldaten, ohne Tongerät.
-// Sollzahlen aus der Zählung am Archiv beim Bau des Moduls (30.11.2026 auf beast).
+// Sollzahlen aus der Zählung am Archiv beim Bau des Moduls (30.11.2026 auf dem Entwicklungsrechner).
 // Prüfdateien zum Anhören landen in .local/audio/ (neben .local/game, nie im Repo).
 #include <windows.h>
 
