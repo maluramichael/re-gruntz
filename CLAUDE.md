@@ -4,7 +4,7 @@ Eigene Engine für Gruntz (Monolith Productions, 1999) in C++, nur für Windows 
 
 ## Regeln
 
-- Privates Repo, Basisbranch `master`, direkt darauf arbeiten, nur eigene Dateien per Pfad committen (`git add <pfade>`). Remote `git@vault:maluramichael/re-gruntz.git` ist eingetragen, das Repo auf vault ist noch nicht angelegt. Nie öffentlich machen.
+- Privates Repo auf vault (`git@vault:maluramichael/re-gruntz.git`), Basisbranch `master`, direkt darauf arbeiten, nur eigene Dateien per Pfad committen (`git add <pfade>`), pushen nach vault ist Auslieferung. Nie öffentlich machen.
 - Nie einchecken: Spieldateien, Exes, DLLs, Speicherabbilder, Zugangsdaten. `.gitignore` deckt `.local/` ab, vor jedem Commit `git status` prüfen.
 - Fremde Quellen (Formatbeschreibungen, offene Nachbauten) lesen und sauber nachbauen, Herkunft im Code-Kommentar oder in `docs/` nennen. Nichts aus fremden Klonen ausführen, ohne es gelesen zu haben. Klone nach `D:/development/projects/_extern/`.
 - Belegt und vermutet trennen.
@@ -16,6 +16,7 @@ Eigene Engine für Gruntz (Monolith Productions, 1999) in C++, nur für Windows 
 
 | | |
 |---|---|
+| Assets (Quelle, nur lesen) | vault `/tank/games/pc/Gruntz (1999)/`: `Gruntz.iso` (292 MB), `Installed/Gruntz/` (126 MB: `GRUNTZ.REZ`, `GRUNTZ.VRZ`, `GRUNTZ.ZZZ`, `Gruntz.exe`, dazu dgVoodoo-Dateien), `Patches/1_Gruntz101-eng`, `GruntzEd/` (Level-Editor). Michael erlaubt, dort zu suchen und zu kopieren (30.11.2026). Holen z. B. `scp -r "vault:/tank/games/pc/Gruntz (1999)/Installed/Gruntz" .local/game` |
 | Spieldaten lokal | `.local/game/` (gitignored) |
 | Screenshots | `~/.claude/screenshots/re-gruntz/3254/` |
 | usagi (XP) | vor jedem Start `uv run --no-project D:/development/projects/homelab/xpctl/client/xpctl.py --host 192.168.2.20 lock private-re-gruntz --minutes <n>`, danach `unlock`. Exit 1 heißt belegt: offline weiterarbeiten. |
