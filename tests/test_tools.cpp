@@ -154,3 +154,53 @@ GRUNTZ_TEST_DATA(tool_spring) {
     s.walk(h, 4, 2);
     check(s.info(h).tool.empty(), "auf Stacheln gelandet: Feder kaputt");
 }
+
+namespace {
+std::string death_of(Mini& m, int32_t id) {
+    for (const GruntPose& p : m.game.poses())
+        if (p.id == id && p.action == GruntAction::Death) return p.death_kind;
+    return "";
+}
+}  // namespace
+
+// Tools | Bomb: anzünden 400 ms, Lunte 400 ms, dann geradeaus mit 200 ms je Kachel; am Hindernis explodieren
+// 3 x 3 Kacheln (TileController.explodeTile): Fels bricht, Grunts darin explodieren, der Bomber auch.
+GRUNTZ_TEST_DATA(tool_bomb) {
+    Mini m(game_dir, 16, 10);
+    m.grunt(2, 4, "BOMB");
+    m.grunt(7, 5, "", 1);  // neben dem Explosionspunkt (7,4)
+    m.grunt(7, 7, "", 1);  // außerhalb
+    m.set(8, 4, "ROCK");
+    m.start();
+    const int32_t near = m.game.grunt_at(TilePos{7, 5});
+    const int32_t far = m.game.grunt_at(TilePos{7, 7});
+    const int32_t g = m.ready(2, 4);
+    m.order(g, 3, 4, true);
+    const long long t = m.run_until(5000, [&] { return !m.info(g).alive; });
+    check(t >= 1790 && t <= 1820, "Explosion nach 400 + 400 + 5 x 200 ms (" + num(t) + ")");
+    check(death_of(m, g) == "EXPLODE" && death_of(m, near) == "EXPLODE", "Bomber und Nachbar explodieren");
+    check(m.info(far).alive, "zwei Kacheln weg: überlebt");
+    check(m.tile(8, 4) != m.tile_id("ROCK"), "Fels am Ende der Strecke zerbrochen");
+}
+
+// Tools | Time bomb: Ablegen 800 ms, tickt 3000 ms langsam (1000 ms) und 1000 ms schnell (200 ms), dann 3 x 3.
+GRUNTZ_TEST_DATA(tool_timebomb) {
+    Mini m(game_dir, 16, 10);
+    m.grunt(2, 4, "TIMEBOMB");
+    m.grunt(4, 5, "", 1);
+    m.start();
+    const int32_t foe = m.game.grunt_at(TilePos{4, 5});
+    const int32_t g = m.ready(2, 4);
+    m.game.take_events();
+    m.order(g, 3, 4, true);
+    int ticks = 0;
+    bool moved = false;
+    const long long t = m.run_until(8000, [&] {
+        for (const GameEvent& e : m.game.take_events()) ticks += e.sound == "GAME/SOUNDZ/TIMEBOMB1.WAV";
+        if (!moved && m.idle(g)) moved = m.order(g, 2, 8);  // abgelegt: weg da
+        return !m.info(foe).alive;
+    });
+    check(t >= 4790 && t <= 4820, "Explosion nach 800 + 3000 + 1000 ms (" + num(t) + ")");
+    check(ticks == 9, "Ticken: Start, 2 langsam, schnell, 5 schnell (" + num(ticks) + ")");
+    check(death_of(m, foe) == "EXPLODE" && m.info(g).alive, "Gegner neben der Bombe explodiert, Leger ist weg");
+}

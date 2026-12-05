@@ -197,3 +197,32 @@ GRUNTZ_TEST_DATA(ai_toyer) {
     });
     check(plays && a.m.info(a.me).health == 20, "Spieler bekommt das Jo-Jo und spielt");
 }
+
+namespace {
+std::string death_kind(Mini& m, int32_t id) {
+    for (const GruntPose& p : m.game.poses())
+        if (p.id == id && p.action == GruntAction::Death) return p.death_kind;
+    return "";
+}
+}  // namespace
+
+// AI | Bomber: läuft mit der Bombe (AI_TOOLS) zum Gegner und zündet sie dort (checkTool statt Angriff).
+GRUNTZ_TEST_DATA(ai_bomber) {
+    AiLevel a(game_dir, 7, 2);
+    a.start();
+    check(a.m.info(a.foe).tool == "BOMB", "KI Bomber trägt eine Bombe");
+    a.put_me(7, 4);
+    const long long t = a.m.run_until(8000, [&] { return !a.m.info(a.me).alive; });
+    check(t >= 0 && death_kind(a.m, a.me) == "EXPLODE" && !a.m.info(a.foe).alive, "Spieler und Bomber explodieren");
+}
+
+// AI | Time bomber: legt die Zeitbombe unter den Gegner und geht von einer Zeitbombe neben sich weg.
+GRUNTZ_TEST_DATA(ai_timebomber) {
+    AiLevel a(game_dir, 12, 2);
+    a.start();
+    check(a.m.info(a.foe).tool == "TIMEBOMB", "KI TimeBomb trägt Zeitbomben");
+    a.put_me(7, 4);
+    const long long t = a.m.run_until(12000, [&] { return !a.m.info(a.me).alive; });
+    check(t >= 0 && death_kind(a.m, a.me) == "EXPLODE", "Spieler auf der Zeitbombe explodiert (" + num(t) + ")");
+    check(a.m.info(a.foe).alive && dist(a.m.info(a.foe).tile, TilePos{7, 4}) >= 2, "Leger ist rechtzeitig weggegangen");
+}
