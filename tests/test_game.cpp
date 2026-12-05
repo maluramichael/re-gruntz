@@ -115,7 +115,7 @@ GRUNTZ_TEST(tile_rules_tables) {
 
 // Prüft die Zuordnung Kachelnummer -> Typ an allen Leveln: keine unbekannten Nummern auf der Hauptebene,
 // Pfeile schieben nicht in Wände, Schalter liegen auf Schalterkacheln, Startpunkte auf begehbaren Kacheln.
-GRUNTZ_TEST(tile_rules_match_levels) {
+GRUNTZ_TEST_DATA(tile_rules_match_levels) {
     const GameData data(game_dir);
     size_t death_numbers = 0;
     std::map<int, size_t> death_by_area;
@@ -245,7 +245,7 @@ GRUNTZ_TEST(tile_rules_match_levels) {
     check(covered > 0 && bad_covered == 0, "alle " + num(covered) + " CoveredPowerup unter brechbarer/grabbarer Kachel");
 }
 
-GRUNTZ_TEST(game_loads_all_levels) {
+GRUNTZ_TEST_DATA(game_loads_all_levels) {
     const GameData data(game_dir);
     size_t ok = 0, grunts = 0, players = 0;
     std::string err;
@@ -267,7 +267,7 @@ GRUNTZ_TEST(game_loads_all_levels) {
     check(ok == 54, "alle 54 Level laden und laufen 15 s (" + num(ok) + ") " + err);
 }
 
-GRUNTZ_TEST(game_level1_objects) {
+GRUNTZ_TEST_DATA(game_level1_objects) {
     Level1 l(game_dir);
     Game& g = l.game;
     check(g.tiles_x() == 32 && g.tiles_y() == 32 && g.rules().area() == 1, "LEVEL1: 32x32 Kacheln, Gebiet 1");
@@ -295,7 +295,7 @@ GRUNTZ_TEST(game_level1_objects) {
     check(g.missing_assets() == 0, "alle bisher genannten Töne gibt es im Archiv");
 }
 
-GRUNTZ_TEST(game_pathfinding) {
+GRUNTZ_TEST_DATA(game_pathfinding) {
     Level1 l(game_dir);
     Game& g = l.game;
     const int32_t id = l.ready_player();
@@ -328,7 +328,7 @@ GRUNTZ_TEST(game_pathfinding) {
           "Ziel auf nicht betretbarer Kachel: Weg endet daneben " + (near.empty() ? std::string("-") : pos(near.back())));
 }
 
-GRUNTZ_TEST(game_switch_bridge_pickup) {
+GRUNTZ_TEST_DATA(game_switch_bridge_pickup) {
     Level1 l(game_dir);
     Game& g = l.game;
     const int32_t id = l.ready_player();
@@ -362,7 +362,7 @@ GRUNTZ_TEST(game_switch_bridge_pickup) {
     check(g.missing_assets() == 0, "alle Töne vorhanden (" + num(g.missing_assets()) + " fehlen)");
 }
 
-GRUNTZ_TEST(game_tool_break_rock) {
+GRUNTZ_TEST_DATA(game_tool_break_rock) {
     Level1 l(game_dir);
     Game& g = l.game;
     const int32_t id = l.ready_player();
@@ -388,7 +388,7 @@ GRUNTZ_TEST(game_tool_break_rock) {
     check(g.coins() == 1, "Münze eingesammelt");
 }
 
-GRUNTZ_TEST(game_shovel_digs) {
+GRUNTZ_TEST_DATA(game_shovel_digs) {
     Level1 l(game_dir);
     Game& g = l.game;
     const int32_t id = l.ready_player();
@@ -401,7 +401,7 @@ GRUNTZ_TEST(game_shovel_digs) {
     check(t >= 3700 && t <= 4300, "Schaufel gräbt in 3800 ms ein Loch (" + num(t) + " ms)");
 }
 
-GRUNTZ_TEST(game_death_tiles) {
+GRUNTZ_TEST_DATA(game_death_tiles) {
     {
         Level1 l(game_dir);
         Game& g = l.game;
@@ -457,7 +457,7 @@ GRUNTZ_TEST(game_death_tiles) {
     }
 }
 
-GRUNTZ_TEST(game_spikes_hurt) {
+GRUNTZ_TEST_DATA(game_spikes_hurt) {
     Level1 l(game_dir);
     Game& g = l.game;
     const int32_t id = l.ready_player();
@@ -471,7 +471,7 @@ GRUNTZ_TEST(game_spikes_hurt) {
     check(h0 == 18 && i.health == 12, "Stacheln: 2 Punkte sofort, dann 2 je Sekunde (" + num(h0) + " -> " + num(i.health) + ")");
 }
 
-GRUNTZ_TEST(game_arrow_pushes) {
+GRUNTZ_TEST_DATA(game_arrow_pushes) {
     Level1 l(game_dir);
     Game& g = l.game;
     const int32_t id = l.ready_player();
@@ -482,7 +482,7 @@ GRUNTZ_TEST(game_arrow_pushes) {
     check(i.tile == (TilePos{17, 14}), "Pfeil 208 schiebt nach Osten auf (17,14), steht bei " + pos(i.tile));
 }
 
-GRUNTZ_TEST(game_combat) {
+GRUNTZ_TEST_DATA(game_combat) {
     Level1 l(game_dir);
     Game& g = l.game;
     const int32_t id = l.ready_player();
@@ -501,7 +501,7 @@ GRUNTZ_TEST(game_combat) {
                                   num(me.health) + " Punkte)");
 }
 
-GRUNTZ_TEST(game_win_level1) {
+GRUNTZ_TEST_DATA(game_win_level1) {
     // Level 1 nur mit Befehlen, wie ein Spieler mit der Maus: blauer Schalter (Brücke) -> Gauntletz ->
     // Kontrollpunkt-Schalter mit Gauntletz (Pyramiden senken sich) -> durch die Pfeile nach Westen (schieben bis
     // (10,2), Befehl neu geben) -> Fels (3,16) brechen -> unter den Riesenfelsen (9,25) -> Riesenfelsen brechen ->
@@ -539,7 +539,7 @@ GRUNTZ_TEST(game_win_level1) {
     check(g.missing_assets() == 0, "alle Ton- und Bildpfade des Durchlaufs vorhanden");
 }
 
-GRUNTZ_TEST(game_selection_and_determinism) {
+GRUNTZ_TEST_DATA(game_selection_and_determinism) {
     std::string runs[2];
     for (std::string& out : runs) {
         Level1 l(game_dir);

@@ -37,7 +37,7 @@ FrontendResult click(Frontend& f, const std::string& id, bool* found = nullptr) 
 
 }  // namespace
 
-GRUNTZ_TEST(frontend_pcx_all) {
+GRUNTZ_TEST_DATA(frontend_pcx_all) {
     const GameData data(game_dir);
     int count = 0, ok = 0, rgb_planes = 0, paletted = 0;
     std::string first_error;
@@ -64,7 +64,7 @@ GRUNTZ_TEST(frontend_pcx_all) {
     check(t1.pixels[0] == 0 && t1.pixels[240 * 640 + 320] != 0, "TITLE1.PCX: Rand schwarz, Mitte bemalt");
 }
 
-GRUNTZ_TEST(frontend_fonts) {
+GRUNTZ_TEST_DATA(frontend_fonts) {
     struct Expect {
         const char* name;
         int height;
@@ -87,7 +87,7 @@ GRUNTZ_TEST(frontend_fonts) {
     check(lit > 300, "LARGE.FNT zeichnet \"Gruntz\" (" + num(lit) + " volle Pixel)");
 }
 
-GRUNTZ_TEST(frontend_menu_flow) {
+GRUNTZ_TEST_DATA(frontend_menu_flow) {
     const GameData data(game_dir);
     SpriteCache sprites(data);
     Frontend f(data, sprites);

@@ -50,7 +50,7 @@ GRUNTZ_TEST(inflate_known_vector) {
     check(same, "zlib-Testvektor entpackt (576 Byte, Adler-32 geprüft)");
 }
 
-GRUNTZ_TEST(rez_directories) {
+GRUNTZ_TEST_DATA(rez_directories) {
     const GameData data(game_dir);
     check(data.rez().entries().size() == 21303, "GRUNTZ.REZ: 21303 Dateien (gelesen " + num(data.rez().entries().size()) + ")");
     check(data.patch() && data.patch()->entries().size() == 7, "GRUNTZ.ZZZ: 7 Level des Patches 1.01");
@@ -65,7 +65,7 @@ GRUNTZ_TEST(rez_directories) {
     check(data.list("AREA1/WORLDZ").size() == 9, "AREA1/WORLDZ: 9 Level");
 }
 
-GRUNTZ_TEST(all_images_decode) {
+GRUNTZ_TEST_DATA(all_images_decode) {
     const GameData data(game_dir);
     size_t ok = 0, failed = 0, with_palette = 0;
     std::string first_error;
@@ -90,7 +90,7 @@ GRUNTZ_TEST(all_images_decode) {
     (void)tool;
 }
 
-GRUNTZ_TEST(all_animations_decode) {
+GRUNTZ_TEST_DATA(all_animations_decode) {
     const GameData data(game_dir);
     size_t ok = 0, failed = 0, events = 0;
     std::string first_error;
@@ -111,7 +111,7 @@ GRUNTZ_TEST(all_animations_decode) {
     check(events > 0, "Bilder mit Ereignis (Ton) gefunden: " + num(events));
 }
 
-GRUNTZ_TEST(all_levels_decode) {
+GRUNTZ_TEST_DATA(all_levels_decode) {
     const GameData data(game_dir);
     size_t ok = 0, two_planes = 0;
     std::string first_error;
@@ -138,7 +138,7 @@ GRUNTZ_TEST(all_levels_decode) {
     check(l1.resolve_image_set("LEVEL_TREE1") == "AREA1/IMAGEZ/TREE1", "Bildverweis LEVEL_TREE1 -> AREA1/IMAGEZ/TREE1");
 }
 
-GRUNTZ_TEST(level_view_resolves_images) {
+GRUNTZ_TEST_DATA(level_view_resolves_images) {
     const GameData data(game_dir);
     SpriteCache sprites(data);
     size_t missing_tiles = 0, unresolved = 0, visible = 0;

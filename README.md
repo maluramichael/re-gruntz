@@ -11,14 +11,11 @@ You need your own copy of Gruntz. No game data is included.
 
 ## Status
 
-| Part | State |
-|---|---|
-| Archives and images: REZ, PID, PAL, ANI, WWD, own inflate | done, tested against every file of the 1.01 archives |
-| Levels: tile planes with parallax background, objects | done |
-| Animation: animated objects, grunts in team colours, all eight directions | done |
-| Game logic: tile rules, path finding, tools (gauntletz, shovel), hazards, exit | first playable version |
-| Sound: WAV mixer on DirectSound, XMI music via MIDI | done, being wired into the game |
-| Menu: title screens, main menu, level select, booty screen, original fonts | done |
+<!-- status:start -->
+**Features: 24 of 155 (15 %).** Data 3/3, Display 4/7, Interface 2/10, Menu 1/13, Rules 7/19, Objects 0/17, Tools 2/21, Toys 0/10, Powerups 0/7, Curses 0/4, Items 0/6, Combat 1/4, AI 0/16, Flow 1/8, Sound 3/5, Multiplayer 0/3, Extras 0/2. As of 2026-12-05 19:25, details in [docs/progress.md](docs/progress.md).
+
+![Progress](docs/progress.svg)
+<!-- status:end -->
 
 Plan, sources and findings (in German): [`docs/xp-build.md`](docs/xp-build.md) and the module notes in [`docs/`](docs).
 

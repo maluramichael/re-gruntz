@@ -54,7 +54,7 @@ GRUNTZ_TEST(anim_frame_timing_rules) {
     check(frame_at_time({}, 10, PlayMode::Loop) == -1, "leere Abfolge -> -1");
 }
 
-GRUNTZ_TEST(anim_frame_timing_real_ani) {
+GRUNTZ_TEST_DATA(anim_frame_timing_real_ani) {
     const GameData data(game_dir);
     // NORMALGRUNT/IDLE1.ANI (belegt): Bilder 6, 7, 8, 7 zu je 200 ms.
     const Animation a = Animation::decode(data.load("GRUNTZ/ANIZ/NORMALGRUNT/IDLE1.ANI"));
@@ -82,7 +82,7 @@ GRUNTZ_TEST(anim_frame_timing_real_ani) {
     check(sprites.clip("GRUNTZ/IMAGEZ/NORMALGRUNT/SOUTH/IDLE", "GRUNTZ/ANIZ/GIBTSNICHT.ANI") == nullptr, "fehlende ANI -> nullptr");
 }
 
-GRUNTZ_TEST(anim_grunt_animations_all_directions) {
+GRUNTZ_TEST_DATA(anim_grunt_animations_all_directions) {
     const GameData data(game_dir);
     // Alle Werkzeug-Grunts mit IDLE1.ANI; je ANI alle Bildnummern als FRAMEnnn im Ordner <RICHTUNG>/<GRUPPE>.
     struct Group {
@@ -133,7 +133,7 @@ GRUNTZ_TEST(anim_grunt_animations_all_directions) {
     check(death_bad == 0, "DEATH.ANI aller Werkzeuge findet seine Bilder in <WERKZEUG>GRUNT/DEATH");
 }
 
-GRUNTZ_TEST(anim_grunt_renderer_resolves_poses) {
+GRUNTZ_TEST_DATA(anim_grunt_renderer_resolves_poses) {
     const GameData data(game_dir);
     SpriteCache sprites(data);
     GruntRenderer r(sprites);
@@ -202,7 +202,7 @@ GRUNTZ_TEST(anim_grunt_renderer_resolves_poses) {
     check(sprites.failures() == 0, "keine unlesbaren Bilder");
 }
 
-GRUNTZ_TEST(anim_team_colors) {
+GRUNTZ_TEST_DATA(anim_team_colors) {
     const GameData data(game_dir);
     SpriteCache sprites(data);
     const std::string pid = "GRUNTZ/IMAGEZ/NORMALGRUNT/SOUTH/IDLE/FRAME001.PID";
@@ -241,7 +241,7 @@ GRUNTZ_TEST(anim_team_colors) {
     check(sprites.image(pid, "GIBTSNICHT") != nullptr, "unbekannte Farbe: Bild in Grundfarbe statt Abbruch");
 }
 
-GRUNTZ_TEST(anim_level_objects_all_levels) {
+GRUNTZ_TEST_DATA(anim_level_objects_all_levels) {
     const GameData data(game_dir);
     SpriteCache sprites(data);
     size_t candy = 0, candy_ani = 0, candy_missing = 0, animated = 0, fallbacks = 0, levels = 0;
@@ -285,7 +285,7 @@ GRUNTZ_TEST(anim_level_objects_all_levels) {
     check(sprites.failures() == 0, "kein Bild und keine ANI unlesbar");
 }
 
-GRUNTZ_TEST(anim_level1_preview_and_motion) {
+GRUNTZ_TEST_DATA(anim_level1_preview_and_motion) {
     const GameData data(game_dir);
     const WwdLevel w = load_level(data, "AREA1/WORLDZ/LEVEL1.WWD");
     const std::vector<GruntPose> grunts = starting_grunt_poses(w);

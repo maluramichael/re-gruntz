@@ -230,7 +230,7 @@ GRUNTZ_TEST(integration_sound_position) {
     check(ambient_rect_volume(0.2f, WwdRect{}, 1500, 500) > 0.199f, "Ambient ohne Rechteck: überall gleich");
 }
 
-GRUNTZ_TEST(integration_view_size_change) {
+GRUNTZ_TEST_DATA(integration_view_size_change) {
     const GameData data(game_dir);
     LevelPlay play(data, "AREA1/WORLDZ/LEVEL1.WWD", 640, 480, nullptr);  // Level 1: 1024x1024 Pixel
     play.set_camera(200, 300);
@@ -244,7 +244,7 @@ GRUNTZ_TEST(integration_view_size_change) {
     check(play.cam_x() == -188, "Level mittig bleibt beim Aktualisieren stehen");
 }
 
-GRUNTZ_TEST(integration_target_marker) {
+GRUNTZ_TEST_DATA(integration_target_marker) {
     const GameData data(game_dir);
     // Lichtbild: Farbe vom Code, Farbindex als Deckkraft (Dizgruntled rez/getImageRez.ts).
     SpriteCache cache(data);
@@ -286,7 +286,7 @@ GRUNTZ_TEST(integration_target_marker) {
     play.draw(shot);
 }
 
-GRUNTZ_TEST(integration_level_view_changes) {
+GRUNTZ_TEST_DATA(integration_level_view_changes) {
     const GameData data(game_dir);
     LevelPlay play(data, "AREA1/WORLDZ/LEVEL1.WWD", 640, 480, nullptr);
     LevelView& view = play.view();
@@ -349,7 +349,7 @@ GRUNTZ_TEST(integration_level_view_changes) {
           "Booty: 1 von 3 Münzen (1 sichtbar, 2 verdeckt), 1 Geheimbuchstabe im Level");
 }
 
-GRUNTZ_TEST(integration_session_flow) {
+GRUNTZ_TEST_DATA(integration_session_flow) {
     const GameData data(game_dir);
     RecordingSink sink;
     Session s(data, 640, 480, &sink);
@@ -419,7 +419,7 @@ GRUNTZ_TEST(integration_session_flow) {
     check(lit_pixels(screen) > 10000, "Menü gezeichnet");
 }
 
-GRUNTZ_TEST(integration_lost_booty) {
+GRUNTZ_TEST_DATA(integration_lost_booty) {
     const GameData data(game_dir);
     RecordingSink sink;
     Session s(data, 640, 480, &sink);
@@ -458,7 +458,7 @@ GRUNTZ_TEST(integration_lost_booty) {
     check(thrown, "Level 99 gibt es nicht");
 }
 
-GRUNTZ_TEST(integration_tool_use) {
+GRUNTZ_TEST_DATA(integration_tool_use) {
     // Gauntletz auf einen Fels: Werkzeugpose ITEM.ANI, Schwungton nur einmal (Logik und ANI-Ereignis nennen ihn beide),
     // danach Felsbruch als Effekt in der Ansicht und neue Kachel.
     const GameData data(game_dir);

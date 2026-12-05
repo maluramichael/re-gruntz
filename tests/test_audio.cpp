@@ -101,7 +101,7 @@ struct Counter {
 
 }  // namespace
 
-GRUNTZ_TEST(audio_wav_formats) {
+GRUNTZ_TEST_DATA(audio_wav_formats) {
     const GameData data(game_dir);
     struct Archive {
         const char* name;
@@ -170,7 +170,7 @@ GRUNTZ_TEST(audio_wav_formats) {
     check(threw, "WAV ohne fmt/data wird abgelehnt");
 }
 
-GRUNTZ_TEST(audio_xmi_to_smf) {
+GRUNTZ_TEST_DATA(audio_xmi_to_smf) {
     const GameData data(game_dir);
     const std::string dir = out_dir(game_dir);
     size_t count = 0, valid = 0, balanced = 0, timing_ok = 0, plausible = 0, loops = 0, one_tempo = 0;
@@ -240,7 +240,7 @@ GRUNTZ_TEST(audio_xmi_to_smf) {
     check(threw, "XMI ohne Stück wird abgelehnt");
 }
 
-GRUNTZ_TEST(audio_mixer) {
+GRUNTZ_TEST_DATA(audio_mixer) {
     // Zwei Töne einzeln und zusammen: die Mischung ist genau die Summe (gleiche Rate, kein Umrechnen).
     const auto a = make_clip(22050, 1, 1000, saw);
     const auto b = make_clip(22050, 2, 600, square);
@@ -328,7 +328,7 @@ GRUNTZ_TEST(audio_mixer) {
           "Mischung als WAV geschrieben und wieder gelesen: " + wav);
 }
 
-GRUNTZ_TEST(audio_sequencer) {
+GRUNTZ_TEST_DATA(audio_sequencer) {
     const GameData data(game_dir);
     const LevelMusic music = level_music(1, 1);
     auto convert = [&](const std::string& p) {
@@ -400,7 +400,7 @@ GRUNTZ_TEST(audio_sequencer) {
     }
 }
 
-GRUNTZ_TEST(audio_sound_table) {
+GRUNTZ_TEST_DATA(audio_sound_table) {
     const GameData data(game_dir);
     size_t voice_paths = 0, voice_missing = 0;
     std::string missing;
