@@ -16,6 +16,7 @@ Options parse_options() {
         if (a == "-data" && has1) o.data_dir = __argv[++i];
         else if (a == "-level" && has1) o.level = __argv[++i];
         else if (a == "-res" && has1) std::sscanf(__argv[++i], "%dx%d", &o.width, &o.height);
+        else if (a == "-mode" && has1) o.mode = __argv[++i];
         else if (a == "-scale" && has1) o.scale = (std::max)(1, std::atoi(__argv[++i]));
         else if (a == "-cam" && has2) {
             o.cam_set = true;

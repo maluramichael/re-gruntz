@@ -9,9 +9,23 @@
 namespace gruntz {
 namespace {
 const char kClassName[] = "GruntzEngineWindow";
+const UINT kReapplyMode = WM_APP + 1;  // Vollbild nach Alt+Tab zurück wiederherstellen (nachgereicht, nicht verschachtelt)
 }
 
 Window::Window(const std::string& title, int client_width, int client_height) {
+    // Eigene Pixel statt Hochskalierung durch Windows bei 125/150 % Anzeigegröße (sonst unscharf). Die Funktion gibt
+    // es erst ab Vista, darum per GetProcAddress: XP kennt keine Skalierung und startet so weiter.
+    typedef BOOL(WINAPI * SetDpiAwareFn)();
+    if (auto fn = reinterpret_cast<SetDpiAwareFn>(GetProcAddress(GetModuleHandleA("user32.dll"), "SetProcessDPIAware")))
+        fn();
+    HDC screen_dc = GetDC(nullptr);
+    const int dpi = GetDeviceCaps(screen_dc, LOGPIXELSX);
+    ReleaseDC(nullptr, screen_dc);
+    if (dpi > 96) {  // Startfenster so groß wie ohne die Einstellung, das Bild zeigt deshalb nicht mehr Welt
+        client_width = client_width * dpi / 96;
+        client_height = client_height * dpi / 96;
+    }
+
     HINSTANCE inst = GetModuleHandleA(nullptr);
     WNDCLASSA wc = {};
     wc.style = CS_HREDRAW | CS_VREDRAW;
@@ -36,7 +50,68 @@ Window::Window(const std::string& title, int client_width, int client_height) {
 }
 
 Window::~Window() {
+    clip_mouse(false);
+    restore_display();
     if (hwnd_) DestroyWindow(hwnd_);
+}
+
+void Window::restore_display() {
+    if (!display_changed_) return;
+    ChangeDisplaySettingsExA(display_device_, nullptr, nullptr, 0, nullptr);
+    display_changed_ = false;
+}
+
+void Window::clip_mouse(bool on) {
+    mouse_clipped_ = on;
+    if (!on) {
+        ClipCursor(nullptr);
+        return;
+    }
+    RECT rc;
+    GetClientRect(hwnd_, &rc);
+    POINT tl = {rc.left, rc.top}, br = {rc.right, rc.bottom};
+    ClientToScreen(hwnd_, &tl);
+    ClientToScreen(hwnd_, &br);
+    RECT screen = {tl.x, tl.y, br.x, br.y};
+    ClipCursor(&screen);
+}
+
+void Window::set_mode(Mode m) {
+    if (mode_ == Mode::Windowed && m != Mode::Windowed) {
+        placement_.length = sizeof(placement_);
+        GetWindowPlacement(hwnd_, &placement_);
+    }
+    mode_ = m;
+    if (m == Mode::Windowed) {
+        restore_display();
+        SetWindowLongPtrA(hwnd_, GWL_STYLE, WS_OVERLAPPEDWINDOW | WS_VISIBLE);
+        if (placement_.length) SetWindowPlacement(hwnd_, &placement_);
+        SetWindowPos(hwnd_, nullptr, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_FRAMECHANGED);
+        return;
+    }
+    MONITORINFOEXA mi = {};
+    mi.cbSize = sizeof(mi);
+    GetMonitorInfoA(MonitorFromWindow(hwnd_, MONITOR_DEFAULTTONEAREST), &mi);
+    if (m == Mode::Fullscreen && !display_changed_) {
+        DEVMODEA dm = {};
+        dm.dmSize = sizeof(dm);
+        dm.dmPelsWidth = DWORD(fullscreen_w_);
+        dm.dmPelsHeight = DWORD(fullscreen_h_);
+        dm.dmFields = DM_PELSWIDTH | DM_PELSHEIGHT;
+        if (ChangeDisplaySettingsExA(mi.szDevice, &dm, nullptr, CDS_FULLSCREEN, nullptr) == DISP_CHANGE_SUCCESSFUL) {
+            display_changed_ = true;
+            lstrcpynA(display_device_, mi.szDevice, sizeof(display_device_));
+            GetMonitorInfoA(MonitorFromWindow(hwnd_, MONITOR_DEFAULTTONEAREST), &mi);  // neue Größe des Bildschirms
+        } else {
+            mode_ = Mode::Borderless;  // Auflösung geht nicht: randlos in der jetzigen
+        }
+    } else if (m == Mode::Borderless) {
+        restore_display();
+        GetMonitorInfoA(MonitorFromWindow(hwnd_, MONITOR_DEFAULTTONEAREST), &mi);
+    }
+    const RECT& r = mi.rcMonitor;
+    SetWindowLongPtrA(hwnd_, GWL_STYLE, WS_POPUP | WS_VISIBLE);
+    SetWindowPos(hwnd_, HWND_TOP, r.left, r.top, r.right - r.left, r.bottom - r.top, SWP_FRAMECHANGED | SWP_SHOWWINDOW);
 }
 
 bool Window::pump_messages() {
@@ -83,9 +158,43 @@ LRESULT Window::handle_message(UINT msg, WPARAM wp, LPARAM lp) {
             width_ = LOWORD(lp);
             height_ = HIWORD(lp);
         }
+        if (mouse_clipped_) clip_mouse(true);
         return 0;
-    case WM_KEYDOWN:
+    case WM_MOVE:
+        if (mouse_clipped_) clip_mouse(true);
+        break;
+    case WM_ACTIVATE:
+        if (LOWORD(wp) == WA_INACTIVE) clip_mouse(false);
+        break;
+    case WM_ACTIVATEAPP:
+        // Vollbild und Alt+Tab: Auflösung zurück und klein machen, beim Zurückkommen wieder umstellen.
+        if (mode_ == Mode::Fullscreen) {
+            if (!wp && display_changed_) {
+                restore_display();
+                ShowWindow(hwnd_, SW_MINIMIZE);
+            } else if (wp && !display_changed_) {
+                PostMessageA(hwnd_, kReapplyMode, 0, 0);
+            }
+        }
+        break;
+    case kReapplyMode:
+        if (mode_ == Mode::Fullscreen && !display_changed_) {
+            ShowWindow(hwnd_, SW_RESTORE);
+            set_mode(Mode::Fullscreen);
+        }
+        return 0;
+    case WM_SYSCHAR:
+        if (wp == VK_RETURN) return 0;  // Alt+Enter ohne Warnton
+        break;
     case WM_SYSKEYDOWN:
+        if (wp == VK_RETURN && (lp & (1 << 29)) && !(lp & (1 << 30))) {  // Alt gedrückt, keine Wiederholung
+            set_mode(mode_ == Mode::Windowed ? Mode::Borderless
+                     : mode_ == Mode::Borderless ? Mode::Fullscreen : Mode::Windowed);
+            return 0;
+        }
+        keys_[wp & 0xff] = true;
+        break;
+    case WM_KEYDOWN:
         keys_[wp & 0xff] = true;
         if (wp == VK_ESCAPE && escape_closes_) closed_ = true;
         break;
@@ -94,6 +203,7 @@ LRESULT Window::handle_message(UINT msg, WPARAM wp, LPARAM lp) {
         keys_[wp & 0xff] = false;
         break;
     case WM_KILLFOCUS:
+        clip_mouse(false);
         for (bool& k : keys_) k = false;
         mouse_left_ = mouse_right_ = false;
         break;
@@ -105,6 +215,7 @@ LRESULT Window::handle_message(UINT msg, WPARAM wp, LPARAM lp) {
     case WM_LBUTTONDOWN:
         mouse_left_ = true;
         SetCapture(hwnd_);
+        clip_mouse(true);
         return 0;
     case WM_LBUTTONUP:
         mouse_left_ = false;
@@ -112,6 +223,7 @@ LRESULT Window::handle_message(UINT msg, WPARAM wp, LPARAM lp) {
         return 0;
     case WM_RBUTTONDOWN:
         mouse_right_ = true;
+        clip_mouse(true);
         return 0;
     case WM_RBUTTONUP:
         mouse_right_ = false;

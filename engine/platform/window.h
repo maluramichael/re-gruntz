@@ -9,8 +9,13 @@ class Surface;
 
 // Hauptfenster mit Nachrichtenschleife, Tasten- und Mauszustand. Zeigt einen Surface per GDI
 // (StretchDIBits, auf jedem XP vorhanden), skaliert auf die Fenstergröße.
+// Drei Darstellungsarten, Alt+Enter schaltet weiter: Fenster -> randlos (Fenster in Bildschirmgröße, Auflösung
+// bleibt) -> Vollbild (Bildschirm auf die Vollbildauflösung umgestellt) -> Fenster. Ein Klick ins Bild fängt die Maus
+// im Bild ein (ClipCursor, damit das Scrollen am Rand auch im Fenster geht), Fokusverlust (Alt+Tab) gibt sie frei.
 class Window {
 public:
+    enum class Mode { Windowed, Borderless, Fullscreen };
+
     Window(const std::string& title, int client_width, int client_height);
     ~Window();
     Window(const Window&) = delete;
@@ -19,6 +24,12 @@ public:
     // Arbeitet alle anstehenden Nachrichten ab. false, sobald das Fenster geschlossen wurde.
     bool pump_messages();
     void present(const Surface& s);
+
+    // Darstellungsart wechseln. Vollbild stellt den Bildschirm des Fensters auf fullscreen_w x fullscreen_h um
+    // (Farbtiefe bleibt); klappt das nicht, wird es randlos.
+    void set_mode(Mode m);
+    Mode mode() const { return mode_; }
+    void set_fullscreen_size(int w, int h) { fullscreen_w_ = w; fullscreen_h_ = h; }
 
     HWND handle() const { return hwnd_; }
     int width() const { return width_; }
@@ -37,6 +48,8 @@ public:
 private:
     static LRESULT CALLBACK window_proc(HWND, UINT, WPARAM, LPARAM);
     LRESULT handle_message(UINT, WPARAM, LPARAM);
+    void restore_display();
+    void clip_mouse(bool on);
 
     HWND hwnd_ = nullptr;
     int width_ = 0;
@@ -49,6 +62,12 @@ private:
     bool mouse_right_ = false;
     bool mouse_seen_ = false;
     bool escape_closes_ = true;
+    Mode mode_ = Mode::Windowed;
+    int fullscreen_w_ = 640, fullscreen_h_ = 480;
+    bool display_changed_ = false;
+    char display_device_[32] = {};    // Bildschirm, dessen Auflösung umgestellt ist (MONITORINFOEX::szDevice)
+    WINDOWPLACEMENT placement_ = {};  // Lage im Fenstermodus, für die Rückkehr aus randlos/Vollbild
+    bool mouse_clipped_ = false;
 };
 
 }  // namespace gruntz
