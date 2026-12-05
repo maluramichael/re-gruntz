@@ -1,0 +1,3 @@
+// Icon von re-gruntz (Exe, Fenster, Taskleiste). Gezeichnet von tools/make-icon.ps1.
+// ID 1: Die Engine lädt es in engine/platform/window.cpp.
+1 ICON "gruntz.ico"
