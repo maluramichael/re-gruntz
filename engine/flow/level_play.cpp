@@ -117,6 +117,14 @@ void LevelPlay::set_camera(int x, int y) {
     cam_y_ = (std::max)(0, (std::min)(y, (std::max)(0, view_->height() - view_h_)));
 }
 
+void LevelPlay::set_view_size(int w, int h) {
+    if (w == view_w_ && h == view_h_) return;
+    const int mid_x = cam_x() + view_w_ / 2, mid_y = cam_y() + view_h_ / 2;
+    view_w_ = w;
+    view_h_ = h;
+    set_camera(mid_x - w / 2, mid_y - h / 2);
+}
+
 void LevelPlay::update(int ms, const LevelInput& in) {
     ms = (std::max)(0, ms);
     frame_sounds_.clear();

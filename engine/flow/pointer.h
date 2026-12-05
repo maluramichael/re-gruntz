@@ -11,6 +11,11 @@ namespace gruntz {
 // (Window::present per StretchDIBits), also auch bei -scale 2 und bei vergrößertem Fenster richtig.
 void window_to_surface(int window_x, int window_y, int window_w, int window_h, int surface_w, int surface_h, int& x, int& y);
 
+// Bildgröße zur Fenstergröße: gleichmäßig skaliert, sodass mindestens min_w x min_h Bildpixel sichtbar sind. Eine
+// Achse ist genau das Minimum, die andere zeigt so viel mehr, wie das Seitenverhältnis des Fensters hergibt (statt
+// Verzerrung oder schwarzer Balken).
+void view_size(int window_w, int window_h, int min_w, int min_h, int& w, int& h);
+
 // Bildpixel auf Weltpixel der Hauptebene (ohne Parallaxe): Kamera ist die Weltposition der linken oberen Bildecke.
 inline void surface_to_world(int x, int y, int cam_x, int cam_y, int& wx, int& wy) {
     wx = cam_x + x;

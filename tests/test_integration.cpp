@@ -93,6 +93,14 @@ GRUNTZ_TEST(integration_pointer) {
     check(x == 639 && y == 479, "rechte untere Fensterecke bleibt im Bild");
     window_to_surface(-1, 5, 640, 480, 640, 480, x, y);
     check(x == -1 && y == -1, "unbekannte Maus bleibt unbekannt");
+    view_size(1280, 960, 640, 480, x, y);
+    check(x == 640 && y == 480, "Bildgröße: Fenster 1280x960 zeigt genau 640x480");
+    view_size(1920, 1080, 640, 480, x, y);
+    check(x == 853 && y == 480, "Bildgröße: 1920x1080 zeigt 853x480 (mehr links und rechts)");
+    view_size(1124, 1310, 640, 480, x, y);
+    check(x == 640 && y == 745, "Bildgröße: hohes Fenster 1124x1310 zeigt 640x745 (mehr oben und unten)");
+    view_size(320, 240, 640, 480, x, y);
+    check(x == 640 && y == 480, "Bildgröße: kleines Fenster zeigt trotzdem 640x480");
     surface_to_world(100, 50, 300, 200, x, y);
     check(x == 400 && y == 250, "Bildpunkt + Kamera = Weltpixel");
 

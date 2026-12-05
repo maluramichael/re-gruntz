@@ -47,6 +47,8 @@ public:
     // Ein Schritt um ms Millisekunden (Ablaufzeit; der Aufrufer kappt lange Pausen).
     void update(int ms, const SessionInput& in);
     void draw(Surface& target);
+    // Neue Bildgröße (Fenster geändert), gilt für das laufende und alle folgenden Level.
+    void set_size(int width, int height);
 
     bool quit() const { return quit_; }
     Mode mode() const { return level_ ? Mode::Level : Mode::Frontend; }
