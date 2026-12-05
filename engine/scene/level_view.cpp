@@ -163,17 +163,18 @@ void LevelView::remove_item(int32_t item_id) {
         if (o.item_id == item_id && item_id != 0) o.hidden = true;
 }
 
-bool LevelView::add_effect(const std::string& ani, const std::string& images, int x, int y, int32_t start_ms) {
+bool LevelView::add_effect(const std::string& ani, const std::string& images, int x, int y, int32_t start_ms,
+                           const std::string& light) {
     std::string ani_path = ani;
     if (!ani_path.empty() && (ani_path.size() < 4 || ani_path.compare(ani_path.size() - 4, 4, ".ANI") != 0)) ani_path += ".ANI";
-    const SpriteClip* clip = sprites_.clip(images, ani_path);
+    const SpriteClip* clip = sprites_.clip(images, ani_path, light);
     if (!clip || !clip->first()) return false;
     Placed p;
     p.clip = clip;
     p.mode = PlayMode::Once;
     p.x = x;
     p.y = y;
-    p.layer = DrawLayer::Floor;
+    p.layer = light.empty() ? DrawLayer::Floor : DrawLayer::Overlay;
     p.order = kEffectFloorOrder;
     p.sort_y = sprite_bottom(*clip->first(), y);
     p.seq = next_seq_++;

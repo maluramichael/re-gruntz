@@ -14,6 +14,7 @@
 #include "flow/session.h"
 #include "flow/sound_sink.h"
 #include "gfx/surface.h"
+#include "scene/sprite_cache.h"
 
 using namespace gruntz;
 using gruntz::test::check;
@@ -206,6 +207,48 @@ GRUNTZ_TEST(integration_view_size_change) {
           "Bild breiter als das Level: Level waagerecht mittig (Kamera " + num(play.cam_x()) + ", " + num(play.cam_y()) + ")");
     play.update(500, LevelInput());
     check(play.cam_x() == -188, "Level mittig bleibt beim Aktualisieren stehen");
+}
+
+GRUNTZ_TEST(integration_target_marker) {
+    const GameData data(game_dir);
+    // Lichtbild: Farbe vom Code, Farbindex als Deckkraft (Dizgruntled rez/getImageRez.ts).
+    SpriteCache cache(data);
+    const SpriteClip* clip = cache.clip("GAME/IMAGEZ/LIGHTING/TARGETCURSOR", "GAME/ANIZ/TARGETCURSOR.ANI", "#00AA00");
+    const Sprite* s = clip ? clip->first() : nullptr;
+    size_t soft = 0, other_color = 0;
+    if (s)
+        for (size_t i = 0; i < s->pixels.size(); ++i) {
+            soft += s->alpha[i] > 0 && s->alpha[i] < 255;
+            other_color += s->opaque[i] && s->pixels[i] != rgb(0, 0xaa, 0);
+        }
+    check(s && s->alpha.size() == s->pixels.size() && soft > 0 && other_color == 0,
+          "TARGETCURSOR als Lichtbild: grün, " + num(soft) + " halbdurchsichtige Pixel");
+
+    LevelPlay play(data, "AREA1/WORLDZ/LEVEL1.WWD", 640, 480, nullptr);
+    play.update(7000, LevelInput());  // Eintritt der eigenen Grunts abwarten
+    int x = 0, y = 0;
+    play.tile_screen(19, 15, x, y);
+    LevelInput in;
+    in.pointer.x = x;
+    in.pointer.y = y;
+    play.update(16, in);
+    const size_t before = play.view().effect_count();
+    in.pointer.right = true;
+    play.update(16, in);
+    check(play.view().effect_count() == before, "Rechtsklick ohne Auswahl: keine Zielmarke");
+    in.pointer.right = false;
+    play.update(16, in);
+    for (const GruntInfo& g : play.game().grunts())
+        if (g.team == 0 && g.alive) {
+            play.game().select(g.id);
+            break;
+        }
+    play.tile_screen(19, 15, in.pointer.x, in.pointer.y);
+    in.pointer.right = true;
+    play.update(16, in);
+    check(play.view().effect_count() == before + 1, "Rechtsklick mit Auswahl: Zielmarke auf der Kachel");
+    Surface shot(640, 480);  // Zeichnen mit Lichtbild (Mischung je Pixel) einmal durchlaufen
+    play.draw(shot);
 }
 
 GRUNTZ_TEST(integration_level_view_changes) {

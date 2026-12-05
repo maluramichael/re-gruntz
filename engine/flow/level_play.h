@@ -98,6 +98,7 @@ private:
     };
 
     void handle_pointer(const LevelInput& in);
+    void show_target(int wx, int wy, bool use_tool);
     void apply_changes();
     void handle_events();
     void update_poses();
