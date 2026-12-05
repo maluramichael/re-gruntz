@@ -1,6 +1,7 @@
 #pragma once
 #include <windows.h>
 
+#include <optional>
 #include <string>
 
 namespace gruntz {
@@ -11,13 +12,17 @@ class Surface;
 // (StretchDIBits, auf jedem XP vorhanden), skaliert auf die Fenstergröße.
 // Drei Darstellungsarten: Fenster, randlos (Fenster in Bildschirmgröße, Auflösung bleibt), Vollbild (Bildschirm auf
 // die Vollbildauflösung umgestellt). Alt+Enter schaltet zwischen Fenster und dem eingestellten Vollbildmodus
-// (set_fullscreen_mode, Vorgabe randlos) hin und her. Im Hintergrundmodus (core/background.h) nie Vollbild. Ein Klick ins Bild fängt die Maus
-// im Bild ein (ClipCursor, damit das Scrollen am Rand auch im Fenster geht), Fokusverlust (Alt+Tab) gibt sie frei.
+// (set_fullscreen_mode, Vorgabe randlos) hin und her. Im Hintergrundmodus (core/background.h) wird ein sichtbares
+// Fenster nie Vollbild.
+// Mausfang (HANDBUCH.md Abschnitt 8): ein Klick in die Zeichenfläche macht ihn scharf, Alt+Tab, Fokusverlust,
+// Fenster ziehen und Minimieren lösen ihn. capture_target entscheidet, welches Rechteck gilt; ClipCursor ruft das
+// Fenster nur, wenn es vorne ist, damit Tests mit unsichtbaren Fenstern nie systemweit eingreifen (Abschnitt 22).
 class Window {
 public:
     enum class Mode { Windowed, Borderless, Fullscreen };
 
-    Window(const std::string& title, int client_width, int client_height);
+    // visible = false: unsichtbares Fenster für Tests (Nachrichten per SendMessage an handle()).
+    Window(const std::string& title, int client_width, int client_height, bool visible = true);
     ~Window();
     Window(const Window&) = delete;
     Window& operator=(const Window&) = delete;
@@ -35,13 +40,22 @@ public:
     // Vollbildmodus für Alt+Enter: Borderless (Vorgabe) oder Fullscreen.
     void set_fullscreen_mode(Mode m) { if (m != Mode::Windowed) fullscreen_mode_ = m; }
     Mode fullscreen_mode() const { return fullscreen_mode_; }
-    // Maus einfangen erlaubt (im Level ja, im Menü nein). false gibt sie sofort frei.
+    // true, wenn seit dem letzten Aufruf Alt+Enter gedrückt wurde (einmal je Druck, gehalten nicht nochmal).
+    bool take_fullscreen_toggle();
+
+    // Mausfang erlaubt (im Level ja, im Menü nein). false gibt die Maus sofort frei.
     void set_mouse_capture(bool allowed);
+    bool capture_armed() const { return armed_; }
+    // Rechteck, auf das die Maus gerade gefangen wäre (Zeichenfläche in Bildschirmkoordinaten), oder keines.
+    // assume_foreground: so tun, als wäre das Fenster vorne (für Tests mit unsichtbarem Fenster).
+    std::optional<RECT> capture_target(bool assume_foreground) const;
 
     HWND handle() const { return hwnd_; }
     int width() const { return width_; }
     int height() const { return height_; }
     bool key_down(int virtual_key) const { return keys_[virtual_key & 0xff]; }
+    // Mausrad: Rasten seit dem letzten Aufruf (nach oben positiv).
+    int take_wheel();
     // Mausposition in Fensterpixeln.
     int mouse_x() const { return mouse_x_; }
     int mouse_y() const { return mouse_y_; }
@@ -56,7 +70,8 @@ private:
     static LRESULT CALLBACK window_proc(HWND, UINT, WPARAM, LPARAM);
     LRESULT handle_message(UINT, WPARAM, LPARAM);
     void restore_display();
-    void clip_mouse(bool on);
+    void disarm();
+    void apply_clip();  // ClipCursor nach capture_target(false), nur wenn vorne
 
     HWND hwnd_ = nullptr;
     int width_ = 0;
@@ -69,15 +84,19 @@ private:
     bool mouse_right_ = false;
     bool mouse_seen_ = false;
     bool escape_closes_ = true;
+    int wheel_ = 0;  // WHEEL_DELTA-Einheiten
     Mode mode_ = Mode::Windowed;
     Mode fullscreen_mode_ = Mode::Borderless;
     bool background_ = false;
+    bool visible_ = true;
+    bool toggle_requested_ = false;
     int fullscreen_w_ = 640, fullscreen_h_ = 480;
     bool display_changed_ = false;
     char display_device_[32] = {};    // Bildschirm, dessen Auflösung umgestellt ist (MONITORINFOEX::szDevice)
     WINDOWPLACEMENT placement_ = {};  // Lage im Fenstermodus, für die Rückkehr aus randlos/Vollbild
-    bool mouse_clipped_ = false;
     bool capture_allowed_ = true;
+    bool armed_ = false;    // Klick in die Zeichenfläche seit dem letzten Lösen
+    bool clipped_ = false;  // ClipCursor ist von diesem Fenster gesetzt
 };
 
 }  // namespace gruntz

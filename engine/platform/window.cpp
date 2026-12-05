@@ -13,7 +13,7 @@ const char kClassName[] = "GruntzEngineWindow";
 const UINT kReapplyMode = WM_APP + 1;  // Vollbild nach Alt+Tab zurück wiederherstellen (nachgereicht, nicht verschachtelt)
 }
 
-Window::Window(const std::string& title, int client_width, int client_height) {
+Window::Window(const std::string& title, int client_width, int client_height, bool visible) : visible_(visible) {
     // Eigene Pixel statt Hochskalierung durch Windows bei 125/150 % Anzeigegröße (sonst unscharf). Die Funktion gibt
     // es erst ab Vista, darum per GetProcAddress: XP kennt keine Skalierung und startet so weiter.
     typedef BOOL(WINAPI * SetDpiAwareFn)();
@@ -47,6 +47,7 @@ Window::Window(const std::string& title, int client_width, int client_height) {
     width_ = client_width;
     height_ = client_height;
     background_ = background_mode();
+    if (!visible_) return;  // Testfenster bleibt unsichtbar
     if (background_) {
         // Hintergrundmodus: nie Fokus, hinter allen anderen Fenstern (HANDBUCH.md Abschnitt 18).
         ShowWindow(hwnd_, SW_SHOWNOACTIVATE);
@@ -58,7 +59,7 @@ Window::Window(const std::string& title, int client_width, int client_height) {
 }
 
 Window::~Window() {
-    clip_mouse(false);
+    disarm();
     restore_display();
     if (hwnd_) DestroyWindow(hwnd_);
 }
@@ -69,39 +70,64 @@ void Window::restore_display() {
     display_changed_ = false;
 }
 
-void Window::set_mouse_capture(bool allowed) {
-    capture_allowed_ = allowed;
-    if (!allowed && mouse_clipped_) clip_mouse(false);
+bool Window::take_fullscreen_toggle() {
+    const bool t = toggle_requested_;
+    toggle_requested_ = false;
+    return t;
 }
 
-void Window::clip_mouse(bool on) {
-    if (on && (!capture_allowed_ || background_)) return;
-    mouse_clipped_ = on;
-    if (!on) {
-        ClipCursor(nullptr);
-        return;
-    }
+int Window::take_wheel() {
+    const int notches = wheel_ / WHEEL_DELTA;
+    wheel_ -= notches * WHEEL_DELTA;
+    return notches;
+}
+
+void Window::set_mouse_capture(bool allowed) {
+    capture_allowed_ = allowed;
+    apply_clip();
+}
+
+std::optional<RECT> Window::capture_target(bool assume_foreground) const {
+    // Hintergrundmodus: ein sichtbares Fenster fängt nie (ein unsichtbares Testfenster ist ohnehin nie vorne).
+    if (!capture_allowed_ || !armed_ || (background_ && visible_) || IsIconic(hwnd_)) return std::nullopt;
+    if (!assume_foreground && GetForegroundWindow() != hwnd_) return std::nullopt;
     RECT rc;
     GetClientRect(hwnd_, &rc);
     POINT tl = {rc.left, rc.top}, br = {rc.right, rc.bottom};
     ClientToScreen(hwnd_, &tl);
     ClientToScreen(hwnd_, &br);
-    RECT screen = {tl.x, tl.y, br.x, br.y};
-    ClipCursor(&screen);
+    return RECT{tl.x, tl.y, br.x, br.y};
+}
+
+void Window::apply_clip() {
+    const std::optional<RECT> t = capture_target(false);
+    if (t) {
+        ClipCursor(&*t);
+        clipped_ = true;
+    } else if (clipped_) {
+        ClipCursor(nullptr);  // nur ein eigenes Rechteck lösen, nie das eines anderen Programms
+        clipped_ = false;
+    }
+}
+
+void Window::disarm() {
+    armed_ = false;
+    apply_clip();
 }
 
 void Window::set_mode(Mode m) {
-    if (background_ && m != Mode::Windowed) return;  // Hintergrundmodus: nie Vollbild
+    if (background_ && visible_ && m != Mode::Windowed) return;  // Hintergrundmodus: sichtbar nie Vollbild
     if (mode_ == Mode::Windowed && m != Mode::Windowed) {
         placement_.length = sizeof(placement_);
         GetWindowPlacement(hwnd_, &placement_);
     }
     mode_ = m;
+    const DWORD shown = visible_ ? WS_VISIBLE : 0;
     if (m == Mode::Windowed) {
         restore_display();
-        SetWindowLongPtrA(hwnd_, GWL_STYLE, WS_OVERLAPPEDWINDOW | WS_VISIBLE);
+        SetWindowLongPtrA(hwnd_, GWL_STYLE, WS_OVERLAPPEDWINDOW | shown);
         if (placement_.length) SetWindowPlacement(hwnd_, &placement_);
-        SetWindowPos(hwnd_, nullptr, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_FRAMECHANGED);
+        SetWindowPos(hwnd_, HWND_NOTOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_FRAMECHANGED | SWP_NOACTIVATE);
         return;
     }
     MONITORINFOEXA mi = {};
@@ -125,8 +151,9 @@ void Window::set_mode(Mode m) {
         GetMonitorInfoA(MonitorFromWindow(hwnd_, MONITOR_DEFAULTTONEAREST), &mi);
     }
     const RECT& r = mi.rcMonitor;
-    SetWindowLongPtrA(hwnd_, GWL_STYLE, WS_POPUP | WS_VISIBLE);
-    SetWindowPos(hwnd_, HWND_TOP, r.left, r.top, r.right - r.left, r.bottom - r.top, SWP_FRAMECHANGED | SWP_SHOWWINDOW);
+    SetWindowLongPtrA(hwnd_, GWL_STYLE, WS_POPUP | shown);
+    SetWindowPos(hwnd_, HWND_TOP, r.left, r.top, r.right - r.left, r.bottom - r.top,
+                 SWP_FRAMECHANGED | (visible_ ? SWP_SHOWWINDOW : SWP_NOACTIVATE));
 }
 
 bool Window::pump_messages() {
@@ -174,17 +201,24 @@ LRESULT Window::handle_message(UINT msg, WPARAM wp, LPARAM lp) {
         closed_ = true;
         return 0;
     case WM_SIZE:
+        if (wp == SIZE_MINIMIZED) {
+            disarm();
+            return 0;
+        }
         if (LOWORD(lp) > 0 && HIWORD(lp) > 0) {
             width_ = LOWORD(lp);
             height_ = HIWORD(lp);
         }
-        if (mouse_clipped_) clip_mouse(true);
+        apply_clip();
         return 0;
     case WM_MOVE:
-        if (mouse_clipped_) clip_mouse(true);
+        apply_clip();
+        break;
+    case WM_ENTERSIZEMOVE:  // Fenster ziehen oder Größe ändern: Maus frei
+        disarm();
         break;
     case WM_ACTIVATE:
-        if (LOWORD(wp) == WA_INACTIVE) clip_mouse(false);
+        if (LOWORD(wp) == WA_INACTIVE) disarm();
         break;
     case WM_ACTIVATEAPP:
         // Vollbild und Alt+Tab: Auflösung zurück und klein machen, beim Zurückkommen wieder umstellen.
@@ -207,10 +241,14 @@ LRESULT Window::handle_message(UINT msg, WPARAM wp, LPARAM lp) {
         if (wp == VK_RETURN) return 0;  // Alt+Enter ohne Warnton
         break;
     case WM_SYSKEYDOWN:
-        if (wp == VK_RETURN && (lp & (1 << 29)) && !(lp & (1 << 30))) {  // Alt gedrückt, keine Wiederholung
+        if (wp == VK_RETURN && (lp & (1 << 29))) {  // Alt gedrückt
             // Hin und her zwischen Fenster und dem eingestellten Vollbildmodus (HANDBUCH.md Abschnitt 7), nicht im
-            // Kreis: ein Druck führt immer zurück ins Fenster. Das Enter kommt nicht im Spiel an.
-            if (!background_) set_mode(mode_ == Mode::Windowed ? fullscreen_mode_ : Mode::Windowed);
+            // Kreis: ein Druck führt immer zurück ins Fenster. Gehalten (Bit 30) schaltet nicht nochmal, das Enter
+            // kommt nicht im Spiel an.
+            if (!(lp & (1 << 30))) {
+                toggle_requested_ = true;
+                if (!(background_ && visible_)) set_mode(mode_ == Mode::Windowed ? fullscreen_mode_ : Mode::Windowed);
+            }
             return 0;
         }
         keys_[wp & 0xff] = true;
@@ -224,10 +262,13 @@ LRESULT Window::handle_message(UINT msg, WPARAM wp, LPARAM lp) {
         keys_[wp & 0xff] = false;
         break;
     case WM_KILLFOCUS:
-        clip_mouse(false);
+        disarm();
         for (bool& k : keys_) k = false;
         mouse_left_ = mouse_right_ = false;
         break;
+    case WM_MOUSEWHEEL:
+        wheel_ += GET_WHEEL_DELTA_WPARAM(wp);
+        return 0;
     case WM_MOUSEMOVE:
         mouse_x_ = GET_X_LPARAM(lp);
         mouse_y_ = GET_Y_LPARAM(lp);
@@ -235,16 +276,18 @@ LRESULT Window::handle_message(UINT msg, WPARAM wp, LPARAM lp) {
         return 0;
     case WM_LBUTTONDOWN:
         mouse_left_ = true;
-        SetCapture(hwnd_);
-        clip_mouse(true);
+        if (visible_) SetCapture(hwnd_);  // Ziehen über den Rand hinaus; Testfenster greifen nie nach der Maus
+        armed_ = true;
+        apply_clip();
         return 0;
     case WM_LBUTTONUP:
         mouse_left_ = false;
-        ReleaseCapture();
+        if (visible_) ReleaseCapture();
         return 0;
     case WM_RBUTTONDOWN:
         mouse_right_ = true;
-        clip_mouse(true);
+        armed_ = true;
+        apply_clip();
         return 0;
     case WM_RBUTTONUP:
         mouse_right_ = false;
