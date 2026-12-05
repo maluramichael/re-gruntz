@@ -37,6 +37,12 @@ Session::~Session() {
     if (sink_) sink_->stop_all();
 }
 
+void Session::set_size(int width, int height) {
+    width_ = width;
+    height_ = height;
+    if (level_) level_->set_view_size(width, height);
+}
+
 bool Session::jump_to(const std::string& target) { return frontend_.jump_to(target); }
 
 void Session::start_level(const std::string& level_path) { enter_level(level_path); }

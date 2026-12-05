@@ -53,6 +53,8 @@ public:
 
     // Kamera (Weltpixel der linken oberen Bildecke), wird auf das Level begrenzt.
     void set_camera(int x, int y);
+    // Neue Bildgröße (Fenster geändert), die Bildmitte bleibt an derselben Weltstelle.
+    void set_view_size(int w, int h);
     int cam_x() const { return int(cam_x_); }
     int cam_y() const { return int(cam_y_); }
 

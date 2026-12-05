@@ -3,6 +3,8 @@
 //   gruntz.exe [-data <spielverzeichnis>] [-level 1 | -level AREA1/WORLDZ/LEVEL1] [-menu [ziel[:KNOPF]]]
 //              [-res 640x480] [-scale 1] [-cam <x> <y>] [-quit <sekunden>] [-shot <datei.bmp> [-shot-at <sekunden>]]
 //              [-script "<schritte>"] [-grunts | -grunt-gallery] [-music <xmi>] [-sound <wav>]
+// -res ist die Mindestfläche in Bildpixeln: ein größeres oder anders geformtes Fenster zeigt mehr Welt, gleichmäßig
+// skaliert (flow/pointer.h view_size). Mit -shot oder -script bleibt das Bild genau -res groß.
 // Ohne Optionen: Titelbilder -> Hauptmenü -> Levelwahl -> Ladebildschirm -> Level -> Bootybildschirm -> Levelwahl
 // (engine/flow/session.h). -level springt gleich ins Level, -menu an ein Ziel des Menüs (Frontend::jump_to, z. B.
 // "main", "area3", "booty"); mit ":KNOPF" steht die Maus bei Bildaufnahmen (-shot) auf diesem Knopf.
@@ -74,6 +76,16 @@ int run_session(const Options& opt, const GameData& data) {
         if (opt.quit_after > 0 && now > opt.quit_after) break;
         run_ms += ms;
 
+        // Bildgröße folgt dem Fenster, -res ist die Mindestfläche. Unbeaufsichtigt bleibt sie fest, damit Bilder und
+        // Skriptkoordinaten nicht von der Fenstergröße abhängen.
+        if (!automated) {
+            int vw = 0, vh = 0;
+            view_size(window.width(), window.height(), opt.width, opt.height, vw, vh);
+            if (vw != screen.width() || vh != screen.height()) {
+                screen = Surface(vw, vh);
+                session.set_size(vw, vh);
+            }
+        }
         SessionInput in;
         ScriptFrame sf;
         if (script) {
@@ -90,8 +102,8 @@ int run_session(const Options& opt, const GameData& data) {
                 in.pointer.y = y;
             }
         } else if (window.mouse_seen()) {
-            window_to_surface(window.mouse_x(), window.mouse_y(), window.width(), window.height(), opt.width, opt.height,
-                              in.pointer.x, in.pointer.y);
+            window_to_surface(window.mouse_x(), window.mouse_y(), window.width(), window.height(), screen.width(),
+                              screen.height(), in.pointer.x, in.pointer.y);
             in.pointer.left = window.mouse_left();
             in.pointer.right = window.mouse_right();
             in.edge_scroll = GetForegroundWindow() == window.handle();

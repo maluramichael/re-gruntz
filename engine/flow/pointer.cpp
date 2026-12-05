@@ -16,6 +16,18 @@ void window_to_surface(int window_x, int window_y, int window_w, int window_h, i
     y = (std::min)(y, surface_h - 1);
 }
 
+void view_size(int window_w, int window_h, int min_w, int min_h, int& w, int& h) {
+    window_w = (std::max)(1, window_w);
+    window_h = (std::max)(1, window_h);
+    if (static_cast<long long>(window_w) * min_h >= static_cast<long long>(window_h) * min_w) {
+        h = min_h;  // breiter als das Minimum: mehr links und rechts
+        w = int(static_cast<long long>(window_w) * min_h / window_h);
+    } else {
+        w = min_w;  // höher: mehr oben und unten
+        h = int(static_cast<long long>(window_h) * min_w / window_w);
+    }
+}
+
 void PointerTracker::reset() {
     armed_ = false;
     pressed_ = dragging_ = false;
