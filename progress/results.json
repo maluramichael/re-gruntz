@@ -107,6 +107,8 @@
   "powerup_roidz",
   "powerup_superspeed",
   "rez_directories",
+  "setup_known_version",
+  "setup_sha256_and_missing",
   "tile_rules_match_levels",
   "tile_rules_tables",
   "tool_bomb",
