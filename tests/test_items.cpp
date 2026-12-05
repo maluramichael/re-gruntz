@@ -1,0 +1,105 @@
+// Gegenstände (progress/features.txt, Bereich Items): Gesundheit, Megaphon, Spielzeugkiste. Werte nach Dizgruntled
+// PickupController (HEALTH1..3, MEGAPHONE_DELAY, TOYBOX), TeamController.megaphone und InputController.pickupChip.
+#include <algorithm>
+#include <string>
+
+#include "check.h"
+#include "mini_level.h"
+
+using namespace gruntz;
+using namespace gruntz::test;
+
+namespace {
+GruntPose pose_of(Game& g, int32_t id) {
+    for (const GruntPose& p : g.poses())
+        if (p.id == id) return p;
+    return GruntPose();
+}
+}  // namespace
+
+// Items | Health (small, medium, large): +5, +10, +20, höchstens 20.
+GRUNTZ_TEST_DATA(item_health) {
+    Mini m(game_dir, 16, 8);
+    m.grunt(2, 2);
+    m.set(3, 2, "SPIKEZ");
+    m.icon(6, 2, "GAME_INGAMEICONZ_UTILITIEZ_HEALTH1");
+    m.icon(8, 2, "GAME_INGAMEICONZ_UTILITIEZ_HEALTH2");
+    m.icon(10, 2, "GAME_INGAMEICONZ_UTILITIEZ_HEALTH3");
+    m.start();
+    const int32_t g = m.ready(2, 2);
+    m.walk(g, 3, 2);
+    m.run(5000);  // Stacheln: 2 sofort, dann alle 1000 ms 2
+    m.walk(g, 4, 2);
+    const int hurt = m.info(g).health;
+    m.walk(g, 6, 2);
+    const int h1 = m.info(g).health;
+    check(hurt <= 10 && h1 == hurt + 5, "kleine Dose +5 (" + num(hurt) + " -> " + num(h1) + ")");
+    m.walk(g, 8, 2);
+    const int h2 = m.info(g).health;
+    check(h2 == std::min(20, h1 + 10), "Zwei-Liter-Flasche +10 (" + num(h2) + ")");
+    m.walk(g, 10, 2);
+    check(m.info(g).health == 20, "Fass füllt ganz auf (" + num(m.info(g).health) + ")");
+}
+
+// Items | Megaphone: das nächste Megaphon-Teil (Reihenfolge aus score) kommt nach 1000 ms in die Grunt-Maschine,
+// Werkzeuge in Reihe 0, Spielzeuge in Reihe 1; von dort an einen ruhenden Grunt.
+GRUNTZ_TEST_DATA(item_megaphone) {
+    Mini m(game_dir, 16, 8);
+    m.grunt(2, 2);
+    m.set(12, 6, "ROCK");
+    WwdObject& a = m.add("CoveredPowerup", 12, 6);
+    a.powerup = pickup_index("COIN");
+    a.points = pickup_index("BEACHBALL");
+    a.score = 1;
+    m.set(13, 6, "ROCK");
+    WwdObject& b = m.add("CoveredPowerup", 13, 6);
+    b.powerup = pickup_index("COIN");
+    b.points = pickup_index("SHOVEL");
+    b.score = 0;
+    m.icon(5, 2, "GAME_INGAMEICONZ_MEGAPHONEZ");
+    m.icon(7, 2, "GAME_INGAMEICONZ_MEGAPHONEZ");
+    m.start();
+    const int32_t g = m.ready(2, 2);
+    m.game.take_events();
+    m.order(g, 5, 2);
+    bool phone = false;
+    m.run_until(5000, [&] {
+        for (const GameEvent& e : m.game.take_events()) phone |= e.sound.find("VOICES/MEGAPHONEZ/SHOVELZPHONEZ") == 0;
+        return phone;
+    });
+    check(phone, "Stimme kündigt die Schaufel an (VOICES/MEGAPHONEZ/SHOVELZPHONEZ)");
+    const long long in = m.run_until(3000, [&] { return !m.game.machine_slots()[0].empty(); });
+    check(in >= 900 && m.game.machine_slots()[0] == "SHOVEL", "Schaufel (score 0) zuerst in Reihe 0 der Grunt-Maschine");
+    m.run_until(3000, [&] { return m.idle(g); });
+    check(m.game.give_slot(0, g) && m.game.machine_slots()[0].empty(), "Schaufel aus der Maschine an den Grunt");
+    m.run_until(3000, [&] { return m.idle(g); });
+    check(m.info(g).tool == "SHOVEL", "Grunt hat die Schaufel");
+    m.walk(g, 7, 2);
+    m.run(1500);
+    check(m.game.machine_slots()[4] == "BEACHBALL", "zweites Megaphon: Wasserball in Reihe 1 (" + m.game.machine_slots()[4] + ")");
+}
+
+// Items | Toy box: eigene Kiste gibt das Spielzeug zurück, ein Gegner spielt sofort damit (PickupController TOYBOX).
+GRUNTZ_TEST_DATA(item_toybox) {
+    Mini m(game_dir, 16, 8);
+    m.grunt(2, 2);
+    m.grunt(12, 2, "", 1);
+    m.start();
+    const int32_t me = m.ready(2, 2);
+    const int32_t foe = m.game.grunt_at(TilePos{12, 2});
+    m.game.give_toy(me, "YOYO");
+    m.game.select(me);
+    m.game.command_toy(tile_center(6), tile_center(2));
+    m.run_until(10000, [&] { return m.idle(me) && m.info(me).toy.empty(); });
+    m.walk(me, 6, 2);
+    check(m.info(me).toy == "YOYO", "eigene Kiste: Jo-Jo wieder im Gepäck");
+    m.game.select(me);
+    m.game.command_toy(tile_center(9), tile_center(2));
+    m.run_until(10000, [&] { return m.idle(me) && m.info(me).toy.empty(); });
+    m.game.give_tool(foe, "");
+    // Gegner kommt auf der Kiste an (ohne KI kein Laufbefehl für ihn, darum gesetzt wie nach einem Teleporter).
+    m.game.place_grunt(foe, TilePos{9, 2}, true);
+    m.run(20);
+    const GruntPose p = pose_of(m.game, foe);
+    check(p.action == GruntAction::Play && p.tool == "YOYO", "Gegner tritt auf die Kiste und spielt sofort Jo-Jo");
+}

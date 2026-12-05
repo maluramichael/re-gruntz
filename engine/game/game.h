@@ -161,7 +161,13 @@ public:
     void set_tile(TilePos p, int32_t tile);           // wie ein Auslöser: Grunt darauf prüft Tod
     bool give_tool(int32_t grunt_id, const std::string& tool);
     bool give_toy(int32_t grunt_id, const std::string& toy, int spell = 0);  // für Tests und Werkzeuge
-    bool place_grunt(int32_t grunt_id, TilePos p);    // nur auf freie Kachel, ohne Prüfung der Kachel
+    // Grunt-Maschine (Dizgruntled TeamController): 12 Plätze, Reihe 0 Werkzeuge, 1 Spielzeuge, 2 Rest; ein Megaphon
+    // füllt den nächsten Gegenstand nach 1000 ms ein. give_slot gibt ihn einem ruhenden eigenen Grunt.
+    std::vector<std::string> machine_slots() const;
+    bool give_slot(int slot, int32_t grunt_id);
+    // Grunt auf eine freie Kachel setzen. arrive = false: ohne Prüfung der Kachel; true: wie angekommen
+    // (Gegenstand aufheben, Schalter, Tod), etwa nach einem Teleporter.
+    bool place_grunt(int32_t grunt_id, TilePos p, bool arrive = false);
 
     struct Impl;  // nur in game.cpp definiert (öffentlich deklariert für Hilfsfunktionen dort)
 

@@ -150,10 +150,10 @@ Curses | Screen shake | -
 # Gegenstände
 Items | Coins | feature_coins
 Items | Secret letters W, A, R, P | feature_secret_letters
-Items | Health (small, medium, large) | -
-Items | Megaphone | -
+Items | Health (small, medium, large) | item_health
+Items | Megaphone | item_megaphone
 Items | Stopwatch (time stop) | -
-Items | Toy box | -
+Items | Toy box | item_toybox
 
 # Kampf
 Combat | Melee with tool damage and stamina | game_combat
