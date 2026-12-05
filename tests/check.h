@@ -1,6 +1,8 @@
 #pragma once
 // Minimaler Testrahmen: Jede tests/test_*.cpp registriert Fälle mit GRUNTZ_TEST(name) { ... }
 // und prüft mit check(bedingung, text). Fälle bekommen das Spielverzeichnis als Argument.
+// GRUNTZ_TEST_DATA(name) für Fälle, die die Spieldaten brauchen: ohne <spielverzeichnis>/GRUNTZ.REZ werden sie
+// übersprungen und als "skipped" gemeldet, nicht als bestanden (re-sacredgold tests/check.h).
 #include <string>
 #include <vector>
 
@@ -12,6 +14,7 @@ struct Registry {
     struct Entry {
         const char* name;
         TestFn fn;
+        bool needs_data;
     };
     static std::vector<Entry>& all() {
         static std::vector<Entry> entries;
@@ -20,14 +23,24 @@ struct Registry {
 };
 
 struct Registrar {
-    Registrar(const char* name, TestFn fn) { Registry::all().push_back({name, fn}); }
+    Registrar(const char* name, TestFn fn, bool needs_data = false) { Registry::all().push_back({name, fn, needs_data}); }
 };
 
 void check(bool ok, const std::string& what);
+
+// Fortschrittszahl für tools/progress.py: done von total unter einem festen Schlüssel. Nur aufrufen, wenn der Fall
+// die Zahl selbst nachgewiesen hat. Landet mit den Ergebnissen aller Fälle in test-results.json neben
+// gruntz_test.exe (nur bei einem Lauf ohne Filter).
+void progress(const std::string& key, long long done, long long total);
 
 }  // namespace gruntz::test
 
 #define GRUNTZ_TEST(name)                                                         \
     static void name(const std::string& game_dir);                               \
     static ::gruntz::test::Registrar name##_registrar(#name, &name);             \
+    static void name([[maybe_unused]] const std::string& game_dir)
+
+#define GRUNTZ_TEST_DATA(name)                                                    \
+    static void name(const std::string& game_dir);                               \
+    static ::gruntz::test::Registrar name##_registrar(#name, &name, true);       \
     static void name([[maybe_unused]] const std::string& game_dir)
