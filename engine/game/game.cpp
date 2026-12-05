@@ -168,6 +168,10 @@ struct Grunt {
     int walk_retries = 0;
     int alert_distance = 0;
     bool walk_use_toy = false;
+    // KI (Dizgruntled Grunt.guardPoint, FollowTask, FleeTask)
+    TilePos guard;              // Startkachel, beim ObjectGuard das bewachte Objekt (minX, maxX)
+    int32_t follow_id = 0;      // hat mich getroffen: zurückschlagen (Move.follow)
+    int32_t flee_id = 0;        // HitAndRun flieht vor diesem Grunt, bis die Ausdauer voll ist
     // Spielzeug (ToyController)
     int spell = 0;              // Zauber der Schriftrolle: 1 Frost, 2 Heilung (3 Auferstehen, 6 Rollkugeln fehlen)
     std::string play_toy;       // spielt gerade damit (Aktion Play)
@@ -602,7 +606,13 @@ struct Game::Impl {
             goo(g);
             return;
         }
+        if (g.flee_id && continue_flee(g)) return;
         if (g.walking && continue_walk(g)) return;
+        if (g.follow_id) {
+            Grunt* f = find_grunt(g.follow_id);
+            g.follow_id = 0;
+            if (f && chase(g, *f)) return;
+        }
         if (!g.ai.empty() && ai_think(g)) return;
         set_idle(g);
     }
@@ -624,6 +634,17 @@ struct Game::Impl {
                 return false;
             }
             target = e->occupied();
+            // AIController.onWalk
+            if ((g.ai == "Defender" || g.ai == "ObjectGuard") && chebyshev(g.guard, target) > alert_distance(g) + 2) {
+                g.walking = false;
+                g.enemy_id = 0;
+                return g.ai == "Defender" ? walk_to(g, g.guard) : guard_object(g);
+            }
+            if (g.ai == "SmartChaser" && is_weaker(g, *e)) {
+                g.walking = false;
+                g.enemy_id = 0;
+                return false;
+            }
             if (use_ranged(g, target, e)) return true;
             if (chebyshev(g.tile, target) == 1) return g.walk_use_toy && !g.toy.empty() ? use_toy(g, *e) : start_attack(g, *e);
             use_tool = true;  // neben den Gegner
@@ -632,6 +653,7 @@ struct Game::Impl {
                 g.walking = false;
                 return false;
             }
+            if (g.ai == "Defender" && find_enemy(g)) return true;  // AIController.onWalk: unterwegs Gegner suchen
             if (g.walk_use_toy && !g.toy.empty() && chebyshev(g.tile, target) == 1) {
                 g.walking = false;
                 return drop_toybox(g, target);
@@ -959,6 +981,7 @@ struct Game::Impl {
     void interrupt(Grunt& g) { ++g.gen; }
     void set_death(Grunt& g, const std::string& kind, uint32_t duration = 0) {
         if (g.dying || g.removed) return;
+        if (g.ai == "ToolThief" && !g.tool.empty() && valid(g.tile)) add_item(g.tile, g.tool);
         position(g, g.death_x, g.death_y);
         interrupt(g);
         if (valid(g.tile) && occ[size_t(index(g.tile))] == g.id) occ[size_t(index(g.tile))] = 0;
@@ -1326,8 +1349,9 @@ struct Game::Impl {
         charge_stamina(g, true);
         schedule_grunt(g, uint32_t(info.attack_delay), TaskKind::FinishRanged, {}, enemy);
     }
-    void finish_ranged(Grunt& g) {
+    void finish_ranged(Grunt& g, int32_t enemy) {
         set_action(g, GruntAction::AttackIdle);
+        flee(g, enemy);
         if (g.tool == "BOOMERANG") {  // fliegt, bis er zurückkommt
             g.tool.clear();
             g.rate = tool_info(g.tool).rate;
@@ -1354,7 +1378,7 @@ struct Game::Impl {
     }
     void projectile_hit(Projectile& p, int32_t x, int32_t y) {
         for (Grunt& o : grunts) {
-            if (o.id == p.owner || !o.alive() || o.exiting) continue;
+            if (o.id == p.owner || !o.alive() || o.exiting || o.action == GruntAction::Entrance) continue;
             if (std::find(p.hit.begin(), p.hit.end(), o.id) != p.hit.end()) continue;
             int32_t gx, gy;
             position(o, gx, gy);  // getMovePosition: mitten im Schritt zählt die Zwischenposition
@@ -1416,6 +1440,13 @@ struct Game::Impl {
             return true;
         }
         const ToolInfo& info = tool_info(combat_tool(g));
+        if (g.ai == "ToolThief" && g.tool.empty() && !e.tool.empty()) {
+            // ponytail: Dizgruntled schlägt danach mit den Werten von NORMAL zu, hier mit dem gestohlenen Werkzeug
+            g.tool = e.tool;
+            g.rate = tool_info(g.tool).rate;
+            e.tool.clear();
+            e.rate = tool_info(e.tool).rate;
+        }
         set_action(g, GruntAction::Attack, 1 + (g.attack_count++ % 2));
         schedule_grunt(g, uint32_t(info.attack_delay), TaskKind::AttackHit, {}, e.id);
         return true;
@@ -1428,12 +1459,12 @@ struct Game::Impl {
             sound("GAME/SOUNDZ/STRIKE", tile_center(e->tile.x), tile_center(e->tile.y));
             struck_by_grunt(*e, g, info.damage);
         }
-        schedule_grunt(g, uint32_t(info.attack_idle_delay), TaskKind::FinishAttack);
+        schedule_grunt(g, uint32_t(info.attack_idle_delay), TaskKind::FinishAttack, {}, enemy_id);
     }
     // AttackController.struckByGrunt: Schild halbiert, reaktive Rüstung gibt 75 % an den Angreifer zurück,
     // Bekehrung macht den Getroffenen zum Teamkameraden (Angreifer +5 Lebenspunkte).
     void struck_by_grunt(Grunt& e, Grunt& by, int damage) {
-        if (e.dying) return;
+        if (e.dying || e.action == GruntAction::Entrance) return;
         if (e.tool == "SHIELD") damage /= 2;
         if (e.powerup == "REACTIVEARMOR") {
             const int own = int(std::lround(damage * 0.75));
@@ -1496,6 +1527,7 @@ struct Game::Impl {
             ++e.gen;
             set_action(e, GruntAction::Struck, 1);
             const Grunt* by = find_grunt(by_id);
+            if (!e.ai.empty() && by && by->alive()) e.follow_id = by_id;
             if (e.team == 0 && !e.walking && by && by->alive()) {
                 e.walking = true;
                 e.enemy_id = by->id;
@@ -1507,27 +1539,132 @@ struct Game::Impl {
     }
 
     // ---- KI (stark vereinfacht: stehen, Nachbarn angreifen, Jäger verfolgen) ----
-    bool ai_think(Grunt& g) {
-        Grunt* target = nullptr;
-        int best = INT_MAX;
-        int radius = g.alert_distance > 0 ? g.alert_distance : 1;
-        if (const RangedInfo* r = ranged_info(combat_tool(g))) radius += r->range - 2;
-        for (Grunt& o : grunts) {
-            if (!o.alive() || o.team == g.team || o.exiting || o.powerup == "GHOST") continue;
-            const int d = chebyshev(o.occupied(), g.tile);
-            if (d <= radius && d < best) {
-                best = d;
-                target = &o;
+    // ---- KI (Dizgruntled AIController, AttackController.chase, posesThreat, getAlertDistance) ----
+    // Dizgruntled reagiert auf Ereignisse (checkAlert beim Betreten einer Kachel), hier denkt die KI alle 500 ms.
+    int alert_distance(const Grunt& g) const {
+        int d = g.alert_distance;
+        if (const RangedInfo* r = ranged_info(combat_tool(g))) d += r->range - 2;
+        return d;
+    }
+    bool poses_threat(const Grunt& g, const Grunt& e) const {
+        if (e.team == g.team || (g.team > 0 && e.team > 0)) return false;  // Computer-Teams lassen sich in Ruhe
+        if (!e.alive() || e.exiting || e.health == 0 || e.powerup == "GHOST") return false;
+        if (e.action == GruntAction::Entrance) return false;  // IGNORE_ACTIONS: wer noch ankommt, ist unverwundbar
+        return chebyshev(e.occupied(), g.tile) <= alert_distance(g) + 2;
+    }
+    bool is_weaker(const Grunt& g, const Grunt& e) const {
+        return tool_info(combat_tool(e)).damage > tool_info(combat_tool(g)).damage;
+    }
+    bool chase(Grunt& g, Grunt& e) {
+        if (!poses_threat(g, e)) return false;
+        const TilePos target = e.occupied();
+        // AIController.onChase: ein weggestoßener PostGuard verfolgt nicht (Abstand > 1,5)
+        if (g.ai == "PostGuard" && std::hypot(double(target.x - g.tile.x), double(target.y - g.tile.y)) > 1.5) return false;
+        bool found = false;
+        plan(g, g.tile, target, true, false, found);
+        if (!found && !can_use_ranged(g, target)) return false;
+        if (!g.ai.empty() && g.action == GruntAction::Idle && found)
+            voice(g, "VOICES/ENEMYDETECT/ENEMYSEES", {"A", "B", "C", "E", "F", "G", "H", "I", "J", "K"});
+        g.walking = true;
+        g.enemy_id = e.id;
+        g.walk_target = target;
+        g.walk_use_tool = true;
+        g.walk_use_toy = g.ai == "Toyer" && !g.toy.empty();
+        g.walk_retries = 0;
+        g.flee_id = 0;
+        return continue_walk(g);
+    }
+    bool find_enemy(Grunt& g) {
+        std::vector<Grunt*> near;
+        for (Grunt& o : grunts)
+            if (poses_threat(g, o)) near.push_back(&o);
+        std::stable_sort(near.begin(), near.end(), [&](const Grunt* a, const Grunt* b) {
+            return chebyshev(a->occupied(), g.tile) < chebyshev(b->occupied(), g.tile);
+        });
+        for (Grunt* e : near) {
+            if (g.ai == "SmartChaser" && is_weaker(g, *e)) continue;
+            if (g.ai == "Toyer" && g.toy.empty()) continue;
+            // Leine (onWalk): Defender und ObjectGuard jagen niemanden, der zu weit vom bewachten Punkt steht
+            if ((g.ai == "Defender" || g.ai == "ObjectGuard") && chebyshev(g.guard, e->occupied()) > alert_distance(g) + 2) continue;
+            if (chase(g, *e)) return true;
+        }
+        return false;
+    }
+    bool walk_to(Grunt& g, TilePos target, bool use_tool = false) {
+        if (g.tile == target) return false;
+        bool found = false;
+        plan(g, g.tile, target, use_tool, false, found);
+        if (!found) return false;
+        g.walking = true;
+        g.walk_target = target;
+        g.walk_use_tool = use_tool;
+        g.walk_use_toy = false;
+        g.enemy_id = 0;
+        g.walk_retries = 0;
+        return continue_walk(g);
+    }
+    // breakRocks, digHoles: zufällige Kachel mit dem Merkmal in Alarmweite + 1, hinlaufen und Werkzeug benutzen.
+    // Dizgruntled nimmt nach dem Tausch immer tiles[0] (vermutlich ein Versehen), hier die getauschte Kachel.
+    bool work_tiles(Grunt& g, uint64_t trait) {
+        if (g.stamina < 20) return false;
+        const int r = alert_distance(g) + 1;
+        std::vector<TilePos> cand;
+        for (int x = -r; x <= r; ++x)
+            for (int y = -r; y <= r; ++y) {
+                const TilePos p{g.tile.x + x, g.tile.y + y};
+                if (valid(p) && has(p, trait)) cand.push_back(p);
             }
+        for (size_t i = 0; i < cand.size(); ++i) {
+            std::swap(cand[i], cand[i + random(uint32_t(cand.size() - i))]);
+            if (walk_to(g, cand[i], true)) return true;
         }
-        if (target && use_ranged(g, target->occupied(), target)) return true;
-        if (target && best == 1) return start_attack(g, *target);
-        if (target && (g.ai == "DumbChaser" || g.ai == "SmartChaser" || g.ai == "HitAndRun")) {
-            g.walking = true;
-            g.enemy_id = target->id;
-            g.walk_retries = 0;
-            if (continue_walk(g)) return true;
+        return false;
+    }
+    // guardObject: im Uhrzeigersinn um das Objekt, sonst zur nächsten Nachbarkachel.
+    bool guard_object(Grunt& g) {
+        static const TilePos kRing[8] = {{0, -1}, {1, -1}, {1, 0}, {1, 1}, {0, 1}, {-1, 1}, {-1, 0}, {-1, -1}};
+        std::vector<TilePos> ring;
+        for (const TilePos& d : kRing) ring.push_back(TilePos{g.guard.x + d.x, g.guard.y + d.y});
+        for (size_t i = 0; i < ring.size(); ++i)
+            if (ring[i] == g.tile) return walk_to(g, ring[(i + 1) % ring.size()]);
+        std::stable_sort(ring.begin(), ring.end(), [&](TilePos a, TilePos b) {
+            return std::hypot(double(a.x - g.tile.x), double(a.y - g.tile.y)) < std::hypot(double(b.x - g.tile.x), double(b.y - g.tile.y));
+        });
+        for (const TilePos& p : ring)
+            if (walk_to(g, p)) return true;
+        return false;
+    }
+    // HitAndRun (AIController.onAttack, onRangedAttack, onStruck): weg vom Gegner, bis die Ausdauer voll ist.
+    void flee(Grunt& g, int32_t enemy_id) {
+        if (g.ai != "HitAndRun" || !enemy_id) return;
+        g.walking = false;
+        g.enemy_id = 0;
+        g.follow_id = 0;
+        g.flee_id = enemy_id;
+    }
+    // GruntController.checkFlee: Nachbarkachel am weitesten vom Gegner, ohne Loch, Stacheln, Tod.
+    // ponytail: ohne die zufällige Abwertung guter Kacheln (random > 5), Fluchtweg dadurch vorhersagbar.
+    bool continue_flee(Grunt& g) {
+        Grunt* e = find_grunt(g.flee_id);
+        if (!e || !e->alive()) {
+            g.flee_id = 0;
+            return false;
         }
+        const TilePos from = e->occupied();
+        std::vector<TilePos> adj;
+        for (const Dir& d : kDirs) adj.push_back(TilePos{g.tile.x + d.dx, g.tile.y + d.dy});
+        auto dist = [&](TilePos p) { return std::hypot(double(p.x - from.x), double(p.y - from.y)); };
+        std::stable_sort(adj.begin(), adj.end(), [&](TilePos a, TilePos b) { return dist(a) > dist(b); });
+        for (const TilePos& p : adj)
+            if (valid(p) && !has(p, kTraitHole | kTraitPain | kTraitDeath) && can_move_to(g, g.tile, p) && move(g, p)) return true;
+        return false;
+    }
+    bool ai_think(Grunt& g) {
+        if (g.ai != "PostGuard" && g.stamina == 20 && find_enemy(g)) return true;
+        if (g.ai == "Gauntletz" && work_tiles(g, kTraitBreak)) return true;
+        if (g.ai == "Shovel" && work_tiles(g, kTraitMound)) return true;
+        if (g.ai == "ObjectGuard" && guard_object(g)) return true;
+        if (g.ai == "Defender" && walk_to(g, g.guard)) return true;
         set_idle(g);
         schedule_grunt(g, kThinkDelay, TaskKind::Think);
         return true;
@@ -1743,6 +1880,11 @@ struct Game::Impl {
                 if (g->charge_gen != t.gen || g->removed) return;
                 if (g->stamina < 20) ++g->stamina;
                 if (g->stamina < 20) schedule(uint32_t(g->charge_step), Task{TaskKind::Charge, g->id, g->charge_gen, {}, 0});
+                else if (g->flee_id) {
+                    g->follow_id = g->flee_id;
+                    g->flee_id = 0;
+                    if (!busy(*g)) check_idle(*g);
+                }
                 return;
             case TaskKind::ToyTick:
                 if (g->toy_gen == t.gen && g->toy_time > 0) {
@@ -1799,6 +1941,7 @@ struct Game::Impl {
         switch (t.kind) {
             case TaskKind::FinishMove: finish_move(*g); break;
             case TaskKind::FinishStruck:
+                if (g->stamina < 20) flee(*g, g->follow_id);  // AIController.onStruck
                 if (g->moving) {  // Rutschen nach dem Handschuh (AttackController.finishStruck)
                     g->tile = g->move_to;
                     g->moving = false;
@@ -1841,9 +1984,10 @@ struct Game::Impl {
             case TaskKind::Think: check_idle(*g); break;
             case TaskKind::AttackHit: attack_hit(*g, t.value); break;
             case TaskKind::SpawnProjectile: spawn_projectile(*g, t.pos, t.value); break;
-            case TaskKind::FinishRanged: finish_ranged(*g); break;
+            case TaskKind::FinishRanged: finish_ranged(*g, t.value); break;
             case TaskKind::FinishAttack:
                 set_action(*g, GruntAction::AttackIdle);
+                flee(*g, t.value);
                 check_idle(*g);
                 break;
             default: break;
@@ -1914,6 +2058,7 @@ struct Game::Impl {
                 g.alert_distance = o.direction;
                 g.rate = tool_info(g.tool).rate;
                 g.tile = p;
+                g.guard = g.ai == "ObjectGuard" ? TilePos{o.min_x, o.max_x} : p;
                 if (occ[size_t(index(p))]) continue;  // doppelter Startpunkt
                 occ[size_t(index(p))] = g.id;
                 if (g.team == 0) {

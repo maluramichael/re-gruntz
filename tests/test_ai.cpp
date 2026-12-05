@@ -1,0 +1,199 @@
+// KI-Arten (progress/features.txt, Bereich AI): je Art ein Fall. Verhalten nach Dizgruntled AIController (think,
+// onWalk, onChase, onAttack, onStruck, onEngage, onDeath), AttackController (chase, posesThreat: Alarmweite + 2,
+// getAlertDistance) und GruntController.checkFlee. KI-Nummern aus data.ts AI.
+#include <algorithm>
+#include <cstdlib>
+#include <set>
+#include <string>
+
+#include "check.h"
+#include "mini_level.h"
+
+using namespace gruntz;
+using namespace gruntz::test;
+
+namespace {
+
+enum Ai { DumbChaser = 1, SmartChaser, HitAndRun, Defender, PostGuard, ObjectGuard, Gauntletz = 9, Shovel = 11,
+          ToolThief = 13, Toyer };
+
+int dist(TilePos a, TilePos b) { return std::max(std::abs(a.x - b.x), std::abs(a.y - b.y)); }
+
+int32_t toy_index(const std::string& toy) {
+    for (int32_t i = 1; i < 60; ++i)
+        if (toy_from_index(i) == toy) return i;
+    return 0;
+}
+
+// Spieler kommt bei (2,8) an (weit weg, während der Ankunft sieht ihn keine KI), Gegner mit KI bei (10,4).
+struct AiLevel {
+    Mini m;
+    int32_t me = 0, foe = 0;
+    AiLevel(const std::string& dir, int ai, int alert, const std::string& tool = "", const std::string& my_tool = "")
+        : m(dir, 18, 10) {
+        m.grunt(2, 8, my_tool);
+        m.grunt(10, 4, tool, 1);
+        m.objects().back().points = ai;
+        m.objects().back().direction = alert;
+    }
+    WwdObject& foe_object() { return m.objects().back(); }
+    void start() {
+        m.start();
+        // Nicht über grunt_at: Arbeiter-KI läuft schon beim Laden los und belegt dann die nächste Kachel.
+        for (int32_t id = 1; id < 10 && !foe; ++id) {
+            GruntInfo i;
+            if (m.game.grunt(id, i) && i.team == 1) foe = id;
+        }
+        me = m.ready(2, 8);
+    }
+    void put_me(int x, int y) { m.game.place_grunt(me, TilePos{x, y}); }
+};
+
+}  // namespace
+
+// AI | Dumb chaser: sieht Gegner in Alarmweite + 2 Kacheln, ruft ENEMYSEES und läuft hin.
+GRUNTZ_TEST_DATA(ai_dumbchaser) {
+    AiLevel a(game_dir, DumbChaser, 2);
+    a.start();
+    a.put_me(5, 4);  // 5 Kacheln: außer Sicht
+    a.m.run(2000);
+    check(a.m.info(a.foe).tile == (TilePos{10, 4}), "5 Kacheln weg: Jäger bleibt stehen");
+    a.m.game.take_events();
+    a.put_me(6, 4);  // 4 Kacheln = 2 + 2
+    bool seen = false;
+    const long long t = a.m.run_until(6000, [&] {
+        seen |= a.m.event(GameEventKind::Voice, "VOICES/ENEMYDETECT/ENEMYSEES");
+        return a.m.info(a.me).health < 20;
+    });
+    check(t >= 0 && seen, "4 Kacheln: ENEMYSEES, kommt und schlägt zu (" + num(t) + ")");
+}
+
+// AI | Smart chaser: lässt Gegner mit stärkerem Werkzeug in Ruhe (isWeaker), jagt gleich starke.
+GRUNTZ_TEST_DATA(ai_smartchaser) {
+    AiLevel club(game_dir, SmartChaser, 2, "", "CLUB");
+    club.start();
+    club.put_me(7, 4);
+    club.m.run(4000);
+    check(club.m.info(club.foe).tile == (TilePos{10, 4}), "gegen Keule (8 > 1): bleibt stehen");
+    AiLevel bare(game_dir, SmartChaser, 2);
+    bare.start();
+    bare.put_me(7, 4);
+    bare.m.run(4000);
+    check(bare.m.info(bare.foe).tile != (TilePos{10, 4}), "gegen gleich starken Grunt: jagt ihn");
+}
+
+// AI | Hit and run: schlägt zu, flieht, solange die Ausdauer lädt, und kommt dann wieder.
+GRUNTZ_TEST_DATA(ai_hitandrun) {
+    AiLevel a(game_dir, HitAndRun, 2);
+    a.start();
+    a.put_me(7, 4);
+    const long long hit = a.m.run_until(6000, [&] { return a.m.info(a.me).health < 20; });
+    const TilePos at = a.m.info(a.foe).tile;
+    int far = 0;
+    a.m.run_until(2500, [&] {
+        far = std::max(far, dist(a.m.info(a.foe).tile, at));
+        return false;
+    });
+    check(hit >= 0 && far >= 2, "nach dem Schlag mindestens 2 Kacheln weg (" + num(far) + ")");
+    const long long again = a.m.run_until(8000, [&] { return a.m.info(a.me).health < 19; });
+    check(again >= 0, "mit voller Ausdauer wieder da und zweiter Schlag");
+}
+
+// AI | Defender: jagt nur, solange der Gegner höchstens Alarmweite + 2 vom Posten steht, und kehrt dann zurück.
+GRUNTZ_TEST_DATA(ai_defender) {
+    AiLevel a(game_dir, Defender, 2);
+    a.start();
+    a.put_me(7, 4);
+    const long long left = a.m.run_until(4000, [&] { return a.m.info(a.foe).tile != (TilePos{10, 4}); });
+    check(left >= 0, "Gegner in Reichweite: verlässt den Posten");
+    a.put_me(2, 8);
+    a.m.run(1000);
+    const long long back = a.m.run_until(8000, [&] { return a.m.info(a.foe).tile == (TilePos{10, 4}) && a.m.idle(a.foe); });
+    check(back >= 0, "Gegner weg: zurück auf den Posten (10,4)");
+}
+
+// AI | Post guard: rührt sich nicht und greift nicht an, bis er getroffen wird; dann schlägt er zurück.
+GRUNTZ_TEST_DATA(ai_postguard) {
+    AiLevel a(game_dir, PostGuard, 2);
+    a.start();
+    a.put_me(9, 4);
+    a.m.run(4000);
+    check(a.m.info(a.me).health == 20 && a.m.info(a.foe).tile == (TilePos{10, 4}), "Nachbar wird nicht angegriffen");
+    a.m.order(a.me, 10, 4, true);
+    a.m.run_until(3000, [&] { return a.m.info(a.foe).health < 20; });
+    const long long back = a.m.run_until(5000, [&] { return a.m.info(a.me).health < 20; });
+    check(back >= 0 && a.m.info(a.foe).tile == (TilePos{10, 4}), "getroffen: schlägt zurück und bleibt auf der Stelle");
+}
+
+// AI | Object guard: läuft im Uhrzeigersinn um das bewachte Objekt (minX, maxX = Kachel).
+GRUNTZ_TEST_DATA(ai_objectguard) {
+    AiLevel a(game_dir, ObjectGuard, 2);
+    a.foe_object().min_x = 10;
+    a.foe_object().max_x = 6;  // bewacht (10,6)
+    a.start();
+    std::set<int> ring;
+    bool strayed = false;
+    a.m.run_until(12000, [&] {
+        const TilePos p = a.m.info(a.foe).tile;
+        if (dist(p, TilePos{10, 6}) == 1) ring.insert(p.y * 100 + p.x);
+        else if (!ring.empty()) strayed = true;
+        return false;
+    });
+    check(ring.size() >= 6 && !strayed, "umrundet (10,6) auf " + num(long long(ring.size())) + " Nachbarkacheln");
+}
+
+// AI | Gauntletz user: zerschlägt Felsen in Alarmweite + 1.
+GRUNTZ_TEST_DATA(ai_gauntletz) {
+    AiLevel a(game_dir, Gauntletz, 2);
+    a.m.set(13, 4, "ROCK");
+    a.start();
+    check(a.m.info(a.foe).tool == "GAUNTLETZ", "KI Gauntletz trägt Handschuhe (AI_TOOLS)");
+    const long long t = a.m.run_until(10000, [&] { return a.m.tile(13, 4) != a.m.tile_id("ROCK"); });
+    check(t >= 0, "Fels 3 Kacheln weg zerschlagen");
+}
+
+// AI | Shovel user: gräbt Erdhügel in Alarmweite + 1 auf.
+GRUNTZ_TEST_DATA(ai_shovel) {
+    AiLevel a(game_dir, Shovel, 2);
+    a.m.set(12, 6, "FHOLE");
+    a.start();
+    check(a.m.info(a.foe).tool == "SHOVEL", "KI Shovel trägt eine Schaufel (AI_TOOLS)");
+    const long long t = a.m.run_until(12000, [&] { return a.m.tile(12, 6) != a.m.tile_id("FHOLE"); });
+    check(t >= 0, "Erdhügel aufgegraben");
+}
+
+// AI | Tool thief: nimmt dem Gegner das Werkzeug statt nur zu schlagen und lässt es beim Tod fallen.
+GRUNTZ_TEST_DATA(ai_toolthief) {
+    AiLevel a(game_dir, ToolThief, 2, "", "CLUB");
+    a.start();
+    a.put_me(7, 4);
+    a.m.run_until(6000, [&] { return a.m.info(a.foe).tool == "CLUB"; });
+    check(a.m.info(a.foe).tool == "CLUB" && a.m.info(a.me).tool.empty(), "Dieb hat die Keule, Spieler die Hand leer");
+    const TilePos at = a.m.info(a.foe).tile;
+    a.m.game.set_tile(at, a.m.tile_id("HOLE"));
+    a.m.run(100);
+    bool dropped = false;
+    for (const Game::Item& it : a.m.game.items()) dropped |= it.item == "CLUB" && it.tile == at;
+    check(!a.m.info(a.foe).alive && dropped, "Tod: Keule liegt auf seiner Kachel");
+}
+
+// AI | Toyer: jagt nur mit Spielzeug und gibt es dem Gegner, der dann spielt.
+GRUNTZ_TEST_DATA(ai_toyer) {
+    AiLevel none(game_dir, Toyer, 2);
+    none.start();
+    none.put_me(7, 4);
+    none.m.run(4000);
+    check(none.m.info(none.foe).tile == (TilePos{10, 4}), "ohne Spielzeug: bleibt stehen");
+    AiLevel a(game_dir, Toyer, 2);
+    a.foe_object().damage = toy_index("YOYO");
+    a.start();
+    check(a.m.info(a.foe).toy == "YOYO", "Spielzeug aus damage (TOYS[damage - 23])");
+    a.put_me(7, 4);
+    bool plays = false;
+    a.m.run_until(8000, [&] {
+        for (const GruntPose& p : a.m.game.poses())
+            if (p.id == a.me && p.action == GruntAction::Play) plays = true;
+        return plays;
+    });
+    check(plays && a.m.info(a.me).health == 20, "Spieler bekommt das Jo-Jo und spielt");
+}

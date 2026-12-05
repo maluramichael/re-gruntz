@@ -162,20 +162,20 @@ Combat | Death animations by cause | feature_death_kinds
 Combat | Stamina recharge | feature_stamina
 
 # KI der Gegner
-AI | Dumb chaser | -
-AI | Smart chaser | -
-AI | Hit and run | -
-AI | Defender | -
-AI | Post guard | -
-AI | Object guard | -
+AI | Dumb chaser | ai_dumbchaser
+AI | Smart chaser | ai_smartchaser
+AI | Hit and run | ai_hitandrun
+AI | Defender | ai_defender
+AI | Post guard | ai_postguard
+AI | Object guard | ai_objectguard
 AI | Bomber | -
 AI | Brick layer | -
-AI | Gauntletz user | -
+AI | Gauntletz user | ai_gauntletz
 AI | Goober | -
-AI | Shovel user | -
+AI | Shovel user | ai_shovel
 AI | Time bomber | -
-AI | Tool thief | -
-AI | Toyer | -
+AI | Tool thief | ai_toolthief
+AI | Toyer | ai_toyer
 AI | Wand user | -
 AI | Scroll user | -
 

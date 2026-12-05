@@ -97,18 +97,20 @@ GRUNTZ_TEST_DATA(tool_boomerang) {
     check(back >= 330 && back <= 360, "zurück nach 400 + 942 ms (" + num(1000 + back) + ")");
 }
 
-// Combat | Ranged attacks and projectiles: KI wirft aus Alarmweite + Reichweite - 2 statt heranzulaufen, wer die
+// Combat | Ranged attacks and projectiles: KI wirft aus Alarmweite + Reichweite - 2 + 2 statt heranzulaufen, wer die
 // Zielkachel vor dem Einschlag verlässt, wird nicht getroffen, außer Reichweite läuft der Werfer erst heran.
 GRUNTZ_TEST_DATA(combat_ranged) {
     Mini m(game_dir, 16, 10);
     m.grunt(5, 4);
     m.grunt(9, 4, "ROCK", 1);
     m.objects().back().points = 1;     // DumbChaser
-    m.objects().back().direction = 2;  // Alarmweite 2, mit Stein 2 + 4 - 2 = 4
+    m.objects().back().direction = 0;  // ohne Alarmweite: 0 + (4 - 2) + 2 = 4 Kacheln
     m.start();
     const int32_t foe = m.game.grunt_at(TilePos{9, 4});
     const int32_t me = m.game.grunt_at(TilePos{5, 4});
-    const long long hit = m.run_until(5000, [&] { return m.info(me).health < 20; });
+    // Während der Ankunft (6370 ms) ist der Grunt keine Bedrohung (IGNORE_ACTIONS Enter).
+    const long long hit = m.run_until(10000, [&] { return m.info(me).health < 20; });
+    check(hit >= 6370, "kein Wurf während der Ankunft (" + num(hit) + ")");
     check(hit >= 0 && m.info(me).health == 12, "KI-Steinwerfer trifft aus 4 Kacheln (" + num(m.info(me).health) + ")");
     check(m.info(foe).tile == (TilePos{9, 4}), "KI bleibt stehen und wirft");
 
