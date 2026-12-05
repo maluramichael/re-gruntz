@@ -4,8 +4,8 @@ Eigene Engine für Gruntz (Monolith Productions, 1999) in C++, nur für Windows 
 
 ## Regeln
 
-- Hauptrepo auf vault (`git@vault:maluramichael/re-gruntz.git`, volle History), Basisbranch `master`, direkt darauf arbeiten, nur eigene Dateien per Pfad committen (`git add <pfade>`), pushen nach vault ist Auslieferung.
-- Öffentlicher Spiegel auf GitHub (`maluramichael/re-gruntz`, Remote `github`), Freigabe Michael 30.11.2026: bereinigte eigene History, je Veröffentlichung ein Snapshot-Commit über `pwsh -File tools/publish-public.ps1` (erst `-DryRun`). Nie direkt nach `github` pushen. Nur `CLAUDE.md`, `.claude/` und `tools/public/deny.txt` bleiben draußen (`tools/public/exclude.txt`); alles andere muss frei von privaten Angaben sein: keine IPs, Rechnernamen, Pfade unter `C:/Users` oder `D:/development`, vault-Pfade, Kartennummern. Rechnerangaben gehören in `.local/machine.json` (Vorlage `tools/machine.example.json`), in Dokus allgemein schreiben ("XP-Testrechner", "Entwicklungsrechner"). Die Sperrliste `tools/public/deny.txt` hält den Push an, wenn doch etwas durchrutscht.
+- Remote `origin` mit zwei Push-Adressen: vault (`git@vault:maluramichael/re-gruntz.git`) zuerst, dann GitHub (`maluramichael/re-gruntz`). Ein `git push` liefert an beide aus. Basisbranch `master`, direkt darauf arbeiten, nur eigene Dateien per Pfad committen (`git add <pfade>`). Pushen erst am Ende einer Karte oder Welle (Playbook re-playbook HANDBUCH.md Abschnitt 15). Kein Force-Push mehr (der einmalige Umstieg von Snapshots auf die echte History war am 05.12.2026).
+- GitHub zeigt die normale History (Entscheidung Michael 05.12.2026). Alles Eingecheckte ist öffentlich, auch diese Datei: nie Zugangsdaten, Tokens oder Seriennummern. Interne Angaben (Rechnernamen, Pfade, Kartennummern) dürfen öffentlich sein. Was nicht raus soll, liegt unter `.local/` (gitignored), Rechnerangaben in `.local/machine.json` (Vorlage `tools/machine.example.json`).
 - README, LICENSE (MIT) und THIRD_PARTY.md sind englisch und öffentlich, `docs/` bleibt deutsch.
 - Nie einchecken: Spieldateien, Exes, DLLs, Speicherabbilder, Zugangsdaten. `.gitignore` deckt `.local/` ab, vor jedem Commit `git status` prüfen.
 - Fremde Quellen (Formatbeschreibungen, offene Nachbauten) lesen und sauber nachbauen, Herkunft im Code-Kommentar oder in `docs/` nennen. Nichts aus fremden Klonen ausführen, ohne es gelesen zu haben. Klone nach `D:/development/projects/_extern/`.
@@ -24,7 +24,7 @@ Eigene Engine für Gruntz (Monolith Productions, 1999) in C++, nur für Windows 
 | Bauen und testen | `pwsh -File tools/build.ps1` (CMake, VS 2022, `-A Win32 -T v141_xp`) → `.local/bin/`, danach läuft der Test gegen `.local/game` |
 | Starten | `.local/bin/gruntz.exe -data .local/game -level 1 [-shot bild.bmp -shot-at 2]` |
 | Auf usagi starten | `pwsh -File tools/run-xp.ps1 [-ExtraArgs "-level 13"]` (Lock, Exe als `re-gruntz.exe` nach `C:/Games/Gruntz`, Bilder, räumt ab; Angaben aus `.local/machine.json`). Dort liegt Gruntz 1.00 ohne Patch |
-| Rechnerangaben | `.local/machine.json` (gitignored): xpctl-Pfad, usagi-Adresse, Lock `private-re-gruntz`, scp-Quelle der Spieldaten, Bilderordner, Identität für GitHub-Snapshots |
+| Rechnerangaben | `.local/machine.json` (gitignored): xpctl-Pfad, usagi-Adresse, Lock `private-re-gruntz`, scp-Quelle der Spieldaten, Bilderordner |
 | Spieldaten lokal | `.local/game/` (gitignored), holen mit `pwsh -File tools/fetch-game.ps1` |
 | Fremde Quellen | `D:/development/projects/_extern/gruntz-dizgruntled` (MIT), `openclaw` (GPL, nur Formatwissen), `gruntz-tomalla` (aus der Exe, nur lesen), `gruntz-unityverse` (MIT) |
 | Screenshots | `~/.claude/screenshots/re-gruntz/3254/` |
