@@ -1,7 +1,9 @@
 # re-gruntz
 
+<!-- links:start -->
 [![Support me on Ko-fi](https://malura.de/assets/badge/kofi.svg)](https://malura.de/go/kofi?ref=re-gruntz)
 [![Check out my page](https://malura.de/assets/badge/malura.svg)](https://malura.de/go/site?ref=re-gruntz)
+<!-- links:end -->
 
 A new engine for Gruntz (Monolith Productions, 1999), written from scratch in C++17 and built to run on Windows XP. It reads the data files of an original installation (`GRUNTZ.REZ`, the 1.01 patch `GRUNTZ.ZZZ` and the voice archive `GRUNTZ.VRZ`) and plays the game without any code from the original executable, without hooks and without the original DLLs.
 
