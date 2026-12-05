@@ -39,6 +39,8 @@ Copy `GRUNTZ.REZ`, `GRUNTZ.VRZ`, `GRUNTZ.ZZZ` (if patched) and the `*.FNT` files
 
 Or place `gruntz.exe` next to `GRUNTZ.REZ`. Further options are listed at the top of `app/main.cpp`.
 
+The window can be resized freely: the picture keeps its proportions and a larger or wider window shows more of the level (at least 640x480 pixels, set with `-res`). `-mode window|borderless|fullscreen` picks the display mode, Alt+Enter switches between them. Fullscreen sets the screen to the `-res` resolution. A click into the game keeps the mouse inside it so scrolling at the edge works in a window too, Alt+Tab releases it.
+
 <img src="docs/images/icon.png" width="64" align="left" alt="re-gruntz icon">
 
 re-gruntz has its own icon with a red "re" badge, on the exe, the window and the taskbar, so it is not mistaken for the original game. It is drawn by [tools/make-icon.ps1](tools/make-icon.ps1) and uses nothing from Gruntz.

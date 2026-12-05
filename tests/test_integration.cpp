@@ -194,6 +194,20 @@ GRUNTZ_TEST(integration_sound_position) {
     check(ambient_rect_volume(0.2f, WwdRect{}, 1500, 500) > 0.199f, "Ambient ohne Rechteck: überall gleich");
 }
 
+GRUNTZ_TEST(integration_view_size_change) {
+    const GameData data(game_dir);
+    LevelPlay play(data, "AREA1/WORLDZ/LEVEL1.WWD", 640, 480, nullptr);  // Level 1: 1024x1024 Pixel
+    play.set_camera(200, 300);
+    play.set_view_size(800, 480);
+    check(play.cam_x() == 120 && play.cam_y() == 300, "Bild breiter: Bildmitte bleibt (Kamera " + num(play.cam_x()) + ", " +
+                                                          num(play.cam_y()) + ")");
+    play.set_view_size(1400, 600);
+    check(play.cam_x() == -188 && play.cam_y() == 300 - 60,
+          "Bild breiter als das Level: Level waagerecht mittig (Kamera " + num(play.cam_x()) + ", " + num(play.cam_y()) + ")");
+    play.update(500, LevelInput());
+    check(play.cam_x() == -188, "Level mittig bleibt beim Aktualisieren stehen");
+}
+
 GRUNTZ_TEST(integration_level_view_changes) {
     const GameData data(game_dir);
     LevelPlay play(data, "AREA1/WORLDZ/LEVEL1.WWD", 640, 480, nullptr);

@@ -112,9 +112,18 @@ uint32_t LevelPlay::random() {
     return rng_;
 }
 
+namespace {
+// Kamera auf das Level begrenzen. Ist das Bild größer als das Level (großes Fenster, kleines Level), steht das Level
+// mittig, die Kamera ist dann negativ (Klicks daneben treffen keine gültige Kachel).
+double clamp_camera(double v, int level_size, int view_size) {
+    if (level_size <= view_size) return double((level_size - view_size) / 2);
+    return (std::max)(0.0, (std::min)(v, double(level_size - view_size)));
+}
+}  // namespace
+
 void LevelPlay::set_camera(int x, int y) {
-    cam_x_ = (std::max)(0, (std::min)(x, (std::max)(0, view_->width() - view_w_)));
-    cam_y_ = (std::max)(0, (std::min)(y, (std::max)(0, view_->height() - view_h_)));
+    cam_x_ = clamp_camera(x, view_->width(), view_w_);
+    cam_y_ = clamp_camera(y, view_->height(), view_h_);
 }
 
 void LevelPlay::set_view_size(int w, int h) {
@@ -137,8 +146,8 @@ void LevelPlay::update(int ms, const LevelInput& in) {
     if (in.scroll_right || (edge && p.x >= view_w_ - kEdge)) cx += step;
     if (in.scroll_up || (edge && p.y < kEdge)) cy -= step;
     if (in.scroll_down || (edge && p.y >= view_h_ - kEdge)) cy += step;
-    cam_x_ = (std::max)(0.0, (std::min)(cx, double((std::max)(0, view_->width() - view_w_))));
-    cam_y_ = (std::max)(0.0, (std::min)(cy, double((std::max)(0, view_->height() - view_h_))));
+    cam_x_ = clamp_camera(cx, view_->width(), view_w_);
+    cam_y_ = clamp_camera(cy, view_->height(), view_h_);
 
     handle_pointer(in);
     game_.tick(uint32_t(ms));

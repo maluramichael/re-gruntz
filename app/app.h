@@ -12,6 +12,7 @@ struct Options {
     std::string data_dir;
     std::string level;  // leer: Menü; sonst "-level N" oder Archivpfad
     int width = 640, height = 480, scale = 1;
+    std::string mode = "window";  // -mode window|borderless|fullscreen, Alt+Enter schaltet weiter
     bool cam_set = false;
     int cam_x = 0, cam_y = 0;
     double quit_after = 0;  // 0 = nie

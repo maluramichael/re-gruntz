@@ -1,10 +1,12 @@
 // gruntz.exe: eigenständige Engine für Gruntz (Monolith, 1999).
 // Liegt im Spielverzeichnis (neben GRUNTZ.REZ) oder bekommt es per -data <pfad>.
 //   gruntz.exe [-data <spielverzeichnis>] [-level 1 | -level AREA1/WORLDZ/LEVEL1] [-menu [ziel[:KNOPF]]]
-//              [-res 640x480] [-scale 1] [-cam <x> <y>] [-quit <sekunden>] [-shot <datei.bmp> [-shot-at <sekunden>]]
+//              [-res 640x480] [-scale 1] [-mode window|borderless|fullscreen] [-cam <x> <y>] [-quit <sekunden>] [-shot <datei.bmp> [-shot-at <sekunden>]]
 //              [-script "<schritte>"] [-grunts | -grunt-gallery] [-music <xmi>] [-sound <wav>]
 // -res ist die Mindestfläche in Bildpixeln: ein größeres oder anders geformtes Fenster zeigt mehr Welt, gleichmäßig
 // skaliert (flow/pointer.h view_size). Mit -shot oder -script bleibt das Bild genau -res groß.
+// -mode: Fenster (Vorgabe), randlos (Fenster in Bildschirmgröße) oder Vollbild (Bildschirm auf -res umgestellt);
+// Alt+Enter schaltet weiter. Ein Klick fängt die Maus im Bild ein, Alt+Tab gibt sie frei (platform/window.h).
 // Ohne Optionen: Titelbilder -> Hauptmenü -> Levelwahl -> Ladebildschirm -> Level -> Bootybildschirm -> Levelwahl
 // (engine/flow/session.h). -level springt gleich ins Level, -menu an ein Ziel des Menüs (Frontend::jump_to, z. B.
 // "main", "area3", "booty"); mit ":KNOPF" steht die Maus bei Bildaufnahmen (-shot) auf diesem Knopf.
@@ -42,6 +44,10 @@ int run_session(const Options& opt, const GameData& data) {
     Surface screen(opt.width, opt.height);
     Window window("Gruntz (re-gruntz)", opt.width * opt.scale, opt.height * opt.scale);
     window.set_escape_closes(false);  // Esc: im Level zurück ins Menü, im Menü eine Seite zurück
+    window.set_fullscreen_size(opt.width, opt.height);
+    if (opt.mode == "borderless") window.set_mode(Window::Mode::Borderless);
+    else if (opt.mode == "fullscreen") window.set_mode(Window::Mode::Fullscreen);
+    else if (opt.mode != "window") throw std::runtime_error("unbekannte Darstellung: -mode " + opt.mode);
     DeviceSink sink(window.handle(), data);
     Session session(data, opt.width, opt.height, &sink);
 
