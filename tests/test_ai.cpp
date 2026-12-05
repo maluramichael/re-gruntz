@@ -226,3 +226,13 @@ GRUNTZ_TEST_DATA(ai_timebomber) {
     check(t >= 0 && death_kind(a.m, a.me) == "EXPLODE", "Spieler auf der Zeitbombe explodiert (" + num(t) + ")");
     check(a.m.info(a.foe).alive && dist(a.m.info(a.foe).tile, TilePos{7, 4}) >= 2, "Leger ist rechtzeitig weggegangen");
 }
+
+// AI | Brick layer: legt Ziegel auf Ziegelboden in Alarmweite + 1 (layBricks, AI_TOOLS BRICK).
+GRUNTZ_TEST_DATA(ai_bricklayer) {
+    AiLevel a(game_dir, 8, 0);
+    a.m.set(11, 5, "METAL_TILE");
+    a.start();
+    check(a.m.info(a.foe).tool == "BRICK", "KI Brick trägt Ziegel");
+    const long long t = a.m.run_until(8000, [&] { return a.m.type(11, 5) == "BRICKZ_N"; });
+    check(t >= 0, "Ziegel auf (11,5) gelegt");
+}
