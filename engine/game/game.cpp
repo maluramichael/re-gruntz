@@ -47,6 +47,12 @@ constexpr uint32_t kWalkRetryDelay = 300;
 constexpr int kWalkRetries = 5;
 constexpr uint32_t kThinkDelay = 500;
 constexpr uint32_t kAttackRetryDelay = 100;
+constexpr uint32_t kBombDelay = 400;              // BOMB_DELAY (ToolController): anzünden, dann loslaufen
+constexpr int kBombRunRate = 200;                 // MoveController.run
+constexpr uint32_t kTimeBombDelay = 800;          // TIMEBOMB_DELAY (ToolController)
+constexpr uint32_t kTimeBombSlowTick = 1000, kTimeBombSlow = 3000;  // TimeBombController SLOW_TICK, SLOW_DURATION
+constexpr uint32_t kTimeBombFastTick = 200, kTimeBombFast = 1000;   // FAST_TICK, FAST_DURATION
+constexpr uint32_t kTimeBombHidden = 2000;        // HIDDEN_DURATION: Zeitbombe unter einem Fels tickt gleich schnell
 constexpr uint32_t kHitTick = 50;                 // HIT_TICK (ProjectileController): Bumerang trifft unterwegs
 constexpr int32_t kHitDistance = 16;              // HIT_DISTANCE (ProjectileController), Pixel
 
@@ -123,6 +129,7 @@ enum class TaskKind : uint8_t {
     WalkRetry, Think, AttackHit, FinishAttack, FinishStruck, EndPowerup,
     ToyTick, ToyTravel, ToyBreak, FinishToy, Unfreeze, FinishUnfreeze, ConversionHurt, Megaphone, EnterWater, ExitWater, Fly,
     SpawnProjectile, FinishRanged, ProjectileImpact, ProjectileTick,
+    LightFuse, StartRun, PlaceTimeBomb, TimeBombTick, TimeBombFast, TimeBombExplode,
     TriggerDown, TriggerUp, TriggerLoop, SwitchEnable, Crumble, Tinkle, WinDone,
 };
 
@@ -172,6 +179,7 @@ struct Grunt {
     TilePos guard;              // Startkachel, beim ObjectGuard das bewachte Objekt (minX, maxX)
     int32_t follow_id = 0;      // hat mich getroffen: zurückschlagen (Move.follow)
     int32_t flee_id = 0;        // HitAndRun flieht vor diesem Grunt, bis die Ausdauer voll ist
+    bool running = false;       // Bombe gezündet: läuft geradeaus, bis es nicht weitergeht (MoveController.run)
     // Spielzeug (ToyController)
     int spell = 0;              // Zauber der Schriftrolle: 1 Frost, 2 Heilung (3 Auferstehen, 6 Rollkugeln fehlen)
     std::string play_toy;       // spielt gerade damit (Aktion Play)
@@ -269,6 +277,12 @@ struct Game::Impl {
     };
     std::vector<Projectile> projectiles;
     int32_t next_projectile = 1;
+    struct TimeBombObj {
+        int32_t id = 0;
+        TilePos tile;
+    };
+    std::vector<TimeBombObj> timebombs;  // TimeBombController
+    int32_t next_timebomb = 1;
     std::vector<ItemObj> items;
     std::vector<TriggerObj> triggers;
     std::vector<SwitchObj> switches;
@@ -606,6 +620,10 @@ struct Game::Impl {
             goo(g);
             return;
         }
+        if (g.running) {
+            run_step(g);
+            return;
+        }
         if (g.flee_id && continue_flee(g)) return;
         if (g.walking && continue_walk(g)) return;
         if (g.follow_id) {
@@ -646,7 +664,11 @@ struct Game::Impl {
                 return false;
             }
             if (use_ranged(g, target, e)) return true;
-            if (chebyshev(g.tile, target) == 1) return g.walk_use_toy && !g.toy.empty() ? use_toy(g, *e) : start_attack(g, *e);
+            if (chebyshev(g.tile, target) == 1) {
+                if (g.walk_use_toy && !g.toy.empty()) return use_toy(g, *e);
+                if (g.tool == "BOMB" || g.tool == "TIMEBOMB") return use_tool_on(g, target);
+                return start_attack(g, *e);
+            }
             use_tool = true;  // neben den Gegner
         } else {
             if (g.tile == target) {
@@ -1015,6 +1037,10 @@ struct Game::Impl {
     // Lebenspunkte 0: Todesanimation des Werkzeugs (GruntPose.death_kind leer = DEATH.ANI).
     void goo(Grunt& g) {
         if (g.dying) return;
+        if (g.tool == "BOMB") {  // DeathController.goo: mit Bombe explodiert der Grunt
+            explode_bomb(g);
+            return;
+        }
         int32_t x, y;
         position(g, x, y);
         voice(g, voices_goo_death());
@@ -1171,6 +1197,7 @@ struct Game::Impl {
         const TilePos p = it.tile;
         const std::string item = it.item == "WARPSTONE" ? "WARPSTONEZ1" : it.item;  // Stufe 1 vermutet (Dizgruntled: map.stage)
         const int32_t next = it.reveal_tile;
+        if (item == "TIMEBOMB") spawn_time_bomb(p, true);
         if (!item.empty() && item != "TIMEBOMB") {
             const std::string toy = it.toy;
             const int team = it.team;
@@ -1219,12 +1246,87 @@ struct Game::Impl {
             set_action(g, GruntAction::UseItem);
             voice(g, voices_shovel());
             schedule_grunt(g, kShovelDelays[0], TaskKind::ToolDig, target, 1);
+        } else if (g.tool == "BOMB") {
+            // ToolController.useBomb: anzünden (400 ms), Lunte (400 ms), dann losrennen
+            set_action(g, GruntAction::UseItem);
+            int32_t x, y;
+            position(g, x, y);
+            sound("GRUNTZ/SOUNDZ/BOMBGRUNT/BOMBZGRUNTI3A", x, y);
+            schedule_grunt(g, kBombDelay, TaskKind::LightFuse, target);
+        } else if (g.tool == "TIMEBOMB") {
+            if (tr & (kTraitSolid | kTraitNogo | kTraitWater | kTraitHole)) return false;
+            set_action(g, GruntAction::Attack, 1);
+            int32_t x, y;
+            position(g, x, y);
+            sound("GRUNTZ/SOUNDZ/TIMEBOMBGRUNT/TIMEBOMBZGRUNTA1A", x, y);
+            schedule_grunt(g, kTimeBombDelay, TaskKind::PlaceTimeBomb, target);
         } else {
-            return false;  // weitere Werkzeuge (Bombe, Ziegel, Zauberstab ...) noch offen
+            return false;  // weitere Werkzeuge (Ziegel, Zauberstab ...) noch offen
         }
         GameEvent& e = push_event(GameEventKind::ToolUse, tile_center(target.x), tile_center(target.y), g.id);
         e.detail = g.tool;
         return true;
+    }
+    // MoveController.run: geradeaus mit 200 ms je Kachel, an einem Hindernis explodiert die Bombe.
+    void run_step(Grunt& g) {
+        int dx, dy;
+        facing_delta(g.facing, dx, dy);
+        const TilePos next{g.tile.x + dx, g.tile.y + dy};
+        g.rate = kBombRunRate;
+        if (!(can_move_to(g, g.tile, next) && move(g, next))) explode_bomb(g);
+    }
+    void explode_bomb(Grunt& g) {
+        int32_t x, y;
+        position(g, x, y);
+        g.running = false;
+        sound("GRUNTZ/SOUNDZ/BOMBGRUNT/BOMBZGRUNTD1", x, y);
+        explode_tile(g.tile, true);
+    }
+    // TileController.explodeTile: 3 x 3 Kacheln, Brechbares bricht, Grunts explodieren (außer unverwundbar).
+    void explode_tile(TilePos p, bool middle) {
+        for (int dx = -1; dx <= 1; ++dx)
+            for (int dy = -1; dy <= 1; ++dy) {
+                if (!middle && !dx && !dy) continue;
+                const TilePos t{p.x + dx, p.y + dy};
+                if (!valid(t)) continue;
+                if (has(t, kTraitBreak)) break_tile(t, nullptr);
+                if (Grunt* o = find_grunt(occ[size_t(index(t))]))
+                    if (o->powerup != "INVULNERABILITY") explode(*o);
+            }
+        animate("GAME/ANIZ/EXPLOSION3", "GAME/IMAGEZ/EXPLOSION", p, "GAME/SOUNDZ/EXPLOSION1");
+    }
+    // TimeBombController: 3000 ms langsam (Ticks alle 1000 ms), dann 1000 ms schnell (alle 200 ms), Explosion.
+    void spawn_time_bomb(TilePos p, bool fast) {
+        TimeBombObj b;
+        b.id = next_timebomb++;
+        b.tile = p;
+        timebombs.push_back(b);
+        if (fast) {
+            time_bomb_fast(b.id, kTimeBombHidden);
+            return;
+        }
+        sound("GAME/SOUNDZ/TIMEBOMB1", tile_center(p.x), tile_center(p.y));
+        for (uint32_t i = 1; i <= 2; ++i) schedule(i * kTimeBombSlowTick, Task{TaskKind::TimeBombTick, b.id, 0, p, 0});
+        schedule(kTimeBombSlow, Task{TaskKind::TimeBombFast, b.id, 0, p, int32_t(kTimeBombFast)});
+    }
+    void time_bomb_fast(int32_t id, uint32_t duration) {
+        for (const TimeBombObj& b : timebombs)
+            if (b.id == id) {
+                sound("GAME/SOUNDZ/TIMEBOMB1", tile_center(b.tile.x), tile_center(b.tile.y));
+                for (uint32_t i = 1; i <= duration / kTimeBombFastTick; ++i)
+                    schedule(i * kTimeBombFastTick, Task{TaskKind::TimeBombTick, id, 0, b.tile, 0});
+                schedule(duration, Task{TaskKind::TimeBombExplode, id, 0, b.tile, 0});
+                return;
+            }
+    }
+    void time_bomb_explode(int32_t id) {
+        for (size_t i = 0; i < timebombs.size(); ++i)
+            if (timebombs[i].id == id) {
+                const TilePos p = timebombs[i].tile;
+                timebombs.erase(timebombs.begin() + std::ptrdiff_t(i));
+                explode_tile(p, true);
+                return;
+            }
     }
     void tool_break(Grunt& g, TilePos target) {
         break_tile(target, &g);
@@ -1509,6 +1611,10 @@ struct Game::Impl {
     // AttackController.struckForDamage: Unverwundbar nimmt keinen Schaden und wird nicht unterbrochen, ein
     // eingefrorener Grunt zerspringt (DeathController.shatter).
     void struck_for_damage(Grunt& e, int damage, TilePos from, int32_t by_id) {
+        if (e.tool == "BOMB" && e.powerup != "INVULNERABILITY") {  // AttackController.struckForDamage
+            explode_tile(e.tile, true);
+            return;
+        }
         if (e.frozen) {
             e.frozen = false;
             set_death(e, "SHATTER");
@@ -1665,6 +1771,9 @@ struct Game::Impl {
         if (g.ai == "Shovel" && work_tiles(g, kTraitMound)) return true;
         if (g.ai == "ObjectGuard" && guard_object(g)) return true;
         if (g.ai == "Defender" && walk_to(g, g.guard)) return true;
+        if (g.ai == "TimeBomb")
+            for (const TimeBombObj& b : timebombs)
+                if (chebyshev(b.tile, g.tile) <= 1 && walk_to(g, TilePos{2 * g.tile.x - b.tile.x, 2 * g.tile.y - b.tile.y})) return true;
         set_idle(g);
         schedule_grunt(g, kThinkDelay, TaskKind::Think);
         return true;
@@ -1861,6 +1970,16 @@ struct Game::Impl {
             case TaskKind::ProjectileTick:
                 projectile_tick(t.owner);
                 return;
+            case TaskKind::TimeBombTick:
+                for (const TimeBombObj& b : timebombs)
+                    if (b.id == t.owner) sound("GAME/SOUNDZ/TIMEBOMB1", tile_center(t.pos.x), tile_center(t.pos.y));
+                return;
+            case TaskKind::TimeBombFast:
+                time_bomb_fast(t.owner, uint32_t(t.value));
+                return;
+            case TaskKind::TimeBombExplode:
+                time_bomb_explode(t.owner);
+                return;
             case TaskKind::WinDone:
                 for (Grunt& g : grunts)
                     if (g.exiting) g.removed = true;
@@ -1985,6 +2104,24 @@ struct Game::Impl {
             case TaskKind::AttackHit: attack_hit(*g, t.value); break;
             case TaskKind::SpawnProjectile: spawn_projectile(*g, t.pos, t.value); break;
             case TaskKind::FinishRanged: finish_ranged(*g, t.value); break;
+            case TaskKind::LightFuse: {
+                int32_t x, y;
+                position(*g, x, y);
+                sound("GRUNTZ/SOUNDZ/BOMBGRUNT/BOMBZGRUNTI3B", x, y);
+                schedule_grunt(*g, kBombDelay, TaskKind::StartRun, t.pos);
+                break;
+            }
+            case TaskKind::StartRun:
+                voice(*g, "VOICES/GRUNTZ/BOMBGRUNT/ITEM", {"A", "B", "C", "D", "E", "F", "G", "H", "I"});
+                g->running = true;
+                run_step(*g);
+                break;
+            case TaskKind::PlaceTimeBomb:
+                charge_stamina(*g, false);
+                spawn_time_bomb(t.pos, false);
+                set_idle(*g);
+                check_idle(*g);
+                break;
             case TaskKind::FinishAttack:
                 set_action(*g, GruntAction::AttackIdle);
                 flee(*g, t.value);

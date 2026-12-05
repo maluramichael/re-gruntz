@@ -100,7 +100,7 @@ Objects | Voice triggers | -
 Objects | Ambient sounds | -
 
 # Werkzeuge
-Tools | Bomb | -
+Tools | Bomb | tool_bomb
 Tools | Boomerang | tool_boomerang
 Tools | Brick | -
 Tools | Club | tool_club
@@ -116,7 +116,7 @@ Tools | Shovel | game_shovel_digs
 Tools | Spring | tool_spring
 Tools | Spy | -
 Tools | Sword | tool_sword
-Tools | Time bomb | -
+Tools | Time bomb | tool_timebomb
 Tools | Toob (swim) | tool_toob
 Tools | Wand | -
 Tools | Welder | tool_welder
@@ -168,12 +168,12 @@ AI | Hit and run | ai_hitandrun
 AI | Defender | ai_defender
 AI | Post guard | ai_postguard
 AI | Object guard | ai_objectguard
-AI | Bomber | -
+AI | Bomber | ai_bomber
 AI | Brick layer | -
 AI | Gauntletz user | ai_gauntletz
 AI | Goober | -
 AI | Shovel user | ai_shovel
-AI | Time bomber | -
+AI | Time bomber | ai_timebomber
 AI | Tool thief | ai_toolthief
 AI | Toyer | ai_toyer
 AI | Wand user | -

@@ -1,5 +1,6 @@
 {
  "cases": [
+  "ai_bomber",
   "ai_defender",
   "ai_dumbchaser",
   "ai_gauntletz",
@@ -8,6 +9,7 @@
   "ai_postguard",
   "ai_shovel",
   "ai_smartchaser",
+  "ai_timebomber",
   "ai_toolthief",
   "ai_toyer",
   "all_animations_decode",
@@ -105,6 +107,7 @@
   "rez_directories",
   "tile_rules_match_levels",
   "tile_rules_tables",
+  "tool_bomb",
   "tool_boomerang",
   "tool_club",
   "tool_glovez",
@@ -115,6 +118,7 @@
   "tool_shield",
   "tool_spring",
   "tool_sword",
+  "tool_timebomb",
   "tool_toob",
   "tool_welder",
   "tool_wingz",
