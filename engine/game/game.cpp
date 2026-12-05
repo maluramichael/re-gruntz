@@ -35,6 +35,7 @@ constexpr int kSpikesDamage = 2;                 // SPIKES_DAMAGE (TileControlle
 constexpr uint32_t kCrumbleDelay = 1000;         // CRUMBLE_DELAY (TileController)
 constexpr uint32_t kTinkleDelay = 3200;          // TINKLE_DELAY (FortController)
 constexpr uint32_t kWinDelay = 4960;             // WIN_DELAY (FortController)
+constexpr uint32_t kMegaphoneDelay = 1000;        // MEGAPHONE_DELAY (PickupController)
 constexpr uint32_t kFreezeDuration = 10000;       // FREEZE_DURATION (DeathController)
 constexpr uint32_t kUnfreezeDuration = 2000;      // UNFREEZE_DURATION (DeathController)
 constexpr uint32_t kGooDeath = 3500;             // DEATH_TIMES.GOO (DeathController)
@@ -93,7 +94,7 @@ std::vector<TilePos> read_links(const WwdObject& o) {
 enum class TaskKind : uint8_t {
     FinishMove, FinishEntrance, FinishPickup, ToolBreak, ToolDig, FinishTool, Charge, Hurt, DeathDone,
     WalkRetry, Think, AttackHit, FinishAttack, FinishStruck, EndPowerup,
-    ToyTick, ToyTravel, ToyBreak, FinishToy, Unfreeze, FinishUnfreeze, ConversionHurt,
+    ToyTick, ToyTravel, ToyBreak, FinishToy, Unfreeze, FinishUnfreeze, ConversionHurt, Megaphone,
     TriggerDown, TriggerUp, TriggerLoop, SwitchEnable, Crumble, Tinkle, WinDone,
 };
 
@@ -163,6 +164,7 @@ struct ItemObj {
     int32_t help_text = 0;
     std::string toy;          // TOYBOX: Spielzeug darin
     int spell = 0;            // Schriftrolle: Zauber
+    int team = 0;             // TOYBOX: wem die Kiste gehört (ein anderes Team spielt sofort damit)
 };
 
 struct TriggerObj {
@@ -244,6 +246,10 @@ struct Game::Impl {
     bool exit_started = false;
     int coins = 0;
     std::string letters;
+    // Grunt-Maschine des Spielers (TeamController): Megaphon-Gegenstände in Reihenfolge, 3 Reihen zu 4 Plätzen
+    // (Werkzeuge, Spielzeuge, Rest).
+    std::map<int32_t, std::string> megaphone_items;
+    std::string slots[12];
     // Archivwissen
     std::set<std::string> wav_paths;
     std::map<std::string, std::string> item_images;
@@ -721,6 +727,7 @@ struct Game::Impl {
         ItemObj& box = add_item(p, "TOYBOX");
         box.toy = g.toy;
         box.spell = g.spell;
+        box.team = g.team;
         g.toy.clear();
         g.spell = 0;
         return false;  // kein Auftrag mehr: Leerlauf
@@ -926,6 +933,12 @@ struct Game::Impl {
     void pickup(Grunt& g, ItemObj& it) {
         interrupt(g);
         remove_item(it);
+        if (it.item == "TOYBOX" && it.team != g.team && !it.toy.empty()) {
+            // PickupController: Kiste eines anderen Teams -> der Grunt spielt sofort damit.
+            g.walking = false;
+            play_toy(g, it.toy, it.spell, false);
+            return;
+        }
         const ItemType type = item_type(it.item);
         switch (type) {
             case ItemType::Tool:
@@ -948,6 +961,8 @@ struct Game::Impl {
                 if (it.item == "TOYBOX" && !it.toy.empty()) {
                     g.toy = it.toy;
                     g.spell = it.spell;
+                } else if (it.item == "MEGAPHONEZ" && g.team == 0) {
+                    schedule(kMegaphoneDelay, Task{TaskKind::Megaphone, 0, 0, {}, 0});
                 } else if (it.item == "HEALTH1") g.health = std::min(20, g.health + 5);
                 else if (it.item == "HEALTH2") g.health = std::min(20, g.health + 10);
                 else if (it.item == "HEALTH3") g.health = 20;
@@ -968,9 +983,27 @@ struct Game::Impl {
         e.animation = "GRUNTZ/ANIZ/PICKUPS/" + pickup_animation_name(it.item);
         e.images = "GRUNTZ/IMAGEZ/PICKUPS";
         sound(type == ItemType::Powerup || starts_with(it.item, "SECRET") ? "GAME/SOUNDZ/POWERUP" : "GAME/SOUNDZ/TREASURE", x, y);
-        if (item_type(it.item) != ItemType::Reward || it.item == "COIN")
+        if (it.item == "MEGAPHONEZ") {
+            const std::string next = next_megaphone_item();
+            if (!next.empty()) voice(g, "VOICES/MEGAPHONEZ/" + pickup_voice_name(next) + "PHONEZ", {"A", "B"});
+        } else if (item_type(it.item) != ItemType::Reward || it.item == "COIN") {
             voice(g, "VOICES/PICKUPZ/" + pickup_voice_name(it.item) + "PICKUP", {"A", "B"});
+        }
         schedule_grunt(g, kPickupDelay, TaskKind::FinishPickup);
+    }
+    // TeamController.megaphone: nächster Gegenstand der Liste kommt in die erste freie Zeile seiner Art.
+    std::string next_megaphone_item() const { return megaphone_items.empty() ? std::string() : megaphone_items.begin()->second; }
+    void megaphone() {
+        if (megaphone_items.empty()) return;
+        const std::string item = megaphone_items.begin()->second;
+        megaphone_items.erase(megaphone_items.begin());
+        const ItemType type = item_type(item);
+        const int row = type == ItemType::Tool ? 0 : type == ItemType::Toy ? 1 : 2;
+        for (int s = 0; s < 4; ++s)
+            if (slots[row * 4 + s].empty()) {
+                slots[row * 4 + s] = item;
+                return;
+            }
     }
     void pickup_help(Grunt& g, ItemObj& it) {
         interrupt(g);
@@ -1014,7 +1047,13 @@ struct Game::Impl {
         const TilePos p = it.tile;
         const std::string item = it.item == "WARPSTONE" ? "WARPSTONEZ1" : it.item;  // Stufe 1 vermutet (Dizgruntled: map.stage)
         const int32_t next = it.reveal_tile;
-        if (!item.empty() && item != "TIMEBOMB") add_item(p, item);
+        if (!item.empty() && item != "TIMEBOMB") {
+            const std::string toy = it.toy;
+            const int team = it.team;
+            ItemObj& added = add_item(p, item);  // it kann danach ungültig sein (Vektor wächst)
+            added.toy = toy;
+            added.team = team;
+        }
         toggle_tile(p, next);
         update_tile(p);
     }
@@ -1416,6 +1455,9 @@ struct Game::Impl {
             case TaskKind::Tinkle:
                 sound("GAME/SOUNDZ/FINISHLEVEL", tile_center(t.pos.x), tile_center(t.pos.y));
                 return;
+            case TaskKind::Megaphone:
+                megaphone();
+                return;
             case TaskKind::WinDone:
                 for (Grunt& g : grunts)
                     if (g.exiting) g.removed = true;
@@ -1594,6 +1636,12 @@ struct Game::Impl {
                 it.item = pickup_item(o.powerup);
                 it.hidden = true;
                 it.reveal_tile = o.smarts;
+                if (it.item == "TOYBOX") {
+                    it.toy = toy_from_index(o.points);  // buildLogic.ts: toy = points, team = score
+                    it.team = o.score;
+                } else if (!pickup_item(o.points).empty()) {
+                    megaphone_items[o.score] = pickup_item(o.points);  // megaphoneOrder = score
+                }
                 items.push_back(it);
             } else if (logic == "InGameText") {
                 ItemObj it;
@@ -1640,6 +1688,7 @@ struct Game::Impl {
                     r.tiles[k * 3 + 2] = rc[k]->right;
                 }
                 r.item = pickup_item(o.powerup);
+                if (!pickup_item(o.points).empty()) megaphone_items[o.score] = pickup_item(o.points);
                 rocks.push_back(r);
             } else if (logic == "Brickz") {
                 BrickzObj b;
@@ -1790,6 +1839,23 @@ bool Game::command_toy(int32_t x, int32_t y) {
     return issue(m, x, y, false, true);
 }
 
+std::vector<std::string> Game::machine_slots() const {
+    return std::vector<std::string>(std::begin(impl_->slots), std::end(impl_->slots));
+}
+
+bool Game::give_slot(int slot, int32_t grunt_id) {
+    Impl& m = *impl_;
+    if (slot < 0 || slot >= 12 || m.slots[slot].empty()) return false;
+    Grunt* g = m.find_grunt(grunt_id);
+    if (!g || !g->alive() || g->team != 0 || m.busy(*g)) return false;  // InputController.pickupChip: nur ruhende Grunts
+    ItemObj it;
+    it.item = m.slots[slot];
+    it.tile = g->tile;
+    m.slots[slot].clear();
+    m.pickup(*g, it);
+    return true;
+}
+
 bool Game::give_toy(int32_t grunt_id, const std::string& toy, int spell) {
     Grunt* g = impl_->find_grunt(grunt_id);
     if (!g || !g->alive() || !toy_info(toy)) return false;
@@ -1929,7 +1995,7 @@ bool Game::give_tool(int32_t grunt_id, const std::string& tool) {
     return true;
 }
 
-bool Game::place_grunt(int32_t grunt_id, TilePos p) {
+bool Game::place_grunt(int32_t grunt_id, TilePos p, bool arrive) {
     Impl& m = *impl_;
     Grunt* g = m.find_grunt(grunt_id);
     if (!g || !g->alive() || g->moving || !m.valid(p)) return false;
@@ -1937,6 +2003,7 @@ bool Game::place_grunt(int32_t grunt_id, TilePos p) {
     m.occ[size_t(m.index(g->tile))] = 0;
     g->tile = p;
     m.occ[size_t(m.index(p))] = g->id;
+    if (arrive) m.check_idle(*g);
     return true;
 }
 
