@@ -6,7 +6,7 @@ Ordner `engine/flow/`, Test `tests/test_integration.cpp`. Führt die vier Pakete
 
 | Datei | Inhalt |
 |---|---|
-| `flow/pointer.h/.cpp` | `window_to_surface`, `view_size` (Bildgröße zum Fenster: gleichmäßig skaliert, `-res` ist die Mindestfläche, das Fenster zeigt mehr Welt statt zu verzerren), `surface_to_world`, `PointerTracker` (Klick, Rahmen, Rechtsklick aus dem Tastenzustand je Bild) |
+| `flow/pointer.h/.cpp` | `fit_view` (Bildgröße und Lage im Fenster: gleichmäßig skaliert, `-res` ist die Mindestfläche, das Fenster zeigt mehr Welt statt zu verzerren; ganzzahlig nach der 10-%-Regel aus re-sacredgold, gebrochen, wenn der ganze Faktor das Bild um mehr als ein Viertel verkleinern würde), `window_to_surface` (über dasselbe Rechteck zurück), `surface_to_world`, `PointerTracker` (Klick, Rahmen, Rechtsklick aus dem Tastenzustand je Bild) |
 | `flow/script.h/.cpp` | `parse_script`, `ScriptPlayer`: Testskript für `-script` |
 | `flow/sound_sink.h` | `SoundSink`: Schnittstelle für Töne und Musik |
 | `flow/level_totals.h/.cpp` | Münzen und Geheimbuchstaben eines Levels für den Bootybildschirm |

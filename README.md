@@ -39,7 +39,7 @@ Copy `GRUNTZ.REZ`, `GRUNTZ.VRZ`, `GRUNTZ.ZZZ` (if patched) and the `*.FNT` files
 
 Or place `gruntz.exe` next to `GRUNTZ.REZ`. Further options are listed at the top of `app/main.cpp`.
 
-The window can be resized freely: the picture keeps its proportions and a larger or wider window shows more of the level (at least 640x480 pixels, set with `-res`). `-mode window|borderless|fullscreen` picks the display mode, Alt+Enter switches between them. Fullscreen sets the screen to the `-res` resolution. A click into the game keeps the mouse inside it so scrolling at the edge works in a window too, Alt+Tab releases it.
+The window can be resized freely: the picture keeps its proportions and a larger or wider window shows more of the level (at least 640x480 pixels, set with `-res`). Pixels are scaled by whole factors where that does not shrink the picture much (`-integer 0` turns this off). Around the 640x480 menus the free space shows a blurred, darkened copy of the menu (`-borders black` for plain black). `-mode window|borderless|fullscreen` picks the display mode, Alt+Enter switches between them, and the choice is kept in `gruntz.ini` next to the exe. Fullscreen sets the screen to the `-res` resolution. In a level, a click into the game keeps the mouse inside it so scrolling at the edge works in a window too; Alt+Tab and the menus release it.
 
 <img src="docs/images/icon.png" width="64" align="left" alt="re-gruntz icon">
 
