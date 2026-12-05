@@ -49,6 +49,8 @@ public:
     void draw(Surface& target);
     // Neue Bildgröße (Fenster geändert), gilt für das laufende und alle folgenden Level.
     void set_size(int width, int height);
+    // Ränder ums 640x480-Menü in breiten Fenstern: unscharfe, abgedunkelte Kopie (true) oder schwarz.
+    void set_blur_borders(bool on) { blur_borders_ = on; }
 
     bool quit() const { return quit_; }
     Mode mode() const { return level_ ? Mode::Level : Mode::Frontend; }
@@ -72,6 +74,7 @@ private:
 
     const GameData& data_;
     int width_, height_;
+    bool blur_borders_ = true;
     SoundSink* sink_;
     SpriteCache sprites_;  // Bilder des Frontends; jedes Level hat einen eigenen Speicher
     Frontend frontend_;

@@ -46,6 +46,10 @@ public:
     // Dizgruntled draw/SpriteBank.ts: left = offsetX - width / 2).
     void blit_anchored(const Sprite& s, int ax, int ay, bool mirror = false);
 
+    // Füllt alles außerhalb des Rechtecks (x, y, w, h) mit einer unscharfen, abgedunkelten Kopie seines Inhalts,
+    // über das ganze Bild gestreckt (Ränder breiter Fenster ums 640x480-Menü, wie re-sacredgold make_backdrop).
+    void fill_backdrop(int x, int y, int w, int h);
+
     // 24-Bit-BMP, unten nach oben, wie es Windows erwartet.
     void save_bmp(const std::string& path) const;
 

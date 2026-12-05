@@ -1,31 +1,53 @@
 #include "flow/pointer.h"
 
 #include <algorithm>
+#include <cmath>
 #include <cstdlib>
 
 namespace gruntz {
 
-void window_to_surface(int window_x, int window_y, int window_w, int window_h, int surface_w, int surface_h, int& x, int& y) {
+void window_to_surface(int window_x, int window_y, const ViewFit& f, int& x, int& y) {
     if (window_x < 0 || window_y < 0) {
         x = y = -1;
         return;
     }
-    x = int(static_cast<long long>(window_x) * surface_w / (std::max)(1, window_w));
-    y = int(static_cast<long long>(window_y) * surface_h / (std::max)(1, window_h));
-    x = (std::min)(x, surface_w - 1);
-    y = (std::min)(y, surface_h - 1);
+    x = int(static_cast<long long>(window_x - f.dest_x) * f.view_w / (std::max)(1, f.dest_w));
+    y = int(static_cast<long long>(window_y - f.dest_y) * f.view_h / (std::max)(1, f.dest_h));
+    x = (std::max)(0, (std::min)(x, f.view_w - 1));
+    y = (std::max)(0, (std::min)(y, f.view_h - 1));
 }
 
-void view_size(int window_w, int window_h, int min_w, int min_h, int& w, int& h) {
+ViewFit fit_view(int window_w, int window_h, int min_w, int min_h, bool integer_scale) {
+    ViewFit f;
     window_w = (std::max)(1, window_w);
     window_h = (std::max)(1, window_h);
-    if (static_cast<long long>(window_w) * min_h >= static_cast<long long>(window_h) * min_w) {
-        h = min_h;  // breiter als das Minimum: mehr links und rechts
-        w = int(static_cast<long long>(window_w) * min_h / window_h);
-    } else {
-        w = min_w;  // höher: mehr oben und unten
-        h = int(static_cast<long long>(window_h) * min_w / window_w);
+    const double s = (std::min)(double(window_w) / min_w, double(window_h) / min_h);
+    if (integer_scale && s >= 1) {
+        const int down = int(std::floor(s)), up = int(std::floor(s + 0.5));
+        const bool fits = min_w * up <= window_w * 1.1 && min_h * up <= window_h * 1.1;
+        const int k = up > down && fits ? up : down;
+        // Abrunden darf das Bild nicht viel kleiner machen: verliert es mehr als ein Viertel (zwischen 1x und 2x,
+        // z. B. 1,78 wird 1, Menü und Welt winzig), dann gebrochen. Eigene Festlegung nach Michaels Sichtung.
+        if (k < s * 0.75) return fit_view(window_w, window_h, min_w, min_h, false);
+        f.scale = k;
+        f.view_w = (window_w + k - 1) / k;
+        f.view_h = (window_h + k - 1) / k;
+        f.dest_w = f.view_w * k;
+        f.dest_h = f.view_h * k;
+        f.dest_x = (window_w - f.dest_w) / 2;
+        f.dest_y = (window_h - f.dest_h) / 2;
+        return f;
     }
+    if (static_cast<long long>(window_w) * min_h >= static_cast<long long>(window_h) * min_w) {
+        f.view_h = min_h;  // breiter als das Minimum: mehr links und rechts
+        f.view_w = int(static_cast<long long>(window_w) * min_h / window_h);
+    } else {
+        f.view_w = min_w;  // höher: mehr oben und unten
+        f.view_h = int(static_cast<long long>(window_h) * min_w / window_w);
+    }
+    f.dest_w = window_w;
+    f.dest_h = window_h;
+    return f;
 }
 
 void PointerTracker::reset() {

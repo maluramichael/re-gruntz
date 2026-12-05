@@ -1,15 +1,60 @@
 #include <algorithm>
 #include <cstdio>
 #include <cstdlib>
+#include <fstream>
+#include <string>
 
 #include "app.h"
 #include "core/file.h"
+#include "core/log.h"
 
 namespace gruntz {
+namespace {
+
+// gruntz.ini: Zeilen "schlüssel = wert", Kommentar mit # oder ;, unbekannte Schlüssel und Werte werden übergangen
+// (Schreibweise wie sacred.ini in re-sacredgold). window = windowed|borderless|fullscreen, integer_scale = 0|1,
+// borders = blur|black.
+void load_ini(Options& o) {
+    std::ifstream in(o.ini_path);
+    std::string line;
+    while (std::getline(in, line)) {
+        if (line.empty() || line[0] == '#' || line[0] == ';') continue;
+        const size_t eq = line.find('=');
+        if (eq == std::string::npos) continue;
+        auto trim = [](std::string s) {
+            const size_t a = s.find_first_not_of(" \t\r"), b = s.find_last_not_of(" \t\r");
+            return a == std::string::npos ? std::string() : s.substr(a, b - a + 1);
+        };
+        const std::string key = trim(line.substr(0, eq)), value = trim(line.substr(eq + 1));
+        if (key == "window" && (value == "windowed" || value == "borderless" || value == "fullscreen"))
+            o.mode = value == "windowed" ? "window" : value;
+        else if (key == "integer_scale" && (value == "0" || value == "1")) o.integer_scale = value == "1";
+        else if (key == "borders" && (value == "blur" || value == "black")) o.blur_borders = value == "blur";
+    }
+}
+
+}  // namespace
+
+void save_display_settings(const Options& o) {
+    std::ofstream out(o.ini_path, std::ios::trunc);
+    out << "# re-gruntz, Anzeige (Alt+Enter speichert window)\n"
+        << "window = " << (o.mode == "window" ? "windowed" : o.mode) << "\n"
+        << "integer_scale = " << (o.integer_scale ? 1 : 0) << "\n"
+        << "borders = " << (o.blur_borders ? "blur" : "black") << "\n";
+    if (!out) log_line("Einstellungen nicht schreibbar: %s", o.ini_path.c_str());
+}
 
 Options parse_options() {
     Options o;
     o.data_dir = exe_directory();
+    o.ini_path = path_join(exe_directory(), "gruntz.ini");
+    // Unbeaufsichtigte Läufe (Bilder, Skripte, Tests) hängen nicht von gespeicherten Einstellungen ab.
+    bool unattended = false;
+    for (int i = 1; i < __argc; ++i) {
+        const std::string a = __argv[i];
+        unattended |= a == "-shot" || a == "-script" || a == "-quit";
+    }
+    if (!unattended) load_ini(o);
     for (int i = 1; i < __argc; ++i) {
         const std::string a = __argv[i];
         const bool has1 = i + 1 < __argc, has2 = i + 2 < __argc;
@@ -17,6 +62,8 @@ Options parse_options() {
         else if (a == "-level" && has1) o.level = __argv[++i];
         else if (a == "-res" && has1) std::sscanf(__argv[++i], "%dx%d", &o.width, &o.height);
         else if (a == "-mode" && has1) o.mode = __argv[++i];
+        else if (a == "-integer" && has1) o.integer_scale = std::atoi(__argv[++i]) != 0;
+        else if (a == "-borders" && has1) o.blur_borders = std::string(__argv[++i]) != "black";
         else if (a == "-scale" && has1) o.scale = (std::max)(1, std::atoi(__argv[++i]));
         else if (a == "-cam" && has2) {
             o.cam_set = true;

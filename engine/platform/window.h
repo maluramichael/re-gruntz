@@ -23,13 +23,16 @@ public:
 
     // Arbeitet alle anstehenden Nachrichten ab. false, sobald das Fenster geschlossen wurde.
     bool pump_messages();
-    void present(const Surface& s);
+    // Streckt s auf das Rechteck (x, y, w, h) des Fensters (darf überstehen), w = 0: auf das ganze Fenster.
+    void present(const Surface& s, int x = 0, int y = 0, int w = 0, int h = 0);
 
     // Darstellungsart wechseln. Vollbild stellt den Bildschirm des Fensters auf fullscreen_w x fullscreen_h um
     // (Farbtiefe bleibt); klappt das nicht, wird es randlos.
     void set_mode(Mode m);
     Mode mode() const { return mode_; }
     void set_fullscreen_size(int w, int h) { fullscreen_w_ = w; fullscreen_h_ = h; }
+    // Maus einfangen erlaubt (im Level ja, im Menü nein). false gibt sie sofort frei.
+    void set_mouse_capture(bool allowed);
 
     HWND handle() const { return hwnd_; }
     int width() const { return width_; }
@@ -68,6 +71,7 @@ private:
     char display_device_[32] = {};    // Bildschirm, dessen Auflösung umgestellt ist (MONITORINFOEX::szDevice)
     WINDOWPLACEMENT placement_ = {};  // Lage im Fenstermodus, für die Rückkehr aus randlos/Vollbild
     bool mouse_clipped_ = false;
+    bool capture_allowed_ = true;
 };
 
 }  // namespace gruntz

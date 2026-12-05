@@ -157,6 +157,7 @@ void Session::draw(Surface& target) {
     }
     target.clear(rgb(0, 0, 0));
     frontend_.draw(target);
+    if (blur_borders_) target.fill_backdrop((width_ - kFrontendW) / 2, (height_ - kFrontendH) / 2, kFrontendW, kFrontendH);
 }
 
 bool Session::locate(const ScriptStep& step, int& x, int& y) {
@@ -164,8 +165,8 @@ bool Session::locate(const ScriptStep& step, int& x, int& y) {
     case ScriptStep::Kind::Button:
         if (level_ || !frontend_.button_center(step.text, x, y)) return false;
         // Knöpfe liegen in 640x480, das Frontend zeichnet diese Fläche mittig.
-        x += (std::max)(0, (width_ - kFrontendW) / 2);
-        y += (std::max)(0, (height_ - kFrontendH) / 2);
+        x += (width_ - kFrontendW) / 2;
+        y += (height_ - kFrontendH) / 2;
         return true;
     case ScriptStep::Kind::Grunt:
         return level_ && level_->own_grunt_screen(step.v[0], x, y);
