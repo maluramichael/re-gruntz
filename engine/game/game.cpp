@@ -47,6 +47,30 @@ constexpr uint32_t kWalkRetryDelay = 300;
 constexpr int kWalkRetries = 5;
 constexpr uint32_t kThinkDelay = 500;
 constexpr uint32_t kAttackRetryDelay = 100;
+constexpr uint32_t kHitTick = 50;                 // HIT_TICK (ProjectileController): Bumerang trifft unterwegs
+constexpr int32_t kHitDistance = 16;              // HIT_DISTANCE (ProjectileController), Pixel
+
+// Fernwaffen (Dizgruntled GruntInfo.ts range, throwDuration, attackSounds; ProjectileController.getSoundName).
+// WINGZ steht dort auch in RANGED_TOOLS (Tornado in zufällige Richtung), fehlt hier noch.
+struct RangedInfo {
+    const char* tool;
+    int range;
+    uint32_t throw_ms;   // Flugzeit (Bumerang: floor(pi * Abstand * 100))
+    const char* sound;   // Wurfgeräusch ohne Variante, "" = keins
+    const char* impact;  // Einschlag, "" = keiner
+};
+const RangedInfo kRanged[] = {
+    {"BOOMERANG", 6, 500, "GRUNTZ/SOUNDZ/BOOMERANGGRUNT/BOOMERANGZGRUNTPS", ""},
+    {"GUNHAT", 6, 1800, "GRUNTZ/SOUNDZ/GUNHATGRUNT/GUNHATGRUNTA1", "GRUNTZ/SOUNDZ/GUNHATGRUNT/GUNHATGRUNTPROJIMPACT"},
+    {"NERFGUN", 5, 1800, "", ""},
+    {"ROCK", 4, 1000, "GRUNTZ/SOUNDZ/ROCKGRUNT/ROCKZGRUNTI2", "GRUNTZ/SOUNDZ/ROCKGRUNT/ROCKZGRUNTPROJECTILE"},
+    {"WELDER", 4, 1500, "GRUNTZ/SOUNDZ/WELDERGRUNT/WELDERZGRUNTA1S2", "GRUNTZ/SOUNDZ/WELDERGRUNT/WELDERGRUNTPROJIMPACT"},
+};
+const RangedInfo* ranged_info(const std::string& tool) {
+    for (const RangedInfo& r : kRanged)
+        if (tool == r.tool) return &r;
+    return nullptr;
+}
 
 // Dauer der Todesanimationen (DeathController DEATH_TIMES).
 uint32_t death_time(const std::string& kind) {
@@ -98,6 +122,7 @@ enum class TaskKind : uint8_t {
     FinishMove, FinishEntrance, FinishPickup, ToolBreak, ToolDig, FinishTool, Charge, Hurt, DeathDone,
     WalkRetry, Think, AttackHit, FinishAttack, FinishStruck, EndPowerup,
     ToyTick, ToyTravel, ToyBreak, FinishToy, Unfreeze, FinishUnfreeze, ConversionHurt, Megaphone, EnterWater, ExitWater, Fly,
+    SpawnProjectile, FinishRanged, ProjectileImpact, ProjectileTick,
     TriggerDown, TriggerUp, TriggerLoop, SwitchEnable, Crumble, Tinkle, WinDone,
 };
 
@@ -227,6 +252,19 @@ struct Game::Impl {
     std::vector<int32_t> occ;  // Grunt-Nummer je Kachel, 0 = frei
     // Objekte
     std::vector<Grunt> grunts;
+    // Geschosse der Fernwaffen (Dizgruntled Projectile): fliegen von from nach target, treffen beim Einschlag
+    // (Bumerang auch unterwegs) jeden Grunt außer dem Werfer, der näher als 16 px ist.
+    struct Projectile {
+        int32_t id = 0, owner = 0;
+        std::string type;
+        int damage = 0;
+        TilePos from, target;
+        uint32_t start = 0, duration = 0;
+        int dx = 0, dy = 0;  // Flugrichtung (für das Wegrutschen nach dem Nerf-Treffer)
+        std::vector<int32_t> hit;
+    };
+    std::vector<Projectile> projectiles;
+    int32_t next_projectile = 1;
     std::vector<ItemObj> items;
     std::vector<TriggerObj> triggers;
     std::vector<SwitchObj> switches;
@@ -586,6 +624,7 @@ struct Game::Impl {
                 return false;
             }
             target = e->occupied();
+            if (use_ranged(g, target, e)) return true;
             if (chebyshev(g.tile, target) == 1) return g.walk_use_toy && !g.toy.empty() ? use_toy(g, *e) : start_attack(g, *e);
             use_tool = true;  // neben den Gegner
         } else {
@@ -596,6 +635,10 @@ struct Game::Impl {
             if (g.walk_use_toy && !g.toy.empty() && chebyshev(g.tile, target) == 1) {
                 g.walking = false;
                 return drop_toybox(g, target);
+            }
+            if (use_tool && use_ranged(g, target, nullptr)) {
+                g.walking = false;
+                return true;
             }
             if (use_tool && !g.tool.empty() && chebyshev(g.tile, target) == 1) {
                 if (use_tool_on(g, target)) {
@@ -1232,8 +1275,140 @@ struct Game::Impl {
         update_tile(b.tile);
     }
 
+    // ---- Fernkampf (AttackController.canUseRangedTool, useRangedTool, spawnProjectile, finishRangedAttack) ----
+    bool can_use_ranged(const Grunt& g, TilePos target) const {
+        const RangedInfo* r = ranged_info(combat_tool(g));
+        const int d = chebyshev(g.tile, target);
+        return r && d >= 1 && d <= r->range;
+    }
+    bool use_ranged(Grunt& g, TilePos target, Grunt* enemy) {
+        if (!can_use_ranged(g, target)) return false;
+        face(g, target);
+        if (g.stamina < 20) {
+            if (!enemy) return false;
+            if (g.action != GruntAction::AttackIdle) set_action(g, GruntAction::AttackIdle);
+            schedule_grunt(g, kAttackRetryDelay, TaskKind::WalkRetry);
+            return true;
+        }
+        const std::string tool = combat_tool(g);
+        const RangedInfo* r = ranged_info(tool);
+        int32_t x, y;
+        position(g, x, y);
+        if (*r->sound) {
+            if (tool == "BOOMERANG") sound(r->sound, x, y, {"1", "2"});
+            else sound(r->sound, x, y);
+        }
+        set_action(g, GruntAction::Attack, 1);
+        schedule_grunt(g, uint32_t(tool_info(tool).attack_delay), TaskKind::SpawnProjectile, target, enemy ? enemy->id : 0);
+        return true;
+    }
+    void spawn_projectile(Grunt& g, TilePos target, int32_t enemy) {
+        const std::string tool = combat_tool(g);
+        const RangedInfo* r = ranged_info(tool);
+        if (!r) return;
+        const ToolInfo& info = tool_info(tool);
+        Projectile p;
+        p.id = next_projectile++;
+        p.owner = g.id;
+        p.type = tool;
+        p.damage = info.damage;
+        p.from = g.tile;
+        p.target = target;
+        p.start = now;
+        p.dx = (target.x > g.tile.x) - (target.x < g.tile.x);
+        p.dy = (target.y > g.tile.y) - (target.y < g.tile.y);
+        p.duration = r->throw_ms;
+        if (tool == "BOOMERANG")
+            p.duration = uint32_t(std::floor(3.14159265358979 * std::hypot(double(target.x - g.tile.x), double(target.y - g.tile.y)) * 100));
+        projectiles.push_back(p);
+        schedule(p.duration, Task{TaskKind::ProjectileImpact, p.id, 0, {}, 0});
+        if (tool == "BOOMERANG") schedule(kHitTick, Task{TaskKind::ProjectileTick, p.id, 0, {}, 0});
+        charge_stamina(g, true);
+        schedule_grunt(g, uint32_t(info.attack_delay), TaskKind::FinishRanged, {}, enemy);
+    }
+    void finish_ranged(Grunt& g) {
+        set_action(g, GruntAction::AttackIdle);
+        if (g.tool == "BOOMERANG") {  // fliegt, bis er zurückkommt
+            g.tool.clear();
+            g.rate = tool_info(g.tool).rate;
+        }
+        check_idle(g);
+    }
+    Projectile* find_projectile(int32_t id) {
+        for (Projectile& p : projectiles)
+            if (p.id == id) return &p;
+        return nullptr;
+    }
+    void remove_projectile(int32_t id) {
+        projectiles.erase(std::remove_if(projectiles.begin(), projectiles.end(), [&](const Projectile& p) { return p.id == id; }),
+                          projectiles.end());
+    }
+    // Bumerang: Kreis durch Start und Ziel, gegen den Uhrzeigersinn (getBoomerangPosition, getRadialPosition).
+    void boomerang_position(const Projectile& p, double t, int32_t& x, int32_t& y) const {
+        const double sx = tile_center(p.from.x), sy = tile_center(p.from.y);
+        const double cx = (sx + tile_center(p.target.x)) / 2, cy = (sy + tile_center(p.target.y)) / 2;
+        const double a = std::atan2(sy - cy, sx - cx) - t * 2 * 3.14159265358979;
+        const double radius = std::hypot(sx - cx, sy - cy);
+        x = int32_t(std::lround(cx + std::cos(a) * radius));
+        y = int32_t(std::lround(cy + std::sin(a) * radius));
+    }
+    void projectile_hit(Projectile& p, int32_t x, int32_t y) {
+        for (Grunt& o : grunts) {
+            if (o.id == p.owner || !o.alive() || o.exiting) continue;
+            if (std::find(p.hit.begin(), p.hit.end(), o.id) != p.hit.end()) continue;
+            int32_t gx, gy;
+            position(o, gx, gy);  // getMovePosition: mitten im Schritt zählt die Zwischenposition
+            if (std::hypot(double(gx - x), double(gy - y)) >= kHitDistance) continue;
+            p.hit.push_back(o.id);
+            struck_by_projectile(o, p);
+        }
+    }
+    // AttackController.struckByProjectile: Schweißer verbrennt (außer Gun-Hat-Träger), Gun-Hat-Träger nehmen halben
+    // Schaden, Nerf-Treffer stoßen eine Kachel in Flugrichtung weg.
+    void struck_by_projectile(Grunt& e, const Projectile& p) {
+        int32_t x, y;
+        position(e, x, y);
+        const bool gunhat = e.tool == "GUNHAT";
+        if (p.type == "WELDER" && !gunhat) {
+            sound("GRUNTZ/SOUNDZ/DEATHZ/DEATHZBURN1A", x, y);
+            set_death(e, "BURN");
+            return;
+        }
+        sound("GRUNTZ/SOUNDZ/NORMALGRUNT/IMPACTMM", x, y, {"1", "2", "3", "4"});
+        struck_for_damage(e, gunhat ? p.damage / 2 : p.damage, p.from, p.owner);
+        if (p.type == "NERFGUN" && e.alive()) slide(e, p.dx, p.dy);
+    }
+    void projectile_impact(int32_t id) {
+        Projectile* p = find_projectile(id);
+        if (!p) return;
+        if (p->type == "BOOMERANG") {
+            // returnBoomerang: der Werfer bekommt ihn zurück, wenn er noch dort steht und nichts in der Hand hat.
+            Grunt* g = find_grunt(p->owner);
+            if (g && g->alive() && !g->exiting && g->occupied() == p->from && g->tool.empty() && g->action != GruntAction::Play) {
+                g->tool = "BOOMERANG";
+                g->rate = tool_info(g->tool).rate;
+            }
+        } else {
+            const RangedInfo* r = ranged_info(p->type);
+            const int32_t x = tile_center(p->target.x), y = tile_center(p->target.y);
+            if (r && *r->impact) sound(r->impact, x, y);
+            projectile_hit(*p, x, y);
+        }
+        remove_projectile(id);
+    }
+    void projectile_tick(int32_t id) {
+        Projectile* p = find_projectile(id);
+        if (!p) return;
+        const double t = std::max(0.0, std::min(1.0, double(now - p->start) / p->duration));
+        int32_t x, y;
+        boomerang_position(*p, t, x, y);
+        projectile_hit(*p, x, y);
+        schedule(kHitTick, Task{TaskKind::ProjectileTick, id, 0, {}, 0});
+    }
+
     // ---- Kampf (stark vereinfacht nach AttackController) ----
     bool start_attack(Grunt& g, Grunt& e) {
+        if (use_ranged(g, e.occupied(), &e)) return true;
         face(g, e.occupied());
         if (g.stamina < 20) {
             if (g.action != GruntAction::AttackIdle) set_action(g, GruntAction::AttackIdle);
@@ -1274,10 +1449,16 @@ struct Game::Impl {
             face(e, by.tile);
             return;
         }
-        struck_for_damage(e, damage, by);
-        if (by.tool == "GLOVEZ" && e.alive() && e.tool != "GRAVITYBOOTZ" && !e.moving) {
+        struck_for_damage(e, damage, by.tile, by.id);
+        if (by.tool == "GLOVEZ" && e.alive()) {
             const int dx = e.tile.x - by.tile.x, dy = e.tile.y - by.tile.y;
-            const TilePos slide{e.tile.x + (dx > 0) - (dx < 0), e.tile.y + (dy > 0) - (dy < 0)};
+            slide(e, (dx > 0) - (dx < 0), (dy > 0) - (dy < 0));
+        }
+    }
+    // AttackController.getSlideTarget: eine Kachel weg, nicht mit Schwerkraftstiefeln.
+    void slide(Grunt& e, int dx, int dy) {
+        if (e.tool != "GRAVITYBOOTZ" && !e.moving) {
+            const TilePos slide{e.tile.x + dx, e.tile.y + dy};
             if (can_move_to(e, e.tile, slide)) {
                 exit_tile(e);
                 if (!e.alive()) return;
@@ -1296,14 +1477,14 @@ struct Game::Impl {
     }
     // AttackController.struckForDamage: Unverwundbar nimmt keinen Schaden und wird nicht unterbrochen, ein
     // eingefrorener Grunt zerspringt (DeathController.shatter).
-    void struck_for_damage(Grunt& e, int damage, Grunt& by) {
+    void struck_for_damage(Grunt& e, int damage, TilePos from, int32_t by_id) {
         if (e.frozen) {
             e.frozen = false;
             set_death(e, "SHATTER");
             return;
         }
         if (e.powerup == "INVULNERABILITY") {
-            face(e, by.tile);
+            face(e, from);
             return;
         }
         e.health = std::max(0, e.health - damage);
@@ -1311,13 +1492,14 @@ struct Game::Impl {
             goo(e);
         } else if (!busy(e)) {
             // Getroffen: kurz zucken, danach wehrt sich der Grunt (Spieler) oder die KI denkt neu.
-            face(e, by.tile);
+            face(e, from);
             ++e.gen;
             set_action(e, GruntAction::Struck, 1);
-            if (e.team == 0 && !e.walking) {
+            const Grunt* by = find_grunt(by_id);
+            if (e.team == 0 && !e.walking && by && by->alive()) {
                 e.walking = true;
-                e.enemy_id = by.id;
-                e.walk_target = by.tile;
+                e.enemy_id = by->id;
+                e.walk_target = by->tile;
                 e.walk_use_tool = true;
             }
             schedule_grunt(e, uint32_t(tool_info(e.tool).struck_delay), TaskKind::FinishStruck);
@@ -1328,7 +1510,8 @@ struct Game::Impl {
     bool ai_think(Grunt& g) {
         Grunt* target = nullptr;
         int best = INT_MAX;
-        const int radius = g.alert_distance > 0 ? g.alert_distance : 1;
+        int radius = g.alert_distance > 0 ? g.alert_distance : 1;
+        if (const RangedInfo* r = ranged_info(combat_tool(g))) radius += r->range - 2;
         for (Grunt& o : grunts) {
             if (!o.alive() || o.team == g.team || o.exiting || o.powerup == "GHOST") continue;
             const int d = chebyshev(o.occupied(), g.tile);
@@ -1337,6 +1520,7 @@ struct Game::Impl {
                 target = &o;
             }
         }
+        if (target && use_ranged(g, target->occupied(), target)) return true;
         if (target && best == 1) return start_attack(g, *target);
         if (target && (g.ai == "DumbChaser" || g.ai == "SmartChaser" || g.ai == "HitAndRun")) {
             g.walking = true;
@@ -1534,6 +1718,12 @@ struct Game::Impl {
             case TaskKind::Megaphone:
                 megaphone();
                 return;
+            case TaskKind::ProjectileImpact:
+                projectile_impact(t.owner);
+                return;
+            case TaskKind::ProjectileTick:
+                projectile_tick(t.owner);
+                return;
             case TaskKind::WinDone:
                 for (Grunt& g : grunts)
                     if (g.exiting) g.removed = true;
@@ -1650,6 +1840,8 @@ struct Game::Impl {
             case TaskKind::WalkRetry:
             case TaskKind::Think: check_idle(*g); break;
             case TaskKind::AttackHit: attack_hit(*g, t.value); break;
+            case TaskKind::SpawnProjectile: spawn_projectile(*g, t.pos, t.value); break;
+            case TaskKind::FinishRanged: finish_ranged(*g); break;
             case TaskKind::FinishAttack:
                 set_action(*g, GruntAction::AttackIdle);
                 check_idle(*g);
@@ -1910,7 +2102,7 @@ bool issue(Game::Impl& m, int32_t x, int32_t y, bool use_tool, bool use_toy = fa
         if (!g || !g->alive() || g->exiting) continue;
         bool found = false;
         m.plan(*g, g->moving ? g->move_to : g->tile, target, use_tool, false, found);
-        if (!found) continue;
+        if (!found && !(use_tool && m.can_use_ranged(*g, target))) continue;
         g->walking = true;
         g->walk_target = target;
         g->walk_use_tool = use_tool && !use_toy;
