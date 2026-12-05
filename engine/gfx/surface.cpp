@@ -80,6 +80,53 @@ void Surface::blit(const Sprite& s, int x, int y, bool mirror) {
     }
 }
 
+void Surface::fill_backdrop(int rx, int ry, int rw, int rh) {
+    // Inhalt auf 32x24 mitteln (Kästchen), dann bilinear über das ganze Bild ziehen, halb so hell.
+    const int gw = 32, gh = 24;
+    const int x0 = (std::max)(0, rx), y0 = (std::max)(0, ry);
+    const int x1 = (std::min)(width_, rx + rw), y1 = (std::min)(height_, ry + rh);
+    if (x1 <= x0 || y1 <= y0 || (x0 == 0 && y0 == 0 && x1 == width_ && y1 == height_)) return;
+    std::vector<uint32_t> grid(size_t(gw * gh));
+    for (int gy = 0; gy < gh; ++gy)
+        for (int gx = 0; gx < gw; ++gx) {
+            const int ax = x0 + (x1 - x0) * gx / gw, bx = (std::max)(ax + 1, x0 + (x1 - x0) * (gx + 1) / gw);
+            const int ay = y0 + (y1 - y0) * gy / gh, by = (std::max)(ay + 1, y0 + (y1 - y0) * (gy + 1) / gh);
+            unsigned long long r = 0, g = 0, b = 0, n = 0;
+            for (int y = ay; y < by; ++y)
+                for (int x = ax; x < bx; ++x) {
+                    const uint32_t c = pixels_[size_t(y) * width_ + x];
+                    r += (c >> 16) & 0xff;
+                    g += (c >> 8) & 0xff;
+                    b += c & 0xff;
+                    ++n;
+                }
+            grid[size_t(gy * gw + gx)] = rgb(uint8_t(r / n / 2), uint8_t(g / n / 2), uint8_t(b / n / 2));
+        }
+    for (int y = 0; y < height_; ++y) {
+        const bool inside_row = y >= y0 && y < y1;
+        const float fy = (std::max)(0.0f, (y + 0.5f) * gh / height_ - 0.5f);
+        const int gy0 = (std::min)(gh - 1, int(fy)), gy1 = (std::min)(gh - 1, gy0 + 1);
+        const float ty = fy - gy0;
+        for (int x = 0; x < width_; ++x) {
+            if (inside_row && x >= x0 && x < x1) {
+                x = x1 - 1;  // Inhalt bleibt
+                continue;
+            }
+            const float fx = (std::max)(0.0f, (x + 0.5f) * gw / width_ - 0.5f);
+            const int gx0 = (std::min)(gw - 1, int(fx)), gx1 = (std::min)(gw - 1, gx0 + 1);
+            const float tx = fx - gx0;
+            uint32_t out = 0;
+            for (int sh = 0; sh <= 16; sh += 8) {
+                auto ch = [&](int gx, int gy) { return float((grid[size_t(gy * gw + gx)] >> sh) & 0xff); };
+                const float top = ch(gx0, gy0) + (ch(gx1, gy0) - ch(gx0, gy0)) * tx;
+                const float bot = ch(gx0, gy1) + (ch(gx1, gy1) - ch(gx0, gy1)) * tx;
+                out |= uint32_t(top + (bot - top) * ty) << sh;
+            }
+            pixels_[size_t(y) * width_ + x] = out;
+        }
+    }
+}
+
 void Surface::blit_anchored(const Sprite& s, int ax, int ay, bool mirror) {
     const int ox = mirror ? -s.offset_x : s.offset_x;
     blit(s, ax + ox - s.width / 2, ay + s.offset_y - s.height / 2, mirror);

@@ -737,8 +737,9 @@ void Frontend::draw_credits(Surface& s, int ox, int oy) {
 }
 
 void Frontend::draw(Surface& s) {
-    origin_x_ = (std::max)(0, (s.width() - kScreenW) / 2);
-    origin_y_ = (std::max)(0, (s.height() - kScreenH) / 2);
+    // Mittig, bei ganzzahliger Skalierung auch etwas kleiner als 640x480 (Ränder angeschnitten, flow/pointer.h).
+    origin_x_ = (s.width() - kScreenW) / 2;
+    origin_y_ = (s.height() - kScreenH) / 2;
     const int ox = origin_x_, oy = origin_y_;
     s.clear(rgb(0, 0, 0));
     switch (state_) {

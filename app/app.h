@@ -13,6 +13,9 @@ struct Options {
     std::string level;  // leer: Menü; sonst "-level N" oder Archivpfad
     int width = 640, height = 480, scale = 1;
     std::string mode = "window";  // -mode window|borderless|fullscreen, Alt+Enter schaltet weiter
+    bool integer_scale = true;    // -integer 0|1: ganzzahlige Skalierung (flow/pointer.h fit_view)
+    bool blur_borders = true;     // -borders blur|black: Ränder ums 640x480-Menü
+    std::string ini_path;         // gruntz.ini neben der Exe, Werte daraus gelten, wo die Kommandozeile nichts sagt
     bool cam_set = false;
     int cam_x = 0, cam_y = 0;
     double quit_after = 0;  // 0 = nie
@@ -30,6 +33,8 @@ struct Options {
 };
 
 Options parse_options();
+// Anzeige-Einstellungen nach gruntz.ini schreiben (nach Alt+Enter). Fehler werden nur geloggt.
+void save_display_settings(const Options& o);
 
 class Clock {
 public:

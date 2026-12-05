@@ -7,14 +7,24 @@
 
 namespace gruntz {
 
-// Fensterpixel auf Bildpixel: das Bild (surface_w x surface_h) wird auf die ganze Fensterfläche gestreckt
-// (Window::present per StretchDIBits), also auch bei -scale 2 und bei vergrößertem Fenster richtig.
-void window_to_surface(int window_x, int window_y, int window_w, int window_h, int surface_w, int surface_h, int& x, int& y);
+// Bild im Fenster: Bildgröße (Surface) und die Stelle, an die Window::present es streckt.
+struct ViewFit {
+    int view_w = 0, view_h = 0;                          // Bildpixel
+    int dest_x = 0, dest_y = 0, dest_w = 0, dest_h = 0;  // Fensterpixel, darf über den Rand ragen
+    int scale = 0;                                       // ganzzahliger Faktor, 0 = gebrochen
+};
 
-// Bildgröße zur Fenstergröße: gleichmäßig skaliert, sodass mindestens min_w x min_h Bildpixel sichtbar sind. Eine
-// Achse ist genau das Minimum, die andere zeigt so viel mehr, wie das Seitenverhältnis des Fensters hergibt (statt
-// Verzerrung oder schwarzer Balken).
-void view_size(int window_w, int window_h, int min_w, int min_h, int& w, int& h);
+// Bildgröße zur Fenstergröße, gleichmäßig skaliert (nie verzerrt): mindestens min_w x min_h Bildpixel sichtbar,
+// was das Fenster mehr hat, zeigt mehr Welt statt Ränder.
+// integer_scale: ganzzahliger Faktor (scharfe Pixel). Gerundet auf den nächsten ganzen Faktor, solange die
+// Mindestfläche dabei höchstens rund 10 % über das Fenster ragt, sonst abgerundet (Regel aus re-sacredgold
+// make_ui_scale). Das Bild ist dann aufgerundet Fenster/Faktor groß und mittig, angeschnittene Pixel liegen
+// gleichmäßig an den Rändern. Gebrochen statt ganzzahlig, wenn das Fenster kleiner als die Mindestfläche ist oder
+// der ganze Faktor das Bild um mehr als ein Viertel verkleinern würde (z. B. 1,78 -> 1).
+ViewFit fit_view(int window_w, int window_h, int min_w, int min_h, bool integer_scale);
+
+// Fensterpixel auf Bildpixel nach fit_view (Window::present streckt das Bild auf dest).
+void window_to_surface(int window_x, int window_y, const ViewFit& fit, int& x, int& y);
 
 // Bildpixel auf Weltpixel der Hauptebene (ohne Parallaxe): Kamera ist die Weltposition der linken oberen Bildecke.
 inline void surface_to_world(int x, int y, int cam_x, int cam_y, int& wx, int& wy) {

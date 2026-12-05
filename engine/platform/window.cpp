@@ -61,7 +61,13 @@ void Window::restore_display() {
     display_changed_ = false;
 }
 
+void Window::set_mouse_capture(bool allowed) {
+    capture_allowed_ = allowed;
+    if (!allowed && mouse_clipped_) clip_mouse(false);
+}
+
 void Window::clip_mouse(bool on) {
+    if (on && !capture_allowed_) return;
     mouse_clipped_ = on;
     if (!on) {
         ClipCursor(nullptr);
@@ -124,7 +130,12 @@ bool Window::pump_messages() {
     return !closed_;
 }
 
-void Window::present(const Surface& s) {
+void Window::present(const Surface& s, int x, int y, int w, int h) {
+    if (w <= 0 || h <= 0) {
+        x = y = 0;
+        w = width_;
+        h = height_;
+    }
     BITMAPINFO bi = {};
     bi.bmiHeader.biSize = sizeof(bi.bmiHeader);
     bi.bmiHeader.biWidth = s.width();
@@ -134,7 +145,7 @@ void Window::present(const Surface& s) {
     bi.bmiHeader.biCompression = BI_RGB;
     HDC dc = GetDC(hwnd_);
     SetStretchBltMode(dc, COLORONCOLOR);
-    StretchDIBits(dc, 0, 0, width_, height_, 0, 0, s.width(), s.height(), s.pixels(), &bi, DIB_RGB_COLORS, SRCCOPY);
+    StretchDIBits(dc, x, y, w, h, 0, 0, s.width(), s.height(), s.pixels(), &bi, DIB_RGB_COLORS, SRCCOPY);
     ReleaseDC(hwnd_, dc);
 }
 

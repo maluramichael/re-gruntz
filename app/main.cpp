@@ -1,10 +1,12 @@
 // gruntz.exe: eigenständige Engine für Gruntz (Monolith, 1999).
 // Liegt im Spielverzeichnis (neben GRUNTZ.REZ) oder bekommt es per -data <pfad>.
 //   gruntz.exe [-data <spielverzeichnis>] [-level 1 | -level AREA1/WORLDZ/LEVEL1] [-menu [ziel[:KNOPF]]]
-//              [-res 640x480] [-scale 1] [-mode window|borderless|fullscreen] [-cam <x> <y>] [-quit <sekunden>] [-shot <datei.bmp> [-shot-at <sekunden>]]
+//              [-res 640x480] [-scale 1] [-mode window|borderless|fullscreen] [-integer 0|1] [-borders blur|black] [-cam <x> <y>] [-quit <sekunden>] [-shot <datei.bmp> [-shot-at <sekunden>]]
 //              [-script "<schritte>"] [-grunts | -grunt-gallery] [-music <xmi>] [-sound <wav>]
 // -res ist die Mindestfläche in Bildpixeln: ein größeres oder anders geformtes Fenster zeigt mehr Welt, gleichmäßig
-// skaliert (flow/pointer.h view_size). Mit -shot oder -script bleibt das Bild genau -res groß.
+// skaliert (flow/pointer.h fit_view), ganzzahlig (-integer 1, Vorgabe) oder gebrochen (-integer 0). Ränder ums
+// 640x480-Menü: -borders blur|black. Mit -shot oder -script bleibt das Bild genau -res groß.
+// gruntz.ini neben der Exe hält window, integer_scale und borders; die Kommandozeile geht vor, Alt+Enter speichert.
 // -mode: Fenster (Vorgabe), randlos (Fenster in Bildschirmgröße) oder Vollbild (Bildschirm auf -res umgestellt);
 // Alt+Enter schaltet weiter. Ein Klick fängt die Maus im Bild ein, Alt+Tab gibt sie frei (platform/window.h).
 // Ohne Optionen: Titelbilder -> Hauptmenü -> Levelwahl -> Ladebildschirm -> Level -> Bootybildschirm -> Levelwahl
@@ -45,11 +47,14 @@ int run_session(const Options& opt, const GameData& data) {
     Window window("Gruntz (re-gruntz)", opt.width * opt.scale, opt.height * opt.scale);
     window.set_escape_closes(false);  // Esc: im Level zurück ins Menü, im Menü eine Seite zurück
     window.set_fullscreen_size(opt.width, opt.height);
-    if (opt.mode == "borderless") window.set_mode(Window::Mode::Borderless);
+    if (opt.mode == "window" || opt.mode == "windowed") {
+    } else if (opt.mode == "borderless") window.set_mode(Window::Mode::Borderless);
     else if (opt.mode == "fullscreen") window.set_mode(Window::Mode::Fullscreen);
-    else if (opt.mode != "window") throw std::runtime_error("unbekannte Darstellung: -mode " + opt.mode);
+    else throw std::runtime_error("unbekannte Darstellung: -mode " + opt.mode);
+    Window::Mode saved_mode = window.mode();
     DeviceSink sink(window.handle(), data);
     Session session(data, opt.width, opt.height, &sink);
+    session.set_blur_borders(opt.blur_borders);
 
     std::string hover_button;
     if (!opt.level.empty()) {
@@ -84,13 +89,29 @@ int run_session(const Options& opt, const GameData& data) {
 
         // Bildgröße folgt dem Fenster, -res ist die Mindestfläche. Unbeaufsichtigt bleibt sie fest, damit Bilder und
         // Skriptkoordinaten nicht von der Fenstergröße abhängen.
-        if (!automated) {
-            int vw = 0, vh = 0;
-            view_size(window.width(), window.height(), opt.width, opt.height, vw, vh);
-            if (vw != screen.width() || vh != screen.height()) {
-                screen = Surface(vw, vh);
-                session.set_size(vw, vh);
+        ViewFit fit;
+        if (automated) {
+            fit.view_w = screen.width();
+            fit.view_h = screen.height();
+            fit.dest_w = window.width();
+            fit.dest_h = window.height();
+        } else {
+            fit = fit_view(window.width(), window.height(), opt.width, opt.height, opt.integer_scale);
+            if (fit.view_w != screen.width() || fit.view_h != screen.height()) {
+                screen = Surface(fit.view_w, fit.view_h);
+                session.set_size(fit.view_w, fit.view_h);
             }
+            // Alt+Enter: neue Darstellung merken.
+            if (window.mode() != saved_mode) {
+                saved_mode = window.mode();
+                Options o = opt;
+                o.mode = saved_mode == Window::Mode::Borderless   ? "borderless"
+                         : saved_mode == Window::Mode::Fullscreen ? "fullscreen"
+                                                                  : "window";
+                save_display_settings(o);
+            }
+            // Maus nur im Level einfangen, im Menü frei.
+            window.set_mouse_capture(session.mode() == Session::Mode::Level);
         }
         SessionInput in;
         ScriptFrame sf;
@@ -108,8 +129,7 @@ int run_session(const Options& opt, const GameData& data) {
                 in.pointer.y = y;
             }
         } else if (window.mouse_seen()) {
-            window_to_surface(window.mouse_x(), window.mouse_y(), window.width(), window.height(), screen.width(),
-                              screen.height(), in.pointer.x, in.pointer.y);
+            window_to_surface(window.mouse_x(), window.mouse_y(), fit, in.pointer.x, in.pointer.y);
             in.pointer.left = window.mouse_left();
             in.pointer.right = window.mouse_right();
             in.edge_scroll = GetForegroundWindow() == window.handle();
@@ -126,7 +146,7 @@ int run_session(const Options& opt, const GameData& data) {
         session.update(ms, in);
         if (session.quit()) break;
         session.draw(screen);
-        window.present(screen);
+        window.present(screen, fit.dest_x, fit.dest_y, fit.dest_w, fit.dest_h);
 
         for (const std::string& path : sf.shots) {
             screen.save_bmp(path);
