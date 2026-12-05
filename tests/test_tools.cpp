@@ -1,0 +1,156 @@
+// Werkzeuge (progress/features.txt, Bereich Tools): je Werkzeug ein Fall. Werte aus Dizgruntled GruntInfo.ts
+// ToolInfos, AttackController (Schild, Handschuh-Rutschen, Schwerkraftstiefel), MoveController (Schwimmen 1400/1520 ms,
+// Fliegen 20 x 500 ms, Feder springt) und TileController (Stacheln kosten Schwimmreifen und Feder).
+#include <string>
+
+#include "check.h"
+#include "mini_level.h"
+
+using namespace gruntz;
+using namespace gruntz::test;
+
+namespace {
+
+// Spieler mit Werkzeug bei (3,4) schlägt einmal auf den Gegner (5,4) ohne KI. Liefert dessen Lebenspunkte danach.
+struct Duel {
+    Mini m;
+    int32_t me = 0, foe = 0;
+    Duel(const std::string& dir, const std::string& tool, const std::string& foe_tool = "") : m(dir, 16, 10) {
+        m.grunt(3, 4, tool);
+        m.grunt(5, 4, foe_tool, 1);
+        m.start();
+        foe = m.game.grunt_at(TilePos{5, 4});
+        me = m.ready(3, 4);
+    }
+    long long first_hit() {
+        m.order(me, 5, 4, true);
+        return m.run_until(8000, [&] { return m.info(foe).health < 20 || m.info(foe).tile != (TilePos{5, 4}); });
+    }
+};
+
+}  // namespace
+
+// Tools | Club: Schaden 8, Erholung 3500 ms zwischen zwei Schlägen.
+GRUNTZ_TEST_DATA(tool_club) {
+    Duel d(game_dir, "CLUB");
+    d.first_hit();
+    check(d.m.info(d.foe).health == 12, "Keule: 8 Schaden (" + num(d.m.info(d.foe).health) + ")");
+    const long long second = d.m.run_until(6000, [&] { return d.m.info(d.foe).health < 12; });
+    check(second >= 3400 && second <= 4300, "nächster Schlag nach der Erholung von 3500 ms (" + num(second) + ")");
+}
+
+// Tools | Sword: Schaden 10.
+GRUNTZ_TEST_DATA(tool_sword) {
+    Duel d(game_dir, "SWORD");
+    d.first_hit();
+    check(d.m.info(d.foe).health == 10, "Schwert: 10 Schaden (" + num(d.m.info(d.foe).health) + ")");
+}
+
+// Tools | Shield: halbiert den Schaden, den der Träger bekommt (AttackController.struckByGrunt).
+GRUNTZ_TEST_DATA(tool_shield) {
+    Duel d(game_dir, "CLUB", "SHIELD");
+    d.first_hit();
+    check(d.m.info(d.foe).health == 16, "Keule 8 auf Schild: 4 Schaden (" + num(d.m.info(d.foe).health) + ")");
+}
+
+// Tools | Glovez: der Getroffene rutscht eine Kachel weg (getSlideTarget).
+GRUNTZ_TEST_DATA(tool_glovez) {
+    Duel d(game_dir, "GLOVEZ");
+    d.first_hit();
+    d.m.run(1000);
+    check(d.m.info(d.foe).tile == (TilePos{6, 4}) && d.m.info(d.foe).health == 19,
+          "Handschuh: 1 Schaden und eine Kachel weg (" + num(d.m.info(d.foe).tile.x) + "," + num(d.m.info(d.foe).tile.y) + ")");
+}
+
+// Tools | Gravity bootz: keine Stachelschäden, kein Wegrutschen.
+GRUNTZ_TEST_DATA(tool_gravitybootz) {
+    Duel d(game_dir, "GLOVEZ", "GRAVITYBOOTZ");
+    d.first_hit();
+    d.m.run(1000);
+    check(d.m.info(d.foe).tile == (TilePos{5, 4}), "Schwerkraftstiefel: bleibt trotz Handschuh stehen");
+    Mini m(game_dir);
+    m.grunt(2, 2, "GRAVITYBOOTZ");
+    m.set(4, 2, "SPIKEZ");
+    m.start();
+    const int32_t g = m.ready(2, 2);
+    m.walk(g, 4, 2);
+    m.run(4000);
+    check(m.info(g).health == 20, "auf Stacheln: keine Schäden (" + num(m.info(g).health) + ")");
+}
+
+// Tools | Toob (swim): ins Wasser 1400 ms, schwimmen 1000 ms je Kachel, raus 1520 ms; Stacheln kosten den Reifen.
+GRUNTZ_TEST_DATA(tool_toob) {
+    Mini m(game_dir, 16, 8);
+    m.grunt(2, 4, "TOOB");
+    for (int x = 4; x <= 7; ++x) m.set(x, 4, "WATER");
+    m.set(10, 4, "SPIKEZ");
+    m.start();
+    const int32_t g = m.ready(2, 4);
+    m.order(g, 9, 4);
+    m.run_until(5000, [&] { return m.info(g).tile == (TilePos{4, 4}); });
+    const long long in = m.run_until(3000, [&] { return m.info(g).tool == "TOOBWATER"; });
+    check(in >= 1390 && in <= 1410, "einsteigen 1400 ms (" + num(in) + ")");
+    const long long step = m.run_until(3000, [&] { return m.info(g).tile == (TilePos{5, 4}); });
+    check(step >= 990 && step <= 1010, "Schritt im Wasser 1000 ms (" + num(step) + ")");
+    m.run_until(8000, [&] { return m.info(g).tile == (TilePos{8, 4}); });
+    const long long out = m.run_until(3000, [&] { return m.info(g).tool == "TOOB"; });
+    check(out >= 1510 && out <= 1530, "aussteigen 1520 ms (" + num(out) + ")");
+    m.walk(g, 10, 4);
+    check(m.info(g).tool.empty(), "Stacheln: Schwimmreifen kaputt");
+}
+
+// Tools | Wingz: fliegt über Wasser und Löcher, Flugzeit 20 x 500 ms, danach fällt der Grunt.
+GRUNTZ_TEST_DATA(tool_wingz) {
+    Mini m(game_dir, 16, 8);
+    m.grunt(2, 4, "WINGZ");
+    for (int x = 3; x <= 5; ++x) m.set(x, 4, "WATER");
+    m.set(6, 4, "HOLE");
+    m.start();
+    const int32_t g = m.ready(2, 4);
+    m.walk(g, 8, 4);
+    check(m.info(g).tile == (TilePos{8, 4}) && m.info(g).alive && m.info(g).tool == "WINGZ",
+          "über Wasser und Loch geflogen, gelandet");
+    Mini lake(game_dir, 16, 8);
+    lake.grunt(2, 4, "WINGZ");
+    for (int x = 3; x <= 13; ++x)
+        for (int y = 1; y <= 6; ++y) lake.set(x, y, "WATER");
+    lake.start();
+    const int32_t f = lake.ready(2, 4);
+    // Hin und her über dem See, bis die Flugzeit aufgebraucht ist.
+    lake.order(f, 12, 4);
+    lake.run_until(8000, [&] { return lake.info(f).tile == (TilePos{12, 4}); });
+    lake.order(f, 4, 2);
+    std::string kind;
+    const long long fall = lake.run_until(12000, [&] {
+        for (const GruntPose& p : lake.game.poses())
+            if (p.id == f && p.action == GruntAction::Death) kind = p.death_kind;
+        return !kind.empty();
+    });
+    check(fall >= 0 && kind == "SINK", "Flugzeit aufgebraucht über Wasser: versinkt (" + kind + ")");
+}
+
+// Tools | Spring: springt über Wasser, Loch und Stacheln auf die übernächste Kachel; Stacheln kosten die Feder.
+GRUNTZ_TEST_DATA(tool_spring) {
+    Mini m(game_dir, 16, 8);
+    m.grunt(2, 4, "SPRING");
+    for (int y = 0; y < 8; ++y) m.set(4, y, "WATER");  // Graben quer durchs Level
+    m.start();
+    const int32_t g = m.ready(2, 4);
+    bool wet = false;
+    m.order(g, 6, 4);
+    m.run_until(10000, [&] {
+        wet |= m.info(g).tile.x == 4;
+        return m.info(g).tile == (TilePos{6, 4}) && m.idle(g);
+    });
+    check(m.info(g).tile == (TilePos{6, 4}) && !wet && m.info(g).alive, "über den Wassergraben gesprungen");
+    Mini s(game_dir);
+    s.grunt(2, 2, "SPRING");
+    s.set(5, 1, "METAL");
+    s.set(5, 3, "METAL");
+    s.set(4, 2, "SPIKEZ");
+    s.set(5, 2, "SPIKEZ");
+    s.start();
+    const int32_t h = s.ready(2, 2);
+    s.walk(h, 4, 2);
+    check(s.info(h).tool.empty(), "auf Stacheln gelandet: Feder kaputt");
+}

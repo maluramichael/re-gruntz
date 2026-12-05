@@ -103,24 +103,24 @@ Objects | Ambient sounds | -
 Tools | Bomb | -
 Tools | Boomerang | -
 Tools | Brick | -
-Tools | Club | -
+Tools | Club | tool_club
 Tools | Gauntletz | game_tool_break_rock
-Tools | Glovez | -
+Tools | Glovez | tool_glovez
 Tools | Goober straw | -
-Tools | Gravity bootz | -
+Tools | Gravity bootz | tool_gravitybootz
 Tools | Gun hat | -
 Tools | Nerf gun | -
 Tools | Rock | -
-Tools | Shield | -
+Tools | Shield | tool_shield
 Tools | Shovel | game_shovel_digs
-Tools | Spring | -
+Tools | Spring | tool_spring
 Tools | Spy | -
-Tools | Sword | -
+Tools | Sword | tool_sword
 Tools | Time bomb | -
-Tools | Toob (swim) | -
+Tools | Toob (swim) | tool_toob
 Tools | Wand | -
 Tools | Welder | -
-Tools | Wingz | -
+Tools | Wingz | tool_wingz
 
 # Spielzeuge (einem Gegner geben, er spielt und ist abgelenkt)
 Toys | Baby walker | toy_babywalker

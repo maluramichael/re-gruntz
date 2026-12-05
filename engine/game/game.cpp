@@ -35,7 +35,10 @@ constexpr int kSpikesDamage = 2;                 // SPIKES_DAMAGE (TileControlle
 constexpr uint32_t kCrumbleDelay = 1000;         // CRUMBLE_DELAY (TileController)
 constexpr uint32_t kTinkleDelay = 3200;          // TINKLE_DELAY (FortController)
 constexpr uint32_t kWinDelay = 4960;             // WIN_DELAY (FortController)
-constexpr uint32_t kMegaphoneDelay = 1000;        // MEGAPHONE_DELAY (PickupController)
+constexpr uint32_t kMegaphoneDelay = 1000;
+constexpr uint32_t kStartSwimming = 1400;         // START_SWIMMING_DELAY (MoveController)
+constexpr uint32_t kFinishSwimming = 1520;        // FINISH_SWIMMING_DELAY (MoveController)
+constexpr uint32_t kFlyRate = 500;                // FLY_RATE (MoveController), Flugzeit 20 Stufen        // MEGAPHONE_DELAY (PickupController)
 constexpr uint32_t kFreezeDuration = 10000;       // FREEZE_DURATION (DeathController)
 constexpr uint32_t kUnfreezeDuration = 2000;      // UNFREEZE_DURATION (DeathController)
 constexpr uint32_t kGooDeath = 3500;             // DEATH_TIMES.GOO (DeathController)
@@ -94,7 +97,7 @@ std::vector<TilePos> read_links(const WwdObject& o) {
 enum class TaskKind : uint8_t {
     FinishMove, FinishEntrance, FinishPickup, ToolBreak, ToolDig, FinishTool, Charge, Hurt, DeathDone,
     WalkRetry, Think, AttackHit, FinishAttack, FinishStruck, EndPowerup,
-    ToyTick, ToyTravel, ToyBreak, FinishToy, Unfreeze, FinishUnfreeze, ConversionHurt, Megaphone,
+    ToyTick, ToyTravel, ToyBreak, FinishToy, Unfreeze, FinishUnfreeze, ConversionHurt, Megaphone, EnterWater, ExitWater, Fly,
     TriggerDown, TriggerUp, TriggerLoop, SwitchEnable, Crumble, Tinkle, WinDone,
 };
 
@@ -147,6 +150,10 @@ struct Grunt {
     int play_distance = 0, toy_time = 0;
     uint32_t toy_gen = 0;       // Ticks und Fahrt des Spielzeugs
     bool frozen = false;        // Frostzauber (DeathController.freeze), kein Tod
+    // Flügel (MoveController.startFlying): Flugzeit 20 Stufen zu 500 ms, nur über fly-Kacheln verbraucht
+    int flight = 20;
+    bool flying = false;
+    uint32_t fly_gen = 0;
 
     TilePos occupied() const { return moving ? move_to : tile; }
     bool alive() const { return !removed && !dying; }
@@ -358,9 +365,20 @@ struct Game::Impl {
         }
         return true;
     }
+    // Kachel, über die die Feder springt (MoveController.isSpringable: Tod, Wasser, Loch, Stacheln, kein Grunt).
+    bool springable(TilePos p) const {
+        if (!valid(p) || occ[size_t(index(p))]) return false;
+        return has(p, kTraitDeath | kTraitWater | kTraitHole | kTraitPain);
+    }
     bool can_move_to(const Grunt& g, TilePos from, TilePos to) const {
-        if (!valid(to) || chebyshev(from, to) != 1) return false;
-        if (!can_move_between(from, to)) return false;
+        if (!valid(to)) return false;
+        const int dist = chebyshev(from, to);
+        if (dist == 2 && g.tool == "SPRING") {
+            const TilePos mid{(from.x + to.x) / 2, (from.y + to.y) / 2};
+            if ((to.x - from.x) % 2 || (to.y - from.y) % 2 || !springable(mid)) return false;
+        } else if (dist != 1 || !can_move_between(from, to)) {
+            return false;
+        }
         const uint64_t tr = traits_at(to);
         if (tr & (kTraitNogo | kTraitSolid)) return false;
         if ((tr & kTraitWater) && !is_water_tool(g.tool)) return false;
@@ -402,7 +420,8 @@ struct Game::Impl {
     }
     // Dizgruntled MoveController.move: nur Nachbarkacheln, keine Prüfung der Kachel (Pfeile schieben auch in Wände).
     bool move(Grunt& g, TilePos to) {
-        if (g.exiting || !valid(to) || chebyshev(g.tile, to) != 1) return false;
+        const int dist = chebyshev(g.tile, to);
+        if (g.exiting || !valid(to) || !(dist == 1 || (dist == 2 && g.tool == "SPRING"))) return false;
         face(g, to);
         exit_tile(g);
         if (!g.alive()) return true;  // Loslassen eines Schalters hat die eigene Kachel umgeschaltet (z. B. Brücke)
@@ -437,7 +456,8 @@ struct Game::Impl {
         const uint64_t tr = traits_at(p);
         if (tr & (kTraitNogo | kTraitSolid)) return false;
         if ((tr & kTraitWater) && !is_water_tool(g.tool)) return false;
-        if (tr & (kTraitDeath | kTraitHole)) {
+        const bool flies = g.tool == "WINGZ" && g.flight > 0 && (tr & kTraitFly);
+        if ((tr & (kTraitDeath | kTraitHole)) && !flies) {
             if (!(is_goal && g.team == 0)) return false;
         }
         if (tr & (kTraitPain | kTraitArrow)) {
@@ -502,11 +522,19 @@ struct Game::Impl {
                 break;
             }
             for (const Dir& d : kDirs) {
-                const TilePos q{p.x + d.dx, p.y + d.dy};
+                TilePos q{p.x + d.dx, p.y + d.dy};
                 int32_t extra;
-                if (!passable(g, q, !adjacent && q == target, block_grunts, extra)) continue;
-                if (!can_move_between(p, q)) continue;
-                const int32_t cost = gcost + ((d.dx && d.dy) ? 1001 : 1000) + extra;
+                int32_t step = (d.dx && d.dy) ? 1001 : 1000;
+                if (g.tool == "SPRING" && springable(q)) {
+                    // Flood.ts mit spring: über die Kachel auf die übernächste springen
+                    q = TilePos{p.x + 2 * d.dx, p.y + 2 * d.dy};
+                    step *= 2;
+                    if (!passable(g, q, !adjacent && q == target, block_grunts, extra)) continue;
+                } else {
+                    if (!passable(g, q, !adjacent && q == target, block_grunts, extra)) continue;
+                    if (!can_move_between(p, q)) continue;
+                }
+                const int32_t cost = gcost + step + extra;
                 const size_t qi = size_t(index(q));
                 if (cost >= best[qi]) continue;
                 best[qi] = cost;
@@ -644,6 +672,7 @@ struct Game::Impl {
         }
         if (tr & kTraitPain) {
             if (!g.hurting) hurt(g, 0);
+            if (starts_with(g.tool, "TOOB") || g.tool == "SPRING") lose_tool(g);  // TileController.loseToob/loseSpring
         } else if (g.hurting) {
             g.hurting = false;
             ++g.hurt_gen;
@@ -651,6 +680,12 @@ struct Game::Impl {
         if (tr & (kTraitSolid | kTraitNogo)) {
             explode(g);
             return true;
+        }
+        if (g.tool == "WINGZ" && g.flight > 0) {
+            // TileController: Flügel über fly-Kacheln fliegen statt zu sterben, sonst landen.
+            if (tr & kTraitFly) start_flying(g);
+            else stop_flying(g);
+            if (g.flying) return false;
         }
         int32_t x, y;
         position(g, x, y);
@@ -662,17 +697,22 @@ struct Game::Impl {
         }
         if (tr & kTraitWater) {
             if (g.tool == "TOOB") {
-                // Vereinfacht: ohne Einsteige-Animation (MoveController.startSwimming 1400 ms).
-                g.tool = "TOOBWATER";
-                g.rate = tool_info(g.tool).rate;
+                // MoveController.startSwimming: 1400 ms einsteigen, dann TOOBWATER (Schritt 1000 ms).
+                sound("GRUNTZ/SOUNDZ/TOOBGRUNT/TOOBZGRUNTUI1B", x, y);
+                set_action(g, GruntAction::UseItem);
+                schedule_grunt(g, kStartSwimming, TaskKind::EnterWater);
+                return true;
             } else if (!is_water_tool(g.tool)) {
                 set_death(g, "SINK");
                 sound("GRUNTZ/SOUNDZ/DEATHZ/DEATHZSINK1", x, y, {"A", "B", "C"});
                 return true;
             }
         } else if (g.tool == "TOOBWATER") {
-            g.tool = "TOOB";
-            g.rate = tool_info(g.tool).rate;
+            // MoveController.endSwimming: 1520 ms aussteigen, dann wieder TOOB.
+            sound("GRUNTZ/SOUNDZ/TOOBGRUNT/TOOBZGRUNTUI1B", x, y);
+            set_action(g, GruntAction::UseItem);
+            schedule_grunt(g, kFinishSwimming, TaskKind::ExitWater);
+            return true;
         }
         if (tr & kTraitDeath) {
             const std::string kind = rules->area_info().death;
@@ -685,6 +725,23 @@ struct Game::Impl {
         return false;
     }
 
+    void lose_tool(Grunt& g) {
+        const std::string t = g.tool == "TOOBWATER" ? "TOOB" : g.tool;
+        animate("GRUNTZ/ANIZ/" + t + "GRUNT/LOSEITEM", "GRUNTZ/IMAGEZ/" + t + "GRUNT/LOSEITEM", g.tile,
+                "GRUNTZ/SOUNDZ/" + t + "GRUNT/LOSEITEM");
+        g.tool.clear();
+        g.rate = 600;
+    }
+    void start_flying(Grunt& g) {
+        if (g.flying) return;
+        g.flying = true;
+        schedule(kFlyRate, Task{TaskKind::Fly, g.id, ++g.fly_gen, {}, 0});
+    }
+    void stop_flying(Grunt& g) {
+        if (!g.flying) return;
+        g.flying = false;
+        ++g.fly_gen;
+    }
     void hurt(Grunt& g, int count) {
         g.hurting = true;
         const bool can_hurt = g.tool != "GRAVITYBOOTZ" && g.tool != "WINGZ";
@@ -945,6 +1002,7 @@ struct Game::Impl {
                 g.tool = it.item;
                 g.rate = tool_info(it.item).rate;
                 g.walk_use_tool = false;
+                if (it.item == "WINGZ") g.flight = 20;
                 break;
             case ItemType::Toy:
                 g.toy = it.item;
@@ -1217,6 +1275,24 @@ struct Game::Impl {
             return;
         }
         struck_for_damage(e, damage, by);
+        if (by.tool == "GLOVEZ" && e.alive() && e.tool != "GRAVITYBOOTZ" && !e.moving) {
+            const int dx = e.tile.x - by.tile.x, dy = e.tile.y - by.tile.y;
+            const TilePos slide{e.tile.x + (dx > 0) - (dx < 0), e.tile.y + (dy > 0) - (dy < 0)};
+            if (can_move_to(e, e.tile, slide)) {
+                exit_tile(e);
+                if (!e.alive()) return;
+                enter_tile(e, slide);
+                e.moving = true;
+                e.move_to = slide;
+                e.move_start = now;
+                e.move_rate = std::max(1, tool_info(e.tool).struck_delay);
+                if (e.action != GruntAction::Struck) {  // war beschäftigt: Rutschen trotzdem zu Ende bringen
+                    ++e.gen;
+                    set_action(e, GruntAction::Struck, 1);
+                    schedule_grunt(e, uint32_t(e.move_rate), TaskKind::FinishStruck);
+                }
+            }
+        }
     }
     // AttackController.struckForDamage: Unverwundbar nimmt keinen Schaden und wird nicht unterbrochen, ein
     // eingefrorener Grunt zerspringt (DeathController.shatter).
@@ -1493,6 +1569,19 @@ struct Game::Impl {
             case TaskKind::FinishToy:
                 if (g->toy_gen == t.gen && g->alive()) finish_toy(*g);
                 return;
+            case TaskKind::Fly:
+                // MoveController.fly: Flugzeit sinkt, bei 0 sind die Flügel weg und die Kachel zählt.
+                if (g->fly_gen == t.gen && g->flying && g->alive()) {
+                    if (--g->flight > 0) {
+                        schedule(kFlyRate, Task{TaskKind::Fly, g->id, g->fly_gen, {}, 0});
+                    } else {
+                        g->flying = false;
+                        g->tool.clear();
+                        g->rate = 600;
+                        if (!check_tile_death(*g) && !busy(*g)) check_idle(*g);
+                    }
+                }
+                return;
             case TaskKind::ConversionHurt:
                 // Alle PICKUP_DELAY 2 Lebenspunkte (SPIKES_DAMAGE). Dizgruntled hört damit auch nach dem Powerup
                 // nicht auf; hier endet es mit dem Powerup (eigene Entscheidung).
@@ -1519,13 +1608,32 @@ struct Game::Impl {
         if (!g->alive() || g->exiting) return;
         switch (t.kind) {
             case TaskKind::FinishMove: finish_move(*g); break;
+            case TaskKind::FinishStruck:
+                if (g->moving) {  // Rutschen nach dem Handschuh (AttackController.finishStruck)
+                    g->tile = g->move_to;
+                    g->moving = false;
+                }
+                set_idle(*g);
+                check_idle(*g);
+                break;
             case TaskKind::FinishEntrance:
             case TaskKind::FinishTool:
-            case TaskKind::FinishStruck:
                 set_idle(*g);
                 check_idle(*g);
                 break;
             case TaskKind::FinishPickup: finish_pickup(*g); break;
+            case TaskKind::EnterWater:
+                g->tool = "TOOBWATER";
+                g->rate = tool_info(g->tool).rate;
+                set_idle(*g);
+                check_idle(*g);
+                break;
+            case TaskKind::ExitWater:
+                g->tool = "TOOB";
+                g->rate = tool_info(g->tool).rate;
+                set_idle(*g);
+                check_idle(*g);
+                break;
             case TaskKind::Unfreeze:
                 g->death_kind = "UNFREEZE";
                 set_action(*g, GruntAction::Death);
