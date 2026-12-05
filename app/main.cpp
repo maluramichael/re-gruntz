@@ -8,7 +8,8 @@
 // 640x480-Menü: -borders blur|black. Mit -shot oder -script bleibt das Bild genau -res groß.
 // gruntz.ini neben der Exe hält window, integer_scale und borders; die Kommandozeile geht vor, Alt+Enter speichert.
 // -mode: Fenster (Vorgabe), randlos (Fenster in Bildschirmgröße) oder Vollbild (Bildschirm auf -res umgestellt);
-// Alt+Enter schaltet weiter. Ein Klick fängt die Maus im Bild ein, Alt+Tab gibt sie frei (platform/window.h).
+// Alt+Enter schaltet zwischen Fenster und dem Vollbildmodus aus gruntz.ini (fullscreen = borderless|exclusive).
+// -background (und -shot, -quit, -script): Hintergrundmodus, siehe core/background.h. Ein Klick fängt die Maus im Bild ein, Alt+Tab gibt sie frei (platform/window.h).
 // Ohne Optionen: Titelbilder -> Hauptmenü -> Levelwahl -> Ladebildschirm -> Level -> Bootybildschirm -> Levelwahl
 // (engine/flow/session.h). -level springt gleich ins Level, -menu an ein Ziel des Menüs (Frontend::jump_to, z. B.
 // "main", "area3", "booty"); mit ":KNOPF" steht die Maus bei Bildaufnahmen (-shot) auf diesem Knopf.
@@ -28,6 +29,7 @@
 #include "app.h"
 #include "assets/rez_archive.h"
 #include "audio_sink.h"
+#include "core/background.h"
 #include "core/file.h"
 #include "core/log.h"
 #include "flow/pointer.h"
@@ -47,13 +49,17 @@ int run_session(const Options& opt, const GameData& data) {
     Window window("Gruntz (re-gruntz)", opt.width * opt.scale, opt.height * opt.scale);
     window.set_escape_closes(false);  // Esc: im Level zurück ins Menü, im Menü eine Seite zurück
     window.set_fullscreen_size(opt.width, opt.height);
+    window.set_fullscreen_mode(opt.fullscreen_mode == "fullscreen" ? Window::Mode::Fullscreen : Window::Mode::Borderless);
+    if (opt.mode == "borderless" || opt.mode == "fullscreen") window.set_fullscreen_mode(opt.mode == "fullscreen" ? Window::Mode::Fullscreen : Window::Mode::Borderless);
     if (opt.mode == "window" || opt.mode == "windowed") {
     } else if (opt.mode == "borderless") window.set_mode(Window::Mode::Borderless);
     else if (opt.mode == "fullscreen") window.set_mode(Window::Mode::Fullscreen);
     else throw std::runtime_error("unbekannte Darstellung: -mode " + opt.mode);
     Window::Mode saved_mode = window.mode();
-    DeviceSink sink(window.handle(), data);
-    Session session(data, opt.width, opt.height, &sink);
+    // Hintergrundmodus: kein Ton (core/background.h).
+    std::unique_ptr<DeviceSink> sink;
+    if (!background_mode()) sink = std::make_unique<DeviceSink>(window.handle(), data);
+    Session session(data, opt.width, opt.height, sink.get());
     session.set_blur_borders(opt.blur_borders);
 
     std::string hover_button;
@@ -108,6 +114,7 @@ int run_session(const Options& opt, const GameData& data) {
                 o.mode = saved_mode == Window::Mode::Borderless   ? "borderless"
                          : saved_mode == Window::Mode::Fullscreen ? "fullscreen"
                                                                   : "window";
+                o.fullscreen_mode = window.fullscreen_mode() == Window::Mode::Fullscreen ? "fullscreen" : "borderless";
                 save_display_settings(o);
             }
             // Maus nur im Level einfangen, im Menü frei.
@@ -185,12 +192,7 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
     } catch (const std::exception& ex) {
         gruntz::log_line("Abbruch: %s", ex.what());
         // Unbeaufsichtigte Läufe (-shot, -quit, -script auf dem XP-Testrechner) dürfen nicht an einem Dialog hängen bleiben.
-        bool unattended = false;
-        for (int i = 1; i < __argc; ++i) {
-            const std::string a = __argv[i];
-            unattended |= a == "-shot" || a == "-quit" || a == "-script";
-        }
-        if (!unattended) MessageBoxA(nullptr, ex.what(), "gruntz", MB_ICONERROR | MB_OK);
+        if (!gruntz::background_mode()) MessageBoxA(nullptr, ex.what(), "gruntz", MB_ICONERROR | MB_OK);
         return 1;
     }
 }

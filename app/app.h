@@ -12,7 +12,8 @@ struct Options {
     std::string data_dir;
     std::string level;  // leer: Menü; sonst "-level N" oder Archivpfad
     int width = 640, height = 480, scale = 1;
-    std::string mode = "window";  // -mode window|borderless|fullscreen, Alt+Enter schaltet weiter
+    std::string mode = "window";  // -mode window|borderless|fullscreen
+    std::string fullscreen_mode = "borderless";  // Ziel von Alt+Enter: borderless oder fullscreen (ini: fullscreen)
     bool integer_scale = true;    // -integer 0|1: ganzzahlige Skalierung (flow/pointer.h fit_view)
     bool blur_borders = true;     // -borders blur|black: Ränder ums 640x480-Menü
     std::string ini_path;         // gruntz.ini neben der Exe, Werte daraus gelten, wo die Kommandozeile nichts sagt

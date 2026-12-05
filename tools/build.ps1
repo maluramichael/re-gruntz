@@ -4,6 +4,7 @@
 param([switch]$NoTest, [string]$Game = "")
 $ErrorActionPreference = "Stop"
 $repo = Split-Path -Parent $PSScriptRoot
+& (Join-Path $PSScriptRoot "check-names.ps1")  # gleiche Typnamen in zwei Headern brechen ab (HANDBUCH.md Abschnitt 17)
 # Spieldaten: eigene .local/game, sonst die des Hauptarbeitsbaums (Worktrees haben keine Kopie).
 if (-not $Game) {
 	$Game = Join-Path $repo ".local/game"
@@ -29,6 +30,7 @@ foreach ($exe in "app/Release/gruntz.exe", "tests/Release/gruntz_test.exe") {
 Write-Host "gebaut: $bin/gruntz.exe, $bin/gruntz_test.exe"
 
 if (-not $NoTest) {
+	$env:GRUNTZ_BACKGROUND = "1"  # Test immer im Hintergrundmodus (HANDBUCH.md Abschnitt 18)
 	& (Join-Path $bin "gruntz_test.exe") $Game
 	if ($LASTEXITCODE -ne 0) { throw "gruntz_test fehlgeschlagen" }
 }
