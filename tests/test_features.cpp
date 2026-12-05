@@ -1,0 +1,487 @@
+// Ein Testfall je Spielfunktion (progress/features.txt): kleine, künstliche Level, in denen genau eine Regel wirkt.
+// Erwartete Werte stammen aus Dizgruntled (MIT, _extern/gruntz-dizgruntled), die Stelle steht am Fall.
+#include <algorithm>
+#include <string>
+#include <vector>
+
+#include "assets/image.h"
+#include "assets/rez_archive.h"
+#include "assets/world.h"
+#include "check.h"
+#include "game/game.h"
+#include "game/items.h"
+#include "game/tile_rules.h"
+#include "gfx/surface.h"
+
+using namespace gruntz;
+using gruntz::test::check;
+
+namespace {
+
+std::string num(long long v) { return std::to_string(v); }
+
+int32_t pickup_index(const std::string& item) {
+    for (int32_t i = 1; i < 200; ++i)
+        if (pickup_item(i) == item) return i;
+    return 0;
+}
+
+int32_t tool_index(const std::string& tool) {
+    if (tool.empty()) return 0;
+    for (int32_t i = 1; i < 40; ++i)
+        if (tool_from_index(i) == tool) return i;
+    return 0;
+}
+
+// Künstliches Level im Gebiet 1: w x h Kacheln DEF (begehbar), Objekte nach Bedarf.
+struct Mini {
+    GameData data;
+    WwdLevel level;
+    Game game;
+    TileRules rules{1};
+    int w, h;
+
+    explicit Mini(const std::string& dir, int width = 14, int height = 10) : data(dir), w(width), h(height) {
+        level.tile_directory = "\\AREA1\\TILEZ";
+        WwdPlane p;
+        p.name = "Action";
+        p.flags = WwdPlane::kMainPlane;
+        p.tile_width = p.tile_height = 32;
+        p.tiles_x = w;
+        p.tiles_y = h;
+        p.pixel_width = w * 32;
+        p.pixel_height = h * 32;
+        p.tiles.assign(size_t(w * h), 1);
+        level.planes.push_back(p);
+    }
+    std::vector<WwdObject>& objects() { return level.planes[0].objects; }
+    int32_t tile_id(const char* type) const { return rules.first_tile_of(type); }
+    void set(int x, int y, const char* type) { level.planes[0].tiles[size_t(y * w + x)] = tile_id(type); }
+    WwdObject& add(const char* logic, int x, int y) {
+        WwdObject o;
+        o.id = int32_t(objects().size()) + 1;
+        o.logic = logic;
+        o.x = tile_center(x);
+        o.y = tile_center(y);
+        objects().push_back(o);
+        return objects().back();
+    }
+    void grunt(int x, int y, const std::string& tool = "", int team = 0) {
+        WwdObject& o = add("GruntStartingPoint", x, y);
+        o.powerup = tool_index(tool);
+        o.smarts = team;
+    }
+    void icon(int x, int y, const std::string& image_ref) { add("InGameIcon", x, y).image_set = image_ref; }
+    static int32_t link(int x, int y) { return x * 256 + y; }
+    // TileTrigger auf (x, y), ausgelöst von den Schaltern an den Links.
+    WwdObject& trigger(int x, int y, std::vector<int32_t> switch_links, int delay = 0, int duration = 0) {
+        WwdObject& o = add("TileTrigger", x, y);
+        o.points = delay;
+        o.damage = duration;
+        int32_t* slots[] = {&o.move_rect.left, &o.move_rect.top, &o.move_rect.right, &o.move_rect.bottom};
+        for (size_t i = 0; i < switch_links.size() && i < 4; ++i) *slots[i] = switch_links[i];
+        return o;
+    }
+    void start() { game.load(data, level); }
+    int32_t tile(int x, int y) const { return game.tile(TilePos{x, y}); }
+    const std::string& type(int x, int y) const { return rules.type_name(tile(x, y)); }
+
+    template <class F>
+    long long run_until(uint32_t max_ms, F cond) {
+        for (uint32_t t = 0; t <= max_ms; t += Game::kStepMs) {
+            if (cond()) return t;
+            game.tick(Game::kStepMs);
+        }
+        return cond() ? max_ms : -1;
+    }
+    void run(uint32_t ms) { game.tick(ms); }
+    bool idle(int32_t id) {
+        GruntInfo i;
+        return game.grunt(id, i) && !i.busy;
+    }
+    // Eigener Grunt auf (x, y), nach dem Eintritt bereit.
+    int32_t ready(int x, int y) {
+        const int32_t id = game.grunt_at(TilePos{x, y});
+        run_until(10000, [&] { return idle(id); });
+        return id;
+    }
+    bool order(int32_t id, int x, int y, bool use = false) {
+        game.select(id);
+        return use ? game.command_use(tile_center(x), tile_center(y)) : game.command_move(tile_center(x), tile_center(y));
+    }
+    bool walk(int32_t id, int x, int y, uint32_t max_ms = 20000, bool use = false) {
+        if (!order(id, x, y, use)) return false;
+        return run_until(max_ms, [&] {
+                   GruntInfo i;
+                   return !game.grunt(id, i) || !i.busy;
+               }) >= 0;
+    }
+    GruntInfo info(int32_t id) {
+        GruntInfo i;
+        game.grunt(id, i);
+        return i;
+    }
+    bool event(GameEventKind kind, const std::string& part = std::string()) {
+        for (const GameEvent& e : game.take_events())
+            if (e.kind == kind && (part.empty() || e.sound.find(part) != std::string::npos ||
+                                   e.detail.find(part) != std::string::npos))
+                return true;
+        return false;
+    }
+};
+
+}  // namespace
+
+// Rules | Pick up tools, toys and items (Dizgruntled PickupController: PICKUP_DELAY 1240 ms, Werkzeug ersetzt das alte)
+GRUNTZ_TEST_DATA(feature_pickup) {
+    Mini m(game_dir);
+    m.grunt(2, 2, "SHOVEL");
+    m.icon(6, 2, "GAME_INGAMEICONZ_TOOLZ_GAUNTLETZ");
+    m.start();
+    const int32_t g = m.ready(2, 2);
+    m.order(g, 6, 2);
+    const long long arrive = m.run_until(10000, [&] { return m.info(g).tile == (TilePos{6, 2}); });
+    const long long done = m.run_until(5000, [&] { return m.idle(g); });
+    check(arrive >= 0 && m.info(g).tool == "GAUNTLETZ", "Aufheben: Gauntletz ersetzt die Schaufel (" + m.info(g).tool + ")");
+    check(done >= 1200 && done <= 1300, "Aufheben dauert 1240 ms (" + num(done) + " ms nach der Ankunft)");
+    check(m.game.items().empty(), "Gegenstand ist vom Boden verschwunden");
+}
+
+// Rules | Crumbling bridges (TileController: CRUMBLE_DELAY 1000 ms nach dem Betreten, CRUMBLE -> Gegenkachel)
+GRUNTZ_TEST_DATA(feature_crumble) {
+    Mini m(game_dir);
+    m.grunt(2, 2);
+    m.set(4, 2, "CRUMBLE");
+    m.start();
+    const int32_t g = m.ready(2, 2);
+    const int32_t before = m.tile(4, 2);
+    m.order(g, 6, 2);
+    const long long on = m.run_until(5000, [&] { return m.info(g).tile == (TilePos{4, 2}); });
+    const long long crumbled = m.run_until(3000, [&] { return m.tile(4, 2) != before; });
+    check(on >= 0 && crumbled >= 990 && crumbled <= 1010,
+          "Bröckelbrücke wechselt rund 1000 ms nach dem Betreten (" + num(crumbled) + " ms nach der Ankunft, " +
+              m.type(4, 2) + ")");
+    check(m.rules.toggled(before) == m.tile(4, 2), "Bröckelbrücke wird zu ihrer Gegenkachel");
+}
+
+// Rules | Coloured step switches (SwitchController: Druck schaltet, Verlassen hebt den Schalter ohne Rückschalten)
+GRUNTZ_TEST_DATA(feature_step_switch) {
+    Mini m(game_dir);
+    m.grunt(2, 2);
+    m.set(4, 2, "SWITCH_BSTEP");
+    m.add("TileTriggerSwitch", 4, 2);
+    m.set(8, 6, "BRIDGE_LO");
+    m.trigger(8, 6, {Mini::link(4, 2)});
+    m.start();
+    const int32_t g = m.ready(2, 2);
+    m.walk(g, 4, 2);
+    check(m.type(4, 2) == "SWITCH_BSTEP_LO" && m.type(8, 6) == "BRIDGE", "Trittschalter gedrückt: Brücke hoch");
+    m.walk(g, 5, 3);
+    check(m.type(4, 2) == "SWITCH_BSTEP" && m.type(8, 6) == "BRIDGE", "Schalter verlassen: springt hoch, Brücke bleibt");
+    m.walk(g, 4, 2);
+    check(m.type(8, 6) == "BRIDGE_LO", "zweiter Druck: Brücke wieder unten");
+}
+
+// Rules | Coloured hold switches (SwitchController.release: Halteschalter schaltet beim Verlassen zurück)
+GRUNTZ_TEST_DATA(feature_hold_switch) {
+    Mini m(game_dir);
+    m.grunt(2, 2);
+    m.set(4, 2, "SWITCH_GHOLD");
+    m.add("TileTriggerSwitch", 4, 2);
+    m.set(8, 6, "BRIDGE_LO");
+    m.trigger(8, 6, {Mini::link(4, 2)});
+    m.start();
+    const int32_t g = m.ready(2, 2);
+    m.walk(g, 4, 2);
+    check(m.type(8, 6) == "BRIDGE", "Halteschalter gedrückt: Brücke hoch");
+    m.walk(g, 5, 3);
+    check(m.type(4, 2) == "SWITCH_GHOLD" && m.type(8, 6) == "BRIDGE_LO", "Halteschalter verlassen: Brücke wieder unten");
+}
+
+// Rules | One-time and multi switches (SwitchController: SWITCH_ONE bleibt gedrückt; SWITCH_MANY schaltet erst,
+// wenn alle verknüpften Schalter unten sind, und beim Verlassen wieder zurück)
+GRUNTZ_TEST_DATA(feature_one_multi_switch) {
+    Mini m(game_dir);
+    m.grunt(2, 2);
+    m.grunt(2, 6);
+    m.set(4, 2, "SWITCH_ONE");
+    m.add("TileTriggerSwitch", 4, 2);
+    m.set(10, 2, "BRIDGE_LO");
+    m.trigger(10, 2, {Mini::link(4, 2)});
+    m.set(4, 5, "SWITCH_MANY");
+    m.add("TileTriggerSwitch", 4, 5);
+    m.set(4, 7, "SWITCH_MANY");
+    m.add("TileTriggerSwitch", 4, 7);
+    m.set(10, 6, "BRIDGE_LO");
+    m.trigger(10, 6, {Mini::link(4, 5), Mini::link(4, 7)});
+    m.start();
+    const int32_t a = m.ready(2, 2), b = m.ready(2, 6);
+    m.walk(a, 4, 2);
+    m.walk(a, 5, 2);
+    m.walk(a, 4, 2);
+    check(m.type(4, 2) == "SWITCH_ONE_LO" && m.type(10, 2) == "BRIDGE", "Einmalschalter: bleibt unten, Brücke nur einmal hoch");
+    m.walk(b, 4, 5);
+    check(m.type(10, 6) == "BRIDGE_LO", "Mehrfachschalter: einer allein schaltet nichts");
+    m.walk(a, 4, 7, 30000);
+    check(m.type(10, 6) == "BRIDGE", "Mehrfachschalter: beide gedrückt, Brücke hoch");
+}
+
+// Rules | Timer switches (SwitchController: Zeitschalter gesperrt bis Verzögerung + Dauer, TriggerController
+// schaltet nach der Dauer zurück)
+GRUNTZ_TEST_DATA(feature_timer_switch) {
+    Mini m(game_dir);
+    m.grunt(2, 2);
+    m.set(4, 2, "SWITCH_TIME");
+    m.add("TileTriggerSwitch", 4, 2);
+    m.set(8, 6, "BRIDGE_LO");
+    m.trigger(8, 6, {Mini::link(4, 2)}, 0, 3000);
+    m.start();
+    const int32_t g = m.ready(2, 2);
+    m.order(g, 4, 2);
+    m.run_until(5000, [&] { return m.type(8, 6) == "BRIDGE"; });
+    m.order(g, 5, 3);  // gleich wieder runter vom Schalter
+    const long long off = m.run_until(3000, [&] { return m.info(g).tile == (TilePos{5, 3}); });
+    check(off >= 0 && m.type(4, 2) == "SWITCH_TIME_LO", "Zeitschalter bleibt nach dem Verlassen gesperrt (unten)");
+    const long long back = m.run_until(5000, [&] { return m.type(8, 6) == "BRIDGE_LO"; }) + off;
+    check(back >= 2900 && back <= 3100, "Zeitschalter: Brücke nach 3000 ms wieder unten (" + num(back) + " ms)");
+    m.run(100);
+    check(m.type(4, 2) == "SWITCH_TIME", "Zeitschalter nach Ablauf wieder frei (" + m.type(4, 2) + ")");
+}
+
+// Rules | Orange and red switches (SwitchController: rot schaltet alle roten Pyramiden, orange gibt gesperrte
+// orange Schalter frei und löst sie aus)
+GRUNTZ_TEST_DATA(feature_orange_red_switch) {
+    Mini m(game_dir);
+    m.grunt(2, 2);
+    m.set(4, 2, "SWITCH_RSTEP");
+    m.add("TileTriggerSwitch", 4, 2);
+    m.set(9, 1, "PYRAMID_RED");
+    m.set(11, 8, "PYRAMID_RED");
+    m.set(4, 6, "SWITCH_ORANGE");
+    WwdObject& orange = m.add("TileTriggerSwitch", 4, 6);
+    orange.move_rect.left = Mini::link(8, 8);
+    m.set(8, 8, "SWITCH_ORANGE_LO");
+    m.add("TileTriggerSwitch", 8, 8);
+    m.set(12, 4, "BRIDGE_LO");
+    m.trigger(12, 4, {Mini::link(8, 8)});
+    m.start();
+    const int32_t g = m.ready(2, 2);
+    m.walk(g, 4, 2);
+    check(m.type(9, 1) == "PYRAMID_RED_LO" && m.type(11, 8) == "PYRAMID_RED_LO", "roter Schalter: alle roten Pyramiden unten");
+    m.walk(g, 4, 6);
+    check(m.type(8, 8) == "SWITCH_ORANGE" && m.type(12, 4) == "BRIDGE",
+          "oranger Schalter: gesperrter oranger Schalter frei, seine Brücke hoch (" + m.type(8, 8) + ")");
+}
+
+// Rules | Secret switches and secret tiles (SwitchController: Geheimschalter mit Ton SECRETSWITCH; TileSecretTrigger
+// setzt eine feste Kachel)
+GRUNTZ_TEST_DATA(feature_secret_switch) {
+    Mini m(game_dir);
+    m.grunt(2, 2);
+    m.set(4, 2, "SWITCH_SECRET");
+    m.add("TileTriggerSwitch", 4, 2);
+    m.set(9, 5, "WATER");
+    WwdObject& t = m.add("TileSecretTrigger", 9, 5);
+    t.smarts = m.tile_id("BRIDGE");
+    t.move_rect.left = Mini::link(4, 2);
+    m.start();
+    const int32_t g = m.ready(2, 2);
+    m.game.take_events();
+    m.order(g, 4, 2);
+    bool sound = false;
+    m.run_until(5000, [&] {
+        for (const GameEvent& e : m.game.take_events())
+            if (e.sound.find("SECRETSWITCH") != std::string::npos) sound = true;
+        return m.type(9, 5) == "BRIDGE";
+    });
+    check(m.type(9, 5) == "BRIDGE", "Geheimschalter setzt die feste Kachel (Wasser -> Brücke)");
+    check(sound, "Ton GAME/SOUNDZ/SECRETSWITCH");
+}
+
+// Rules | Switches that need an item (SwitchController: Kontrollpunktschalter mit smarts = verlangter Gegenstand)
+GRUNTZ_TEST_DATA(feature_item_switch) {
+    Mini m(game_dir);
+    m.grunt(2, 2);
+    m.grunt(2, 6, "GAUNTLETZ");
+    m.set(5, 4, "SWITCH_CHECK");
+    m.add("TileTriggerSwitch", 5, 4).smarts = pickup_index("GAUNTLETZ");
+    m.set(10, 4, "PYRAMID_CHECK");
+    m.trigger(10, 4, {Mini::link(5, 4)});
+    m.start();
+    const int32_t a = m.ready(2, 2), b = m.ready(2, 6);
+    m.walk(a, 5, 4);
+    check(m.type(5, 4) == "SWITCH_CHECK", "ohne Gauntletz bleibt der Schalter oben");
+    m.walk(a, 4, 2);
+    m.walk(b, 5, 4);
+    check(m.type(5, 4) == "SWITCH_CHECK_LO" && m.type(10, 4) == "PYRAMID_CHECK_LO",
+          "mit Gauntletz: Schalter unten, Pyramide weg (" + m.type(10, 4) + ")");
+}
+
+// Rules | Pyramids toggled by switches (TileToggles: PYRAMID_ONE fest <-> PYRAMID_ONE_LO begehbar)
+GRUNTZ_TEST_DATA(feature_pyramid) {
+    Mini m(game_dir);
+    m.grunt(2, 2);
+    m.set(4, 2, "SWITCH_YSTEP");
+    m.add("TileTriggerSwitch", 4, 2);
+    m.set(8, 2, "PYRAMID_ONE");
+    m.trigger(8, 2, {Mini::link(4, 2)});
+    m.start();
+    const int32_t g = m.ready(2, 2);
+    check(!m.order(g, 8, 2) || m.info(g).tile != (TilePos{8, 2}), "Pyramide oben ist fest");
+    m.walk(g, 4, 2);
+    check(m.type(8, 2) == "PYRAMID_ONE_LO", "Schalter: Pyramide unten");
+    m.walk(g, 8, 2);
+    check(m.info(g).tile == (TilePos{8, 2}), "über die abgesenkte Pyramide laufen");
+}
+
+// Rules | Checkpoint switch and flag (CheckpointFlagController: Fahne, wenn alle Kontrollpunktschalter unten sind)
+GRUNTZ_TEST_DATA(feature_checkpoint) {
+    Mini m(game_dir);
+    m.grunt(2, 2);
+    m.set(4, 2, "SWITCH_CHECK");
+    m.add("TileTriggerSwitch", 4, 2);
+    m.add("CheckpointTrigger", 7, 5).move_rect.left = Mini::link(4, 2);
+    m.start();
+    const int32_t g = m.ready(2, 2);
+    m.game.take_events();
+    m.order(g, 4, 2);
+    bool flag = false, rise = false;
+    m.run_until(5000, [&] {
+        for (const GameEvent& e : m.game.take_events()) {
+            if (e.kind == GameEventKind::Checkpoint && e.x == tile_center(7) && e.y == tile_center(5)) flag = true;
+            if (e.sound.find("FLAGRISE") != std::string::npos) rise = true;
+        }
+        return flag;
+    });
+    check(flag && rise, "Kontrollpunkt: Fahne bei (7,5) mit Ton FLAGRISE");
+}
+
+// Rules | Grunts enter through a wormhole (GruntController.init: Entrance ONE, TELEPORT_TIME 4600 + 1770 ms)
+GRUNTZ_TEST_DATA(feature_entrance) {
+    Mini m(game_dir);
+    m.grunt(3, 3);
+    m.start();
+    const int32_t g = m.game.grunt_at(TilePos{3, 3});
+    bool voice = false;
+    for (const GameEvent& e : m.game.take_events())
+        if (e.kind == GameEventKind::Voice && e.sound.find("VOICES/ENTRANCEZ/") == 0) voice = true;
+    bool entrance = false;
+    for (const GruntPose& p : m.game.poses())
+        if (p.id == g && p.action == GruntAction::Entrance && p.entrance_kind == "ONE") entrance = true;
+    const long long ready = m.run_until(10000, [&] { return m.idle(g); });
+    check(entrance && voice, "Eintritt durch das Wurmloch (ENTRANCEZ/ONE) mit Eintrittsstimme");
+    check(ready >= 6360 && ready <= 6380, "Eintritt dauert 6370 ms (" + num(ready) + ")");
+}
+
+// Objects | Giant rocks break as a whole (GiantRockController: alle 9 Kacheln aus den Rechtecken)
+GRUNTZ_TEST_DATA(feature_giant_rock) {
+    Mini m(game_dir);
+    m.grunt(2, 5, "GAUNTLETZ");
+    for (int y = 4; y <= 6; ++y)
+        for (int x = 6; x <= 8; ++x) m.set(x, y, "GROCK");
+    WwdObject& r = m.add("GiantRock", 7, 5);
+    const int32_t floor = m.tile_id("DEF");
+    for (WwdRect* rc : {&r.move_rect, &r.hit_rect, &r.attack_rect}) rc->left = rc->top = rc->right = floor;
+    m.start();
+    const int32_t g = m.ready(2, 5);
+    m.walk(g, 6, 5, 30000, true);
+    int broken = 0;
+    for (int y = 4; y <= 6; ++y)
+        for (int x = 6; x <= 8; ++x) broken += m.tile(x, y) == floor;
+    check(broken == 9, "Riesenfels bricht mit einem Schlag ganz (" + num(broken) + " von 9 Kacheln)");
+}
+
+// Teil von Objects | Brickz: Gauntletz nimmt den obersten Ziegel (BrickzController.break). Die Zeile zählt erst mit
+// Legen (Werkzeug BRICK) und den Farben, siehe feature_brickz_lay.
+GRUNTZ_TEST_DATA(feature_brickz_break) {
+    Mini m(game_dir);
+    m.grunt(2, 2, "GAUNTLETZ");
+    m.set(5, 2, "BRICKZ_N");
+    m.add("Brickz", 5, 2);
+    m.start();
+    const int32_t g = m.ready(2, 2);
+    m.walk(g, 5, 2, 20000, true);
+    check(m.rules.type_name(m.tile(5, 2)).compare(0, 7, "BRICKZ_") != 0, "Ziegel gebrochen (" + m.type(5, 2) + ")");
+}
+
+// Objects | Covered items revealed by tools (HiddenPickupController: Gegenstand unter Fels erscheint nach dem Bruch)
+GRUNTZ_TEST_DATA(feature_covered_item) {
+    Mini m(game_dir);
+    m.grunt(2, 2, "GAUNTLETZ");
+    m.set(5, 2, "ROCK");
+    m.add("CoveredPowerup", 5, 2).powerup = pickup_index("COIN");
+    m.start();
+    const int32_t g = m.ready(2, 2);
+    check(m.game.hidden_items() == 1, "Münze liegt verdeckt unter dem Fels");
+    m.walk(g, 5, 2, 20000, true);
+    bool shown = false;
+    for (const Game::Item& it : m.game.items())
+        if (it.item == "COIN" && it.tile == (TilePos{5, 2})) shown = true;
+    check(shown && m.game.hidden_items() == 0, "nach dem Bruch liegt die Münze sichtbar auf der Kachel");
+}
+
+// Combat | Stamina recharge (AttackController.chargeStamina: nach dem Werkzeug 0, 20 Stufen über itemRecharge)
+GRUNTZ_TEST_DATA(feature_stamina) {
+    Mini m(game_dir);
+    m.grunt(2, 2, "GAUNTLETZ");
+    m.set(4, 2, "ROCK");
+    m.start();
+    const int32_t g = m.ready(2, 2);
+    m.walk(g, 4, 2, 20000, true);
+    const int after = m.info(g).stamina;
+    const ToolInfo& ti = tool_info("GAUNTLETZ");
+    const int recharge = ti.item_recharge ? ti.item_recharge : ti.recharge;
+    const long long full = m.run_until(uint32_t(recharge + 2000), [&] { return m.info(g).stamina == 20; });
+    check(after < 20, "nach dem Werkzeug ist die Ausdauer verbraucht (" + num(after) + ")");
+    const long long expect = (20 - after) * recharge / 20;  // je Stufe itemRecharge / 20
+    check(full >= expect - 20 && full <= expect + 20,
+          "Ausdauer erholt sich in Stufen zu itemRecharge/20 (" + num(recharge) + " ms für 20): erwartet " + num(expect) +
+              ", gemessen " + num(full));
+}
+
+// Combat | Death animations by cause (TileController.checkTileDeath, DeathController DEATH_TIMES)
+GRUNTZ_TEST_DATA(feature_death_kinds) {
+    struct Case {
+        const char* tile;
+        const char* kind;
+        int ms;
+    };
+    // Kachel unter dem stehenden Grunt wechselt (wie eine abgesenkte Brücke): Wasser SINK, Loch HOLE, Wand EXPLODE.
+    const Case cases[] = {{"BRIDGE_LO", "SINK", 1850}, {"HOLE", "HOLE", 1300}, {"METAL", "EXPLODE", 480}};
+    for (const Case& c : cases) {
+        Mini m(game_dir);
+        m.grunt(2, 2);
+        m.start();
+        const int32_t g = m.ready(2, 2);
+        m.game.set_tile(TilePos{2, 2}, m.tile_id(c.tile));
+        std::string kind;
+        m.run_until(6000, [&] {
+            for (const GruntPose& p : m.game.poses())
+                if (p.id == g && p.action == GruntAction::Death) kind = p.death_kind;
+            return !kind.empty();
+        });
+        const long long gone = m.run_until(10000, [&] {
+            GruntInfo i;
+            return !m.game.grunt(g, i);
+        });
+        check(kind == c.kind, std::string(c.tile) + ": Todesart " + c.kind + " (" + kind + ")");
+        check(gone >= c.ms - 20 && gone <= c.ms + 20, std::string(c.kind) + " dauert " + num(c.ms) + " ms (" + num(gone) + ")");
+    }
+}
+
+// Display | Light images (Dizgruntled rez/getImageRez.ts: Lichtbild = Farbe vom Code, Farbindex als Deckkraft)
+GRUNTZ_TEST(feature_light_images) {
+    PidImage img;
+    img.width = 2;
+    img.height = 1;
+    img.pixels = {255, 128};
+    img.opaque = {1, 1};
+    const Sprite light = Sprite::from_light(img, rgb(0, 200, 0));
+    Surface s(2, 1);
+    s.clear(rgb(100, 0, 0));
+    s.blit(light, 0, 0);
+    check(s.pixels()[0] == rgb(0, 200, 0), "Index 255: volle Lichtfarbe");
+    const uint32_t mid = s.pixels()[1];
+    check(((mid >> 16) & 0xff) > 45 && ((mid >> 16) & 0xff) < 55 && ((mid >> 8) & 0xff) > 95 && ((mid >> 8) & 0xff) < 105,
+          "Index 128: halb Licht, halb Grund");
+}

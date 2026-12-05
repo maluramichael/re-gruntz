@@ -27,7 +27,7 @@ Data | Load all levels (planes, objects, tile types) | all_levels_decode,game_lo
 Display | Tile planes with parallax background | level_view_resolves_images
 Display | Animated level objects and eye candy | anim_level_objects_all_levels,anim_frame_timing_real_ani
 Display | Grunts in team colours, all eight directions | anim_grunt_animations_all_directions,anim_team_colors
-Display | Light images (coloured light effects) | -
+Display | Light images (coloured light effects) | feature_light_images
 Display | Window, borderless and fullscreen, Alt+Enter | -
 Display | Any window size without distortion, integer scale, blurred borders | integration_pointer,integration_backdrop,integration_view_size_change
 Display | Mouse capture in a level | -
@@ -61,29 +61,29 @@ Menu | Credits | -
 
 # Kachelregeln
 Rules | Walk with path finding in eight directions | game_pathfinding
-Rules | Pick up tools, toys and items | -
+Rules | Pick up tools, toys and items | feature_pickup
 Rules | Arrows push grunts | game_arrow_pushes
 Rules | Death tiles: water, holes, area hazards | game_death_tiles
 Rules | Spikes hurt | game_spikes_hurt
-Rules | Crumbling bridges | -
+Rules | Crumbling bridges | feature_crumble
 Rules | Bridges raised and lowered by switches | game_switch_bridge_pickup
-Rules | Coloured step switches | -
-Rules | Coloured hold switches | -
-Rules | One-time and multi switches | -
-Rules | Timer switches | -
-Rules | Orange and red switches | -
-Rules | Secret switches and secret tiles | -
-Rules | Switches that need an item | -
-Rules | Pyramids toggled by switches | -
-Rules | Checkpoint switch and flag | -
-Rules | Grunts enter through a wormhole | -
+Rules | Coloured step switches | feature_step_switch
+Rules | Coloured hold switches | feature_hold_switch
+Rules | One-time and multi switches | feature_one_multi_switch
+Rules | Timer switches | feature_timer_switch
+Rules | Orange and red switches | feature_orange_red_switch
+Rules | Secret switches and secret tiles | feature_secret_switch
+Rules | Switches that need an item | feature_item_switch
+Rules | Pyramids toggled by switches | feature_pyramid
+Rules | Checkpoint switch and flag | feature_checkpoint
+Rules | Grunts enter through a wormhole | feature_entrance
 Rules | Warpstone exit wins the level | game_win_level1
 Rules | Level lost when all grunts die | integration_lost_booty
 
 # Levelobjekte
-Objects | Giant rocks break as a whole | -
+Objects | Giant rocks break as a whole | feature_giant_rock
 Objects | Brickz: break and lay, colours | -
-Objects | Covered items revealed by tools | -
+Objects | Covered items revealed by tools | feature_covered_item
 Objects | Teleporters | -
 Objects | Secret teleporters and secret levels | -
 Objects | Rolling balls | -
@@ -158,8 +158,8 @@ Items | Toy box | -
 # Kampf
 Combat | Melee with tool damage and stamina | game_combat
 Combat | Ranged attacks and projectiles | -
-Combat | Death animations by cause | -
-Combat | Stamina recharge | -
+Combat | Death animations by cause | feature_death_kinds
+Combat | Stamina recharge | feature_stamina
 
 # KI der Gegner
 AI | Dumb chaser | -
