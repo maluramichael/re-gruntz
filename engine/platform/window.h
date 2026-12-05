@@ -9,8 +9,9 @@ class Surface;
 
 // Hauptfenster mit Nachrichtenschleife, Tasten- und Mauszustand. Zeigt einen Surface per GDI
 // (StretchDIBits, auf jedem XP vorhanden), skaliert auf die Fenstergröße.
-// Drei Darstellungsarten, Alt+Enter schaltet weiter: Fenster -> randlos (Fenster in Bildschirmgröße, Auflösung
-// bleibt) -> Vollbild (Bildschirm auf die Vollbildauflösung umgestellt) -> Fenster. Ein Klick ins Bild fängt die Maus
+// Drei Darstellungsarten: Fenster, randlos (Fenster in Bildschirmgröße, Auflösung bleibt), Vollbild (Bildschirm auf
+// die Vollbildauflösung umgestellt). Alt+Enter schaltet zwischen Fenster und dem eingestellten Vollbildmodus
+// (set_fullscreen_mode, Vorgabe randlos) hin und her. Im Hintergrundmodus (core/background.h) nie Vollbild. Ein Klick ins Bild fängt die Maus
 // im Bild ein (ClipCursor, damit das Scrollen am Rand auch im Fenster geht), Fokusverlust (Alt+Tab) gibt sie frei.
 class Window {
 public:
@@ -31,6 +32,9 @@ public:
     void set_mode(Mode m);
     Mode mode() const { return mode_; }
     void set_fullscreen_size(int w, int h) { fullscreen_w_ = w; fullscreen_h_ = h; }
+    // Vollbildmodus für Alt+Enter: Borderless (Vorgabe) oder Fullscreen.
+    void set_fullscreen_mode(Mode m) { if (m != Mode::Windowed) fullscreen_mode_ = m; }
+    Mode fullscreen_mode() const { return fullscreen_mode_; }
     // Maus einfangen erlaubt (im Level ja, im Menü nein). false gibt sie sofort frei.
     void set_mouse_capture(bool allowed);
 
@@ -66,6 +70,8 @@ private:
     bool mouse_seen_ = false;
     bool escape_closes_ = true;
     Mode mode_ = Mode::Windowed;
+    Mode fullscreen_mode_ = Mode::Borderless;
+    bool background_ = false;
     int fullscreen_w_ = 640, fullscreen_h_ = 480;
     bool display_changed_ = false;
     char display_device_[32] = {};    // Bildschirm, dessen Auflösung umgestellt ist (MONITORINFOEX::szDevice)

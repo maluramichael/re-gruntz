@@ -5,6 +5,7 @@
 #include <string>
 
 #include "app.h"
+#include "core/background.h"
 #include "core/file.h"
 #include "core/log.h"
 
@@ -28,6 +29,8 @@ void load_ini(Options& o) {
         const std::string key = trim(line.substr(0, eq)), value = trim(line.substr(eq + 1));
         if (key == "window" && (value == "windowed" || value == "borderless" || value == "fullscreen"))
             o.mode = value == "windowed" ? "window" : value;
+        else if (key == "fullscreen" && (value == "borderless" || value == "exclusive"))
+            o.fullscreen_mode = value == "exclusive" ? "fullscreen" : "borderless";
         else if (key == "integer_scale" && (value == "0" || value == "1")) o.integer_scale = value == "1";
         else if (key == "borders" && (value == "blur" || value == "black")) o.blur_borders = value == "blur";
     }
@@ -36,9 +39,11 @@ void load_ini(Options& o) {
 }  // namespace
 
 void save_display_settings(const Options& o) {
+    if (background_mode()) return;
     std::ofstream out(o.ini_path, std::ios::trunc);
     out << "# re-gruntz, Anzeige (Alt+Enter speichert window)\n"
         << "window = " << (o.mode == "window" ? "windowed" : o.mode) << "\n"
+        << "fullscreen = " << (o.fullscreen_mode == "fullscreen" ? "exclusive" : "borderless") << "\n"
         << "integer_scale = " << (o.integer_scale ? 1 : 0) << "\n"
         << "borders = " << (o.blur_borders ? "blur" : "black") << "\n";
     if (!out) log_line("Einstellungen nicht schreibbar: %s", o.ini_path.c_str());
@@ -48,13 +53,13 @@ Options parse_options() {
     Options o;
     o.data_dir = exe_directory();
     o.ini_path = path_join(exe_directory(), "gruntz.ini");
-    // Unbeaufsichtigte Läufe (Bilder, Skripte, Tests) hängen nicht von gespeicherten Einstellungen ab.
-    bool unattended = false;
+    // Unbeaufsichtigte Läufe (Bilder, Skripte, Tests) laufen im Hintergrundmodus und hängen nicht von gespeicherten
+    // Einstellungen ab (core/background.h).
     for (int i = 1; i < __argc; ++i) {
         const std::string a = __argv[i];
-        unattended |= a == "-shot" || a == "-script" || a == "-quit";
+        if (a == "-shot" || a == "-script" || a == "-quit" || a == "-background") set_background_mode();
     }
-    if (!unattended) load_ini(o);
+    if (!background_mode()) load_ini(o);
     for (int i = 1; i < __argc; ++i) {
         const std::string a = __argv[i];
         const bool has1 = i + 1 < __argc, has2 = i + 2 < __argc;

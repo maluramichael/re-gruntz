@@ -4,6 +4,7 @@
 
 #include <stdexcept>
 
+#include "core/background.h"
 #include "gfx/surface.h"
 
 namespace gruntz {
@@ -45,7 +46,14 @@ Window::Window(const std::string& title, int client_width, int client_height) {
     if (!hwnd_) throw std::runtime_error("Fenster ließ sich nicht anlegen");
     width_ = client_width;
     height_ = client_height;
-    ShowWindow(hwnd_, SW_SHOW);
+    background_ = background_mode();
+    if (background_) {
+        // Hintergrundmodus: nie Fokus, hinter allen anderen Fenstern (HANDBUCH.md Abschnitt 18).
+        ShowWindow(hwnd_, SW_SHOWNOACTIVATE);
+        SetWindowPos(hwnd_, HWND_BOTTOM, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+    } else {
+        ShowWindow(hwnd_, SW_SHOW);
+    }
     UpdateWindow(hwnd_);
 }
 
@@ -67,7 +75,7 @@ void Window::set_mouse_capture(bool allowed) {
 }
 
 void Window::clip_mouse(bool on) {
-    if (on && !capture_allowed_) return;
+    if (on && (!capture_allowed_ || background_)) return;
     mouse_clipped_ = on;
     if (!on) {
         ClipCursor(nullptr);
@@ -83,6 +91,7 @@ void Window::clip_mouse(bool on) {
 }
 
 void Window::set_mode(Mode m) {
+    if (background_ && m != Mode::Windowed) return;  // Hintergrundmodus: nie Vollbild
     if (mode_ == Mode::Windowed && m != Mode::Windowed) {
         placement_.length = sizeof(placement_);
         GetWindowPlacement(hwnd_, &placement_);
@@ -199,8 +208,9 @@ LRESULT Window::handle_message(UINT msg, WPARAM wp, LPARAM lp) {
         break;
     case WM_SYSKEYDOWN:
         if (wp == VK_RETURN && (lp & (1 << 29)) && !(lp & (1 << 30))) {  // Alt gedrückt, keine Wiederholung
-            set_mode(mode_ == Mode::Windowed ? Mode::Borderless
-                     : mode_ == Mode::Borderless ? Mode::Fullscreen : Mode::Windowed);
+            // Hin und her zwischen Fenster und dem eingestellten Vollbildmodus (HANDBUCH.md Abschnitt 7), nicht im
+            // Kreis: ein Druck führt immer zurück ins Fenster. Das Enter kommt nicht im Spiel an.
+            if (!background_) set_mode(mode_ == Mode::Windowed ? fullscreen_mode_ : Mode::Windowed);
             return 0;
         }
         keys_[wp & 0xff] = true;
