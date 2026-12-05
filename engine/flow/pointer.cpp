@@ -11,8 +11,11 @@ void window_to_surface(int window_x, int window_y, const ViewFit& f, int& x, int
         x = y = -1;
         return;
     }
-    x = int(static_cast<long long>(window_x - f.dest_x) * f.view_w / (std::max)(1, f.dest_w));
-    y = int(static_cast<long long>(window_y - f.dest_y) * f.view_h / (std::max)(1, f.dest_h));
+    // Mitte des Fensterpixels umrechnen, nicht seine linke obere Ecke: bei gebrochenem Faktor (1,5) träfe die Ecke
+    // sonst den Nachbarpixel (test_display.cpp display_mouse_roundtrip).
+    const long long dx = 2LL * (window_x - f.dest_x) + 1, dy = 2LL * (window_y - f.dest_y) + 1;
+    x = int(std::floor(double(dx) * f.view_w / (2.0 * (std::max)(1, f.dest_w))));
+    y = int(std::floor(double(dy) * f.view_h / (2.0 * (std::max)(1, f.dest_h))));
     x = (std::max)(0, (std::min)(x, f.view_w - 1));
     y = (std::max)(0, (std::min)(y, f.view_h - 1));
 }

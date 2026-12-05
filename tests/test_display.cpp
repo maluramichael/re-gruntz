@@ -1,0 +1,196 @@
+// Automatische Tests für Anzeige und Steuerung, unsichtbar und ohne Spieldaten (re-playbook HANDBUCH.md Abschnitt 22,
+// nach templates/tests/test_display.cpp). Fenster unsichtbar, Eingaben per SendMessage an genau dieses Fenster, nie
+// ClipCursor, SendInput oder exklusives Vollbild. Nicht übernommen, weil re-gruntz das nicht hat: Kamera-Drehung (8)
+// und D3D9-Geräteverlust (9, Ausgabe über GDI).
+#include <windows.h>
+
+#include <string>
+
+#include "check.h"
+#include "core/background.h"
+#include "flow/pointer.h"
+#include "gfx/surface.h"
+#include "platform/window.h"
+
+using namespace gruntz;
+using gruntz::test::check;
+
+namespace {
+std::string n(long long v) { return std::to_string(v); }
+}  // namespace
+
+// 1. Skalierung (HANDBUCH.md Abschnitt 5 und 22): 10-%-Regel und 25-%-Grenze, Tabelle für 640x480.
+GRUNTZ_TEST(display_scale_table) {
+    struct Case {
+        int w, h, scale;  // 0 = gebrochen
+        const char* why;
+    };
+    const Case cases[] = {
+        {800, 600, 1, "roh 1,25: abrunden auf 1"},
+        {1280, 720, 0, "roh 1,5: aufrunden ragte über, abrunden verlöre 33 %, also gebrochen"},
+        {1366, 768, 0, "roh 1,6: gebrochen"},
+        {1600, 900, 2, "roh 1,875: aufrunden, 960 Zeilen ragen 6,7 % über 900"},
+        {1920, 1080, 2, "roh 2,25: abrunden auf 2"},
+        {2000, 855, 0, "roh 1,78: gebrochen"},
+        {2560, 1080, 2, "roh 2,25: 2"},
+        {2560, 1440, 3, "roh 3: genau"},
+        {3440, 1440, 3, "roh 3: 3"},
+        {3840, 2160, 4, "roh 4,5: abrunden auf 4 (5 ragte 11 % über)"},
+    };
+    for (const Case& c : cases) {
+        const ViewFit f = fit_view(c.w, c.h, 640, 480, true);
+        check(f.scale == c.scale, n(c.w) + "x" + n(c.h) + ": Faktor " + n(f.scale) + ", " + c.why);
+    }
+}
+
+// 2. Maus zurück: die Mitte eines Bildpixels im Fenster landet wieder auf genau diesem Bildpixel.
+GRUNTZ_TEST(display_mouse_roundtrip) {
+    const int sizes[][2] = {{1600, 900}, {1280, 720}, {3840, 2160}};
+    for (const auto& wh : sizes) {
+        const ViewFit f = fit_view(wh[0], wh[1], 640, 480, true);
+        bool ok = true;
+        for (int sx : {0, 100, f.view_w - 1})
+            for (int sy : {0, 50, f.view_h - 1}) {
+                const int wx = f.dest_x + (2 * sx + 1) * f.dest_w / (2 * f.view_w);
+                const int wy = f.dest_y + (2 * sy + 1) * f.dest_h / (2 * f.view_h);
+                int x = -1, y = -1;
+                window_to_surface(wx, wy, f, x, y);
+                ok = ok && x == sx && y == sy;
+            }
+        check(ok, n(wh[0]) + "x" + n(wh[1]) + ": Fensterpunkt -> Bildpixel trifft die Ecken und die Mitte");
+    }
+}
+
+// 3. Fenster und randlos am unsichtbaren Fenster: Stil und Lage, zurück mit alter Zeichenfläche. Nie exklusiv.
+GRUNTZ_TEST(display_window_modes) {
+    Window window("display_window_modes", 320, 240, false);
+    HWND h = window.handle();
+    RECT before = {};
+    GetClientRect(h, &before);
+    window.set_mode(Window::Mode::Borderless);
+    MONITORINFO mi = {sizeof(mi)};
+    GetMonitorInfoA(MonitorFromWindow(h, MONITOR_DEFAULTTONEAREST), &mi);
+    RECT r = {};
+    GetWindowRect(h, &r);
+    check((GetWindowLongA(h, GWL_STYLE) & WS_POPUP) != 0 && (GetWindowLongA(h, GWL_STYLE) & WS_CAPTION) == 0,
+          "randlos: WS_POPUP ohne Titelleiste");
+    check(EqualRect(&r, &mi.rcMonitor) != 0, "randlos: Fenster deckt den Monitor");
+    check(!IsWindowVisible(h), "Testfenster bleibt unsichtbar");
+    window.set_mode(Window::Mode::Windowed);
+    RECT c = {};
+    GetClientRect(h, &c);
+    check((GetWindowLongA(h, GWL_STYLE) & WS_CAPTION) != 0, "Fenster: mit Titelleiste");
+    check(c.right == before.right && c.bottom == before.bottom,
+          "Fenster: alte Zeichenfläche " + n(before.right) + "x" + n(before.bottom) + " (" + n(c.right) + "x" + n(c.bottom) + ")");
+}
+
+// 4. Alt+Enter (Abschnitt 7): einmal umschalten, gehalten nicht nochmal, hin und her statt im Kreis, Enter keine
+//    Taste, WM_SYSCHAR verschluckt, Enter allein bleibt Taste.
+GRUNTZ_TEST(display_alt_enter) {
+    Window window("display_alt_enter", 160, 120, false);
+    HWND h = window.handle();
+    const LPARAM alt = LPARAM(1) << 29, repeat = LPARAM(1) << 30;
+    SendMessageA(h, WM_SYSKEYDOWN, VK_RETURN, alt);
+    check(window.take_fullscreen_toggle(), "Alt+Enter schaltet um");
+    check(window.mode() == Window::Mode::Borderless, "Fenster -> eingestellter Vollbildmodus (randlos)");
+    check(!window.key_down(VK_RETURN), "Enter von Alt+Enter ist keine Taste");
+    SendMessageA(h, WM_SYSKEYDOWN, VK_RETURN, alt | repeat);
+    check(!window.take_fullscreen_toggle() && window.mode() == Window::Mode::Borderless, "gehalten: kein zweites Umschalten");
+    SendMessageA(h, WM_SYSKEYDOWN, VK_RETURN, alt);
+    check(window.take_fullscreen_toggle() && window.mode() == Window::Mode::Windowed, "zweiter Druck: zurück ins Fenster");
+    check(SendMessageA(h, WM_SYSCHAR, VK_RETURN, alt) == 0, "WM_SYSCHAR mit Enter verschluckt (kein Warnton)");
+    SendMessageA(h, WM_KEYDOWN, VK_RETURN, 0);
+    check(window.key_down(VK_RETURN), "Enter allein bleibt eine Taste");
+}
+
+// 5. Mausfang als Entscheidung (Abschnitt 8): erst nach Klick scharf, frei bei Alt+Tab, Fokusverlust, Fenster ziehen,
+//    im Menü kein Rechteck, Rechteck in der Zeichenfläche. Das unsichtbare Fenster ist nie vorne, ClipCursor fällt aus.
+GRUNTZ_TEST(display_mouse_capture) {
+    Window window("display_mouse_capture", 320, 240, false);
+    HWND h = window.handle();
+    window.set_mouse_capture(true);  // Level: fangen erlaubt
+    check(!window.capture_armed(), "vor dem ersten Klick nicht gefangen (Titelleiste bleibt greifbar)");
+    SendMessageA(h, WM_LBUTTONDOWN, MK_LBUTTON, MAKELPARAM(10, 10));
+    check(window.capture_armed(), "Klick in die Zeichenfläche: gefangen");
+    SendMessageA(h, WM_ACTIVATE, WA_INACTIVE, 0);
+    check(!window.capture_armed(), "WA_INACTIVE (Alt+Tab): frei");
+    SendMessageA(h, WM_RBUTTONDOWN, MK_RBUTTON, MAKELPARAM(10, 10));
+    check(window.capture_armed(), "Rechtsklick macht auch scharf");
+    SendMessageA(h, WM_KILLFOCUS, 0, 0);
+    check(!window.capture_armed(), "WM_KILLFOCUS: frei");
+    SendMessageA(h, WM_LBUTTONDOWN, MK_LBUTTON, MAKELPARAM(10, 10));
+    SendMessageA(h, WM_ENTERSIZEMOVE, 0, 0);
+    check(!window.capture_armed(), "WM_ENTERSIZEMOVE (Fenster ziehen): frei");
+    SendMessageA(h, WM_LBUTTONDOWN, MK_LBUTTON, MAKELPARAM(10, 10));
+    check(!window.capture_target(false).has_value(), "nicht vorne: kein ClipCursor");
+    window.set_mouse_capture(false);  // Menü
+    check(!window.capture_target(true).has_value(), "Menü: kein Rechteck");
+    window.set_mouse_capture(true);
+    POINT o = {0, 0};
+    ClientToScreen(h, &o);
+    RECT c = {};
+    GetClientRect(h, &c);
+    const std::optional<RECT> t = window.capture_target(true);
+    check(t && t->left == o.x && t->top == o.y && t->right == o.x + c.right && t->bottom == o.y + c.bottom,
+          "Rechteck ist genau die Zeichenfläche in Bildschirmkoordinaten");
+}
+
+// 6. Ränder als Pixelproben (Abschnitt 6): 640x480-Menü in einem 1280x720-Fenster. Das Bild ist 853x480 (gebrochen,
+//    Faktor 1,5), das Menü steht ab x = 106. Rand unscharf: getönt und dunkler als der Inhalt; schwarz: 0.
+GRUNTZ_TEST(display_borders) {
+    const ViewFit f = fit_view(1280, 720, 640, 480, true);
+    check(f.view_w == 853 && f.view_h == 480 && f.dest_w == 1280 && f.dest_h == 720, "1280x720: Bild 853x480 auf das ganze Fenster");
+    const int x0 = (f.view_w - 640) / 2;
+    const uint32_t red = rgb(192, 0, 0);
+    for (bool blur : {true, false}) {
+        Surface s(f.view_w, f.view_h);
+        s.clear(rgb(0, 0, 0));
+        s.fill_rect(x0, 0, 640, 480, red);
+        if (blur) s.fill_backdrop(x0, 0, 640, 480);
+        const uint32_t edge = s.pixels()[size_t(240) * size_t(f.view_w) + 20];
+        const uint32_t inside = s.pixels()[size_t(240) * size_t(f.view_w) + size_t(f.view_w / 2)];
+        check(inside == red, std::string(blur ? "unscharf" : "schwarz") + ": Bildmitte unverändert");
+        if (blur)
+            check(edge != 0 && ((edge >> 16) & 0xff) > 0 && ((edge >> 16) & 0xff) < 192, "unscharfer Rand: getönt und dunkler als der Inhalt");
+        else
+            check(edge == 0, "schwarzer Rand: schwarz");
+        check(s.pixels()[size_t(240) * size_t(f.view_w) + size_t(x0)] == red &&
+                  s.pixels()[size_t(240) * size_t(f.view_w) + size_t(x0 - 1)] != red,
+              "Bildkante genau bei x = " + n(x0));
+    }
+}
+
+// 7. Eingaben: Taste, Mausrad, Fokusverlust löscht alle Tasten (auch Alt).
+GRUNTZ_TEST(display_input) {
+    Window window("display_input", 320, 240, false);
+    HWND h = window.handle();
+    SendMessageA(h, WM_KEYDOWN, 'W', 0);
+    check(window.key_down('W'), "W gedrückt");
+    SendMessageA(h, WM_MOUSEWHEEL, MAKEWPARAM(0, WHEEL_DELTA), 0);
+    check(window.take_wheel() == 1 && window.take_wheel() == 0, "Mausrad eine Raste, danach keine");
+    SendMessageA(h, WM_SYSKEYDOWN, VK_MENU, LPARAM(1) << 29);
+    check(window.key_down(VK_MENU), "Alt gedrückt");
+    SendMessageA(h, WM_KILLFOCUS, 0, 0);
+    check(!window.key_down('W') && !window.key_down(VK_MENU), "Fokusverlust: alle Tasten los");
+}
+
+// 10. Hintergrundmodus (Abschnitt 18): ein sichtbar angefordertes Fenster kommt nie nach vorne, wird nie Vollbild und
+//     fängt die Maus nie.
+GRUNTZ_TEST(display_background_never_foreground) {
+    if (!background_mode()) {
+        check(true, "nur im Hintergrundmodus geprüft (tools/build.ps1 setzt GRUNTZ_BACKGROUND)");
+        return;
+    }
+    HWND before = GetForegroundWindow();
+    Window window("display_background", 320, 240, true);
+    for (int i = 0; i < 10; ++i) {
+        window.pump_messages();
+        Sleep(20);
+    }
+    check(GetForegroundWindow() != window.handle(), "Fenster nie im Vordergrund");
+    check(GetForegroundWindow() == before, "Vordergrund unverändert");
+    SendMessageA(window.handle(), WM_SYSKEYDOWN, VK_RETURN, LPARAM(1) << 29);
+    check(window.mode() == Window::Mode::Windowed, "Alt+Enter wirkungslos");
+    SendMessageA(window.handle(), WM_LBUTTONDOWN, MK_LBUTTON, MAKELPARAM(10, 10));
+    check(!window.capture_target(true).has_value(), "Maus nie fangen");
+}
