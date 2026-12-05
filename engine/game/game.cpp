@@ -7,6 +7,7 @@
 #include "game/game.h"
 
 #include <algorithm>
+#include <cmath>
 #include <climits>
 #include <cstdlib>
 #include <map>
@@ -92,7 +93,7 @@ std::vector<TilePos> read_links(const WwdObject& o) {
 enum class TaskKind : uint8_t {
     FinishMove, FinishEntrance, FinishPickup, ToolBreak, ToolDig, FinishTool, Charge, Hurt, DeathDone,
     WalkRetry, Think, AttackHit, FinishAttack, FinishStruck, EndPowerup,
-    ToyTick, ToyTravel, ToyBreak, FinishToy, Unfreeze, FinishUnfreeze,
+    ToyTick, ToyTravel, ToyBreak, FinishToy, Unfreeze, FinishUnfreeze, ConversionHurt,
     TriggerDown, TriggerUp, TriggerLoop, SwitchEnable, Crumble, Tinkle, WinDone,
 };
 
@@ -544,7 +545,8 @@ struct Game::Impl {
         bool use_tool = g.walk_use_tool;
         if (g.enemy_id) {
             Grunt* e = find_grunt(g.enemy_id);
-            if (!e || !e->alive()) {
+            // Geister sind keine Bedrohung (AttackController.posesThreat, bei jedem Schritt neu geprüft).
+            if (!e || !e->alive() || e->powerup == "GHOST") {
                 g.walking = false;
                 g.enemy_id = 0;
                 return false;
@@ -939,6 +941,7 @@ struct Game::Impl {
                 if (it.item == "DEATHTOUCH") g.rate = 800;
                 Task t{TaskKind::EndPowerup, g.id, ++g.powerup_gen, {}, 0};
                 schedule(kPowerupDuration, t);
+                if (it.item == "CONVERSION") schedule(kPickupDelay, Task{TaskKind::ConversionHurt, g.id, g.powerup_gen, {}, 0});
                 break;
             }
             case ItemType::Utility:
@@ -1022,8 +1025,14 @@ struct Game::Impl {
     }
 
     // ---- Werkzeuge (ToolController) ----
+    // Werkzeug im Kampf (ToolController.getTool): Bekehrung kämpft als HAREKRISHNA, Todesberührung als REAPER.
+    static std::string combat_tool(const Grunt& g) {
+        if (g.powerup == "CONVERSION") return "HAREKRISHNA";
+        if (g.powerup == "DEATHTOUCH") return "REAPER";
+        return g.tool;
+    }
     void charge_stamina(Grunt& g, bool attack) {
-        const ToolInfo& info = tool_info(g.tool);
+        const ToolInfo& info = tool_info(combat_tool(g));
         if (info.recharge == 0 || g.powerup == "ROIDZ") return;
         g.stamina = 0;
         const int total = attack || info.item_recharge == 0 ? info.recharge : info.item_recharge;
@@ -1134,35 +1143,70 @@ struct Game::Impl {
             schedule_grunt(g, kAttackRetryDelay, TaskKind::WalkRetry);
             return true;
         }
-        const ToolInfo& info = tool_info(g.tool);
+        const ToolInfo& info = tool_info(combat_tool(g));
         set_action(g, GruntAction::Attack, 1 + (g.attack_count++ % 2));
         schedule_grunt(g, uint32_t(info.attack_delay), TaskKind::AttackHit, {}, e.id);
         return true;
     }
     void attack_hit(Grunt& g, int32_t enemy_id) {
-        const ToolInfo& info = tool_info(g.tool);
+        const ToolInfo& info = tool_info(combat_tool(g));
         Grunt* e = find_grunt(enemy_id);
         charge_stamina(g, true);
         if (e && e->alive() && chebyshev(g.tile, e->occupied()) == 1) {
-            e->health = std::max(0, e->health - info.damage);
             sound("GAME/SOUNDZ/STRIKE", tile_center(e->tile.x), tile_center(e->tile.y));
-            if (e->health == 0) {
-                goo(*e);
-            } else if (!busy(*e)) {
-                // Getroffen: kurz zucken, danach wehrt sich der Grunt (Spieler) oder die KI denkt neu.
-                face(*e, g.tile);
-                ++e->gen;
-                set_action(*e, GruntAction::Struck, 1);
-                if (e->team == 0 && !e->walking) {
-                    e->walking = true;
-                    e->enemy_id = g.id;
-                    e->walk_target = g.tile;
-                    e->walk_use_tool = true;
-                }
-                schedule_grunt(*e, uint32_t(tool_info(e->tool).struck_delay), TaskKind::FinishStruck);
-            }
+            struck_by_grunt(*e, g, info.damage);
         }
         schedule_grunt(g, uint32_t(info.attack_idle_delay), TaskKind::FinishAttack);
+    }
+    // AttackController.struckByGrunt: Schild halbiert, reaktive Rüstung gibt 75 % an den Angreifer zurück,
+    // Bekehrung macht den Getroffenen zum Teamkameraden (Angreifer +5 Lebenspunkte).
+    void struck_by_grunt(Grunt& e, Grunt& by, int damage) {
+        if (e.dying) return;
+        if (e.tool == "SHIELD") damage /= 2;
+        if (e.powerup == "REACTIVEARMOR") {
+            const int own = int(std::lround(damage * 0.75));
+            damage -= own;
+            by.health = std::max(0, by.health - own);
+        }
+        if (by.powerup == "CONVERSION") {
+            e.team = by.team;
+            e.color = by.color;
+            e.walking = false;
+            e.enemy_id = 0;
+            by.health = std::min(20, by.health + 5);
+            face(e, by.tile);
+            return;
+        }
+        struck_for_damage(e, damage, by);
+    }
+    // AttackController.struckForDamage: Unverwundbar nimmt keinen Schaden und wird nicht unterbrochen, ein
+    // eingefrorener Grunt zerspringt (DeathController.shatter).
+    void struck_for_damage(Grunt& e, int damage, Grunt& by) {
+        if (e.frozen) {
+            e.frozen = false;
+            set_death(e, "SHATTER");
+            return;
+        }
+        if (e.powerup == "INVULNERABILITY") {
+            face(e, by.tile);
+            return;
+        }
+        e.health = std::max(0, e.health - damage);
+        if (e.health == 0) {
+            goo(e);
+        } else if (!busy(e)) {
+            // Getroffen: kurz zucken, danach wehrt sich der Grunt (Spieler) oder die KI denkt neu.
+            face(e, by.tile);
+            ++e.gen;
+            set_action(e, GruntAction::Struck, 1);
+            if (e.team == 0 && !e.walking) {
+                e.walking = true;
+                e.enemy_id = by.id;
+                e.walk_target = by.tile;
+                e.walk_use_tool = true;
+            }
+            schedule_grunt(e, uint32_t(tool_info(e.tool).struck_delay), TaskKind::FinishStruck);
+        }
     }
 
     // ---- KI (stark vereinfacht: stehen, Nachbarn angreifen, Jäger verfolgen) ----
@@ -1171,7 +1215,7 @@ struct Game::Impl {
         int best = INT_MAX;
         const int radius = g.alert_distance > 0 ? g.alert_distance : 1;
         for (Grunt& o : grunts) {
-            if (!o.alive() || o.team == g.team || o.exiting) continue;
+            if (!o.alive() || o.team == g.team || o.exiting || o.powerup == "GHOST") continue;
             const int d = chebyshev(o.occupied(), g.tile);
             if (d <= radius && d < best) {
                 best = d;
@@ -1406,6 +1450,15 @@ struct Game::Impl {
                 return;
             case TaskKind::FinishToy:
                 if (g->toy_gen == t.gen && g->alive()) finish_toy(*g);
+                return;
+            case TaskKind::ConversionHurt:
+                // Alle PICKUP_DELAY 2 Lebenspunkte (SPIKES_DAMAGE). Dizgruntled hört damit auch nach dem Powerup
+                // nicht auf; hier endet es mit dem Powerup (eigene Entscheidung).
+                if (g->powerup_gen == t.gen && g->powerup == "CONVERSION" && g->alive()) {
+                    g->health = std::max(0, g->health - kSpikesDamage);
+                    if (g->health == 0) goo(*g);
+                    else schedule(kPickupDelay, Task{TaskKind::ConversionHurt, g->id, g->powerup_gen, {}, 0});
+                }
                 return;
             case TaskKind::EndPowerup:
                 if (g->powerup_gen == t.gen) {
@@ -1805,6 +1858,7 @@ GruntInfo info_of(const Game::Impl& m, const Grunt& g) {
     i.tile = g.tile;
     i.tool = g.tool;
     i.toy = g.toy;
+    i.powerup = g.powerup;
     i.ai = g.ai;
     i.health = g.health;
     i.stamina = g.stamina;

@@ -135,13 +135,13 @@ Toys | Squeak toy | toy_squeaktoy
 Toys | Yo-yo | toy_yoyo
 
 # Powerups und Flüche
-Powerups | Ghost | -
-Powerups | Super speed | -
-Powerups | Invulnerability | -
-Powerups | Conversion | -
-Powerups | Death touch | -
-Powerups | Roidz | -
-Powerups | Reactive armor | -
+Powerups | Ghost | powerup_ghost
+Powerups | Super speed | powerup_superspeed
+Powerups | Invulnerability | powerup_invulnerability
+Powerups | Conversion | powerup_conversion
+Powerups | Death touch | powerup_deathtouch
+Powerups | Roidz | powerup_roidz
+Powerups | Reactive armor | powerup_reactivearmor
 Curses | Black screen | -
 Curses | Minicam | -
 Curses | Random colorz | -

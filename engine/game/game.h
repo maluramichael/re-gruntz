@@ -76,6 +76,7 @@ struct GruntInfo {
     TilePos tile;              // Kachel, auf der der Grunt steht (beim Laufen: Startkachel)
     std::string tool;          // intern: "", "GAUNTLETZ", "WARPSTONEZ1", "TOOBWATER" ...
     std::string toy;
+    std::string powerup;       // "", "GHOST", "SUPERSPEED" ... (30 s nach dem Aufheben)
     std::string ai;            // leer = Spieler oder ohne KI
     int health = 20;
     int stamina = 20;
