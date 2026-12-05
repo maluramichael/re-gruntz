@@ -26,6 +26,18 @@ struct ToolInfo {
 // Werte eines Werkzeugs. Leer oder unbekannt = NORMAL. "WARPSTONEZ1".."4" = WARPSTONEZ.
 const ToolInfo& tool_info(const std::string& tool);
 
+// Werte je Spielzeug (Dizgruntled GruntInfo.ts ToyInfos). rate/tiles nur bei Spielzeug, das fährt (Lauflernhilfe,
+// Dreirad, Gokart, Springstock): alle rate ms eine Kachel, nach tiles Kacheln neue Richtung.
+struct ToyInfo {
+    const char* name;
+    int duration;        // so lange spielt ein Gegner damit
+    int break_duration;  // TOY-BREAK am Ende
+    int rate;            // 0 = bleibt stehen
+    int tiles;
+};
+// nullptr für unbekannte Namen.
+const ToyInfo* toy_info(const std::string& toy);
+
 // Pickup-Nummer der WWD-Felder powerup/points (Dizgruntled Pickup.ts getPickupItem). 0 = nichts ("").
 std::string pickup_item(int32_t index);
 // Gegenstand aus dem Bildverweis eines InGameIcon ("GAME_INGAMEICONZ_TOOLZ_GAUNTLETZ" -> "GAUNTLETZ",

@@ -69,6 +69,18 @@ bool ends_with(const std::string& s, const char* suffix) {
 
 }  // namespace
 
+const ToyInfo* toy_info(const std::string& toy) {
+    static const ToyInfo kToyInfos[] = {
+        {"BABYWALKER", 5000, 2080, 1200, 1}, {"BEACHBALL", 25000, 2080, 0, 0},  {"BIGWHEEL", 15000, 2080, 600, 3},
+        {"GOKART", 20000, 2080, 600, 4},     {"JACKINTHEBOX", 20000, 2080, 0, 0}, {"JUMPROPE", 15000, 2080, 0, 0},
+        {"POGOSTICK", 10000, 2080, 600, 2},  {"SCROLL", 4200, 1700, 0, 0},       {"SQUEAKTOY", 10000, 2080, 0, 0},
+        {"YOYO", 5000, 2080, 0, 0},
+    };
+    for (const ToyInfo& t : kToyInfos)
+        if (toy == t.name) return &t;
+    return nullptr;
+}
+
 const ToolInfo& tool_info(const std::string& tool) {
     const std::string key = tool.compare(0, 10, "WARPSTONEZ") == 0 ? "WARPSTONEZ" : tool;
     for (const ToolInfo& t : kToolInfos)

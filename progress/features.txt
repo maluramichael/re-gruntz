@@ -123,16 +123,16 @@ Tools | Welder | -
 Tools | Wingz | -
 
 # Spielzeuge (einem Gegner geben, er spielt und ist abgelenkt)
-Toys | Baby walker | -
-Toys | Beach ball | -
-Toys | Big wheel | -
-Toys | Go-kart | -
-Toys | Jack in the box | -
-Toys | Jump rope | -
-Toys | Pogo stick | -
-Toys | Scroll | -
-Toys | Squeak toy | -
-Toys | Yo-yo | -
+Toys | Baby walker | toy_babywalker
+Toys | Beach ball | toy_beachball
+Toys | Big wheel | toy_bigwheel
+Toys | Go-kart | toy_gokart
+Toys | Jack in the box | toy_jackinthebox
+Toys | Jump rope | toy_jumprope
+Toys | Pogo stick | toy_pogostick
+Toys | Scroll | toy_scroll
+Toys | Squeak toy | toy_squeaktoy
+Toys | Yo-yo | toy_yoyo
 
 # Powerups und Flüche
 Powerups | Ghost | -
