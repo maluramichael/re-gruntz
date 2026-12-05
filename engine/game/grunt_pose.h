@@ -30,6 +30,7 @@ enum class GruntAction : uint8_t {
     Death,       // DEATH des Werkzeugs, oder death_kind gesetzt: GRUNTZ/ANIZ/DEATHZ/<death_kind>
     Entrance,    // GRUNTZ/ANIZ/ENTRANCEZ/<entrance_kind>
     Exit,        // GRUNTZ/ANIZ/EXITZ (Ausgang, vermutet)
+    Play,        // Spielzeug (tool = Spielzeugname): variant 1 TOY1, 2 TOY-BREAK, 3 fahren (WALK)
 };
 
 // Teamfarben wie die Paletten GRUNTZ/PALETTEZ/<FARBE>TOOL.PAL und <FARBE>TOY.PAL.

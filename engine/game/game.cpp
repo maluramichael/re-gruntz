@@ -34,6 +34,8 @@ constexpr int kSpikesDamage = 2;                 // SPIKES_DAMAGE (TileControlle
 constexpr uint32_t kCrumbleDelay = 1000;         // CRUMBLE_DELAY (TileController)
 constexpr uint32_t kTinkleDelay = 3200;          // TINKLE_DELAY (FortController)
 constexpr uint32_t kWinDelay = 4960;             // WIN_DELAY (FortController)
+constexpr uint32_t kFreezeDuration = 10000;       // FREEZE_DURATION (DeathController)
+constexpr uint32_t kUnfreezeDuration = 2000;      // UNFREEZE_DURATION (DeathController)
 constexpr uint32_t kGooDeath = 3500;             // DEATH_TIMES.GOO (DeathController)
 // Eigene Werte (nicht aus einer Quelle): Warten auf einen blockierenden Grunt, KI-Takt.
 constexpr uint32_t kWalkRetryDelay = 300;
@@ -90,6 +92,7 @@ std::vector<TilePos> read_links(const WwdObject& o) {
 enum class TaskKind : uint8_t {
     FinishMove, FinishEntrance, FinishPickup, ToolBreak, ToolDig, FinishTool, Charge, Hurt, DeathDone,
     WalkRetry, Think, AttackHit, FinishAttack, FinishStruck, EndPowerup,
+    ToyTick, ToyTravel, ToyBreak, FinishToy, Unfreeze, FinishUnfreeze,
     TriggerDown, TriggerUp, TriggerLoop, SwitchEnable, Crumble, Tinkle, WinDone,
 };
 
@@ -134,6 +137,14 @@ struct Grunt {
     int32_t enemy_id = 0;
     int walk_retries = 0;
     int alert_distance = 0;
+    bool walk_use_toy = false;
+    // Spielzeug (ToyController)
+    int spell = 0;              // Zauber der Schriftrolle: 1 Frost, 2 Heilung (3 Auferstehen, 6 Rollkugeln fehlen)
+    std::string play_toy;       // spielt gerade damit (Aktion Play)
+    bool play_own = false, play_break = false;
+    int play_distance = 0, toy_time = 0;
+    uint32_t toy_gen = 0;       // Ticks und Fahrt des Spielzeugs
+    bool frozen = false;        // Frostzauber (DeathController.freeze), kein Tod
 
     TilePos occupied() const { return moving ? move_to : tile; }
     bool alive() const { return !removed && !dying; }
@@ -149,6 +160,8 @@ struct ItemObj {
     int32_t reveal_tile = 0;  // Kachel nach dem Aufdecken (smarts), 0 = umschalten
     bool help = false;        // InGameText (Hilfebuch)
     int32_t help_text = 0;
+    std::string toy;          // TOYBOX: Spielzeug darin
+    int spell = 0;            // Schriftrolle: Zauber
 };
 
 struct TriggerObj {
@@ -537,12 +550,16 @@ struct Game::Impl {
                 return false;
             }
             target = e->occupied();
-            if (chebyshev(g.tile, target) == 1) return start_attack(g, *e);
+            if (chebyshev(g.tile, target) == 1) return g.walk_use_toy && !g.toy.empty() ? use_toy(g, *e) : start_attack(g, *e);
             use_tool = true;  // neben den Gegner
         } else {
             if (g.tile == target) {
                 g.walking = false;
                 return false;
+            }
+            if (g.walk_use_toy && !g.toy.empty() && chebyshev(g.tile, target) == 1) {
+                g.walking = false;
+                return drop_toybox(g, target);
             }
             if (use_tool && !g.tool.empty() && chebyshev(g.tile, target) == 1) {
                 if (use_tool_on(g, target)) {
@@ -674,6 +691,161 @@ struct Game::Impl {
         schedule(kSpikesHurtDelay, t);
     }
 
+    // ---- Spielzeug (Dizgruntled ToyController) ----
+    // Gegner neben dem Grunt bekommt das Spielzeug und spielt, der Geber ist es los.
+    bool use_toy(Grunt& giver, Grunt& target) {
+        if (giver.toy.empty() || !target.alive()) return false;
+        const std::string toy = giver.toy;
+        const int spell = giver.spell;
+        face(giver, target.tile);
+        giver.toy.clear();
+        giver.spell = 0;
+        giver.walking = false;
+        target.walking = false;
+        target.enemy_id = 0;
+        interrupt(target);
+        play_toy(target, toy, spell, false);
+        check_idle(giver);
+        return true;
+    }
+    // Kein Gegner am Ziel: Spielzeugkiste auf die Nachbarkachel legen (GruntController.checkToy legt sie auf die
+    // Zielkachel, auf der der Grunt dann steht; hier von nebenan, damit er sie nicht gleich wieder aufhebt).
+    bool drop_toybox(Grunt& g, TilePos p) {
+        int32_t extra;
+        if (!passable(g, p, true, true, extra) || (traits_at(p) & (kTraitDeath | kTraitHole | kTraitWater))) return false;
+        for (const ItemObj& it : items)
+            if (it.present && it.tile == p) return false;
+        face(g, p);
+        ItemObj& box = add_item(p, "TOYBOX");
+        box.toy = g.toy;
+        box.spell = g.spell;
+        g.toy.clear();
+        g.spell = 0;
+        return false;  // kein Auftrag mehr: Leerlauf
+    }
+    void play_toy(Grunt& g, const std::string& toy, int spell, bool own) {
+        const ToyInfo* info = toy_info(toy);
+        if (!info) return;
+        set_action(g, GruntAction::Play, info->rate ? 3 : 1);
+        g.play_toy = toy;
+        g.play_own = own;
+        g.play_break = false;
+        g.play_distance = 1;
+        g.toy_time = 20;
+        g.spell = spell;
+        const uint32_t tg = ++g.toy_gen;
+        if (info->rate) travel_toy(g);
+        if (!own || toy == "SCROLL") {
+            const uint32_t tick = uint32_t(info->duration / 20);
+            schedule(tick, Task{TaskKind::ToyTick, g.id, tg, {}, int32_t(tick)});
+            schedule(uint32_t(info->duration), Task{TaskKind::ToyBreak, g.id, tg, {}, 0});
+        }
+    }
+    // Fahrendes Spielzeug: nach tiles Kacheln (oder vor einem Hindernis) zufällig eine freie Nachbarkachel.
+    void travel_toy(Grunt& g) {
+        if (g.action != GruntAction::Play || g.play_break) return;
+        const ToyInfo* info = toy_info(g.play_toy);
+        const TilePos prev = g.tile;
+        if (g.moving) {
+            g.tile = g.move_to;
+            g.moving = false;
+        }
+        if (check_tile_death(g)) return;
+        int next_distance = g.play_distance - 1;
+        bool have = false;
+        TilePos target;
+        if (next_distance > 0 && prev != g.tile) {
+            const TilePos ahead{g.tile.x + (g.tile.x - prev.x), g.tile.y + (g.tile.y - prev.y)};
+            if (can_move_to(g, g.tile, ahead)) {
+                target = ahead;
+                have = true;
+            }
+        }
+        if (!have) {
+            next_distance = info->tiles;
+            static const Dir kAdjacent[] = {{1, -1}, {-1, -1}, {1, 1}, {-1, 1}, {0, -1}, {1, 0}, {0, 1}, {-1, 0}};
+            std::vector<TilePos> options;
+            for (const Dir& d : kAdjacent) {
+                const TilePos q{g.tile.x + d.dx, g.tile.y + d.dy};
+                if (can_move_to(g, g.tile, q)) options.push_back(q);
+            }
+            if (options.empty()) {
+                break_toy(g);
+                return;
+            }
+            target = options[random(uint32_t(options.size()))];
+        }
+        face(g, target);
+        exit_tile(g);
+        if (!g.alive()) return;
+        enter_tile(g, target);
+        g.moving = true;
+        g.move_to = target;
+        g.move_start = now;
+        g.move_rate = info->rate;
+        g.play_distance = next_distance;
+        schedule(uint32_t(info->rate), Task{TaskKind::ToyTravel, g.id, g.toy_gen, {}, 0});
+    }
+    void break_toy(Grunt& g) {
+        if (g.action != GruntAction::Play || g.play_break) return;
+        const ToyInfo* info = toy_info(g.play_toy);
+        if (g.moving) {  // fertig fahren: auf der Zielkachel abstellen
+            g.tile = g.move_to;
+            g.moving = false;
+        }
+        ++g.toy_gen;
+        if (g.play_toy == "SCROLL") cast_spell(g, g.spell);
+        g.play_break = true;
+        set_action(g, GruntAction::Play, 2);
+        schedule(uint32_t(info ? info->break_duration : 2080), Task{TaskKind::FinishToy, g.id, g.toy_gen, {}, 0});
+    }
+    void finish_toy(Grunt& g) {
+        if (g.play_own && g.play_toy == "SCROLL") g.toy.clear();
+        g.play_toy.clear();
+        g.play_break = false;
+        g.play_own = false;
+        set_idle(g);
+        check_idle(g);
+    }
+    // Eigenes Spiel abbrechen (neuer Befehl, GruntController.canWalk erlaubt das bei eigenem Spielzeug).
+    void stop_toy(Grunt& g) {
+        ++g.toy_gen;
+        if (g.moving) {
+            g.tile = g.move_to;
+            g.moving = false;
+        }
+        g.play_toy.clear();
+        g.play_own = g.play_break = false;
+        set_idle(g);
+    }
+    // ToyController.castSpell: Kreis von 4 Kacheln um den Grunt, Blitz GAME/ANIZ/FLASH.
+    void cast_spell(Grunt& caster, int spell) {
+        animate("GAME/ANIZ/FLASH", "GAME/IMAGEZ/LIGHTING/FLASH", caster.tile);
+        for (Grunt& o : grunts) {
+            if (o.id == caster.id || !o.alive() || chebyshev(o.tile, caster.tile) > 4) continue;
+            if (spell == 1) freeze(o);
+            else if (spell == 2) o.health = 20;
+            else continue;
+            animate("GAME/ANIZ/FLASH", "GAME/IMAGEZ/LIGHTING/FLASH", o.tile);
+        }
+    }
+    // DeathController.freeze: 10000 ms starr (Death FREEZE, aber kein Tod), dann 2000 ms UNFREEZE.
+    void freeze(Grunt& g) {
+        if (g.action == GruntAction::Death) return;
+        interrupt(g);
+        ++g.toy_gen;
+        if (g.moving) {
+            g.tile = g.move_to;
+            g.moving = false;
+        }
+        g.walking = false;
+        g.frozen = true;
+        g.play_toy.clear();
+        g.death_kind = "FREEZE";
+        set_action(g, GruntAction::Death);
+        schedule_grunt(g, kFreezeDuration, TaskKind::Unfreeze);
+    }
+
     // ---- Tod (DeathController) ----
     void interrupt(Grunt& g) { ++g.gen; }
     void set_death(Grunt& g, const std::string& kind, uint32_t duration = 0) {
@@ -770,7 +942,10 @@ struct Game::Impl {
                 break;
             }
             case ItemType::Utility:
-                if (it.item == "HEALTH1") g.health = std::min(20, g.health + 5);
+                if (it.item == "TOYBOX" && !it.toy.empty()) {
+                    g.toy = it.toy;
+                    g.spell = it.spell;
+                } else if (it.item == "HEALTH1") g.health = std::min(20, g.health + 5);
                 else if (it.item == "HEALTH2") g.health = std::min(20, g.health + 10);
                 else if (it.item == "HEALTH3") g.health = 20;
                 break;
@@ -1217,6 +1392,21 @@ struct Game::Impl {
                 if (g->stamina < 20) ++g->stamina;
                 if (g->stamina < 20) schedule(uint32_t(g->charge_step), Task{TaskKind::Charge, g->id, g->charge_gen, {}, 0});
                 return;
+            case TaskKind::ToyTick:
+                if (g->toy_gen == t.gen && g->toy_time > 0) {
+                    --g->toy_time;
+                    schedule(uint32_t(t.value), Task{TaskKind::ToyTick, g->id, g->toy_gen, {}, t.value});
+                }
+                return;
+            case TaskKind::ToyTravel:
+                if (g->toy_gen == t.gen && g->alive()) travel_toy(*g);
+                return;
+            case TaskKind::ToyBreak:
+                if (g->toy_gen == t.gen && g->alive()) break_toy(*g);
+                return;
+            case TaskKind::FinishToy:
+                if (g->toy_gen == t.gen && g->alive()) finish_toy(*g);
+                return;
             case TaskKind::EndPowerup:
                 if (g->powerup_gen == t.gen) {
                     g->powerup.clear();
@@ -1241,6 +1431,17 @@ struct Game::Impl {
                 check_idle(*g);
                 break;
             case TaskKind::FinishPickup: finish_pickup(*g); break;
+            case TaskKind::Unfreeze:
+                g->death_kind = "UNFREEZE";
+                set_action(*g, GruntAction::Death);
+                schedule_grunt(*g, kUnfreezeDuration, TaskKind::FinishUnfreeze);
+                break;
+            case TaskKind::FinishUnfreeze:
+                g->frozen = false;
+                g->death_kind.clear();
+                set_idle(*g);
+                check_idle(*g);
+                break;
             case TaskKind::ToolBreak: tool_break(*g, t.pos); break;
             case TaskKind::ToolDig: tool_dig(*g, t.pos, t.value); break;
             case TaskKind::WalkRetry:
@@ -1485,13 +1686,14 @@ void Game::clear_selection() { impl_->selection.clear(); }
 std::vector<int32_t> Game::selection() const { return impl_->selection; }
 
 namespace {
-bool issue(Game::Impl& m, int32_t x, int32_t y, bool use_tool) {
+bool issue(Game::Impl& m, int32_t x, int32_t y, bool use_tool, bool use_toy = false) {
     if (m.state != GameState::Running) return false;
     const TilePos target = tile_at(x, y);
     if (!m.valid(target)) return false;
     Grunt* enemy = m.grunt_on(target);
     if (enemy && (enemy->team == 0 || !enemy->alive())) enemy = nullptr;
     if (enemy) use_tool = true;
+    if (use_toy) use_tool = true;  // Spielzeug: neben das Ziel (Gegner oder Kachel für die Kiste)
     Grunt* first = nullptr;
     for (int32_t id : m.selection) {
         Grunt* g = m.find_grunt(id);
@@ -1501,10 +1703,12 @@ bool issue(Game::Impl& m, int32_t x, int32_t y, bool use_tool) {
         if (!found) continue;
         g->walking = true;
         g->walk_target = target;
-        g->walk_use_tool = use_tool;
+        g->walk_use_tool = use_tool && !use_toy;
+        g->walk_use_toy = use_toy;
         g->enemy_id = enemy ? enemy->id : 0;
         g->walk_retries = 0;
         if (!first) first = g;
+        if (g->action == GruntAction::Play && g->play_own) m.stop_toy(*g);
         if (!m.busy(*g)) m.restart(*g);
     }
     if (first) m.voice(*first, enemy ? voices_attack_command() : voices_good_command());
@@ -1516,6 +1720,30 @@ bool issue(Game::Impl& m, int32_t x, int32_t y, bool use_tool) {
 
 bool Game::command_move(int32_t x, int32_t y) { return issue(*impl_, x, y, false); }
 bool Game::command_use(int32_t x, int32_t y) { return issue(*impl_, x, y, true); }
+
+bool Game::command_toy(int32_t x, int32_t y) {
+    Impl& m = *impl_;
+    if (m.state != GameState::Running || m.selection.size() != 1) return false;
+    Grunt* g = m.find_grunt(m.selection.front());
+    if (!g || !g->alive() || g->toy.empty()) return false;
+    // Klick auf den Grunt selbst: er spielt selbst (InputController.useDragItem, own).
+    if (tile_at(x, y) == g->tile && !m.busy(*g)) {
+        const std::string toy = g->toy;
+        if (toy != "SCROLL") g->toy.clear();
+        m.interrupt(*g);
+        m.play_toy(*g, toy, g->spell, true);
+        return true;
+    }
+    return issue(m, x, y, false, true);
+}
+
+bool Game::give_toy(int32_t grunt_id, const std::string& toy, int spell) {
+    Grunt* g = impl_->find_grunt(grunt_id);
+    if (!g || !g->alive() || !toy_info(toy)) return false;
+    g->toy = toy;
+    g->spell = spell;
+    return true;
+}
 
 void Game::tick(uint32_t ms) {
     Impl& m = *impl_;
@@ -1542,6 +1770,7 @@ std::vector<GruntPose> Game::poses() const {
         else if (g.tool.empty()) p.tool = "NORMAL";
         else if (starts_with(g.tool, "WARPSTONE")) p.tool = "WARPSTONE";
         else p.tool = g.tool;
+        if (g.action == GruntAction::Play && !g.play_toy.empty()) p.tool = g.play_toy;
         p.color = g.color;
         p.death_kind = g.action == GruntAction::Death ? g.death_kind : "";
         p.entrance_kind = g.action == GruntAction::Entrance ? g.entrance_kind : "";

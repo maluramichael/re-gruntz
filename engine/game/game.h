@@ -114,6 +114,9 @@ public:
     // (Schaufel gräbt, Gauntletz bricht Fels und Ziegel). Steht ein Gegner dort, greift er an. Passt das
     // Werkzeug nicht, läuft er hin (wie Dizgruntled: Linksklick = useTool, Rechtsklick = nur laufen).
     bool command_use(int32_t x, int32_t y);
+    // Spielzeug des einen ausgewählten Grunts (Dizgruntled ToyController): auf einen Gegner -> er spielt damit,
+    // auf eine freie Kachel -> Spielzeugkiste, auf den Grunt selbst -> er spielt selbst. false ohne Spielzeug.
+    bool command_toy(int32_t x, int32_t y);
 
     // Zeit vorrücken (wird in Schritte zu kStepMs zerlegt, Rest bleibt für den nächsten Aufruf).
     void tick(uint32_t ms);
@@ -156,6 +159,7 @@ public:
     // Hilfen für Tests und Schummeltasten.
     void set_tile(TilePos p, int32_t tile);           // wie ein Auslöser: Grunt darauf prüft Tod
     bool give_tool(int32_t grunt_id, const std::string& tool);
+    bool give_toy(int32_t grunt_id, const std::string& toy, int spell = 0);  // für Tests und Werkzeuge
     bool place_grunt(int32_t grunt_id, TilePos p);    // nur auf freie Kachel, ohne Prüfung der Kachel
 
     struct Impl;  // nur in game.cpp definiert (öffentlich deklariert für Hilfsfunktionen dort)

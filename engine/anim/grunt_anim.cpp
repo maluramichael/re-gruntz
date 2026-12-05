@@ -67,6 +67,17 @@ std::vector<GruntAnimRef> grunt_animation_candidates(const GruntPose& pose) {
     switch (pose.action) {
     case GruntAction::Idle:
         break;  // Leerlauf folgt unten für alle
+    case GruntAction::Play:
+        // Dizgruntled GruntView "Play": TOY-BREAK am Ende, WALK beim Fahren, sonst TOY1.
+        if (pose.variant == 2) {
+            add(ani + "TOY-BREAK", root + "/TOYBREAK", PlayMode::Once);
+            add(ani + "TOY-BREAK", root, PlayMode::Once);
+        } else if (pose.variant == 3) {
+            add(ani + "WALK", dir, PlayMode::Loop);
+        } else {
+            add(ani + "TOY1", root, PlayMode::Loop);
+        }
+        break;
     case GruntAction::Walk:
         add(ani + "WALK", dir + "/WALK", PlayMode::Loop);
         add(ani + "WALK", dir, PlayMode::Loop);  // Spielzeug-Grunts

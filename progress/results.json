@@ -83,7 +83,17 @@
   "level_view_resolves_images",
   "rez_directories",
   "tile_rules_match_levels",
-  "tile_rules_tables"
+  "tile_rules_tables",
+  "toy_babywalker",
+  "toy_beachball",
+  "toy_bigwheel",
+  "toy_gokart",
+  "toy_jackinthebox",
+  "toy_jumprope",
+  "toy_pogostick",
+  "toy_scroll",
+  "toy_squeaktoy",
+  "toy_yoyo"
  ],
  "progress": {}
 }
