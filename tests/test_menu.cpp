@@ -1,0 +1,233 @@
+// Ein Testfall je Menüseite (progress/features.txt, Bereich Menu), gegen die echten Spieldaten.
+// Verhalten nach docs/module-frontend.md; Seiten und Knöpfe sind die Bildersätze unter STATEZ in GRUNTZ.REZ.
+#include <algorithm>
+#include <string>
+#include <vector>
+
+#include "assets/rez_archive.h"
+#include "check.h"
+#include "frontend/frontend.h"
+#include "gfx/surface.h"
+#include "scene/sprite_cache.h"
+
+using namespace gruntz;
+using gruntz::test::check;
+
+namespace {
+
+std::string num(long long v) { return std::to_string(v); }
+
+FrontendResult click(Frontend& f, const std::string& id, bool* found = nullptr) {
+    int x = -1, y = -1;
+    const bool ok = f.button_center(id, x, y);
+    if (found) *found = ok;
+    FrontendInput in;
+    in.mouse_x = x;
+    in.mouse_y = y;
+    FrontendResult r = f.update(16, in);
+    if (r.action != FrontendResult::Action::None) return r;
+    in.mouse_left = true;
+    r = f.update(16, in);
+    if (r.action != FrontendResult::Action::None) return r;
+    in.mouse_left = false;
+    return f.update(16, in);
+}
+
+FrontendResult click_at(Frontend& f, int x, int y) {
+    FrontendInput in;
+    in.mouse_x = x;
+    in.mouse_y = y;
+    f.update(16, in);
+    in.mouse_left = true;
+    FrontendResult r = f.update(16, in);
+    in.mouse_left = false;
+    if (r.action == FrontendResult::Action::None) r = f.update(16, in);
+    return r;
+}
+
+bool has_button(const Frontend& f, const std::string& id) {
+    for (const Frontend::ButtonInfo& b : f.buttons())
+        if (b.id == id && b.enabled) return true;
+    return false;
+}
+
+long long diff(const Surface& a, const Surface& b) {
+    long long d = 0;
+    for (size_t i = 0; i < size_t(a.width()) * size_t(a.height()); ++i) d += a.pixels()[i] != b.pixels()[i];
+    return d;
+}
+
+long long lit(const Surface& s) {
+    long long d = 0;
+    for (size_t i = 0; i < size_t(s.width()) * size_t(s.height()); ++i) d += s.pixels()[i] != 0;
+    return d;
+}
+
+struct Menu {
+    GameData data;
+    SpriteCache sprites;
+    Frontend f;
+    explicit Menu(const std::string& dir) : data(dir), sprites(data), f(data, sprites) {}
+    Surface draw() {
+        Surface s(640, 480);
+        s.clear(0);
+        f.draw(s);
+        return s;
+    }
+};
+
+}  // namespace
+
+// Menu | Title screens: Titelbilder wechseln alle 5000 ms, ein Klick führt ins Hauptmenü.
+GRUNTZ_TEST_DATA(feature_menu_title) {
+    Menu m(game_dir);
+    check(m.f.state() == Frontend::State::Attract, "Start mit Titelbildern");
+    const Surface a = m.draw();
+    for (int t = 0; t < 5000; t += 100) m.f.update(100, FrontendInput());
+    const Surface b = m.draw();
+    check(lit(a) > 100000 && diff(a, b) > 50000, "nach 5000 ms das nächste Titelbild (" + num(diff(a, b)) + " Pixel anders)");
+    click_at(m.f, 320, 240);
+    check(m.f.state() == Frontend::State::Menu && m.f.page() == Frontend::Page::Main, "Klick: Hauptmenü");
+}
+
+// Menu | Single player menu: Schnellstart, Questz, zurück.
+GRUNTZ_TEST_DATA(feature_menu_single) {
+    Menu m(game_dir);
+    m.f.jump_to("single");
+    check(has_button(m.f, "QUICKSTART") && has_button(m.f, "QUESTZ") && has_button(m.f, "BACK"),
+          "Einzelspieler: Schnellstart, Questz, Zurück");
+    click(m.f, "QUESTZ");
+    check(m.f.page() == Frontend::Page::Questz, "Questz öffnet die Gebietswahl");
+    m.f.jump_to("single");
+    click(m.f, "BACK");
+    check(m.f.page() == Frontend::Page::Main, "Zurück ins Hauptmenü");
+    m.f.jump_to("single");
+    const FrontendResult r = click(m.f, "QUICKSTART");
+    check(m.f.state() == Frontend::State::Loading, "Schnellstart: Ladebildschirm");
+    (void)r;
+}
+
+// Menu | Questz: area selection: Training und acht Gebiete, jedes öffnet seine Levelwahl.
+GRUNTZ_TEST_DATA(feature_menu_questz) {
+    Menu m(game_dir);
+    int ok = 0;
+    for (int area = 1; area <= 8; ++area) {
+        m.f.jump_to("questz");
+        bool found = false;
+        click(m.f, "AREA" + num(area), &found);
+        ok += found && m.f.page() == Frontend::Page::Area && m.f.area() == area;
+    }
+    m.f.jump_to("questz");
+    click(m.f, "TRAINING");
+    check(ok == 8, "alle acht Gebiete wählbar (" + num(ok) + ")");
+    check(m.f.page() == Frontend::Page::Area && m.f.area() == 0, "Training öffnet die Trainingslevel");
+}
+
+// Menu | Level selection with level names: vier Level je Gebiet, Name beim Zeigen, Klick lädt das Level.
+GRUNTZ_TEST_DATA(feature_menu_levels) {
+    Menu m(game_dir);
+    m.f.jump_to("area1");
+    int stages = 0;
+    for (const Frontend::ButtonInfo& b : m.f.buttons()) stages += b.enabled && b.id.compare(0, 5, "STAGE") == 0;
+    check(stages == 4, "Gebiet 1: 4 Level wählbar (" + num(stages) + ")");
+    m.f.update(16, FrontendInput());
+    const Surface plain = m.draw();
+    int x = 0, y = 0;
+    m.f.button_center("STAGE2", x, y);
+    FrontendInput hover;
+    hover.mouse_x = x;
+    hover.mouse_y = y;
+    m.f.update(16, hover);
+    const Surface named = m.draw();
+    long long name_px = 0;
+    for (int yy = 400; yy < 480; ++yy)
+        for (int xx = 0; xx < 640; ++xx) name_px += plain.pixels()[size_t(yy * 640 + xx)] != named.pixels()[size_t(yy * 640 + xx)];
+    check(name_px > 300, "Zeigen auf Level 2: Levelname unten eingeblendet (" + num(name_px) + " Pixel)");
+    click(m.f, "STAGE2");
+    check(m.f.state() == Frontend::State::Loading, "Klick: Ladebildschirm");
+    FrontendResult r;
+    for (int t = 0; t < 3000 && r.action == FrontendResult::Action::None; t += 16) r = m.f.update(16, FrontendInput());
+    check(r.action == FrontendResult::Action::StartLevel && r.level_path == "AREA1/WORLDZ/LEVEL2.WWD",
+          "startet AREA1/WORLDZ/LEVEL2.WWD (" + r.level_path + ")");
+}
+
+// Menu | Loading screen: Ladebalken wächst, nach der Mindestdauer kommt StartLevel genau einmal.
+GRUNTZ_TEST_DATA(feature_menu_loading) {
+    Menu m(game_dir);
+    m.f.jump_to("loading");
+    m.f.update(100, FrontendInput());
+    const Surface early = m.draw();
+    m.f.update(1000, FrontendInput());
+    const Surface late = m.draw();
+    check(m.f.state() == Frontend::State::Loading && diff(early, late) > 200, "Ladebalken wächst (" + num(diff(early, late)) + " Pixel)");
+    int starts = 0;
+    std::string path;
+    for (int t = 0; t < 2000; t += 16) {
+        const FrontendResult r = m.f.update(16, FrontendInput());
+        if (r.action == FrontendResult::Action::StartLevel) {
+            ++starts;
+            path = r.level_path;
+        }
+    }
+    check(starts == 1 && path == "AREA1/WORLDZ/LEVEL1.WWD", "StartLevel genau einmal mit Level 1 (" + num(starts) + ")");
+}
+
+// Menu | Booty screen with level statistics: Werte erscheinen, Klicks erst nach 500 ms, dann zurück zur Levelwahl.
+GRUNTZ_TEST_DATA(feature_menu_booty) {
+    BootyStats a;
+    a.level_path = "AREA2/WORLDZ/LEVEL5.WWD";
+    a.time_ms = 61000;
+    a.coins = 1;
+    a.coins_total = 3;
+    a.deaths = 0;
+    BootyStats b = a;
+    b.coins = 3;
+    b.deaths = 7;
+    b.time_ms = 245000;
+    Menu m(game_dir);
+    m.f.show_booty(a);
+    m.f.update(16, FrontendInput());
+    const Surface sa = m.draw();
+    Menu m2(game_dir);
+    m2.f.show_booty(b);
+    m2.f.update(16, FrontendInput());
+    const Surface sb = m2.draw();
+    check(m.f.state() == Frontend::State::Booty && diff(sa, sb) > 200, "andere Werte, anderes Bild (" + num(diff(sa, sb)) + " Pixel)");
+    click_at(m.f, 320, 240);
+    check(m.f.state() == Frontend::State::Booty, "Klick in den ersten 500 ms zählt nicht");
+    m.f.update(500, FrontendInput());
+    click_at(m.f, 320, 240);
+    check(m.f.state() == Frontend::State::Menu && m.f.page() == Frontend::Page::Area && m.f.area() == 2,
+          "danach zurück zur Levelwahl von Gebiet 2");
+}
+
+// Menu | Help screens: alle Hilfeseiten aus STATEZ/HELP/SCREENZ erreichbar, Klick zurück ins Hauptmenü.
+GRUNTZ_TEST_DATA(feature_menu_help) {
+    Menu m(game_dir);
+    int pages = 0;
+    for (const RezEntry* e : m.data.list("STATEZ/HELP/SCREENZ")) pages += e->name.size() > 4 && e->name.substr(e->name.size() - 4) == ".PCX";
+    m.f.jump_to("main");
+    click(m.f, "HELP");
+    const Surface s = m.draw();
+    check(m.f.state() == Frontend::State::Help && lit(s) > 100000, "Hilfe zeigt eine Seite");
+    check(pages == 1, "Hilfeseiten im Archiv: " + num(pages) + " (eine Seite ist vollständig)");
+    click_at(m.f, 320, 240);
+    check(m.f.state() == Frontend::State::Menu && m.f.page() == Frontend::Page::Main, "Klick: zurück ins Hauptmenü");
+}
+
+// Menu | Credits: Abspann aus CREDITZ.TXT rollt, Klick beendet ihn.
+GRUNTZ_TEST_DATA(feature_menu_credits) {
+    Menu m(game_dir);
+    m.f.jump_to("moviez");
+    click(m.f, "CREDITZ");
+    check(m.f.state() == Frontend::State::Credits, "Moviez -> Creditz startet den Abspann");
+    for (int t = 0; t < 3000; t += 100) m.f.update(100, FrontendInput());
+    const Surface a = m.draw();
+    for (int t = 0; t < 2000; t += 100) m.f.update(100, FrontendInput());
+    const Surface b = m.draw();
+    check(lit(a) > 1000 && diff(a, b) > 1000, "Text rollt (" + num(diff(a, b)) + " Pixel in 2 s)");
+    click_at(m.f, 320, 240);
+    check(m.f.state() == Frontend::State::Menu && m.f.page() == Frontend::Page::Moviez, "Klick beendet den Abspann");
+}
+
+// Menu | Moviez menu bleibt offen, bis die Filme laufen (INTRO, FINAL, LOGO sind gesperrt, Flow | Cutscenes).
