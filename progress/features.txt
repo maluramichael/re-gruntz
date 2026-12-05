@@ -82,7 +82,7 @@ Rules | Level lost when all grunts die | integration_lost_booty
 
 # Levelobjekte
 Objects | Giant rocks break as a whole | feature_giant_rock
-Objects | Brickz: break and lay, colours | -
+Objects | Brickz: break and lay, colours | objects_brickz,tool_brick
 Objects | Covered items revealed by tools | feature_covered_item
 Objects | Teleporters | -
 Objects | Secret teleporters and secret levels | -
@@ -102,7 +102,7 @@ Objects | Ambient sounds | -
 # Werkzeuge
 Tools | Bomb | tool_bomb
 Tools | Boomerang | tool_boomerang
-Tools | Brick | -
+Tools | Brick | tool_brick
 Tools | Club | tool_club
 Tools | Gauntletz | game_tool_break_rock
 Tools | Glovez | tool_glovez
@@ -114,11 +114,11 @@ Tools | Rock | tool_rock
 Tools | Shield | tool_shield
 Tools | Shovel | game_shovel_digs
 Tools | Spring | tool_spring
-Tools | Spy | -
+Tools | Spy | tool_spy
 Tools | Sword | tool_sword
 Tools | Time bomb | tool_timebomb
 Tools | Toob (swim) | tool_toob
-Tools | Wand | -
+Tools | Wand | tool_wand
 Tools | Welder | tool_welder
 Tools | Wingz | tool_wingz
 
@@ -169,7 +169,7 @@ AI | Defender | ai_defender
 AI | Post guard | ai_postguard
 AI | Object guard | ai_objectguard
 AI | Bomber | ai_bomber
-AI | Brick layer | -
+AI | Brick layer | ai_bricklayer
 AI | Gauntletz user | ai_gauntletz
 AI | Goober | -
 AI | Shovel user | ai_shovel

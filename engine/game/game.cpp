@@ -47,6 +47,9 @@ constexpr uint32_t kWalkRetryDelay = 300;
 constexpr int kWalkRetries = 5;
 constexpr uint32_t kThinkDelay = 500;
 constexpr uint32_t kAttackRetryDelay = 100;
+constexpr uint32_t kSpyDelay = 1920;              // SPY_DELAY (ToolController)
+constexpr uint32_t kWandDelay = 1120;             // WAND_DELAY
+constexpr uint32_t kBrickDelay = 2400;            // BRICK_DELAY
 constexpr uint32_t kBombDelay = 400;              // BOMB_DELAY (ToolController): anzünden, dann loslaufen
 constexpr int kBombRunRate = 200;                 // MoveController.run
 constexpr uint32_t kTimeBombDelay = 800;          // TIMEBOMB_DELAY (ToolController)
@@ -129,7 +132,7 @@ enum class TaskKind : uint8_t {
     WalkRetry, Think, AttackHit, FinishAttack, FinishStruck, EndPowerup,
     ToyTick, ToyTravel, ToyBreak, FinishToy, Unfreeze, FinishUnfreeze, ConversionHurt, Megaphone, EnterWater, ExitWater, Fly,
     SpawnProjectile, FinishRanged, ProjectileImpact, ProjectileTick,
-    LightFuse, StartRun, PlaceTimeBomb, TimeBombTick, TimeBombFast, TimeBombExplode,
+    LightFuse, StartRun, PlaceTimeBomb, TimeBombTick, TimeBombFast, TimeBombExplode, FinishSpy, FinishWand, FinishBrick,
     TriggerDown, TriggerUp, TriggerLoop, SwitchEnable, Crumble, Tinkle, WinDone,
 };
 
@@ -1095,9 +1098,11 @@ struct Game::Impl {
                 g.rate = tool_info(it.item).rate;
                 g.walk_use_tool = false;
                 if (it.item == "WINGZ") g.flight = 20;
+                if (it.spell) g.spell = it.spell;  // PickupController: spell geht an den Grunt
                 break;
             case ItemType::Toy:
                 g.toy = it.item;
+                if (it.spell) g.spell = it.spell;
                 break;
             case ItemType::Powerup: {
                 g.powerup = it.item;
@@ -1260,12 +1265,78 @@ struct Game::Impl {
             position(g, x, y);
             sound("GRUNTZ/SOUNDZ/TIMEBOMBGRUNT/TIMEBOMBZGRUNTA1A", x, y);
             schedule_grunt(g, kTimeBombDelay, TaskKind::PlaceTimeBomb, target);
+        } else if (g.tool == "SPY") {
+            set_action(g, GruntAction::UseItem);
+            voice(g, "VOICES/GRUNTZ/SPYGRUNT/ITEM", {"L", "M", "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K"});
+            int32_t x, y;
+            position(g, x, y);
+            sound("GRUNTZ/SOUNDZ/SPYGRUNT/SPYZGRUNTUI1", x, y);
+            schedule_grunt(g, kSpyDelay, TaskKind::FinishSpy);
+        } else if (g.tool == "WAND") {
+            set_action(g, GruntAction::UseItem, 1);
+            voice(g, "VOICES/GRUNTZ/WANDGRUNT/ITEM",
+                  {"1D", "1D1", "1E", "1E1", "1F", "1F1", "2A", "2A2", "2A3", "2B", "2B1", "2C", "2C1",
+                   "1A", "2D", "1A2", "2D1", "1A3", "2E", "1B", "2E1", "1B1", "2F", "1C", "2F2", "1C1"});
+            schedule_grunt(g, kWandDelay, TaskKind::FinishWand);
+        } else if (g.tool == "BRICK") {
+            // ToolController.useBrick: nur auf Ziegelboden, höchstens 3 Ziegel, nicht unter sich selbst
+            if (!(tr & kTraitBrickz) || target == g.tile) return false;
+            const BrickzObj* b = brickz_at(target);
+            if (b && b->value.size() >= 3) return false;
+            set_action(g, GruntAction::UseItem);
+            voice(g, "VOICES/GRUNTZ/BRICKGRUNT/ITEM",
+                  {"J", "K", "L", "M", "N", "O", "P", "Q", "R", "A", "B", "C", "D", "E", "F", "G", "H", "I"});
+            int32_t x, y;
+            position(g, x, y);
+            sound("GRUNTZ/SOUNDZ/BRICKGRUNT/BRICKZGRUNTUI1B", x, y);
+            schedule_grunt(g, kBrickDelay, TaskKind::FinishBrick, target);
         } else {
-            return false;  // weitere Werkzeuge (Ziegel, Zauberstab ...) noch offen
+            return false;  // Goober (Grunt-Pfützen) noch offen
         }
         GameEvent& e = push_event(GameEventKind::ToolUse, tile_center(target.x), tile_center(target.y), g.id);
         e.detail = g.tool;
         return true;
+    }
+    BrickzObj* brickz_at(TilePos p) {
+        for (BrickzObj& b : brickz)
+            if (b.tile == p) return &b;
+        return nullptr;
+    }
+    // ToolController.finishSpy: zeigt 5 x 5 Kacheln um den Spion versteckte Gegenstände und Ziegel (HIDDENITEM).
+    // ponytail: ohne die Lichtfarbe (rot für Zeitbomben, sonst grün), GameEvent trägt keine Farbe.
+    void finish_spy(Grunt& g) {
+        charge_stamina(g, false);
+        for (int dx = -2; dx <= 2; ++dx)
+            for (int dy = -2; dy <= 2; ++dy) {
+                const TilePos p{g.tile.x + dx, g.tile.y + dy};
+                if (!valid(p)) continue;
+                if (brickz_at(p) || hidden_item_at(p)) animate("GAME/ANIZ/HIDDENITEM", "GAME/IMAGEZ/LIGHTING/HIDDENITEM", p);
+            }
+        set_idle(g);
+        check_idle(g);
+    }
+    // ToolController.finishWand: Zauber des Stabs, kostet 5 Lebenspunkte.
+    void finish_wand(Grunt& g) {
+        if (g.spell) cast_spell(g, g.spell);
+        charge_stamina(g, false);
+        g.health = std::max(0, g.health - 5);
+        set_idle(g);
+        check_idle(g);
+    }
+    // ToolController.finishBrick, BrickzController.addBrick: ein normaler Ziegel (N) oben drauf.
+    void finish_brick(Grunt& g, TilePos target) {
+        charge_stamina(g, false);
+        BrickzObj* b = brickz_at(target);
+        if (!b) {
+            brickz.push_back(BrickzObj{target, ""});
+            b = &brickz.back();
+        }
+        b->value += 'N';
+        const int32_t t = rules->first_tile_of("BRICKZ_" + b->value);
+        if (t > 0) set_tile(target, t);
+        update_tile(target);
+        set_idle(g);
+        check_idle(g);
     }
     // MoveController.run: geradeaus mit 200 ms je Kachel, an einem Hindernis explodiert die Bombe.
     void run_step(Grunt& g) {
@@ -1289,7 +1360,7 @@ struct Game::Impl {
                 if (!middle && !dx && !dy) continue;
                 const TilePos t{p.x + dx, p.y + dy};
                 if (!valid(t)) continue;
-                if (has(t, kTraitBreak)) break_tile(t, nullptr);
+                if (has(t, kTraitBreak)) break_tile(t, nullptr, true);
                 if (Grunt* o = find_grunt(occ[size_t(index(t))]))
                     if (o->powerup != "INVULNERABILITY") explode(*o);
             }
@@ -1351,7 +1422,7 @@ struct Game::Impl {
         check_idle(g);
     }
     // TileController.breakTile
-    void break_tile(TilePos target, Grunt* by) {
+    void break_tile(TilePos target, Grunt* by, bool explosion = false) {
         for (GiantRockObj& r : rocks)
             if (!r.broken && chebyshev(r.center, target) <= 1) {
                 break_rock(r);
@@ -1359,7 +1430,7 @@ struct Game::Impl {
             }
         for (BrickzObj& b : brickz)
             if (b.tile == target && !b.value.empty()) {
-                break_brick(b, by);
+                break_brick(b, by, explosion);
                 return;
             }
         if (ItemObj* it = hidden_item_at(target)) {
@@ -1384,11 +1455,18 @@ struct Game::Impl {
                 update_tile(p);
             }
     }
-    // BrickzController.break (ohne schwarze Ziegel als Sprengsatz und ohne Gold-Sonderfall, offen).
-    void break_brick(BrickzObj& b, Grunt* by) {
+    // BrickzController.break: schwarzer Ziegel sprengt die Nachbarn, Gold widersteht dem Handschuh, Rot kostet ihn.
+    void break_brick(BrickzObj& b, Grunt* by, bool explosion = false) {
         static const std::map<char, std::string> colors = {{'N', ""}, {'Y', "GOLD"}, {'R', "RED"}, {'B', "BLUE"}, {'K', "BLACK"}};
         const char c = b.value.back();
-        if (by && by->tool == "GAUNTLETZ" && c == 'R') by->tool.clear();  // roter Ziegel kostet den Handschuh
+        if (!explosion && c == 'K') explode_tile(b.tile, false);  // schwarzer Ziegel: Sprengsatz
+        if (by && by->tool == "GAUNTLETZ") {
+            if (c == 'Y') {  // Gold hält dem Handschuh stand (BrickzController.break: reveal statt brechen)
+                sound("GRUNTZ/SOUNDZ/NORMALGRUNT/IMPACTMM1", tile_center(b.tile.x), tile_center(b.tile.y));
+                return;
+            }
+            if (c == 'R') by->tool.clear();  // roter Ziegel kostet den Handschuh
+        }
         const auto col = colors.find(c);
         animate("GAME/ANIZ/BRICKBREAK", "GAME/IMAGEZ/" + (col == colors.end() ? std::string() : col->second) + "BRICKBREAK", b.tile,
                 "GAME/SOUNDZ/BRICKBREAK");
@@ -1769,6 +1847,7 @@ struct Game::Impl {
         if (g.ai != "PostGuard" && g.stamina == 20 && find_enemy(g)) return true;
         if (g.ai == "Gauntletz" && work_tiles(g, kTraitBreak)) return true;
         if (g.ai == "Shovel" && work_tiles(g, kTraitMound)) return true;
+        if (g.ai == "Brick" && work_tiles(g, kTraitLay)) return true;
         if (g.ai == "ObjectGuard" && guard_object(g)) return true;
         if (g.ai == "Defender" && walk_to(g, g.guard)) return true;
         if (g.ai == "TimeBomb")
@@ -2116,6 +2195,9 @@ struct Game::Impl {
                 g->running = true;
                 run_step(*g);
                 break;
+            case TaskKind::FinishSpy: finish_spy(*g); break;
+            case TaskKind::FinishWand: finish_wand(*g); break;
+            case TaskKind::FinishBrick: finish_brick(*g, t.pos); break;
             case TaskKind::PlaceTimeBomb:
                 charge_stamina(*g, false);
                 spawn_time_bomb(t.pos, false);
@@ -2209,6 +2291,7 @@ struct Game::Impl {
                 it.wwd_index = int(i);
                 it.tile = p;
                 it.item = pickup_item_from_image(o.image_set);
+                if (it.item == "SCROLL" || it.item == "WAND") it.spell = o.face_dir;
                 items.push_back(it);
             } else if (logic == "CoveredPowerup") {
                 ItemObj it;
