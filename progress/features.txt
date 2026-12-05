@@ -1,0 +1,206 @@
+# Funktionen von Gruntz und ihr Nachweis, Grundlage für tools/progress.py (re-playbook HANDBUCH.md Abschnitt 16).
+# Je Zeile: Bereich | Funktion (englisch, erscheint so im README) | Testfälle (kommagetrennt) oder "-"
+# Eine Funktion zählt als erledigt, wenn alle genannten Fälle im letzten vollen Testlauf bestanden haben.
+# "-" heißt: noch kein Nachweis, zählt als offen.
+#
+# Die Liste ist am 05.12.2026 vollständig angelegt und dann eingefroren worden, bevor Spielfunktionen dazukamen.
+# Danach dürfen nur echt vergessene Funktionen ergänzt werden (das senkt den Anteil). Offene Zeilen werden nicht
+# gestrichen, zusammengelegt oder umformuliert. Jede Änderung der Liste steht im Commit-Text.
+# Jede Zeile braucht einen eigenen Testfall, der das Verhalten prüft (Zeiten, Schaden, Kachelwechsel, Zustand),
+# nicht nur, dass ein Bild lädt. Ein Bündeltest (z. B. game_win_level1) zählt nur für seine Hauptfunktion.
+#
+# Quellen der Liste (Dizgruntled, MIT, _extern/gruntz-dizgruntled, Stand 301536c):
+# - Werkzeuge (22, ohne WARPSTONE, das ist der Ausgang): client/src/logic/Pickup.ts TOOLS
+# - Spielzeuge (10): Pickup.ts TOYS; Powerups (7): POWERUPS; Flüche (4): CURSES; Belohnungen: REWARDS;
+#   Hilfsgegenstände: UTILITIES (HEALTH1..3 als eine Zeile, TIMEBOMB steht schon bei den Werkzeugen)
+# - KI-Arten (16): client/src/data/data.ts AI
+# - Levelobjekte: client/src/logic/buildLogic.ts (alle Konstruktoren; reine Deko EyeCandy/BehindCandy/DoNothing als
+#   eine Zeile, Klang- und Sprachauslöser je eine Zeile, GuardPoint/WayPoint gehören zu den KI-Arten PostGuard)
+# - Kachelregeln: client/src/data/TileTraits.ts, TileToggles.ts (je Familie eine Zeile)
+# - Menüseiten und Spielablauf: Original-Menü (STATEZ in GRUNTZ.REZ), engine/frontend, docs/module-frontend.md
+# - Darstellung, Hilfsmittel: re-playbook HANDBUCH.md Abschnitte 7 bis 12
+
+# Daten und Darstellung
+Data | Read REZ, VRZ and ZZZ archives with patch overlay | rez_directories,inflate_known_vector
+Data | Decode all images and animations | all_images_decode,all_animations_decode
+Data | Load all levels (planes, objects, tile types) | all_levels_decode,game_loads_all_levels,tile_rules_match_levels
+Display | Tile planes with parallax background | level_view_resolves_images
+Display | Animated level objects and eye candy | anim_level_objects_all_levels,anim_frame_timing_real_ani
+Display | Grunts in team colours, all eight directions | anim_grunt_animations_all_directions,anim_team_colors
+Display | Light images (coloured light effects) | -
+Display | Window, borderless and fullscreen, Alt+Enter | -
+Display | Any window size without distortion, integer scale, blurred borders | integration_pointer,integration_backdrop,integration_view_size_change
+Display | Mouse capture in a level | -
+
+# Bedienung im Level
+Interface | Select grunts by click, box and shift | game_selection_and_determinism
+Interface | Selection marker and health bar | -
+Interface | Target marker on commands | integration_target_marker
+Interface | Scroll with keys and screen edge | -
+Interface | Tool and toy mouse cursors | -
+Interface | Sidebar: grunt portraits, health and stamina | -
+Interface | Sidebar: coins, secret letters and time | -
+Interface | Sidebar: tool and toy icons | -
+Interface | Help books with in-game text | -
+Interface | In-game menu (pause, restart, quit) | -
+
+# Menüs
+Menu | Title screens | -
+Menu | Main menu | frontend_menu_flow
+Menu | Single player menu | -
+Menu | Questz: area selection | -
+Menu | Level selection with level names | -
+Menu | Loading screen | -
+Menu | Booty screen with level statistics | -
+Menu | Options (sound, music, game settings) | -
+Menu | Custom levels | -
+Menu | Save and load game screens | -
+Menu | Moviez menu | -
+Menu | Help screens | -
+Menu | Credits | -
+
+# Kachelregeln
+Rules | Walk with path finding in eight directions | game_pathfinding
+Rules | Pick up tools, toys and items | -
+Rules | Arrows push grunts | game_arrow_pushes
+Rules | Death tiles: water, holes, area hazards | game_death_tiles
+Rules | Spikes hurt | game_spikes_hurt
+Rules | Crumbling bridges | -
+Rules | Bridges raised and lowered by switches | game_switch_bridge_pickup
+Rules | Coloured step switches | -
+Rules | Coloured hold switches | -
+Rules | One-time and multi switches | -
+Rules | Timer switches | -
+Rules | Orange and red switches | -
+Rules | Secret switches and secret tiles | -
+Rules | Switches that need an item | -
+Rules | Pyramids toggled by switches | -
+Rules | Checkpoint switch and flag | -
+Rules | Grunts enter through a wormhole | -
+Rules | Warpstone exit wins the level | game_win_level1
+Rules | Level lost when all grunts die | integration_lost_booty
+
+# Levelobjekte
+Objects | Giant rocks break as a whole | -
+Objects | Brickz: break and lay, colours | -
+Objects | Covered items revealed by tools | -
+Objects | Teleporters | -
+Objects | Secret teleporters and secret levels | -
+Objects | Rolling balls | -
+Objects | Static hazards | -
+Objects | UFOs | -
+Objects | Kitchen slime | -
+Objects | Rain clouds | -
+Objects | Spotlights | -
+Objects | Object droppers | -
+Objects | Grunt puddles | -
+Objects | Grunt creation point (new grunts from goo) | -
+Objects | Fortress flags (Battlez) | -
+Objects | Voice triggers | -
+Objects | Ambient sounds | -
+
+# Werkzeuge
+Tools | Bomb | -
+Tools | Boomerang | -
+Tools | Brick | -
+Tools | Club | -
+Tools | Gauntletz | game_tool_break_rock
+Tools | Glovez | -
+Tools | Goober straw | -
+Tools | Gravity bootz | -
+Tools | Gun hat | -
+Tools | Nerf gun | -
+Tools | Rock | -
+Tools | Shield | -
+Tools | Shovel | game_shovel_digs
+Tools | Spring | -
+Tools | Spy | -
+Tools | Sword | -
+Tools | Time bomb | -
+Tools | Toob (swim) | -
+Tools | Wand | -
+Tools | Welder | -
+Tools | Wingz | -
+
+# Spielzeuge (einem Gegner geben, er spielt und ist abgelenkt)
+Toys | Baby walker | -
+Toys | Beach ball | -
+Toys | Big wheel | -
+Toys | Go-kart | -
+Toys | Jack in the box | -
+Toys | Jump rope | -
+Toys | Pogo stick | -
+Toys | Scroll | -
+Toys | Squeak toy | -
+Toys | Yo-yo | -
+
+# Powerups und Flüche
+Powerups | Ghost | -
+Powerups | Super speed | -
+Powerups | Invulnerability | -
+Powerups | Conversion | -
+Powerups | Death touch | -
+Powerups | Roidz | -
+Powerups | Reactive armor | -
+Curses | Black screen | -
+Curses | Minicam | -
+Curses | Random colorz | -
+Curses | Screen shake | -
+
+# Gegenstände
+Items | Coins | -
+Items | Secret letters W, A, R, P | -
+Items | Health (small, medium, large) | -
+Items | Megaphone | -
+Items | Stopwatch (time stop) | -
+Items | Toy box | -
+
+# Kampf
+Combat | Melee with tool damage and stamina | game_combat
+Combat | Ranged attacks and projectiles | -
+Combat | Death animations by cause | -
+Combat | Stamina recharge | -
+
+# KI der Gegner
+AI | Dumb chaser | -
+AI | Smart chaser | -
+AI | Hit and run | -
+AI | Defender | -
+AI | Post guard | -
+AI | Object guard | -
+AI | Bomber | -
+AI | Brick layer | -
+AI | Gauntletz user | -
+AI | Goober | -
+AI | Shovel user | -
+AI | Time bomber | -
+AI | Tool thief | -
+AI | Toyer | -
+AI | Wand user | -
+AI | Scroll user | -
+
+# Spielablauf
+Flow | Campaign: menu, level, booty, next level | integration_session_flow
+Flow | Unlock levels and areas | -
+Flow | Restart from checkpoint | -
+Flow | Save and load game | -
+Flow | Pause | -
+Flow | Restart level | -
+Flow | Secret levels via warp letters | -
+Flow | Cutscenes (Smacker) | -
+
+# Ton
+Sound | Sound effects mixer | audio_wav_formats,audio_mixer
+Sound | Music from XMI | audio_xmi_to_smf,audio_sequencer
+Sound | Positional sound | integration_sound_position
+Sound | Grunt voices (select, command, pickup, death) | -
+Sound | Object and tool sounds | -
+
+# Mehrspieler
+Multiplayer | Network game (LAN) | -
+Multiplayer | Battlez maps with computer players | -
+Multiplayer | Team colours per player | -
+
+# Drumherum
+Extras | Installer | -
+Extras | Launcher | -
