@@ -11,6 +11,8 @@
 #include "game/game.h"
 #include "game/items.h"
 #include "game/tile_rules.h"
+#include "flow/level_play.h"
+#include "flow/level_totals.h"
 #include "gfx/surface.h"
 
 using namespace gruntz;
@@ -484,4 +486,141 @@ GRUNTZ_TEST(feature_light_images) {
     const uint32_t mid = s.pixels()[1];
     check(((mid >> 16) & 0xff) > 45 && ((mid >> 16) & 0xff) < 55 && ((mid >> 8) & 0xff) > 95 && ((mid >> 8) & 0xff) < 105,
           "Index 128: halb Licht, halb Grund");
+}
+
+// Items | Coins (PickupController: Münze zählt für den Bootybildschirm; LevelTotals zählt sichtbare und verdeckte)
+GRUNTZ_TEST_DATA(feature_coins) {
+    Mini m(game_dir);
+    m.grunt(2, 2, "GAUNTLETZ");
+    m.icon(4, 2, "GAME_INGAMEICONZ_POWERUPZ_COIN");
+    m.set(7, 2, "ROCK");
+    m.add("CoveredPowerup", 7, 2).powerup = pickup_index("COIN");
+    const LevelTotals totals = count_level_totals(m.level);
+    m.start();
+    const int32_t g = m.ready(2, 2);
+    check(totals.coins == 2, "Münzen im Level: sichtbar und verdeckt zusammen 2 (" + num(totals.coins) + ")");
+    m.walk(g, 4, 2);
+    check(m.game.coins() == 1, "erste Münze aufgehoben: 1");
+    m.walk(g, 7, 2, 20000, true);
+    m.walk(g, 7, 2);
+    check(m.game.coins() == 2, "verdeckte Münze freigelegt und aufgehoben: 2 (" + num(m.game.coins()) + ")");
+}
+
+// Items | Secret letters W, A, R, P (Pickup.ts REWARDS SECRETW..SECRETP, Zählung für Booty und Geheimlevel)
+GRUNTZ_TEST_DATA(feature_secret_letters) {
+    Mini m(game_dir);
+    m.grunt(2, 2);
+    const char* letters[] = {"W", "A", "R", "P"};
+    for (int i = 0; i < 4; ++i) m.icon(4 + 2 * i, 2, std::string("GAME_INGAMEICONZ_SECRET") + letters[i]);
+    const LevelTotals totals = count_level_totals(m.level);
+    m.start();
+    const int32_t g = m.ready(2, 2);
+    for (int i = 0; i < 4; ++i) m.walk(g, 4 + 2 * i, 2);
+    std::string got = m.game.secret_letters();
+    std::sort(got.begin(), got.end());
+    check(totals.secrets == 4, "Geheimbuchstaben im Level: 4 (" + num(totals.secrets) + ")");
+    check(got == "APRW", "alle vier Buchstaben eingesammelt (" + m.game.secret_letters() + ")");
+}
+
+// Sound | Grunt voices (select, command, pickup, death): Pfade aus GruntVoices.ts, alle in GRUNTZ.VRZ vorhanden
+GRUNTZ_TEST_DATA(feature_voices) {
+    Mini m(game_dir);
+    m.grunt(2, 2);
+    m.icon(4, 2, "GAME_INGAMEICONZ_TOOLZ_SHOVEL");
+    for (int y = 5; y <= 7; ++y)  // eingeschlossene Kachel (10,6): kein Weg
+        for (int x = 9; x <= 11; ++x)
+            if (x != 10 || y != 6) m.set(x, y, "METAL");
+    m.start();
+    const int32_t g = m.ready(2, 2);
+    std::vector<std::string> said;
+    auto collect = [&] {
+        for (const GameEvent& e : m.game.take_events())
+            if (e.kind == GameEventKind::Voice) said.push_back(e.sound);
+    };
+    auto heard = [&](const char* prefix) {
+        for (const std::string& s : said)
+            if (s.compare(0, std::string(prefix).size(), prefix) == 0) return true;
+        return false;
+    };
+    m.game.take_events();
+    m.game.select(g);
+    collect();
+    check(heard("VOICES/ACKNOWLEDGE/SELECTGRUNT"), "Auswahl: SELECTGRUNT");
+    m.game.command_move(tile_center(4), tile_center(2));
+    collect();
+    check(heard("VOICES/ACKNOWLEDGE/GOODCOMMAND"), "Laufbefehl: GOODCOMMAND");
+    m.run_until(5000, [&] {
+        collect();
+        return heard("VOICES/PICKUPZ/");
+    });
+    check(heard("VOICES/PICKUPZ/SHOVELZPICKUP"), "Aufheben: VOICES/PICKUPZ/SHOVELZPICKUP (PickupController.getSoundName)");
+    m.run_until(3000, [&] { return m.idle(g); });
+    m.game.command_move(tile_center(10), tile_center(6));
+    collect();
+    check(heard("VOICES/ACKNOWLEDGE/BADCOMMAND"), "unerreichbares Ziel: BADCOMMAND");
+    m.game.set_tile(m.info(g).tile, m.tile_id("METAL"));  // DeathController: EXPLODE spricht, HOLE nicht
+    m.run_until(3000, [&] {
+        collect();
+        return false;
+    });
+    bool death = false, all_exist = true;
+    for (const std::string& s : said) {
+        death |= s.compare(0, 20, "VOICES/DEATHZ/EXPLOD") == 0;
+        all_exist &= m.data.voices() != nullptr && m.data.voices()->find(s) != nullptr;
+    }
+    std::string all;
+    for (const std::string& s : said) all += s + " ";
+    check(death, "Tod durch Wand: VOICES/DEATHZ/EXPLODE (" + all + ")");
+    check(all_exist, "alle " + num(static_cast<long long>(said.size())) + " Stimmen liegen in GRUNTZ.VRZ");
+}
+
+// Interface | Scroll with keys and screen edge (LevelPlay: 400 Pixel je Sekunde, Bildrand 8 Pixel, nur mit echter Maus)
+GRUNTZ_TEST_DATA(feature_scroll) {
+    const GameData data(game_dir);
+    LevelPlay play(data, "AREA1/WORLDZ/LEVEL1.WWD", 640, 480, nullptr);
+    play.set_camera(100, 100);
+    LevelInput keys;
+    keys.scroll_right = true;
+    keys.scroll_down = true;
+    for (int t = 0; t < 500; t += 10) play.update(10, keys);
+    check(play.cam_x() == 300 && play.cam_y() == 300, "Pfeiltasten: 500 ms nach rechts unten = 200 Pixel (" +
+                                                           num(play.cam_x()) + ", " + num(play.cam_y()) + ")");
+    LevelInput edge;
+    edge.pointer.x = 3;
+    edge.pointer.y = 240;
+    for (int t = 0; t < 250; t += 10) play.update(10, edge);
+    check(play.cam_x() == 300, "Maus am Rand ohne echte Maus im Vordergrund: kein Scrollen");
+    edge.edge_scroll = true;
+    for (int t = 0; t < 250; t += 10) play.update(10, edge);
+    check(play.cam_x() == 200, "Maus am linken Rand: 250 ms = 100 Pixel nach links (" + num(play.cam_x()) + ")");
+    edge.pointer.x = 320;
+    for (int t = 0; t < 250; t += 10) play.update(10, edge);
+    check(play.cam_x() == 200, "Maus in der Mitte: steht");
+}
+
+// Interface | Selection marker and health bar (Dizgruntled GruntView.drawSelect: GRUNTSELECTEDSPRITE am Boden,
+// Lebensbalken GRUNTHEALTHSPRITE über dem Grunt, sichtbar bei Auswahl)
+GRUNTZ_TEST_DATA(feature_selection_marker) {
+    const GameData data(game_dir);
+    LevelPlay play(data, "AREA1/WORLDZ/LEVEL1.WWD", 640, 480, nullptr);
+    play.update(7000, LevelInput());
+    int gx = 0, gy = 0;
+    check(play.own_grunt_screen(1, gx, gy), "eigener Grunt sichtbar");
+    Surface plain(640, 480), selected(640, 480);
+    play.draw(plain);
+    for (const GruntInfo& g : play.game().grunts())
+        if (g.team == 0) {
+            play.game().select(g.id);
+            break;
+        }
+    play.update(10, LevelInput());
+    play.draw(selected);
+    long long below = 0, above = 0;
+    for (int y = (std::max)(0, gy - 70); y < (std::min)(480, gy + 20); ++y)
+        for (int x = (std::max)(0, gx - 30); x < (std::min)(640, gx + 30); ++x) {
+            const bool d = plain.pixels()[size_t(y * 640 + x)] != selected.pixels()[size_t(y * 640 + x)];
+            (y < gy - 16 ? above : below) += d;
+        }
+    check(below > 30, "Auswahlmarke am Boden des Grunts (" + num(below) + " Pixel)");
+    check(above > 10, "Lebensbalken über dem Grunt (" + num(above) + " Pixel)");
 }
