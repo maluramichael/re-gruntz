@@ -1,5 +1,15 @@
 {
  "cases": [
+  "ai_defender",
+  "ai_dumbchaser",
+  "ai_gauntletz",
+  "ai_hitandrun",
+  "ai_objectguard",
+  "ai_postguard",
+  "ai_shovel",
+  "ai_smartchaser",
+  "ai_toolthief",
+  "ai_toyer",
   "all_animations_decode",
   "all_images_decode",
   "all_levels_decode",

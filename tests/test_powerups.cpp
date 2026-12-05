@@ -44,7 +44,7 @@ struct PowerupLevel {
 // Powerups | Ghost: Gegner-KI sieht den Grunt nicht (posesThreat), nach 30000 ms wieder sichtbar.
 GRUNTZ_TEST_DATA(powerup_ghost) {
     PowerupLevel p(game_dir, "GHOST");
-    p.enemy(9, 4, 1, 6);  // DumbChaser, Alarmweite 6: vom Start (2,4) 7 weit, vom Powerup (3,4) 6
+    p.enemy(9, 4, 1, 4);  // DumbChaser, Alarmweite 4 + 2 = 6 (findNearbyEnemies): vom Start (2,4) 7 weit, vom Powerup 6
     p.start();
     const int32_t chaser = p.foe;
     check(p.m.info(p.me).powerup == "GHOST", "Geist aufgehoben");
@@ -70,7 +70,7 @@ GRUNTZ_TEST_DATA(powerup_superspeed) {
 // Powerups | Invulnerability: Treffer kosten nichts (struckForDamage).
 GRUNTZ_TEST_DATA(powerup_invulnerability) {
     PowerupLevel p(game_dir, "INVULNERABILITY");
-    p.enemy(12, 4, 1, 9, "CLUB");  // vom Start 10 weit, vom Powerup 9: kommt erst danach
+    p.enemy(12, 4, 1, 7, "CLUB");  // sieht 7 + 2 = 9: vom Start 10 weit, vom Powerup 9, kommt erst danach
     p.start();
     p.m.run(12000);
     check(p.m.info(p.me).health == 20, "Keulenschläge kosten nichts (" + num(p.m.info(p.me).health) + " Lebenspunkte)");
@@ -126,7 +126,7 @@ GRUNTZ_TEST_DATA(powerup_roidz) {
 // Powerups | Reactive armor: der Angreifer bekommt 75 % des Schadens zurück (struckByGrunt).
 GRUNTZ_TEST_DATA(powerup_reactivearmor) {
     PowerupLevel p(game_dir, "REACTIVEARMOR");
-    p.enemy(12, 4, 1, 9, "CLUB");  // Keule: Schaden 8; kommt erst nach dem Aufheben
+    p.enemy(12, 4, 1, 7, "CLUB");  // Keule: Schaden 8; sieht 7 + 2 = 9, kommt erst nach dem Aufheben
     p.start();
     const int32_t club = p.foe;
     p.m.run_until(15000, [&] { return p.m.info(p.me).health < 20; });
