@@ -1,6 +1,7 @@
 #include "scene/sprite_cache.h"
 
 #include <cstdio>
+#include <cstdlib>
 #include <exception>
 
 #include "anim/team_color.h"
@@ -53,9 +54,12 @@ const Sprite* SpriteCache::image(const std::string& pid_path, const std::string&
     if (const RezEntry* e = data_.find(path)) {
         try {
             PidImage img = PidImage::decode(data_.data(*e));
-            if (!color.empty() && img.has_palette)
+            if (color.size() == 7 && color[0] == '#') {
+                const uint32_t c = uint32_t(std::strtoul(color.c_str() + 1, nullptr, 16));
+                sprite = std::make_unique<Sprite>(Sprite::from_light(img, c));
+            } else if (!color.empty() && img.has_palette)
                 if (const TeamColorMap* map = color_map(color)) map->apply(img.palette);
-            sprite = std::make_unique<Sprite>(Sprite::from_pid(img, nullptr));
+            if (!sprite) sprite = std::make_unique<Sprite>(Sprite::from_pid(img, nullptr));
         } catch (const std::exception& ex) {
             ++failures_;
             log_line("Bild nicht lesbar: %s (%s)", path.c_str(), ex.what());

@@ -14,6 +14,9 @@ namespace {
 // Scrollen wie bisher in app/main.cpp: 400 Pixel je Sekunde (vermutet), Bildrand 8 Pixel.
 constexpr double kScrollSpeed = 400.0;
 constexpr int kEdge = 8;
+// Zielmarke beim Befehl (Dizgruntled game/CommandController.ts): ANI und Lichtbilder.
+const char kTargetAni[] = "GAME/ANIZ/TARGETCURSOR";
+const char kTargetImages[] = "GAME/IMAGEZ/LIGHTING/TARGETCURSOR";
 // Stimmen der eigenen Grunts sind Rückmeldung auf Befehle: nie leiser als die Hälfte (eigene Festlegung).
 constexpr float kVoiceMinVolume = 0.5f;
 
@@ -158,6 +161,20 @@ void LevelPlay::update(int ms, const LevelInput& in) {
     update_ambient();
 }
 
+void LevelPlay::show_target(int wx, int wy, bool use_tool) {
+    // Zielmarke auf der Kachel jedes Befehls an die Auswahl, auch wenn keiner hinkommt (Dizgruntled
+    // game/CommandController.ts issueCommand). Farben von dort, am Original nicht geprüft: rot Gegner, blau Werkzeug,
+    // grün Laufen (pink Spielzeug gibt es hier noch nicht).
+    if (game_.selection().empty() || game_.state() != GameState::Running) return;
+    const TilePos t = tile_at(wx, wy);
+    if (game_.tile(t) < 0) return;
+    GruntInfo g;
+    const int32_t id = game_.grunt_at(t);
+    const bool enemy = id && game_.grunt(id, g) && g.team != 0 && g.alive;
+    view_->add_effect(kTargetAni, kTargetImages, tile_center(t.x), tile_center(t.y), int32_t(game_.time_ms()),
+                      enemy ? "#AA0000" : use_tool ? "#0066FF" : "#00AA00");
+}
+
 void LevelPlay::handle_pointer(const LevelInput& in) {
     for (const PointerAction& a : pointer_.update(in.pointer)) {
         int wx0 = 0, wy0 = 0, wx1 = 0, wy1 = 0;
@@ -166,13 +183,17 @@ void LevelPlay::handle_pointer(const LevelInput& in) {
         switch (a.kind) {
         case PointerAction::Kind::Click:
             // docs/module-game.md: Linksklick wählt einen eigenen Grunt, sonst Werkzeugbefehl (hingehen und benutzen).
-            if (!game_.select_at(wx0, wy0, a.shift)) game_.command_use(wx0, wy0);
+            if (!game_.select_at(wx0, wy0, a.shift)) {
+                game_.command_use(wx0, wy0);
+                show_target(wx0, wy0, true);
+            }
             break;
         case PointerAction::Kind::Box:
             game_.select_rect(wx0, wy0, wx1, wy1, a.shift);
             break;
         case PointerAction::Kind::RightClick:
             game_.command_move(wx0, wy0);
+            show_target(wx0, wy0, false);
             break;
         }
     }

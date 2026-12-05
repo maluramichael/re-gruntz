@@ -29,6 +29,23 @@ Sprite Sprite::from_pid(const PidImage& img, const Palette* fallback, const uint
     return s;
 }
 
+Sprite Sprite::from_light(const PidImage& img, uint32_t color) {
+    Sprite s;
+    s.width = img.width;
+    s.height = img.height;
+    s.offset_x = img.offset_x;
+    s.offset_y = img.offset_y;
+    s.pixels.assign(img.pixels.size(), color);
+    s.alpha.resize(img.pixels.size());
+    s.opaque.resize(img.pixels.size());
+    for (size_t i = 0; i < img.pixels.size(); ++i) {
+        const bool on = img.opaque.empty() || img.opaque[i];
+        s.alpha[i] = on ? img.pixels[i] : 0;
+        s.opaque[i] = s.alpha[i] != 0;
+    }
+    return s;
+}
+
 Surface::Surface(int width, int height) : width_(width), height_(height), pixels_(size_t(width) * size_t(height)) {
     if (width <= 0 || height <= 0) throw std::invalid_argument("Surface: Größe muss positiv sein");
 }
@@ -50,7 +67,15 @@ void Surface::blit(const Sprite& s, int x, int y, bool mirror) {
         for (int xx = x0; xx < x1; ++xx) {
             const int sx = mirror ? s.width - 1 - (xx - x) : xx - x;
             const size_t i = src_row + size_t(sx);
-            if (s.opaque[i]) dst[xx] = s.pixels[i];
+            if (!s.opaque[i]) continue;
+            if (s.alpha.empty()) {
+                dst[xx] = s.pixels[i];
+                continue;
+            }
+            const uint32_t a = s.alpha[i], na = 255 - a, src = s.pixels[i], d = dst[xx];
+            dst[xx] = ((((src >> 16) & 0xff) * a + ((d >> 16) & 0xff) * na) / 255 << 16) |
+                      ((((src >> 8) & 0xff) * a + ((d >> 8) & 0xff) * na) / 255 << 8) |
+                      (((src & 0xff) * a + (d & 0xff) * na) / 255);
         }
     }
 }

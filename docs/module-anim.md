@@ -86,6 +86,8 @@ Zuordnung `GruntAction` auf ANI nach Dizgruntled `views/GruntView.ts` (getAnimat
 
 Auswahlmarkierung: `GAME/ANIZ/GRUNTSELECTEDSPRITE.ANI` mit `GAME/IMAGEZ/GRUNTSELECTEDSPRITE` am Grunt, auf dem Boden (Dizgruntled zIndex 100). Lebensbalken: `GAME/IMAGEZ/GRUNTHEALTHSPRITE/FRAME(21 - health)`, 26 Pixel höher, sichtbar bei Auswahl oder `health < 20` (und > 0). Belegt: der Ordner hat 21 Bilder.
 
+Zielmarke beim Befehl: `GAME/ANIZ/TARGETCURSOR.ANI` mit den Lichtbildern `GAME/IMAGEZ/LIGHTING/TARGETCURSOR`, einmal auf der Zielkachel, über allem (Dizgruntled `game/CommandController.ts`, zIndex 300300). Lichtbilder haben keine Palette, der Farbindex ist die Deckkraft, die Farbe kommt vom Code (Dizgruntled `rez/getImageRez.ts`; belegt am Archiv: weich auslaufende Ränder). Farben nach Dizgruntled, am Original nicht geprüft: rot `#AA0000` Gegner, blau `#0066FF` Werkzeug (Linksklick), grün `#00AA00` Laufen (Rechtsklick), pink `#FF00AA` Spielzeug (noch nicht gebaut). Nur mit Auswahl, auch wenn kein Grunt hinkommt.
+
 ### Teamfarben
 
 - Belegt: `GRUNTZ/PALETTEZ` hat 17 Farben als TOOL und TOY (BLACK, BLUE, CYAN, DKBLUE, DKGREEN, DKRED, DKYELLOW, GREEN, GREY, HOTPINK, ORANGE, PINK, PURPLE, RED, TURQ, WHITE, YELLOW), dazu TOOL.PAL und TOY.PAL; TOOL.PAL ist gleich GREENTOOL.PAL.
