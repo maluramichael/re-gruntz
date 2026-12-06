@@ -136,10 +136,10 @@ Zuordnung nach Dizgruntled `logic/buildLogic.ts` und `views/*View.ts`:
 
 ## Offene Punkte
 
-- Lichtbilder ohne Palette (PID-Flags 64 und 256: Wurmloch, Scheinwerfer, Regenwolke, `GAME/IMAGEZ/LIGHTING`) zeichnet Dizgruntled als Farbe mit Alpha aus dem Farbindex. Hier weiter als Standbild in Graustufen wie in Meilenstein 2.
-- UFO und Pfützen ohne Durchsichtigkeit (Dizgruntled: Deckkraft 0,6 bzw. 0,5 bei Schatten).
-- BOMBGRUNT/ATTACK.ANI und SPRINGGRUNT/ITEM.ANI finden ihre Bilder nicht in ATTACK bzw. ITEM; Bomb nimmt ITEM (vermutet), Spring fällt auf den Leerlauf zurück. USE-ITEM gibt es nur bei SHOVELGRUNT, wird nur genutzt, wenn ITEM fehlt.
-- FLYUP.ANI braucht mehr Bilder, als der Ordner hat.
+- Erledigt (Karte 3266): Lichtbilder der Levelobjekte in den Farben aus Dizgruntled, Deckkraft aus dem Farbindex: Wurmloch (`Teleporter`, `GAME/IMAGEZ/WORMHOLE` mit `TELEPORTER.ANI`, blau `#0088FF` bei smarts 1, sonst grün `#00FF00`, Boden 80), Scheinwerfer (`AREA5/IMAGEZ/SPOTLIGHT`, `#FF6666`, 60 %), Regenwolke (`AREA7/IMAGEZ/RAINCLOUD`, schwarz), UFO zu 60 % deckend mit zwei weißen Scheinwerfern (40 %) 64 Pixel links und rechts. Farbe und Deckkraft gehen als `#RRGGBB@NN` an `SpriteCache::image`. Test `anim_light_objects_all_levels` (83 Wurmlöcher, 8 Scheinwerfer, 32 Regenwolken, 102 UFO-Bilder). Scheinwerfer, Wolke und UFO stehen noch still (Bewegung gehört zu Karte 3260).
+- Pfützen ohne Durchsichtigkeit (Dizgruntled: 0,5 bei Schatten); Pfützen zeichnet die Engine noch nicht.
+- BOMBGRUNT/ATTACK.ANI nutzt die Bilder 1 bis 5, einen ATTACK-Ordner gibt es nicht; genommen wird ITEM (13 Bilder, vermutet). SPRINGGRUNT hat keinen ITEM-Ordner (nur ATTACK, IDLE, STRUCK, WALK), ITEM.ANI zeigt Bilder 1 bis 9; Dizgruntled springt mit der Laufanimation, hier ebenso, ITEM fällt auf den Leerlauf zurück. USE-ITEM gibt es nur bei SHOVELGRUNT.
+- FLYUP.ANI zeigt Bilder 1 bis 21 (am Ende 20 21 20), der Ordner `GRUNTZ/IMAGEZ/DEATHZ/FLYUP` hat 16. Woher 17 bis 21 kommen, ist offen (gemessen 06.12.2026).
 - Spielerfarbe ORANGE und z-Reihenfolge über Grunts sind nach Dizgruntled bzw. vermutet, nicht am Original gesehen.
 - Ereignisse in ANIs (Töne wie `GRUNTZ_NORMALGRUNT_THUD1`) werden noch nicht ausgelöst; `Animation::frames[i].event` steht für das audio-Paket bereit.
 - Warlord der Gegnerteams ohne Teamfarbe (Dizgruntled kennt im Einzelspiel nur Team 0).

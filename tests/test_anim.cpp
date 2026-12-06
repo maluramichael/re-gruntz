@@ -354,3 +354,38 @@ GRUNTZ_TEST_DATA(anim_fort_grunt_in_front) {
     check(below > 200 && in_fort * 10 >= below * 8,
           "Grunt in der mittleren Fortreihe sichtbar: " + n(in_fort) + " Pixel, unter dem Fort " + n(below));
 }
+
+// Display | Light images (Karte 3266): Wurmloch, Scheinwerfer, Regenwolke und die UFO-Scheinwerfer sind Lichtbilder
+// ohne Palette, gezeichnet in der Farbe aus Dizgruntled (WormholeView, SpotLightView, RainCloudView, UFOView) mit
+// Deckkraft aus dem Farbindex; das UFO selbst ist zu 60 % deckend. Geprüft in allen Leveln: jedes Bild löst auf und
+// trägt eine Deckkraft je Pixel, die Wurmlochfarbe folgt smarts.
+GRUNTZ_TEST_DATA(anim_light_objects_all_levels) {
+    const GameData data(game_dir);
+    SpriteCache sprites(data);
+    std::map<std::string, size_t> found;
+    size_t bad = 0;
+    std::string bad_list;
+    for (const RezEntry& e : data.rez().entries()) {
+        if (!has_suffix(e.name, ".WWD")) continue;
+        const WwdLevel w = load_level(data, e.path);
+        for (const WwdObject& o : w.main_plane().objects) {
+            if (o.logic != "Teleporter" && o.logic != "SpotLight" && o.logic != "RainCloud" && o.logic != "UFO") continue;
+            for (const ObjectVisual& v : describe_object(w, o)) {
+                const Sprite* s = v.animated ? nullptr : sprites.frame(v.images, v.still_frame, v.color);
+                if (v.animated)
+                    if (const SpriteClip* c = sprites.clip(v.images, v.ani, v.color)) s = c->first();
+                const bool wormhole_color = o.logic != "Teleporter" || v.color == (o.smarts == 1 ? "#0088FF" : "#00FF00");
+                if (!s || s->alpha.empty() || !wormhole_color) {
+                    if (++bad <= 3) bad_list += " " + e.path + ":" + o.logic;
+                } else {
+                    ++found[o.logic];
+                }
+            }
+        }
+    }
+    std::printf("     Wurmlöcher %zu, Scheinwerfer %zu, Regenwolken %zu, UFO-Bilder %zu\n", found["Teleporter"],
+                found["SpotLight"], found["RainCloud"], found["UFO"]);
+    check(found["Teleporter"] > 0 && found["SpotLight"] > 0 && found["RainCloud"] > 0 && found["UFO"] > 0,
+          "alle vier Arten kommen in den Leveln vor");
+    check(bad == 0, "Lichtbilder lösen auf, mit Deckkraft je Pixel (" + n(bad) + " falsch:" + bad_list + ")");
+}

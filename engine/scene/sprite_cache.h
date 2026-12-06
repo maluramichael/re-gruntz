@@ -36,7 +36,7 @@ public:
 
     // Bild über den vollen Archivpfad mit Endung. nullptr, wenn es fehlt oder nicht lesbar ist.
     // color: Teamfarbe (GRUNTZ/PALETTEZ/<color>TOOL), leer = Farben des Bilds. "#RRGGBB": Lichtbild in dieser Farbe
-    // (Sprite::from_light).
+    // (Sprite::from_light). Angehängtes "@NN" (auch allein): Deckkraft NN Prozent, z. B. "#FF6666@60" oder "@60".
     const Sprite* image(const std::string& pid_path, const std::string& color = std::string());
 
     // Bild aus einem Bildersatz-Verzeichnis: FRAMEnnn.PID mit nnn = index (3 Stellen), sonst das

@@ -27,7 +27,7 @@ Data | Load all levels (planes, objects, tile types) | all_levels_decode,game_lo
 Display | Tile planes with parallax background | level_view_resolves_images
 Display | Animated level objects and eye candy | anim_level_objects_all_levels,anim_frame_timing_real_ani
 Display | Grunts in team colours, all eight directions | anim_grunt_animations_all_directions,anim_team_colors
-Display | Light images (coloured light effects) | feature_light_images
+Display | Light images (coloured light effects) | feature_light_images,anim_light_objects_all_levels
 Display | Window, borderless and fullscreen, Alt+Enter | display_window_modes,display_alt_enter,display_background_never_foreground
 Display | Any window size without distortion, integer scale, blurred borders | integration_pointer,integration_backdrop,integration_view_size_change,display_scale_table,display_mouse_roundtrip,display_borders
 Display | Mouse capture in a level | display_mouse_capture

@@ -165,11 +165,42 @@ std::vector<ObjectVisual> describe_object(const WwdLevel& level, const WwdObject
         const std::string area = level_area(level);
         out.push_back(cycle(area + "/IMAGEZ/STATICHAZARD", area + "/ANIZ/STATICHAZARD" + (o.points > 0 ? "IDLE" : "GO") + ".ANI"));
     } else if (logic == "UFO") {
-        out.push_back(cycle(images, level_area(level) + "/ANIZ/UFO.ANI"));  // Dizgruntled views/UFOView.ts
+        // Dizgruntled views/UFOView.ts: UFO mit Deckkraft 0,6, zwei weiße Scheinwerfer (Lichtbild, 0,4) 64 Pixel links
+        // und rechts. ponytail: die Scheinwerfer kreisen dort um das UFO, hier stehen sie still (Bewegung: Karte 3260).
+        ObjectVisual ufo = cycle(images, level_area(level) + "/ANIZ/UFO.ANI");
+        ufo.color = "@60";
+        out.push_back(ufo);
+        for (int dx : {64, -64}) {
+            ObjectVisual spot = still("AREA8/IMAGEZ/SPOTLIGHT", o);
+            spot.still_frame = 1;
+            spot.color = "#FFFFFF@40";
+            spot.dx = dx;
+            out.push_back(spot);
+        }
+    } else if (logic == "Teleporter") {
+        // Dizgruntled views/WormholeView.ts: Lichtbild GAME/IMAGEZ/WORMHOLE, blau bei smarts 1, sonst grün, offen
+        // TELEPORTER.ANI, Boden (zIndex 80).
+        ObjectVisual v = cycle("GAME/IMAGEZ/WORMHOLE", "GAME/ANIZ/TELEPORTER.ANI");
+        v.color = o.smarts == 1 ? "#0088FF" : "#00FF00";
+        v.layer = DrawLayer::Floor;
+        v.floor_order = floor_order::kWormhole;
+        out.push_back(v);
+    } else if (logic == "SpotLight") {
+        // Dizgruntled views/SpotLightView.ts: Lichtbild in #FF6666 mit Deckkraft 0,6. ponytail: kreist dort um den
+        // Mittelpunkt (Radius smarts), hier steht es in der Mitte (Bewegung: Karte 3260).
+        ObjectVisual v = still("AREA5/IMAGEZ/SPOTLIGHT", o);
+        v.still_frame = 1;
+        v.color = "#FF6666@60";
+        out.push_back(v);
+    } else if (logic == "RainCloud") {
+        // Dizgruntled views/RainCloudView.ts: Lichtbild in Schwarz (Schatten der Wolke). Zieht dort über Wegpunkte,
+        // hier steht es am Start (Bewegung: Karte 3260).
+        ObjectVisual v = still("AREA7/IMAGEZ/RAINCLOUD", o);
+        v.still_frame = 1;
+        v.color = "#000000";
+        out.push_back(v);
     } else {
-        // EyeCandy, CheckpointTrigger (Fahne erst bei Erreichen animiert), Teleporter, SpotLight, RainCloud und alles
-        // Übrige: Standbild wie in Meilenstein 2. Wurmloch, Scheinwerfer und Regenwolke sind Lichtbilder ohne Palette
-        // (PID-Flags 64/256), deren Darstellung noch offen ist.
+        // EyeCandy, CheckpointTrigger (Fahne erst bei Erreichen animiert) und alles Übrige: Standbild.
         out.push_back(still(images, o));
     }
     return out;
