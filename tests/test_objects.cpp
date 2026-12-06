@@ -159,3 +159,54 @@ GRUNTZ_TEST_DATA(feature_ufo) {
     for (const TilePos& p : m.game.puddles()) puddle |= p == (TilePos{9, 6});
     check(puddle, "Pfütze bleibt");
 }
+
+// Objects | Voice triggers (VoiceController): betritt ein eigener Grunt eine Kachel im Rechteck um den Auslöser,
+// sagt er einmal VOICES/AREATRIGGER/<Gruppe><Variante> (smarts 811 CONFUSED, health 0 = A).
+GRUNTZ_TEST_DATA(feature_voice_trigger) {
+    Mini m(game_dir, 16, 10);
+    m.grunt(2, 4);
+    WwdObject& v = m.add("VoiceTrigger", 7, 4);
+    v.move_rect.left = v.move_rect.top = v.move_rect.right = v.move_rect.bottom = 1;
+    v.smarts = 811;
+    v.health = 0;
+    m.start();
+    const int32_t g = m.ready(2, 4);
+    auto count = [&] {
+        int n = 0;
+        for (const GameEvent& e : m.game.take_events())
+            n += e.kind == GameEventKind::Voice && e.sound == "VOICES/AREATRIGGER/CONFUSEDA.WAV";
+        return n;
+    };
+    m.game.take_events();
+    m.walk(g, 5, 4);
+    const int outside = count();
+    m.walk(g, 6, 4);
+    const int first = count();
+    m.walk(g, 4, 4);
+    m.walk(g, 6, 4);
+    const int again = count();
+    check(outside == 0 && first == 1 && again == 0, "außerhalb still, im Rechteck einmal CONFUSEDA, danach nie wieder (" +
+                                                         num(outside) + "/" + num(first) + "/" + num(again) + ")");
+}
+
+// Objects | Kitchen slime (SlimeController): läuft am Rand des Rechtecks Start/Ende entlang (speed ms je Kachel),
+// wer bis 10 Pixel nah ist, schmilzt; ein Grunt im Inneren bleibt verschont.
+GRUNTZ_TEST_DATA(feature_kitchen_slime) {
+    Mini m(game_dir, 16, 10);
+    m.grunt(2, 2);
+    m.grunt(2, 8);
+    WwdObject& s = m.add("KitchenSlime", 4, 3);
+    s.speed_x = 8;
+    s.speed_y = 6;
+    s.speed = 300;
+    m.start();
+    const int32_t a = m.ready(2, 2), b = m.ready(2, 8);
+    m.game.place_grunt(a, TilePos{8, 5});  // am Rand
+    m.game.place_grunt(b, TilePos{6, 5});  // innen
+    long long at = 0;
+    const std::string kind = death_of(m, a, 8000, at);
+    check(kind == "MELT", "am Rand: geschmolzen (" + kind + ", " + num(at) + " ms)");
+    m.run(6000);
+    GruntInfo inner;
+    check(m.game.grunt(b, inner) && inner.alive, "innen: lebt nach einer Runde");
+}

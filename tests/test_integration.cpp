@@ -9,6 +9,7 @@
 #include <vector>
 
 #include "assets/rez_archive.h"
+#include "audio/sound_table.h"
 #include "check.h"
 #include "flow/level_play.h"
 #include "flow/pointer.h"
@@ -635,4 +636,40 @@ GRUNTZ_TEST_DATA(flow_restart_level) {
     check(s.levels_started() == 2 && s.level() && s.level()->path() == "AREA1/WORLDZ/LEVEL1.WWD" &&
               s.level()->game().time_ms() < 100,
           "R: Level 1 neu, Spielzeit " + num(s.level() ? s.level()->game().time_ms() : 9999));
+}
+
+// Objects | Ambient sounds (GlobalAmbientSound, Dizgruntled SoundController/SoundView): Dauerschleifen laufen ab dem
+// Laden, Geräusche mit Pause spielen nach der Pause einmal, wenn die Bildmitte in ihrem Rechteck liegt.
+GRUNTZ_TEST_DATA(feature_ambient_sounds) {
+    const GameData data(game_dir);
+    size_t loops = 0, timed = 0, levels = 0;
+    std::string missing;
+    for (int n : {1, 5, 9, 13}) {
+        const std::string path = find_level_path(data, std::to_string(n));
+        RecordingSink sink;
+        LevelPlay lp(data, path, 640, 480, &sink);
+        const WwdObject* timed_obj = nullptr;
+        std::string loop_path, timed_path;
+        for (const WwdObject& o : lp.level().main_plane().objects) {
+            if (o.logic != "GlobalAmbientSound") continue;
+            const std::string p = ambient_sound_path(lp.area(), o.sound);
+            if (o.move_rect.right == 0) loop_path = p;
+            else if (!timed_obj) timed_obj = &o, timed_path = p;
+        }
+        if (loop_path.empty() && !timed_obj) continue;
+        ++levels;
+        bool looped = false;
+        for (const RecordingSink::Play& p : sink.plays) looped |= p.loop && p.path == loop_path;
+        if (!loop_path.empty()) (looped ? ++loops : (missing += " Schleife " + path, 0));
+        if (timed_obj) {
+            const WwdObject& o = *timed_obj;
+            lp.set_camera((o.min_x + o.max_x) / 2 - 320, (o.min_y + o.max_y) / 2 - 240);
+            for (int t = 0; t < o.move_rect.bottom + 2000; t += 20) lp.update(20, LevelInput());
+            bool once = false;
+            for (const RecordingSink::Play& p : sink.plays) once |= !p.loop && p.path == timed_path;
+            once ? ++timed : (missing += " Pause " + path, 0);
+        }
+    }
+    check(levels >= 2 && missing.empty(), "Umgebungsgeräusche in " + num(long long(levels)) + " Leveln: " + num(long long(loops)) +
+                                             " Schleifen, " + num(long long(timed)) + " nach Pause gespielt" + missing);
 }
