@@ -96,7 +96,7 @@ Abnahme XP-Testrechner (XP SP3, Gruntz 1.00 ohne Patch, 30.11.2026): `pwsh -File
 
 ## Offene Punkte (gesammelt aus den Paketen)
 
-- anim: Lichtbilder ohne Palette (Flags 64/256) als Graustufen-Standbild, UFO und Pfützen ohne Durchsichtigkeit, FLYUP.ANI mit mehr Bildern als der Ordner, SPRINGGRUNT/ITEM fällt auf den Leerlauf zurück, Warlords der Gegner ohne Teamfarbe, z-Reihenfolge über Grunts vermutet.
+- anim: Pfützen ohne Durchsichtigkeit, FLYUP.ANI mit mehr Bildern als der Ordner, SPRINGGRUNT/ITEM fällt auf den Leerlauf zurück, Warlords der Gegner ohne Teamfarbe, z-Reihenfolge über Grunts vermutet.
 - game: Werkzeuge außer Gauntletz und Schaufel und alle Spielzeuge nur tragbar, nicht anwendbar; Kampf und KI vereinfacht (keine Fernwaffen, Teleporter, Rollkugeln, Fallen, UFOs, Schleim); schwarze und goldene Ziegel, Pfützen, Goober, Megafon, Zeitstopp, Kontrollpunkt speichern fehlen; Warpstein unter Fels immer Stufe 1; Toob ohne Ein- und Aussteigezeit.
 - audio: Hörprobe auf dem XP-Testrechner; Instrumente (TIMB, DLS) nicht ausgewertet; Pause zwischen Thema-Wiederholungen offen; Zuordnung der Menü- und Abspannmusik nach Namen vermutet.
 - frontend: Optionen, Laden/Speichern, eigene Level, Battlez, Mehrspieler, Filme (Smacker) gesperrt; kein Freischalten; Bootybildschirm ohne Geheimbuchstaben-Bilder und Glitzern; FNT-Werte als Deckkraft vermutet.

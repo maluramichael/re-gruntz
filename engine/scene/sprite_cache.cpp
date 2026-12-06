@@ -54,12 +54,27 @@ const Sprite* SpriteCache::image(const std::string& pid_path, const std::string&
     if (const RezEntry* e = data_.find(path)) {
         try {
             PidImage img = PidImage::decode(data_.data(*e));
-            if (color.size() == 7 && color[0] == '#') {
-                const uint32_t c = uint32_t(std::strtoul(color.c_str() + 1, nullptr, 16));
+            // "@NN" am Ende: Deckkraft in Prozent (UFO 60, Scheinwerfer 60, Dizgruntled opacity).
+            std::string tint = color;
+            int opacity = 100;
+            const size_t at = tint.find('@');
+            if (at != std::string::npos) {
+                opacity = std::atoi(tint.c_str() + at + 1);
+                tint.resize(at);
+            }
+            if (tint.size() == 7 && tint[0] == '#') {
+                const uint32_t c = uint32_t(std::strtoul(tint.c_str() + 1, nullptr, 16));
                 sprite = std::make_unique<Sprite>(Sprite::from_light(img, c));
-            } else if (!color.empty() && img.has_palette)
-                if (const TeamColorMap* map = color_map(color)) map->apply(img.palette);
+            } else if (!tint.empty() && img.has_palette)
+                if (const TeamColorMap* map = color_map(tint)) map->apply(img.palette);
             if (!sprite) sprite = std::make_unique<Sprite>(Sprite::from_pid(img, nullptr));
+            if (opacity < 100) {
+                if (sprite->alpha.empty()) {
+                    sprite->alpha.resize(sprite->opaque.size());
+                    for (size_t i = 0; i < sprite->alpha.size(); ++i) sprite->alpha[i] = sprite->opaque[i] ? 255 : 0;
+                }
+                for (uint8_t& a : sprite->alpha) a = uint8_t(a * opacity / 100);
+            }
         } catch (const std::exception& ex) {
             ++failures_;
             log_line("Bild nicht lesbar: %s (%s)", path.c_str(), ex.what());
