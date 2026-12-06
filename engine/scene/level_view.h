@@ -31,6 +31,8 @@ public:
     // Neue Kachelnummer der Hauptebene an (tx, ty) in Kacheln; das Bild wird bei Bedarf nachgeladen.
     void set_tile(int tx, int ty, int32_t tile);
     int32_t tile(int tx, int ty) const;  // aktuelle Kachel der Hauptebene, -1 außerhalb
+    // Mittlere Farbe der deckenden Pixel einer Kachel der Hauptebene (Minimap), schwarz ohne Bild.
+    uint32_t tile_color(int32_t tile);
     // WWD-Objekt der Hauptebene (Index in main_plane().objects) aus- oder wieder einblenden (aufgehobener Gegenstand).
     void set_object_hidden(int wwd_index, bool hidden);
     bool object_hidden(int wwd_index) const;
@@ -113,6 +115,7 @@ private:
     size_t hidden_objects_ = 0;
     size_t unresolved_objects_ = 0;
     size_t animation_fallbacks_ = 0;
+    std::vector<int64_t> tile_colors_;  // je Kachelnummer, -1 = noch nicht berechnet
 };
 
 }  // namespace gruntz

@@ -225,3 +225,25 @@ GRUNTZ_TEST_DATA(ui_help_book) {
     lp.update(20, click);
     check(lp.game().time_ms() > t0, "Spiel läuft weiter");
 }
+
+// Interface | Minimap oben in der Leiste: Kachelfarben, Klick setzt den Ausschnitt.
+GRUNTZ_TEST_DATA(ui_minimap) {
+    const GameData data(game_dir);
+    LevelPlay lp(data, "AREA1/WORLDZ/LEVEL1.WWD", 640, 480, nullptr, true);
+    Surface s(640, 480);
+    lp.draw(s);
+    // Fenster der Leiste: x 500 bis 619, y 3 bis 121. Die Karte füllt es mit mehr als einer Farbe.
+    uint32_t first = s.pixels()[60 * 640 + 560];
+    bool varied = false;
+    for (int y = 10; y < 115; ++y)
+        for (int x = 505; x < 615; ++x) varied |= s.pixels()[y * 640 + x] != first;
+    check(varied, "Minimap zeigt das Level");
+    const int cx = lp.cam_x(), cy = lp.cam_y();
+    PointerInput p;
+    p.x = 600;
+    p.y = 105;
+    p.left = true;
+    lp.bar_input(p);
+    check(lp.cam_x() > cx && lp.cam_y() > cy, "Klick unten rechts in die Minimap: Ausschnitt nach unten rechts (" +
+                                                  num(cx) + "," + num(cy) + " -> " + num(lp.cam_x()) + "," + num(lp.cam_y()) + ")");
+}

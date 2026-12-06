@@ -120,6 +120,24 @@ void LevelView::set_tile(int tx, int ty, int32_t tile) {
     tile_sprite(pv, tile);
 }
 
+uint32_t LevelView::tile_color(int32_t t) {
+    if (t < 0 || planes_.empty()) return 0;
+    if (size_t(t) >= tile_colors_.size()) tile_colors_.resize(size_t(t) + 1, -1);
+    if (tile_colors_[size_t(t)] >= 0) return uint32_t(tile_colors_[size_t(t)]);
+    uint64_t r = 0, g = 0, b = 0, n = 0;
+    if (const Sprite* s = tile_sprite(planes_[main_plane_], t))
+        for (size_t i = 0; i < s->pixels.size(); ++i) {
+            if (!s->opaque[i]) continue;
+            r += (s->pixels[i] >> 16) & 0xFF;
+            g += (s->pixels[i] >> 8) & 0xFF;
+            b += s->pixels[i] & 0xFF;
+            ++n;
+        }
+    const uint32_t c = n ? uint32_t((r / n) << 16 | (g / n) << 8 | (b / n)) : 0;
+    tile_colors_[size_t(t)] = c;
+    return c;
+}
+
 int32_t LevelView::tile(int tx, int ty) const {
     if (planes_.empty()) return -1;
     const PlaneView& pv = planes_[main_plane_];
