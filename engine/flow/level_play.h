@@ -106,6 +106,12 @@ public:
     SaveGame save_state() const;
     void restore_from(const SaveGame& s);
     void close_help();
+    // Geheimlevel ausgelöst (GameEventKind::SecretLevel): Pfad einmal, sonst leer.
+    std::string take_secret_level() {
+        std::string s;
+        s.swap(secret_level_);
+        return s;
+    }
 
 private:
     struct AniInfo {
@@ -160,6 +166,7 @@ private:
     std::unique_ptr<SideBar> bar_;
     PointerInput last_pointer_;
     std::string help_text_, help_pending_;
+    std::string secret_level_;
     int64_t help_due_ms_ = -1;
     bool help_armed_ = false;  // Taste seit dem Erscheinen losgelassen
     bool exe_read_ = false;

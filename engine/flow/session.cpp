@@ -228,6 +228,15 @@ void Session::update(int ms, const SessionInput& in) {
         li.scroll_down = eff.scroll_down;
         li.edge_scroll = eff.edge_scroll;
         level_->update(ms, li);
+        const std::string secret = level_->take_secret_level();
+        if (!secret.empty()) {
+            if (data_.find(secret)) {
+                log_line("Geheimlevel %s", secret.c_str());
+                enter_level(secret);
+                return;
+            }
+            log_line("Geheimlevel %s liegt nicht im Archiv", secret.c_str());
+        }
         if (level_->state() == GameState::Won) {
             leave_level(true);
         } else if (level_->state() == GameState::Lost) {

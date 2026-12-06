@@ -375,6 +375,9 @@ void LevelPlay::handle_events() {
             if (game_.grunt(e.grunt_id, info) && info.team == 0) ++deaths_;
             break;
         }
+        case GameEventKind::SecretLevel:
+            secret_level_ = e.detail;
+            break;
         case GameEventKind::Checkpoint:
             checkpoint_pending_ = true;  // gesichert am Ende des Schritts, wenn auch die Ansicht nachgezogen ist
             break;
