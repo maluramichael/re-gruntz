@@ -38,7 +38,7 @@ public:
     // InGameIcon, Bodenreihenfolge der Pickups. remove_item blendet ihn über dieselbe Nummer wieder aus.
     // ani und color (Teamfarbe): Grunt-Pfütze (Bodenreihenfolge kPuddle, Dizgruntled GruntPuddleView), sonst Gegenstand.
     void add_item(int32_t item_id, const std::string& image_set, int x, int y, const std::string& ani = std::string(),
-                  const std::string& color = std::string(), bool sorted = false);
+                  const std::string& color = std::string(), int layer = 0);
     void move_item(int32_t item_id, int x, int y);
     void remove_item(int32_t item_id);
     // Effekt einmal abspielen (Felsbruch, Erde, Brücke, Pyramide): ani ohne Endung, Bilder images, ab Levelzeit start_ms.

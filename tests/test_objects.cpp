@@ -111,3 +111,51 @@ GRUNTZ_TEST_DATA(feature_spotlight) {
     });
     check(t >= 0 && kind == "KAROKE", "Grunt im Lichtkreis muss singen (" + kind + ", " + num(t) + " ms)");
 }
+
+namespace {
+std::string death_of(Mini& m, int32_t g, uint32_t max_ms, long long& at) {
+    std::string kind;
+    at = m.run_until(max_ms, [&] {
+        for (const GameEvent& e : m.game.take_events())
+            if (e.kind == GameEventKind::Death && e.grunt_id == g) kind = e.detail;
+        return !kind.empty();
+    });
+    return kind;
+}
+}  // namespace
+
+// Objects | Rain clouds (RainCloudController): fährt mit speed ms je Kachel von Punkt zu Punkt, wer bis 32 Pixel unter
+// ihr steht, stirbt mit ELECTROCUTE.
+GRUNTZ_TEST_DATA(feature_rain_cloud) {
+    Mini m(game_dir, 18, 10);
+    m.grunt(2, 2);
+    WwdObject& c = m.add("RainCloud", 4, 6);
+    c.move_rect.left = 14;
+    c.move_rect.top = 6;
+    c.speed = 500;
+    m.start();
+    const int32_t g = m.ready(2, 2);
+    m.game.place_grunt(g, TilePos{14, 4});  // zwei Kacheln über dem Weg: sicher
+    long long at = 0;
+    check(death_of(m, g, 6000, at).empty(), "zwei Kacheln neben dem Weg: kein Blitz");
+    m.game.place_grunt(g, TilePos{9, 6});
+    const std::string kind = death_of(m, g, 12000, at);
+    check(kind == "ELECTROCUTE", "auf dem Weg: Blitz (" + kind + ", " + num(at) + " ms)");
+}
+
+// Objects | UFOs (UFOController): zwei Lichter 64 Pixel links und rechts, wer bis 20 Pixel im Licht steht, schmilzt
+// (MELT) und hinterlässt eine Pfütze.
+GRUNTZ_TEST_DATA(feature_ufo) {
+    Mini m(game_dir, 16, 12);
+    m.grunt(2, 2);
+    m.add("UFO", 7, 6).image_set = "LEVEL_UFO";
+    m.start();
+    const int32_t g = m.ready(2, 2);
+    m.game.place_grunt(g, TilePos{9, 6});
+    long long at = 0;
+    const std::string kind = death_of(m, g, 8000, at);
+    check(kind == "MELT", "im Licht des UFOs: geschmolzen (" + kind + ", " + num(at) + " ms)");
+    bool puddle = false;
+    for (const TilePos& p : m.game.puddles()) puddle |= p == (TilePos{9, 6});
+    check(puddle, "Pfütze bleibt");
+}

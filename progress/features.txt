@@ -88,9 +88,9 @@ Objects | Teleporters | feature_teleporter
 Objects | Secret teleporters and secret levels | -
 Objects | Rolling balls | -
 Objects | Static hazards | feature_static_hazard
-Objects | UFOs | -
+Objects | UFOs | feature_ufo
 Objects | Kitchen slime | -
-Objects | Rain clouds | -
+Objects | Rain clouds | feature_rain_cloud
 Objects | Spotlights | feature_spotlight
 Objects | Object droppers | -
 Objects | Grunt puddles | feature_grunt_puddles

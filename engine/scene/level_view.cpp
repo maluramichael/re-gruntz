@@ -143,7 +143,7 @@ bool LevelView::object_hidden(int wwd_index) const {
 }
 
 void LevelView::add_item(int32_t item_id, const std::string& image_set, int x, int y, const std::string& ani,
-                         const std::string& color, bool sorted) {
+                         const std::string& color, int layer) {
     // Wie ein InGameIcon (anim/object_anim: alle Bilder, Bodenreihenfolge 150), mit ani wie eine WWD-Pfütze.
     const SpriteClip* clip = image_set.empty() ? nullptr : sprites_.clip(image_set, ani, color);
     if (clip && !clip->first()) clip = nullptr;
@@ -157,8 +157,8 @@ void LevelView::add_item(int32_t item_id, const std::string& image_set, int x, i
     p.y = y;
     p.layer = DrawLayer::Floor;
     p.order = ani.empty() ? floor_order::kPickup : floor_order::kPuddle;
-    if (sorted) {
-        p.layer = DrawLayer::Sorted;
+    if (layer > 0) {
+        p.layer = layer == 1 ? DrawLayer::Sorted : DrawLayer::Overlay;
         p.order = 0;
     }
     p.sort_y = sprite_bottom(clip ? *clip->first() : *still, y);

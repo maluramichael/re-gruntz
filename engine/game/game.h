@@ -68,7 +68,7 @@ struct ObjectChange {
     std::string item;         // z. B. "COIN", "GAUNTLETZ"
     std::string image_set;    // Archivpfad des Bildersatzes, nur bei Added (z. B. "GAME/IMAGEZ/INGAMEICONZ/POWERUPZ/COIN")
     std::string ani, color;   // Animation (mit .ANI) und Farbe bzw. Lichtfarbe (Pfützen, Wurmlöcher, Fallen)
-    bool sorted = false;      // wie Grunts nach der Höhe sortiert statt am Boden (Fallen, Scheinwerfer)
+    int layer = 0;            // 0 am Boden, 1 wie Grunts nach der Höhe sortiert (Fallen, Scheinwerfer), 2 über allem (UFO)
 };
 
 // Lesbarer Zustand eines Grunts (für Anzeige, Tests und Seitenleiste).
