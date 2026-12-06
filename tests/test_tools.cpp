@@ -183,7 +183,7 @@ GRUNTZ_TEST_DATA(tool_bomb) {
     check(m.tile(8, 4) != m.tile_id("ROCK"), "Fels am Ende der Strecke zerbrochen");
 }
 
-// Tools | Time bomb: Ablegen 800 ms, tickt 3000 ms langsam (1000 ms) und 1000 ms schnell (200 ms), dann 3 x 3.
+// Tools | Time bomb: Ablegen 800 ms, tickt 4000 ms langsam (1000 ms) und 1000 ms schnell (200 ms), dann 3 x 3.
 GRUNTZ_TEST_DATA(tool_timebomb) {
     Mini m(game_dir, 16, 10);
     m.grunt(2, 4, "TIMEBOMB");
@@ -200,7 +200,7 @@ GRUNTZ_TEST_DATA(tool_timebomb) {
         if (!moved && m.idle(g)) moved = m.order(g, 2, 8);  // abgelegt: weg da
         return !m.info(foe).alive;
     });
-    check(t >= 4790 && t <= 4820, "Explosion nach 800 + 3000 + 1000 ms (" + num(t) + ")");
-    check(ticks == 9, "Ticken: Start, 2 langsam, schnell, 5 schnell (" + num(ticks) + ")");
+    check(t >= 5790 && t <= 5820, "Explosion nach 800 + 4000 + 1000 ms (" + num(t) + ")");
+    check(ticks == 10, "Ticken: Start, 3 langsam, schnell, 5 schnell (" + num(ticks) + ")");
     check(death_of(m, foe) == "EXPLODE" && m.info(g).alive, "Gegner neben der Bombe explodiert, Leger ist weg");
 }

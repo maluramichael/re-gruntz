@@ -80,6 +80,7 @@ Grunt* spawn_battle_grunt(int team, TilePos p, const char* entrance) {
     occ[size_t(index(p))] = g.id;
     set_action(g, GruntAction::Entrance);
     g.entrance_kind = entrance;
+    if (g.entrance_kind == "DROP") g.safe_until = now + kEntranceSafe;
     grunts.push_back(g);
     schedule_grunt(grunts.back(), kDropEntrance, TaskKind::FinishEntrance);
     ++bt[team].made;
@@ -124,21 +125,32 @@ void start_battle(const Game::BattleSetup& s) {
     schedule(kBattleTickMs, Task{TaskKind::BattleTick, 0, 0, {}, 0});
 }
 
-// Gegenstand der Grunt-Maschine und der KI nach [Battlez]: Werkzeuge 65 %, Spielzeuge 25 %, Ziegel 10 %
-// (Gewichte der 21 Werkzeuge alle 100, der Spielzeuge je 10). Ziegel erscheinen hier als Werkzeug BRICK.
-std::string battle_random_item() {
+// Gegenstand der Grunt-Maschine des Menschen nach ATTRIBUTEZ [Multiplayer] (Werkzeuge 60 %, Spielzeuge 30 %, Ziegel
+// 10 %, Werkzeuge gewichtet) oder der Computer-KI nach [Battlez] (65/25/10, Werkzeuge gleich). Spielzeuge in beiden
+// gleich. Ziegel erscheinen hier als Werkzeug BRICK.
+std::string battle_random_item(bool human) {
     static const char* const kTools[] = {"BOMB", "BOOMERANG", "BRICK", "CLUB",  "GAUNTLETZ", "GLOVEZ", "GOOBER", "GRAVITYBOOTZ", "GUNHAT", "NERFGUN", "ROCK",
                                          "SHIELD", "SHOVEL", "SPRING", "SPY", "SWORD", "TIMEBOMB", "TOOB", "WAND", "WELDER", "WINGZ"};
     static const char* const kToys[] = {"BABYWALKER", "BEACHBALL", "BIGWHEEL", "GOKART", "JACKINTHEBOX",
                                         "JUMPROPE",   "POGOSTICK", "SCROLL",   "SQUEAKTOY", "YOYO"};
+    // [Multiplayer] Bombz bis Wingz, Reihenfolge wie kTools.
+    static const int kWeights[] = {125, 60, 100, 100, 200, 100, 200, 100, 60, 75, 60, 100, 200, 100, 100, 75, 100, 100, 60, 60, 60};
     const uint32_t r = random(100);
-    if (r < 65) return kTools[random(21)];
+    if (r < (human ? 60u : 65u)) {
+        if (!human) return kTools[random(21)];
+        int total = 0;
+        for (int weight : kWeights) total += weight;
+        int roll = int(random(uint32_t(total)));
+        size_t i = 0;
+        while (roll >= kWeights[i]) roll -= kWeights[i++];
+        return kTools[i];
+    }
     if (r < 90) return kToys[random(10)];
     return "BRICK";
 }
 
 void battle_give_machine_item(int team) {
-    const std::string item = battle_random_item();
+    const std::string item = battle_random_item(true);
     const ItemType type = item_type(item);
     const int row = type == ItemType::Tool ? 0 : type == ItemType::Toy ? 1 : 2;
     for (int s = 0; s < 4; ++s)
@@ -165,7 +177,7 @@ void battle_ai_resource(int team) {
         if (g->tool.empty() && !busy(*g)) bare.push_back(g);
     Grunt* target = !bare.empty() ? bare[random(uint32_t(bare.size()))] : (random(10) == 0 ? pool[random(uint32_t(pool.size()))] : nullptr);
     if (!target) return;
-    const std::string item = battle_random_item();
+    const std::string item = battle_random_item(false);
     if (item_type(item) == ItemType::Toy) {
         target->toy = item;
         ++bt[team].toys;

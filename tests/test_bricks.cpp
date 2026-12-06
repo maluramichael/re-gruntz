@@ -105,23 +105,23 @@ GRUNTZ_TEST_DATA(tool_spy) {
     check(m.info(g).stamina < 20, "danach Erholung (5000 ms)");
 }
 
-// Tools | Wand: Zauber aus dem Symbol (faceDir, 1 = Frost) nach 1120 ms auf alle in 4 Kacheln, kostet 5 Lebenspunkte.
+// Tools | Wand: Zauber aus dem Symbol (faceDir, 1 = Frost) nach 1120 ms auf alle in 8 Kacheln, kostet 5 Lebenspunkte.
 GRUNTZ_TEST_DATA(tool_wand) {
     Mini m(game_dir, 16, 8);
     m.grunt(2, 4);
     m.icon(3, 4, "GAME_INGAMEICONZ_TOOLZ_WAND");
     m.objects().back().face_dir = 1;
     m.grunt(6, 4, "", 1);
-    m.grunt(9, 4, "", 1);
+    m.grunt(12, 4, "", 1);
     m.start();
     const int32_t near = m.game.grunt_at(TilePos{6, 4});
-    const int32_t far = m.game.grunt_at(TilePos{9, 4});
+    const int32_t far = m.game.grunt_at(TilePos{12, 4});
     const int32_t g = m.ready(2, 4);
     m.walk(g, 3, 4);
     check(m.info(g).tool == "WAND", "Zauberstab aufgehoben");
     m.order(g, 4, 4, true);
     const long long t = m.run_until(3000, [&] { return pose_death(m, near) == "FREEZE"; });
     check(t >= 1110 && t <= 1130, "Frost nach 1120 ms (" + num(t) + ")");
-    check(pose_death(m, far).empty(), "6 Kacheln weg: nicht eingefroren");
+    check(pose_death(m, far).empty(), "9 Kacheln weg: nicht eingefroren");
     check(m.info(g).health == 15, "kostet 5 Lebenspunkte (" + num(m.info(g).health) + ")");
 }

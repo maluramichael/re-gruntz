@@ -75,7 +75,10 @@ LevelPlay::LevelPlay(const GameData& data, const std::string& level_path, int vi
       view_h_(view_h) {
     view_ = std::make_unique<LevelView>(sprites_, level_);
     if (side_bar) bar_ = std::make_unique<SideBar>(sprites_);
-    game_.load(data, level_);
+    // Nummer des Questz-Levels aus dem Archivpfad ("AREAn/WORLDZ/LEVELk.WWD"), für das Warpstein-Teil.
+    const size_t number_at = path_.rfind("LEVEL");
+    const bool quest = data.find(level_path) && number_at != std::string::npos;
+    game_.load(data, level_, quest ? std::atoi(path_.c_str() + number_at + 5) : 0);
     if (game_.is_battle()) game_.start_battle(battle ? *battle : Game::BattleSetup{});  // Karte 3406: ohne Angabe Mensch gegen drei Computer (normal)
     area_ = game_.rules().area();
     totals_ = count_level_totals(level_);

@@ -1,6 +1,6 @@
 // Powerups (progress/features.txt, Bereich Powerups): je Powerup ein Fall. Wirkung nach Dizgruntled
 // AttackController (posesThreat, struckByGrunt, struckForDamage, chargeStamina), ToolController.getTool,
-// MoveController.getMoveRate und PickupController (POWERUP_DURATION 30000 ms, pickupConversion).
+// MoveController.getMoveRate und PickupController (pickupConversion), Dauer 20000 ms nach ATTRIBUTEZ [Powerupz].
 #include <algorithm>
 #include <cstdlib>
 #include <string>
@@ -41,7 +41,7 @@ struct PowerupLevel {
 
 }  // namespace
 
-// Powerups | Ghost: Gegner-KI sieht den Grunt nicht (posesThreat), nach 30000 ms wieder sichtbar.
+// Powerups | Ghost: Gegner-KI sieht den Grunt nicht (posesThreat), nach 20000 ms wieder sichtbar.
 GRUNTZ_TEST_DATA(powerup_ghost) {
     PowerupLevel p(game_dir, "GHOST");
     p.enemy(9, 4, 1, 4);  // DumbChaser, Alarmweite 4 + 2 = 6 (findNearbyEnemies): vom Start (2,4) 7 weit, vom Powerup 6
@@ -81,16 +81,16 @@ GRUNTZ_TEST_DATA(powerup_invulnerability) {
 }
 
 // Powerups | Conversion: Treffer bekehrt den Gegner (Team und Farbe), Angreifer +5; der Bekehrer verliert alle
-// 1240 ms 2 Lebenspunkte (pickupConversion).
+// 500 ms 1 Lebenspunkt (ATTRIBUTEZ ConversionTime).
 GRUNTZ_TEST_DATA(powerup_conversion) {
     PowerupLevel p(game_dir, "CONVERSION");
     p.enemy(5, 4, 0, 0);
     p.start();
     const int32_t other = p.foe;
     const int before = p.m.info(p.me).health;
-    p.m.run(1240 * 3);
+    p.m.run(500 * 6);
     const int after = p.m.info(p.me).health;
-    check(before - after == 6, "drei mal 1240 ms: 6 Lebenspunkte weniger (" + num(before) + " -> " + num(after) + ")");
+    check(before - after == 6, "sechs mal 500 ms: 6 Lebenspunkte weniger (" + num(before) + " -> " + num(after) + ")");
     p.m.order(p.me, 5, 4, true);
     p.m.run_until(5000, [&] { return p.m.info(other).team == 0; });
     check(p.m.info(other).team == 0 && p.m.info(other).alive, "Gegner ist jetzt im eigenen Team");
@@ -132,4 +132,70 @@ GRUNTZ_TEST_DATA(powerup_reactivearmor) {
     p.m.run_until(15000, [&] { return p.m.info(p.me).health < 20; });
     check(p.m.info(p.me).health == 18 && p.m.info(club).health == 14,
           "Keule 8: Träger verliert 2, Angreifer 6 (" + num(p.m.info(p.me).health) + ", " + num(p.m.info(club).health) + ")");
+}
+
+// Attributes | Werte der Attributdatei (Karte 3269): Tempo, Ladezeit, Powerup-Dauer (Vorgabe und am Chip), Bekehrung
+// ohne Zeitende, Wegstoßen, Warpstein-Teil nach der Levelnummer, Schutz nach dem Abwurf.
+GRUNTZ_TEST_DATA(attribute_values) {
+    check(tool_info("SPRING").rate == 800 && tool_info("BOMB").recharge == 2000, "Feder 800 ms je Kachel, Bombe lädt 2000 ms");
+
+    // Restzeit nach dem Aufheben; start() wartet die 1240 ms der Aufhebe-Animation schon ab.
+    for (int chip : {0, 10000}) {
+        PowerupLevel p(game_dir, "GHOST");
+        p.m.objects().back().face_dir = chip;
+        p.start();
+        const long long left = p.m.run_until(40000, [&] { return p.m.info(p.me).powerup.empty(); });
+        const long long want = (chip ? chip : 20000) - 1240;
+        check(left >= want - 20 && left <= want + 20, "Powerup, Chip " + num(chip) + ": noch " + num(left) + " ms");
+    }
+
+    PowerupLevel c(game_dir, "CONVERSION");
+    c.start();
+    const long long dead = c.m.run_until(20000, [&] { return !c.m.info(c.me).alive; });
+    check(dead >= 10000 - 1260 && dead <= 10000 - 1220, "Bekehrung: Tod 10 s nach dem Aufheben (" + num(dead) + ")");
+
+    Mini k(game_dir, 16, 10);
+    k.grunt(2, 4, "NERFGUN");
+    k.grunt(6, 4, "SPRING", 1);
+    k.start();
+    const int32_t foe = k.game.grunt_at(TilePos{6, 4});
+    k.order(k.ready(2, 4), 6, 4, true);
+    k.run_until(5000, [&] { return k.info(foe).health < 20; });
+    const long long slid = k.run_until(3000, [&] { return k.info(foe).tile == (TilePos{7, 4}); });
+    check(slid >= 140 && slid <= 160, "Wegstoßen dauert 150 ms (" + num(slid) + ")");
+
+    Mini w(game_dir);
+    w.grunt(2, 4);
+    w.icon(3, 4, "GAME_INGAMEICONZ_TOOLZ_WARPSTONEZ4");
+    w.game.load(w.data, w.level, 23);
+    bool redrawn = false;
+    for (const ObjectChange& o : w.game.take_object_changes())
+        redrawn |= o.kind == ObjectChange::Kind::Recolor && o.image_set.find("WARPSTONEZ3") != std::string::npos;
+    const int32_t g = w.ready(2, 4);
+    w.walk(g, 3, 4);
+    check(w.info(g).tool == "WARPSTONEZ3" && redrawn, "Level 23: Teil 3 statt des gezeichneten 4 (" + w.info(g).tool + ")");
+
+    const GameData data(game_dir);
+    const WwdLevel level = WwdLevel::decode(data.load("GAME/BATTLEZ/RUMBLE IN THE ROCKZ.WWD"));
+    Game battle;
+    battle.load(data, level);
+    battle.start_battle(Game::BattleSetup{});
+    auto blinking = [&] {
+        for (const GruntPose& pose : battle.poses())
+            if (pose.blink_off) return true;
+        return false;
+    };
+    bool late = false;
+    battle.tick(3000);
+    for (int i = 0; i < 40; ++i) {  // 3000 bis 7000 ms: nach der Abwurf-Animation (1840 ms) noch geschützt
+        battle.tick(100);
+        late |= blinking();
+    }
+    battle.tick(200);
+    bool after = false;
+    for (int i = 0; i < 3; ++i) {  // 7200 bis 7500 ms: vorbei, der nächste Abwurf der Computer kommt erst bei 7500
+        after |= blinking();
+        battle.tick(90);
+    }
+    check(late && !after, "Schutz nach dem Abwurf blinkt 7000 ms");
 }

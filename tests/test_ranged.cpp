@@ -49,21 +49,21 @@ GRUNTZ_TEST_DATA(tool_rock) {
     check(r.m.event(GameEventKind::Sound, "ROCKZGRUNTPROJECTILE"), "Einschlag ROCKGRUNT/ROCKZGRUNTPROJECTILE");
 }
 
-// Tools | Nerf gun: Reichweite 5, Flugzeit 1800 ms, Schaden 1, stößt den Getroffenen eine Kachel weg.
+// Tools | Nerf gun: Reichweite 5, Flugzeit 1500 ms, Schaden 1, stößt den Getroffenen eine Kachel weg.
 GRUNTZ_TEST_DATA(tool_nerfgun) {
     Range r(game_dir, "NERFGUN", 5);
     const long long t = r.first_hit();
-    check(t >= 2140 && t <= 2170, "Treffer nach 350 + 1800 ms (" + num(t) + ")");
+    check(t >= 1840 && t <= 1870, "Treffer nach 350 + 1500 ms (" + num(t) + ")");
     r.m.run(1000);
     check(r.m.info(r.foe).health == 19 && r.m.info(r.foe).tile == (TilePos{8, 4}),
           "1 Schaden und eine Kachel weggerutscht (" + num(r.m.info(r.foe).tile.x) + "," + num(r.m.info(r.foe).tile.y) + ")");
 }
 
-// Tools | Gun hat: Reichweite 6, Flugzeit 1800 ms, Schaden 10; ein Gun-Hat-Träger nimmt nur die Hälfte.
+// Tools | Gun hat: Reichweite 6, Flugzeit 1500 ms, Schaden 10; ein Gun-Hat-Träger nimmt nur die Hälfte.
 GRUNTZ_TEST_DATA(tool_gunhat) {
     Range r(game_dir, "GUNHAT", 6);
     const long long t = r.first_hit();
-    check(t >= 2150 && t <= 2180, "Treffer nach 360 + 1800 ms (" + num(t) + ")");
+    check(t >= 1850 && t <= 1880, "Treffer nach 360 + 1500 ms (" + num(t) + ")");
     check(r.m.info(r.foe).health == 10, "Gun hat: 10 Schaden (" + num(r.m.info(r.foe).health) + ")");
     Range h(game_dir, "GUNHAT", 6, "GUNHAT");
     h.first_hit();
@@ -81,12 +81,12 @@ GRUNTZ_TEST_DATA(tool_welder) {
     check(h.m.info(h.foe).alive && h.m.info(h.foe).health == 10, "Gun-Hat-Träger: 10 Schaden statt Tod");
 }
 
-// Tools | Boomerang: fliegt im Kreis durch das Ziel (floor(pi * 3 * 100) = 942 ms bei Abstand 3), trifft unterwegs
+// Tools | Boomerang: fliegt im Kreis durch das Ziel (400 ms je Kachel Abstand, 1200 ms bei Abstand 3), trifft unterwegs
 // (6 Schaden), ist so lange weg und kommt zum Werfer zurück.
 GRUNTZ_TEST_DATA(tool_boomerang) {
     Range r(game_dir, "BOOMERANG", 3);
     const long long t = r.first_hit();
-    check(t >= 800 && t <= 950, "Treffer auf halber Runde, 400 + etwa 471 ms (" + num(t) + ")");
+    check(t >= 850 && t <= 1050, "Treffer auf halber Runde, 400 + etwa 600 ms (" + num(t) + ")");
     check(r.m.info(r.foe).health == 14, "Bumerang: 6 Schaden (" + num(r.m.info(r.foe).health) + ")");
     // Wurf auf eine leere Kachel: der Werfer bleibt stehen und fängt ihn wieder.
     Range e(game_dir, "BOOMERANG", 8);
@@ -94,7 +94,7 @@ GRUNTZ_TEST_DATA(tool_boomerang) {
     e.m.run(1000);
     check(e.m.info(e.me).tool.empty() && e.m.info(e.me).tile == (TilePos{2, 4}), "Bumerang unterwegs, Hand leer");
     const long long back = e.m.run_until(2000, [&] { return e.m.info(e.me).tool == "BOOMERANG"; });
-    check(back >= 330 && back <= 360, "zurück nach 400 + 942 ms (" + num(1000 + back) + ")");
+    check(back >= 590 && back <= 620, "zurück nach 400 + 1200 ms (" + num(1000 + back) + ")");
 }
 
 // Combat | Ranged attacks and projectiles: KI wirft aus Alarmweite + Reichweite - 2 + 2 statt heranzulaufen, wer die

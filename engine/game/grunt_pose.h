@@ -48,6 +48,7 @@ struct GruntPose {
     std::string entrance_kind;       // nur bei Entrance
     int32_t action_time_ms = 0;      // Zeit seit Beginn der Aktion, für die Bildwahl in der Animation
     bool selected = false;
+    bool blink_off = false;           // Schutz nach dem Abwurf: Grunt in diesem Takt nicht zeichnen
     int health = 20;                 // 0..20, Anzeige GAME/IMAGEZ/GRUNTHEALTHSPRITE (21 Bilder, vermutet)
     int stamina = 20;                // 0..20, unter 20 blauer Balken GAME/IMAGEZ/GRUNTSTAMINASPRITE (Werkzeug lädt nach)
     std::string held_toy;            // getragenes Spielzeug (BEACHBALL ...), Symbol über dem Kopf; leer = keins

@@ -26,11 +26,12 @@ bool contains(const char* const (&list)[N], const std::string& s) {
 // Dizgruntled client/src/data/GruntInfo.ts ToolInfos (MIT). Bei mehreren Werten (attackDelay [300, 430])
 // gilt hier der erste.
 //   name, damage, rate, recharge, itemRecharge, attackDelay, attackIdleDelay, struckDelay, deathDuration
+// Abweichend davon: BOMB recharge nach ATTRIBUTEZ [BOMBGRUNT] AttackDowntime, SPRING rate nach [SPRINGGRUNT] TimePerTile.
 const ToolInfo kToolInfos[] = {
     {"NORMAL", 1, 600, 2000, 0, 290, 350, 430, 0},
     {"REAPER", 100, 800, 0, 0, 700, 700, 430, 0},
     {"HAREKRISHNA", 0, 600, 0, 0, 600, 400, 430, 0},
-    {"BOMB", 1, 600, 0, 0, 1500, 450, 430, 0},
+    {"BOMB", 1, 600, 2000, 0, 1500, 450, 430, 0},
     {"BOOMERANG", 6, 600, 6000, 0, 400, 320, 240, 0},
     {"BRICK", 4, 600, 2500, 15000, 430, 230, 420, 3200},
     {"CLUB", 8, 600, 3500, 0, 370, 350, 550, 0},
@@ -43,7 +44,7 @@ const ToolInfo kToolInfos[] = {
     {"ROCK", 8, 600, 8000, 0, 300, 340, 490, 2310},
     {"SHIELD", 1, 600, 2000, 0, 300, 300, 430, 0},
     {"SHOVEL", 6, 600, 3000, 3000, 300, 330, 480, 1400},
-    {"SPRING", 5, 720, 2750, 0, 525, 525, 1900, 0},
+    {"SPRING", 5, 800, 2750, 0, 525, 525, 1900, 0},
     {"SPY", 4, 500, 2500, 5000, 325, 325, 430, 0},
     {"SWORD", 10, 600, 4000, 0, 300, 300, 430, 2100},
     {"TIMEBOMB", 0, 600, 8000, 0, 700, 700, 430, 0},

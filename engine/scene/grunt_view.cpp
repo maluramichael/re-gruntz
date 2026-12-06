@@ -44,7 +44,7 @@ void GruntRenderer::collect(const GruntPose& pose, int32_t time_ms, std::vector<
             if (const Sprite* s = sel->at(time_ms, PlayMode::Loop))
                 out.push_back({s, pose.x, pose.y, false, DrawLayer::Floor, floor_order::kSelection, pose.y, seq++});
     }
-    if (const Sprite* s = sprite(pose))
+    if (const Sprite* s = pose.blink_off ? nullptr : sprite(pose))
         out.push_back({s, pose.x, pose.y, false, DrawLayer::Sorted, 0, sprite_bottom(*s, pose.y), seq++});
     // Lebensbalken bei Auswahl oder Schaden (Dizgruntled GruntView.ts update/drawHealth).
     if (alive && pose.health > 0 && (pose.selected || pose.health < kGruntMaxHealth)) {

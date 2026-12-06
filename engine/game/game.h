@@ -93,7 +93,7 @@ struct GruntInfo {
     TilePos tile;              // Kachel, auf der der Grunt steht (beim Laufen: Startkachel)
     std::string tool;          // intern: "", "GAUNTLETZ", "WARPSTONEZ1", "TOOBWATER" ...
     std::string toy;
-    std::string powerup;       // "", "GHOST", "SUPERSPEED" ... (30 s nach dem Aufheben)
+    std::string powerup;       // "", "GHOST", "SUPERSPEED" ... (20 s oder Dauer am Chip, CONVERSION ohne Ende)
     std::string ai;            // leer = Spieler oder ohne KI
     int health = 20;
     int stamina = 20;
@@ -113,8 +113,9 @@ public:
     Game& operator=(const Game&) = delete;
 
     // Baut den Levelzustand aus der Hauptebene. data dient nur zum Prüfen von Ton- und Bildpfaden
-    // (Ereignisse nennen nur vorhandene Dateien) und muss während load gültig sein.
-    void load(const GameData& data, const WwdLevel& level);
+    // (Ereignisse nennen nur vorhandene Dateien) und muss während load gültig sein. quest_level = Nummer des
+    // Questz-Levels (1 bis 32, bestimmt das Warpstein-Teil), 0 = keine.
+    void load(const GameData& data, const WwdLevel& level, int quest_level = 0);
 
     // Eingabe in Weltpixeln der Hauptebene.
     // Auswahl: eigener Grunt auf der Kachel unter (x, y). add = zur Auswahl hinzufügen. true bei Treffer;
