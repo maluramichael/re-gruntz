@@ -110,9 +110,8 @@ GRUNTZ_TEST_DATA(toy_squeaktoy) { check(toy_case(game_dir, "SQUEAKTOY") == 1, "Q
 GRUNTZ_TEST_DATA(toy_yoyo) { check(toy_case(game_dir, "YOYO") == 1, "Jo-Jo: bleibt stehen"); }
 
 // Toys | Scroll (ToyController.castSpell: nach 4200 ms Zauber im Umkreis von 4 Kacheln; 1 Frost 10000 + 2000 ms,
-// 2 Heilung auf 20; selbst gelesen verschwindet die Rolle)
+// 2 Heilung auf 20; selbst gelesen verschwindet die Rolle). Weitergeben geht nicht (hilfe_scroll_stays).
 GRUNTZ_TEST_DATA(toy_scroll) {
-    toy_case(game_dir, "SCROLL");
     Mini m(game_dir, 16, 10);
     m.grunt(2, 4);
     m.grunt(5, 4, "", 1);
@@ -130,7 +129,7 @@ GRUNTZ_TEST_DATA(toy_scroll) {
     const long long free = m.run_until(3000, [&] { return m.idle(near); });
     check(thaw >= 9980 && thaw <= 10020 && free >= 1980 && free <= 2020,
           "starr 10000 ms, Auftauen 2000 ms (" + num(thaw) + ", " + num(free) + ")");
-    check(m.info(me).toy.empty(), "Schriftrolle nach dem Lesen weg");
+    check(m.info(me).toy.empty() && m.idle(me), "Schriftrolle nach dem Lesen weg");
 }
 
 // Toys | Scroll: Zauber 3 (Auferstehen) und 6 (Rollkugeln), Karte 3452.

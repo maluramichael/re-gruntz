@@ -109,3 +109,132 @@ GRUNTZ_TEST_DATA(hilfe_conversion_drops_ai) {
     check(m.info(mate).health == 20 && m.info(mate).team == 1 && m.idle(foe), "greift den alten Kameraden nicht von selbst an");
     check(m.info(foe).health == 20, "der Bekehrer schlägt den neuen Kameraden nicht weiter");
 }
+
+// Scrollz: nur der Besitzer liest sie, weder verschenken noch als Kiste ablegen. Ein Toyer mit Rolle jagt nicht.
+GRUNTZ_TEST_DATA(hilfe_scroll_stays) {
+    Mini m(game_dir, 16, 10);
+    m.grunt(2, 4);
+    enemy(m, 6, 4);
+    enemy(m, 12, 4, 14, 3);  // Toyer
+    m.objects().back().damage = toy_number("SCROLL");
+    m.start();
+    const int32_t me = m.ready(2, 4), foe = m.game.grunt_at(TilePos{6, 4}), toyer = m.game.grunt_at(TilePos{12, 4});
+    m.game.give_toy(me, "SCROLL", 1);
+    m.game.select(me);
+    check(!m.game.command_toy(tile_center(6), tile_center(4)), "an den Gegner: abgelehnt");
+    check(!m.game.command_toy(tile_center(4), tile_center(6)), "als Kiste auf den Boden: abgelehnt");
+    m.run(5000);
+    bool box = false;
+    for (const Game::Item& it : m.game.items()) box |= it.item == "TOYBOX";
+    check(!box && m.info(me).toy == "SCROLL" && pose(m, foe).action != GruntAction::Play, "Rolle bleibt in der Hand");
+    m.game.place_grunt(me, TilePos{10, 4});
+    m.run(3000);
+    check(m.info(toyer).tile == (TilePos{12, 4}), "Toyer mit Rolle bleibt stehen");
+}
+
+// Wingz: Tornado auf Gegner aus der Ferne, der Treffer stößt in eine zufällige Richtung; Boden bleibt ein Flugziel.
+GRUNTZ_TEST_DATA(hilfe_wingz_tornado) {
+    Mini m(game_dir, 16, 10);
+    m.grunt(2, 4, "WINGZ");
+    enemy(m, 6, 4);
+    m.start();
+    const int32_t me = m.ready(2, 4), foe = m.game.grunt_at(TilePos{6, 4});
+    m.order(me, 6, 4, true);
+    const long long hit = m.run_until(5000, [&] { return m.info(foe).health < 20; });
+    check(hit >= 2150 && hit <= 2260 && m.info(foe).health == 18 && m.info(me).tile == (TilePos{2, 4}),
+          "Tornado trifft aus 4 Kacheln, 2 Schaden (" + num(hit) + ", " + num(m.info(foe).health) + ")");
+    const long long thrown = m.run_until(400, [&] { return m.info(foe).tile != (TilePos{6, 4}); });
+    check(thrown >= 0, "weggestoßen");
+    Mini g(game_dir, 16, 10);
+    g.grunt(2, 4, "WINGZ");
+    g.start();
+    const int32_t f = g.ready(2, 4);
+    g.walk(f, 5, 4, 20000, true);
+    check(g.info(f).tile == (TilePos{5, 4}), "Klick auf Boden: hingehen statt schießen");
+}
+
+// Boxing Glovez: der Stoß wirft auch von der Brücke ins Wasser.
+GRUNTZ_TEST_DATA(hilfe_gloves_off_bridge) {
+    Mini m(game_dir, 16, 10);
+    m.grunt(4, 4, "GLOVEZ");
+    enemy(m, 5, 4);
+    m.set(5, 4, "BRIDGE");
+    m.set(6, 4, "WATER");
+    m.start();
+    const int32_t me = m.ready(4, 4), foe = m.game.grunt_at(TilePos{5, 4});
+    m.order(me, 5, 4, true);
+    std::string kind;
+    m.run_until(4000, [&] {
+        if (kind.empty()) kind = died_of(m, foe);
+        return !kind.empty();
+    });
+    check(kind == "SINK", "Gegner versinkt (" + kind + ")");
+}
+
+// Toob Spikez: nur der Schwimmreifen platzt, an Land und im Wasser.
+GRUNTZ_TEST_DATA(hilfe_toob_spikez) {
+    Mini m(game_dir, 16, 10);
+    m.grunt(2, 4, "TOOB");
+    m.grunt(2, 6, "WINGZ");
+    m.add("ToobSpikez", 4, 4);
+    m.add("ToobSpikez", 4, 6);
+    m.start();
+    const int32_t a = m.ready(2, 4), b = m.ready(2, 6);
+    m.walk(a, 6, 4);
+    m.walk(b, 6, 6);
+    check(m.info(a).tool.empty() && m.info(a).health == 20, "Reifen geplatzt, sonst nichts");
+    check(m.info(b).tool == "WINGZ", "Flügel bleiben");
+    Mini w(game_dir, 16, 10);
+    w.grunt(2, 4, "TOOB");
+    for (int x = 3; x <= 6; ++x) w.set(x, 4, "WATER");
+    w.add("ToobSpikez", 5, 4);
+    w.start();
+    const int32_t s = w.ready(2, 4);
+    w.order(s, 8, 4);
+    std::string kind;
+    w.run_until(15000, [&] {
+        if (kind.empty()) kind = died_of(w, s);
+        return !kind.empty();
+    });
+    check(kind == "SINK", "im Wasser: Reifen weg, der Grunt versinkt (" + kind + ")");
+}
+
+// Spyz und Toy Boxez: eine ausspionierte Kiste gehört dem Team des Spions.
+GRUNTZ_TEST_DATA(hilfe_spy_claims_toybox) {
+    Mini m(game_dir, 16, 10);
+    m.grunt(5, 4, "GAUNTLETZ");
+    m.grunt(7, 4, "SPY");
+    m.grunt(6, 8);
+    m.set(6, 4, "ROCK");
+    WwdObject& box = m.add("CoveredPowerup", 6, 4);
+    box.powerup = pickup_index("TOYBOX");
+    box.points = toy_number("YOYO");
+    box.score = 1;  // Kiste des Gegners
+    m.start();
+    const int32_t smash = m.ready(5, 4), spy = m.ready(7, 4), walker = m.ready(6, 8);
+    m.walk(smash, 6, 4, 20000, true);
+    m.walk(smash, 2, 4);
+    m.game.take_object_changes();
+    m.walk(spy, 6, 4, 20000, true);
+    bool recolored = false;
+    for (const ObjectChange& c : m.game.take_object_changes())
+        recolored |= c.kind == ObjectChange::Kind::Added && c.item == "TOYBOX" && c.color == "ORANGE";
+    check(recolored, "Kiste trägt jetzt die eigene Farbe");
+    m.walk(walker, 6, 4);
+    check(m.info(walker).toy == "YOYO" && pose(m, walker).action != GruntAction::Play, "aufgehoben statt gespielt");
+}
+
+// Tool Thievez: werden erst auf einen Grunt mit Werkzeug aufmerksam.
+GRUNTZ_TEST_DATA(hilfe_toolthief_needs_tool) {
+    Mini m(game_dir, 16, 10);
+    m.grunt(2, 8);
+    enemy(m, 10, 4, 13, 2);
+    m.start();
+    const int32_t foe = m.game.grunt_at(TilePos{10, 4}), me = m.ready(2, 8);
+    m.game.place_grunt(me, TilePos{7, 4});
+    m.run(4000);
+    check(m.info(foe).tile == (TilePos{10, 4}) && m.info(me).health == 20, "ohne Werkzeug: Dieb bleibt stehen");
+    m.game.give_tool(me, "CLUB");
+    const long long stolen = m.run_until(6000, [&] { return m.info(foe).tool == "CLUB"; });
+    check(stolen >= 0, "mit Keule: kommt und stiehlt sie (" + num(stolen) + ")");
+}
