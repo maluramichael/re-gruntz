@@ -42,7 +42,7 @@ Copy `GRUNTZ.REZ`, `GRUNTZ.VRZ`, `GRUNTZ.ZZZ` (if patched) and the `*.FNT` files
 
 Or place `gruntz.exe` next to `GRUNTZ.REZ`. Further options are listed at the top of `app/main.cpp`.
 
-The window can be resized freely: the picture keeps its proportions and a larger or wider window shows more of the level (at least 640x480 pixels, set with `-res`). Pixels are scaled by whole factors where that does not shrink the picture much (`-integer 0` turns this off). Around the 640x480 menus the free space shows a blurred, darkened copy of the menu (`-borders black` for plain black). `-mode window|borderless|fullscreen` picks the display mode, Alt+Enter switches between them, and the choice is kept in `gruntz.ini` next to the exe. Fullscreen sets the screen to the `-res` resolution. In a level, a click into the game keeps the mouse inside it so scrolling at the edge works in a window too; Alt+Tab and the menus release it.
+In a level the keys follow the original game (pages of the side bar on A, S, D, F, G, groups on the digit keys, forts on H and Tab, map points on Space, the numeric keypad grabs items from the Grunt Machine); the arrow keys and the screen edge scroll. Battlez against computer players is under Single Player. The window can be resized freely: the picture keeps its proportions and a larger or wider window shows more of the level (at least 640x480 pixels, set with `-res`). Pixels are scaled by whole factors where that does not shrink the picture much (`-integer 0` turns this off). Around the 640x480 menus the free space shows a blurred, darkened copy of the menu (`-borders black` for plain black). `-mode window|borderless|fullscreen` picks the display mode, Alt+Enter switches between them, and the choice is kept in `gruntz.ini` next to the exe. Fullscreen sets the screen to the `-res` resolution. In a level, a click into the game keeps the mouse inside it so scrolling at the edge works in a window too; Alt+Tab and the menus release it.
 
 <img src="docs/images/icon.png" width="64" align="left" alt="re-gruntz icon">
 
@@ -50,6 +50,8 @@ re-gruntz has its own icon with a red "re" badge, on the exe, the window and the
 <br clear="left">
 
 ## Layout
+
+Layers, modules, data flow and known debt: [docs/architecture.md](docs/architecture.md).
 
 `engine/core` (bytes, files, inflate), `engine/assets` (archive and format readers), `engine/gfx` (software renderer), `engine/platform` (window, input), `engine/scene` and `engine/anim` (level and sprite drawing), `engine/game` (rules), `engine/audio` (sound and music), `engine/frontend` (menus), `app/` (the executable), `tests/` (checks against the real data).
 

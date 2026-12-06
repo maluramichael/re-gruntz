@@ -109,6 +109,23 @@ bool Session::load_game() {
     return true;
 }
 
+// Strg+M / Strg+S (Hilfe "Hot Keyz"): Musik bzw. Geräusche an und aus; der alte Wert kommt beim nächsten Druck zurück.
+// Strg+V (Stimmen) fehlt, die Engine hat noch keine eigene Stimmenlautstärke.
+void Session::toggle_sound(bool music) {
+    GameOptions o = frontend_.options();
+    int& v = music ? o.music : o.sound;
+    int& saved = music ? saved_music_ : saved_sound_;
+    if (v > 0) {
+        saved = v;
+        v = 0;
+    } else {
+        v = saved > 0 ? saved : GameOptions::kSteps;
+    }
+    frontend_.set_options(o);
+    apply_options();
+    if (!options_path_.empty()) write_game_options(options_path_, frontend_.options());
+}
+
 void Session::apply_options() {
     const GameOptions& o = frontend_.options();
     if (sink_) sink_->set_levels(o.sound_volume(), o.music_volume());
@@ -291,7 +308,15 @@ void Session::update(int ms, const SessionInput& in) {
         li.edge_scroll = eff.edge_scroll;
         li.tool_key = eff.tool_key;
         li.toy_key = eff.toy_key;
+        li.keys = eff.keys;
+        li.ctrl = eff.ctrl;
         level_->update(ms, li);
+        for (const std::string& r : level_->take_requests()) {
+            if (r == "save") save_game();
+            else if (r == "load" && load_game()) return;
+            else if (r == "music" || r == "sfx") toggle_sound(r == "music");
+            else log_line("Taste: %s (nicht umgesetzt)", r.c_str());
+        }
         const std::string secret = level_->take_secret_level();
         if (!secret.empty()) {
             if (data_.find(secret)) {

@@ -37,6 +37,7 @@ struct PointerInput {
     int x = -1, y = -1;
     bool left = false, right = false;
     bool shift = false;
+    bool ctrl = false;  // Strg+Linksklick wählt einen Grunt ab oder an (Hilfe "Hot Keyz")
 };
 
 struct PointerAction {
@@ -45,6 +46,7 @@ struct PointerAction {
     int x0 = 0, y0 = 0;  // Klick: Stelle; Rahmen: Startpunkt
     int x1 = 0, y1 = 0;  // Rahmen: Endpunkt
     bool shift = false;  // zur Auswahl hinzufügen
+    bool ctrl = false;   // an- oder abwählen
 };
 
 // Erkennt Klicks und Rahmen aus dem Tastenzustand je Bild (Flanken). Ein Linksklick löst beim Loslassen aus, wenn

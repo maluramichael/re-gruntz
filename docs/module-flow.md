@@ -45,7 +45,30 @@ Abhängigkeiten: `flow` nutzt `game`, `scene`, `anim`, `frontend`, `audio/sound_
 - Action Optionz (Karte 3258), belegt durch die Hilfetexte in `Gruntz.exe` ("RIGHT-CLICK on your Grunt to bring up the action optionz, LEFT-CLICK on the squeak toy icon, and then LEFT-CLICK on the ground", "pressing the 'T' key ... and the 'Y' key"): Rechtsklick auf einen eigenen Grunt wählt ihn und öffnet über ihm `GAME/IMAGEZ/ACTIONOPTIONZMENUBAR` (72x47, Felder für Werkzeug bei (12,14) und Spielzeug bei (40,14), je 24x24, ausgemessen) mit den Chips `NORMCHIPZ` bzw. unter der Maus `HIGHCHIPZ`. Linksklick auf einen Chip merkt Werkzeug oder Spielzeug vor (Spielzeug: Zeiger `CURSORZ/<SPIELZEUG>Z`), der nächste Linksklick ist `command_use` bzw. `command_toy` (auf den Grunt selbst: er spielt selbst). Die Schriftrolle wirkt gleich beim Klick auf ihren Chip. T und Y merken für genau einen gewählten Grunt vor, nochmal drücken hebt auf. Rechtsklick, Klick daneben oder Esc schließen. Lage des Kastens über dem Grunt ist vermutet. Test `ui_action_optionz`.
 - Seitenleiste (Session-Vorgabe an, `Session::set_side_bar`; `LevelPlay` ohne sie für die übrigen Tests): rechts 160 Pixel, das Spielfeld (`play_w`) ist so viel schmaler, die Kamera begrenzt und zentriert danach. Maus über der Leiste geht nicht ans Spielfeld (Tasten dort gelten als losgelassen). `bar_input` läuft jedes Bild vor der Pause, damit "Pause Game" sie auch wieder aufhebt. Ist das Bild höher als 480, bleibt die Leiste unten schwarz.
 - Mauszeiger: im Level zeichnet `LevelPlay` ihn selbst über Spielfeld und Leiste, der Windows-Zeiger ist dort über `WM_SETCURSOR` aus (`Window::set_system_cursor`, wie re-nfsu), im Menü an. Bild: `GAME/IMAGEZ/CURSORZ/<Werkzeug>` bzw. `<Werkzeug>Z` des ersten gewählten Grunts, sonst `POINTER`, jeweils das erste Bild. Die PIDs sind 32x32 ohne Versatz; Klickpunkt links oben ist vermutet. Ob und wann das Original die 10 bis 16 Bilder je Zeiger abspielt, ist nicht geprüft. Spielzeugzeiger (beim Ziehen eines Spielzeugs, Dizgruntled `dragToy`) fehlen.
-- Scrollen wie bisher: Pfeiltasten/WASD oder Maus am Bildrand (8 Pixel, 400 Pixel je Sekunde, vermutet), Mausrand nur mit echter Maus und Fenster im Vordergrund.
+- Scrollen: Pfeiltasten oder Maus am Bildrand (WASD scrollt seit Karte 3442 nicht mehr: A, S, D wählen die Seiten der Leiste wie im Original) bzw. Maus am Bildrand (8 Pixel, 400 Pixel je Sekunde, vermutet), Mausrand nur mit echter Maus und Fenster im Vordergrund.
+
+## Tastenbelegung im Level (Karte 3442)
+
+Nach der Hilfe (Thema "Hot Keyz", `GRUNTZ.HLP`). Tasten kommen als Flanken in `LevelInput::keys` (`flow/keys.h`, Windows-Tastencodes), Tests lösen sie ohne echte Tastatur aus (`tests/test_hotkeys.cpp`).
+
+| Taste | Wirkung |
+|---|---|
+| A, S, D, F, G | Seiten der Leiste: Gruntz, Resource, Statz, Battlez (nur in Battlez), Game |
+| Strg+Ziffer, Ziffer | Gruppe 1 bis 9 zuweisen bzw. wählen; nochmal dieselbe Ziffer zentriert auf die Gruppe |
+| C, Strg+C | auf die Auswahl zentrieren; Strg+C folgt dem gewählten Grunt, bis gescrollt wird (das Original zeigt eine Grunt-Kamera als eigenes Bild) |
+| Strg+Linksklick | Grunt an- oder abwählen |
+| Z | die gewählten Gruntz bleiben stehen (ein begonnener Schritt wird beendet) |
+| H, Tab, Umschalt+Tab | Heimatfort, Forts vor- und rückwärts |
+| Strg+Leertaste, Leertaste, Umschalt+Leertaste, Rückschritt | Kartenpunkt setzen, durch die Punkte vor und zurück, aktuellen entfernen |
+| Ziffernblock 1, 4, 7, NumLock | Werkzeug 1 bis 4 aus der Grunt-Maschine greifen (der nächste Klick gibt ihn dem Grunt) |
+| Ziffernblock 2, 5, 8, / | Spielzeug 1 bis 4 greifen |
+| Ziffernblock 3, 6, 9, * | Ziegel 1 bis 4 greifen |
+| Ziffernblock Komma, 0 | gegriffenen Gegenstand schreddern; gebackenen Grunt greifen (Klick auf ein eigenes Pad) |
+| F2, F5, F3, F8 | speichern, Schnellspeichern, laden, Schnellladen (ein Stand, `savegame.txt`) |
+| Strg+M, Strg+S | Musik bzw. Geräusche aus und an |
+| T, Y, Esc | Werkzeug bzw. Spielzeug vormerken, Aktion abbrechen bzw. Level verlassen |
+
+Eigene Tasten ohne Entsprechung: P Pause, R Level neu, F9 zurück zum Kontrollpunkt. Nicht umgesetzt: F1 Hilfe, Strg+V Stimmen, `[` `]` und `-` `+` (Leiste verschieben und verkleinern), Enter (Chat, nur im Netzspiel), Doppelklick auf ein blinkendes Pad.
 
 ## Seitenleiste
 

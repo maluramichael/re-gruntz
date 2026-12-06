@@ -1,0 +1,61 @@
+# Architecture
+
+re-gruntz is a new engine for Gruntz (Monolith, 1999). It reads the original game files and runs the game with its own code. Nothing from the original executable is linked or hooked. The target is Windows XP (SP3), 32 bit, built with Visual Studio 2022 and the `v141_xp` toolset.
+
+## Layers
+
+```
+app/ (gruntz.exe)          window loop, command line, audio device sink
+launcher/, setup/          own executables, share setup/game_check and engine/core
+        |
+engine/flow                a running session: menu, level, movies, save games, input
+        |
+engine/frontend            menus, loading and booty screens (draws into a Surface)
+engine/scene               draws a level (tiles, objects, grunts, minimap data)
+engine/game                game rules: no drawing, no sound, no Windows headers
+        |
+engine/anim, engine/audio  animation tables, mixer, XMI music, sound lookup
+engine/gfx, engine/platform  software surface; Win32 window and presentation
+engine/assets              REZ/VRZ/ZZZ archives, PID images, ANI, WWD levels, Smacker
+engine/core                files, bytes, inflate, logging, ini files, options
+```
+
+Dependencies point downward. `engine/game` does not include anything from `scene`, `flow`, `frontend` or the platform layer, so tests run the rules without a window.
+
+## Data flow in a level
+
+1. `Session` (flow) owns the current `LevelPlay` and turns window input into `LevelInput`.
+2. `LevelPlay` translates clicks and keys into `Game` commands (select, move, use, drop).
+3. `Game::tick` advances the rules in fixed 10 ms steps with its own random generator. The same commands at the same time give the same result.
+4. `Game` reports what changed: tile changes, object changes, events (sounds, deaths, messages). `LevelPlay` applies them to `LevelView` and the sound sink.
+5. `LevelPlay::draw` renders the view, the overlays and the side bar into a `Surface`; `platform::Window` puts the surface on screen.
+
+Because the game is deterministic, a save game is the level plus the command log (`flow/save_game`); loading replays the commands.
+
+## Where things are
+
+| Topic | Location |
+|---|---|
+| Original data formats | `engine/assets` |
+| Rules, tiles, items | `engine/game` (`game.cpp`, `tile_rules`, `items`) |
+| Battlez (teams, forts, computer players, curses) | `engine/game/game_battle.inc` |
+| Side bar, cursor, hotkeys | `engine/flow` (`side_bar`, `level_play`, `keys.h`) |
+| Menus and screens | `engine/frontend` |
+| Settings files (`gruntz.ini`, `options.ini`) | `engine/core` (`display_ini`, `game_options`), shared with the launcher |
+| Installer and game-folder check | `setup/` (the check is reused by the launcher) |
+| Tests | `tests/` (one executable, cases registered by name) |
+
+Module notes in German, with evidence for rules and measured values, are in `docs/module-*.md`.
+
+## Testing and tooling
+
+- `tests/` builds `gruntz_test.exe`. Cases that need game data are skipped without it (CI).
+- The test process limits its own memory with a job object (`tests/mem_limit.h`).
+- Windows are created hidden and inputs go through test switches or window messages; tests never use the real keyboard or mouse.
+- `tools/progress.py` turns the recorded test run into `docs/progress.md` and the progress graph.
+- `tools/shots.ps1` regenerates the screenshots in the README from the engine itself.
+
+## Known debt
+
+- `engine/game/game.cpp` holds almost all rules in one class (`Game::Impl`, about 3,700 lines). The Battlez rules live in a separate file that is included into that class. Splitting `Impl` into real modules (movement, combat, items, triggers, battle) is the next structural step and needs its tests to stay green after each move.
+- `engine/flow/level_play.cpp` mixes input handling and drawing of overlays.

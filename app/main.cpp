@@ -165,16 +165,25 @@ int run_session(const Options& opt, const GameData& data) {
         }
         if (!script) {
             in.pointer.shift = window.key_down(VK_SHIFT);
+            in.pointer.ctrl = in.ctrl = window.key_down(VK_CONTROL);
             in.escape = in.escape || window.key_down(VK_ESCAPE);
             in.pause = window.key_down('P');
             in.restart = window.key_down('R');
-            in.checkpoint = window.key_down('C');
+            in.checkpoint = window.key_down(VK_F9);  // das Original belegt C mit "Auf Gruntz zentrieren" (Karte 3442)
             in.tool_key = window.key_down('T');
             in.toy_key = window.key_down('Y');
-            in.scroll_left = window.key_down(VK_LEFT) || window.key_down('A');
-            in.scroll_right = window.key_down(VK_RIGHT) || window.key_down('D');
-            in.scroll_up = window.key_down(VK_UP) || window.key_down('W');
-            in.scroll_down = window.key_down(VK_DOWN) || window.key_down('S');
+            // Pfeiltasten scrollen; A, S, D, F, G wählen die Seiten der Leiste (Hilfe "Hot Keyz").
+            in.scroll_left = window.key_down(VK_LEFT);
+            in.scroll_right = window.key_down(VK_RIGHT);
+            in.scroll_up = window.key_down(VK_UP);
+            in.scroll_down = window.key_down(VK_DOWN);
+            // Neu gedrückte Tasten dieses Bilds für die Tastenbelegung im Level.
+            static bool was_down[256] = {};
+            for (int k = 8; k < 256; ++k) {
+                const bool down = window.key_down(k);
+                if (down && !was_down[k] && k != VK_SHIFT && k != VK_CONTROL && k != VK_MENU) in.keys.push_back(k);
+                was_down[k] = down;
+            }
         }
 
         session.update(ms, in);

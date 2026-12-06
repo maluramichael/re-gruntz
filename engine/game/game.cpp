@@ -3457,6 +3457,39 @@ bool Game::select(int32_t id, bool add) {
     return true;
 }
 
+bool Game::deselect(int32_t id) {
+    Impl& m = *impl_;
+    m.log_command(GameCommand::Kind::Deselect, id);
+    const auto it = std::find(m.selection.begin(), m.selection.end(), id);
+    if (it == m.selection.end()) return false;
+    m.selection.erase(it);
+    return true;
+}
+
+bool Game::stop_selection() {
+    Impl& m = *impl_;
+    m.log_command(GameCommand::Kind::Stop);
+    bool any = false;
+    for (const int32_t id : m.selection) {
+        Grunt* g = m.find_grunt(id);
+        if (!g || !g->alive() || g->exiting) continue;
+        g->walking = false;
+        g->enemy_id = 0;
+        g->walk_retries = 0;
+        g->walk_use_tool = g->walk_use_toy = false;
+        any = true;
+    }
+    return any;
+}
+
+bool Game::discard_slot(int slot) {
+    Impl& m = *impl_;
+    m.log_command(GameCommand::Kind::Shred, slot);
+    if (slot < 0 || slot >= 12 || m.slots[slot].empty()) return false;
+    m.slots[slot].clear();
+    return true;
+}
+
 bool Game::select_at(int32_t x, int32_t y, bool add) {
     Impl& m = *impl_;
     const TilePos p = tile_at(x, y);
@@ -3547,6 +3580,9 @@ void Game::apply(const GameCommand& c) {
     case GameCommand::Kind::Toy: command_toy(c.a, c.b); break;
     case GameCommand::Kind::GiveSlot: give_slot(c.a, c.b); break;
     case GameCommand::Kind::DropGrunt: drop_cooked_grunt(TilePos{c.a, c.b}); break;
+    case GameCommand::Kind::Deselect: deselect(c.a); break;
+    case GameCommand::Kind::Stop: stop_selection(); break;
+    case GameCommand::Kind::Shred: discard_slot(c.a); break;
     }
 }
 

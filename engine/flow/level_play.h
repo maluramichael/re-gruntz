@@ -8,6 +8,8 @@
 #include <map>
 #include <memory>
 #include <set>
+#include <map>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -34,6 +36,10 @@ struct LevelInput {
     bool scroll_left = false, scroll_right = false, scroll_up = false, scroll_down = false;
     bool edge_scroll = false;  // Maus am Bildrand scrollt (nur mit echter Maus im Vordergrund)
     bool tool_key = false, toy_key = false;  // T und Y: Werkzeug bzw. Spielzeug des gewählten Grunts vormerken
+    // Karte 3442 (Hilfe "Hot Keyz"): in diesem Bild neu gedrückte Tasten (flow/keys.h, Buchstaben und Ziffern als Zeichen)
+    // und Strg; Umschalt steht in pointer.shift.
+    std::vector<int> keys;
+    bool ctrl = false;
 };
 
 // Lautstärke und Balance eines Geräuschs an (x, y) bei der Kamera (cam_x, cam_y) und Bildgröße view_w x view_h.
@@ -120,6 +126,20 @@ public:
     }
     // Esc: schließt Hilfetext, Kasten oder Vormerkung; true, wenn etwas zu war.
     bool close_overlay();
+    // Anfragen der Tasten an die Session (Strg+M/S/V Musik, Geräusche, Stimmen; F1 Hilfe, F2/F5 speichern, F3/F8 laden),
+    // einmal abholen. Namen: "music", "sfx", "voice", "help", "save", "load".
+    std::vector<std::string> take_requests() {
+        std::vector<std::string> r;
+        r.swap(requests_);
+        return r;
+    }
+    // Gruppen 1 bis 9 (Strg+Ziffer weist die Auswahl zu), Heimatfort, Fort-Reihe, Kartenpunkte, Grunt-Kamera, Griffe aus der
+    // Grunt-Maschine per Ziffernblock (zum Testen lesbar).
+    const std::vector<int32_t>& group(int n) const;
+    int map_point_count() const { return int(map_points_.size()); }
+    int32_t following() const { return follow_id_; }
+    int grabbed_slot() const { return grab_slot_; }
+    bool grabbed_baked() const { return grab_baked_; }
     // Geheimlevel ausgelöst (GameEventKind::SecretLevel): Pfad einmal, sonst leer.
     std::string take_secret_level() {
         std::string s;
@@ -197,6 +217,22 @@ private:
         double scale = 0;  // Pixel je Kachel
     } minimap_;
     std::vector<GruntPose> poses_;
+    // Tasten (Karte 3442)
+    std::vector<std::string> requests_;
+    std::map<int, std::vector<int32_t>> groups_;
+    std::set<int32_t> grouped_;  // Gruntz mit Gruppenanzeige in der Seitenleiste
+    std::vector<TilePos> forts_;  // ExitTrigger: das eigene Fort zuerst
+    int fort_index_ = -1;
+    std::vector<std::pair<int, int>> map_points_;  // Weltpixel der Bildmitte
+    int map_point_ = -1;
+    int32_t follow_id_ = 0;
+    int grab_slot_ = -1;
+    bool grab_baked_ = false;
+    void handle_keys(const LevelInput& in);
+    void center_on(int wx, int wy);
+    void assign_group(int n);
+    void select_group(int n);
+    void refresh_group_display();
     // Flüche (Karte 3406): Musik des Levels merken, damit sie nach dem letzten Fluch zurückkommt.
     std::string level_intro_, level_theme_;
     bool curse_music_ = false;

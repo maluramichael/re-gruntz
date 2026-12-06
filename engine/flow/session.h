@@ -29,6 +29,8 @@ struct SessionInput {
     bool scroll_left = false, scroll_right = false, scroll_up = false, scroll_down = false;
     bool edge_scroll = false;
     bool tool_key = false, toy_key = false;  // T und Y (LevelInput)
+    std::vector<int> keys;  // Karte 3442: in diesem Bild neu gedrückte Tasten (flow/keys.h), siehe LevelInput
+    bool ctrl = false;
 };
 
 // "-level 5" sucht LEVEL5.WWD in allen Gebieten (Patch zuerst, wie GameData::find), sonst gilt der Wert als
@@ -125,6 +127,8 @@ private:
     std::unique_ptr<MoviePlay> movie_;
     std::vector<std::string> movie_queue_;
     bool movie_skip_armed_ = false;
+    int saved_music_ = 0, saved_sound_ = 0;
+    void toggle_sound(bool music);
     bool next_movie();
     int end_timer_ms_ = -1;
     bool quit_ = false;

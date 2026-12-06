@@ -1,5 +1,7 @@
 #include "flow/level_play.h"
 
+#include "flow/keys.h"
+
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -90,6 +92,10 @@ LevelPlay::LevelPlay(const GameData& data, const std::string& level_path, int vi
              level_path.c_str(), level_.name.c_str(), area_, game_.grunts().size(), totals_.coins, totals_.secrets,
              view_->animated_objects());
 
+    // Forts: Heimatfort (H) und Tab; in Battlez zuerst das eigene (Team 0), sonst in Levelreihenfolge.
+    for (int pass = 0; pass < 2; ++pass)
+        for (const WwdObject& o : level_.main_plane().objects)
+            if (o.logic == "ExitTrigger" && ((o.smarts == 0) == (pass == 0))) forts_.push_back(tile_at(o.x, o.y));
     if (sink_) {
         // Levelmusik: Intro einmal, dann Thema (audio/sound_table.h, Dizgruntled Game.ts getMap).
         // Eigene Level haben keinen Archivpfad: Musik der ersten Stufe ihres Gebiets (eigene Wahl).
@@ -186,6 +192,18 @@ void LevelPlay::update(int ms, const LevelInput& in) {
     cam_x_ = clamp_camera(cx, view_->width(), play_w());
     cam_y_ = clamp_camera(cy, view_->height(), view_h_);
 
+    if (in.scroll_left || in.scroll_right || in.scroll_up || in.scroll_down) follow_id_ = 0;
+    handle_keys(in);
+    if (follow_id_) {
+        // Strg+C: die Kamera folgt dem Grunt, bis der Spieler scrollt (die Grunt-Kamera des Originals ist ein eigenes Bild).
+        bool found = false;
+        for (const GruntPose& fp : poses_)
+            if (fp.id == follow_id_) {
+                center_on(fp.x, fp.y);
+                found = true;
+            }
+        if (!found) follow_id_ = 0;
+    }
     handle_pointer(in);
     game_.tick(uint32_t(ms));
     update_curses();
@@ -241,6 +259,81 @@ void LevelPlay::draw_curses(Surface& target) {
             for (int y = 0; y < b.h; ++y)
                 for (int x = 0; x < b.w; ++x)
                     target.pixels()[size_t(b.y + y) * size_t(target.width()) + size_t(b.x + x)] = saved[i][size_t(y) * size_t(b.w) + size_t(x)];
+        }
+    }
+}
+
+// Tastenbelegung nach der Hilfe "Hot Keyz" (Karte 3442). Nicht umgesetzt: [ ] - + (Leiste verschieben, verkleinern),
+// Enter (Chat, nur im Netzspiel), Alt+F4 (Fenster), Grunt-Kamera als Bild im Bild (Strg+C folgt dem Grunt mit der Kamera).
+void LevelPlay::handle_keys(const LevelInput& in) {
+    static const int kGrab[12] = {key::Num1, key::Num4, key::Num7, key::NumLock, key::Num2, key::Num5, key::Num8, key::NumDivide, key::Num3, key::Num6, key::Num9, key::NumMultiply};
+    for (const int k : in.keys) {
+        if (in.ctrl) {
+            if (k == 'M') requests_.push_back("music");
+            else if (k == 'S') requests_.push_back("sfx");
+            else if (k == 'V') requests_.push_back("voice");
+            else if (k == 'C') {
+                const std::vector<int32_t> sel = game_.selection();
+                follow_id_ = sel.empty() ? 0 : sel.front();
+            } else if (k == key::Space) {
+                map_points_.emplace_back(cam_x() + play_w() / 2, cam_y() + view_h_ / 2);
+                map_point_ = int(map_points_.size()) - 1;
+            } else if (k >= '1' && k <= '9') assign_group(k - '0');
+            continue;
+        }
+        if (k == 'A' && bar_) bar_->set_tab(SideBar::Tab::Gruntz);
+        else if (k == 'S' && bar_) bar_->set_tab(SideBar::Tab::Resource);
+        else if (k == 'D' && bar_) bar_->set_tab(SideBar::Tab::Statz);
+        else if (k == 'F' && bar_ && game_.is_battle()) bar_->set_tab(SideBar::Tab::Multiplayer);
+        else if (k == 'G' && bar_) bar_->set_tab(SideBar::Tab::Game);
+        else if (k == 'H' && !forts_.empty()) {
+            fort_index_ = 0;
+            center_on(tile_center(forts_[0].x), tile_center(forts_[0].y));
+        } else if (k == key::Tab && !forts_.empty()) {
+            const int n = int(forts_.size());
+            fort_index_ = (fort_index_ + (in.pointer.shift ? n - 1 : 1) + n) % n;
+            center_on(tile_center(forts_[size_t(fort_index_)].x), tile_center(forts_[size_t(fort_index_)].y));
+        } else if (k == key::Space && !map_points_.empty()) {
+            const int n = int(map_points_.size());
+            map_point_ = (map_point_ + (in.pointer.shift ? n - 1 : 1) + n) % n;
+            center_on(map_points_[size_t(map_point_)].first, map_points_[size_t(map_point_)].second);
+        } else if (k == key::Back && map_point_ >= 0 && map_point_ < int(map_points_.size())) {
+            map_points_.erase(map_points_.begin() + map_point_);
+            map_point_ = map_points_.empty() ? -1 : map_point_ % int(map_points_.size());
+        } else if (k == 'C') {
+            long sx = 0, sy = 0;
+            int n = 0;
+            const std::vector<int32_t> sel = game_.selection();
+            for (const GruntPose& p : poses_)
+                if (std::find(sel.begin(), sel.end(), p.id) != sel.end()) {
+                    sx += p.x;
+                    sy += p.y;
+                    ++n;
+                }
+            if (n) center_on(int(sx / n), int(sy / n));
+        } else if (k == 'Z') game_.stop_selection();
+        else if (k == key::F1) requests_.push_back("help");
+        else if (k == key::F2 || k == key::F5) requests_.push_back("save");
+        else if (k == key::F3 || k == key::F8) requests_.push_back("load");
+        else if (k >= '1' && k <= '9') select_group(k - '0');
+        else if (k == key::Num0) {
+            if (game_.cooked_grunts() > 0) {
+                grab_baked_ = true;
+                grab_slot_ = -1;
+            }
+        } else if (k == key::NumDecimal) {
+            if (grab_slot_ >= 0) game_.discard_slot(grab_slot_);
+            grab_slot_ = -1;
+        } else {
+            for (int i = 0; i < 12; ++i)
+                if (k == kGrab[i]) {
+                    const std::vector<std::string> slots = game_.machine_slots();
+                    // Wie beim Ziehen mit der Maus: erst, wenn der Chip auf seinem Platz liegt (1000 ms nach dem Einfallen).
+                    if (!slots[size_t(i)].empty() && game_.time_ms() - game_.machine_slot_time(i) >= 1000) {
+                        grab_slot_ = i;
+                        grab_baked_ = false;
+                    }
+                }
         }
     }
 }
@@ -376,12 +469,73 @@ bool LevelPlay::close_overlay() {
         close_help();
         return true;
     }
-    if (action_grunt_ || armed_ != Armed::None) {
+    if (action_grunt_ || armed_ != Armed::None || grab_slot_ >= 0 || grab_baked_) {
         action_grunt_ = 0;
         armed_ = Armed::None;
+        grab_slot_ = -1;
+        grab_baked_ = false;
         return true;
     }
     return false;
+}
+
+const std::vector<int32_t>& LevelPlay::group(int n) const {
+    static const std::vector<int32_t> none;
+    const auto it = groups_.find(n);
+    return it == groups_.end() ? none : it->second;
+}
+
+void LevelPlay::center_on(int wx, int wy) { set_camera(wx - play_w() / 2, wy - view_h_ / 2); }
+
+// Strg+Ziffer: die Auswahl wird Gruppe n (ersetzt die alte); ein Grunt darf in mehreren Gruppen sein.
+void LevelPlay::assign_group(int n) {
+    const std::vector<int32_t> sel = game_.selection();
+    if (sel.empty()) return;
+    groups_[n] = sel;
+    refresh_group_display();
+}
+
+void LevelPlay::refresh_group_display() {
+    if (!bar_) return;
+    std::map<int32_t, uint16_t> masks;
+    for (const auto& g : groups_)
+        for (const int32_t id : g.second) masks[id] |= uint16_t(1u << (g.first - 1));
+    for (const int32_t id : grouped_)
+        if (!masks.count(id)) bar_->set_group_mask(id, 0);
+    grouped_.clear();
+    for (const auto& m : masks) {
+        bar_->set_group_mask(m.first, m.second);
+        grouped_.insert(m.first);
+    }
+}
+
+// Ziffer: Gruppe wählen (Hilfe "Select Assigned Group"); ist sie schon gewählt, zentriert dieselbe Taste den Schirm
+// auf sie ("# again: Center on Assigned Group").
+void LevelPlay::select_group(int n) {
+    std::vector<int32_t> ids;
+    for (const int32_t id : group(n)) {
+        GruntInfo g;
+        if (game_.grunt(id, g) && g.alive) ids.push_back(id);
+    }
+    if (ids.empty()) return;
+    std::vector<int32_t> cur = game_.selection();
+    std::vector<int32_t> a = ids;
+    std::sort(a.begin(), a.end());
+    std::sort(cur.begin(), cur.end());
+    if (a == cur) {
+        long sx = 0, sy = 0;
+        int k = 0;
+        for (const GruntPose& p : poses_)
+            if (std::find(ids.begin(), ids.end(), p.id) != ids.end()) {
+                sx += p.x;
+                sy += p.y;
+                ++k;
+            }
+        if (k) center_on(int(sx / k), int(sy / k));
+        return;
+    }
+    game_.clear_selection();
+    for (const int32_t id : ids) game_.select(id, true);
 }
 
 bool LevelPlay::action_box_click(int x, int y) {
@@ -444,6 +598,23 @@ void LevelPlay::handle_pointer(const LevelInput& in) {
         switch (a.kind) {
         case PointerAction::Kind::Click:
             if (action_grunt_ && action_box_click(a.x0, a.y0)) break;
+            if (grab_slot_ >= 0 || grab_baked_) {
+                // Per Ziffernblock gegriffen: der nächste Klick gibt den Gegenstand dem Grunt bzw. setzt den gebackenen Grunt ab.
+                const int32_t id = game_.grunt_at(tile_at(wx0, wy0));
+                if (grab_slot_ >= 0 && id && game_.give_slot(grab_slot_, id)) grab_slot_ = -1;
+                else if (grab_baked_ && game_.drop_cooked_grunt(tile_at(wx0, wy0))) grab_baked_ = false;
+                break;
+            }
+            if (a.ctrl) {
+                // Strg+Linksklick: Grunt an- oder abwählen.
+                const int32_t id = game_.grunt_at(tile_at(wx0, wy0));
+                if (id) {
+                    const std::vector<int32_t> sel = game_.selection();
+                    if (std::find(sel.begin(), sel.end(), id) != sel.end()) game_.deselect(id);
+                    else game_.select(id, true);
+                }
+                break;
+            }
             if (armed_ == Armed::Toy) {
                 armed_ = Armed::None;
                 game_.command_toy(wx0, wy0);
@@ -727,9 +898,9 @@ void LevelPlay::draw(Surface& target) {
     // 32x32 ohne Versatz im PID; Klickpunkt links oben wie bei Windows-Zeigern (vermutet, die Fingerspitze der Hand
     // liegt dort, am Original nicht gemessen).
     if (last_pointer_.x < 0 || last_pointer_.y < 0) return;
-    if (bar_->dragging() >= 0) {
-        // Gezogener Chip hängt mittig am Zeiger.
-        const std::string item = game_.machine_slots()[size_t(bar_->dragging())];
+    if (bar_->dragging() >= 0 || grab_slot_ >= 0) {
+        // Gezogener (oder per Ziffernblock gegriffener) Chip hängt mittig am Zeiger.
+        const std::string item = game_.machine_slots()[size_t(bar_->dragging() >= 0 ? bar_->dragging() : grab_slot_)];
         if (const Sprite* s = sprites_.frame(SideBar::chip_set(item), 1)) target.blit_anchored(*s, last_pointer_.x, last_pointer_.y);
     } else if (const Sprite* s = sprites_.frame(cursor_set(), 1)) {
         target.blit(*s, last_pointer_.x, last_pointer_.y);

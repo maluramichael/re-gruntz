@@ -84,6 +84,7 @@ std::vector<PointerAction> PointerTracker::update(const PointerInput& in) {
     if (pressed_ && !in.left) {
         PointerAction a;
         a.shift = in.shift;
+        a.ctrl = in.ctrl;
         if (dragging_) {
             a.kind = PointerAction::Kind::Box;
             a.x0 = start_x_;
@@ -104,6 +105,7 @@ std::vector<PointerAction> PointerTracker::update(const PointerInput& in) {
         a.x0 = a.x1 = in.x;
         a.y0 = a.y1 = in.y;
         a.shift = in.shift;
+        a.ctrl = in.ctrl;
         out.push_back(a);
     }
     was_left_ = in.left;

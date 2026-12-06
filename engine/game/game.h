@@ -50,7 +50,7 @@ enum class GameEventKind : uint8_t {
 // Zufallszahlen.
 struct GameCommand {
     enum class Kind : char { Select = 'S', SelectRect = 'R', ClearSelection = 'C', Move = 'M', Use = 'U', Toy = 'T',
-                             GiveSlot = 'G', DropGrunt = 'D' };
+                             GiveSlot = 'G', DropGrunt = 'D', Deselect = 'X', Stop = 'Z', Shred = 'H' };
     uint32_t time_ms = 0;
     Kind kind = Kind::Select;
     int32_t a = 0, b = 0, c = 0, d = 0;
@@ -123,6 +123,11 @@ public:
     // Alle eigenen Grunts im Rechteck (Weltpixel, Ecken beliebig).
     int select_rect(int32_t x0, int32_t y0, int32_t x1, int32_t y1, bool add = false);
     bool select(int32_t grunt_id, bool add = false);
+    // Strg+Linksklick (Hilfe "Hot Keyz"): aus der Auswahl nehmen; Z: die gewählten Gruntz bleiben stehen (Laufbefehl und
+    // Angriffsziel verwerfen, ein begonnener Schritt wird beendet); Schredder: Gegenstand der Grunt-Maschine verwerfen.
+    bool deselect(int32_t grunt_id);
+    bool stop_selection();
+    bool discard_slot(int slot);
     void clear_selection();
     std::vector<int32_t> selection() const;
 
