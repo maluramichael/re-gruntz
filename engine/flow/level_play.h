@@ -131,6 +131,7 @@ private:
     void update_ambient();
     std::string help_string(uint32_t id);
     void draw_help(Surface& target);
+    void draw_minimap(Surface& target);
     void play_at(const std::string& path, int x, int y, float gain = 1.0f);
     const AniInfo& ani_info(const std::string& path);
     uint32_t random();
@@ -154,6 +155,10 @@ private:
     bool exe_read_ = false;
     std::vector<uint8_t> exe_;
     std::unique_ptr<BitmapFont> help_font_;
+    struct MinimapRect {
+        int x = 0, y = 0, w = 0, h = 0;
+        double scale = 0;  // Pixel je Kachel
+    } minimap_;
     std::vector<GruntPose> poses_;
     std::map<int32_t, std::string> pickup_anim_;  // Grunt -> Name der Aufhebe-Animation (PICKUPS/<NAME>)
     std::map<int32_t, GruntSound> grunt_sounds_;

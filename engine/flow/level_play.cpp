@@ -207,6 +207,10 @@ void LevelPlay::show_target(int wx, int wy, bool use_tool) {
 SideBar::Action LevelPlay::bar_input(const PointerInput& p) {
     last_pointer_ = p;
     if (!bar_) return SideBar::Action::None;
+    // Gedrückt auf der Minimap: Ausschnitt dorthin (mittig), auch beim Ziehen.
+    const MinimapRect& m = minimap_;
+    if (p.left && m.scale > 0 && p.x >= m.x && p.y >= m.y && p.x < m.x + m.w && p.y < m.y + m.h && bar_->dragging() < 0)
+        set_camera(int((p.x - m.x) / m.scale * 32) - play_w() / 2, int((p.y - m.y) / m.scale * 32) - view_h_ / 2);
     const SideBar::Action a = bar_->update(p, play_w(), game_);
     if (a != SideBar::Action::None) log_line("Seitenleiste: %s", a == SideBar::Action::Pause ? "Pause" : "Quit");
     // Chip aus der Maschine auf einen eigenen, ruhenden Grunt gezogen (Dizgruntled InputController.pickupChip).
@@ -466,6 +470,7 @@ void LevelPlay::draw(Surface& target) {
     const size_t at = path_.rfind("LEVEL");
     if (at != std::string::npos) level_no = std::atoi(path_.c_str() + at + 5);
     bar_->draw(target, play_w(), game_, level_no > 0 ? (level_no - 1) % 4 : 0);
+    draw_minimap(target);
     // Eigener Mauszeiger (der System-Zeiger ist im Level aus, Window::set_system_cursor). Erstes Bild des Ordners,
     // 32x32 ohne Versatz im PID; Klickpunkt links oben wie bei Windows-Zeigern (vermutet, die Fingerspitze der Hand
     // liegt dort, am Original nicht gemessen).
@@ -558,6 +563,49 @@ void LevelPlay::draw_help(Surface& target) {
         help_font_->draw_centered(target, w / 2, y, l, rgb(255, 216, 0), 2);
         y += lh;
     }
+}
+
+void LevelPlay::draw_minimap(Surface& target) {
+    // Minimap im dunklen Fenster oben in der Leiste (MAINBAR, ausgemessen: x 20 bis 139, y 3 bis 121 ab der linken
+    // Kante), wie im Original nach Projektinhabers Aufnahme: Kacheln in ihrer mittleren Farbe, Grunts als Punkte, weißer
+    // Rahmen um den sichtbaren Ausschnitt. Maßstab, Farben der Punkte und Rand von 2 Pixeln sind eigene Wahl.
+    const int box_x = play_w() + 22, box_y = 5, box_w = 116, box_h = 115;
+    const int tw = level_.main_plane().tiles_x, th = level_.main_plane().tiles_y;
+    if (tw <= 0 || th <= 0) return;
+    // Ganze Pixel je Kachel, solange es passt (Level 1: 32 x 32 Kacheln -> 3 Pixel), sonst unter einem Pixel.
+    const double scale = (std::min)(double(box_w) / tw, double(box_h) / th);
+    const double s = scale >= 1.0 ? std::floor(scale) : scale;
+    const int mw = int(tw * s), mh = int(th * s);
+    const int ox = box_x + (box_w - mw) / 2, oy = box_y + (box_h - mh) / 2;
+    uint32_t* px = target.pixels();
+    const int W = target.width(), H = target.height();
+    for (int y = 0; y < mh; ++y) {
+        const int ty = int(y / s);
+        for (int x = 0; x < mw; ++x) {
+            const int sx = ox + x, sy = oy + y;
+            if (sx < 0 || sy < 0 || sx >= W || sy >= H) continue;
+            px[sy * W + sx] = view_->tile_color(view_->tile(int(x / s), ty));
+        }
+    }
+    auto dot = [&](int wx, int wy, uint32_t c) {
+        const int x = ox + int(wx / 32.0 * s), y = oy + int(wy / 32.0 * s);
+        target.fill_rect(x - 1, y - 1, 3, 3, c);
+    };
+    for (const GruntPose& p : poses_) {
+        GruntInfo g;
+        if (game_.grunt(p.id, g) && g.alive) dot(p.x, p.y, g.team == 0 ? rgb(255, 160, 0) : rgb(255, 40, 40));
+    }
+    minimap_ = MinimapRect{ox, oy, mw, mh, s};
+    // Rahmen um den Ausschnitt, auf die Karte begrenzt.
+    const int x0 = (std::max)(ox, ox + int(cam_x() / 32.0 * s)), y0 = (std::max)(oy, oy + int(cam_y() / 32.0 * s));
+    const int x1 = (std::min)(ox + mw, ox + int((cam_x() + play_w()) / 32.0 * s));
+    const int y1 = (std::min)(oy + mh, oy + int((cam_y() + view_h_) / 32.0 * s));
+    const int rx = x0, ry = y0, rw = (std::max)(2, x1 - x0), rh = (std::max)(2, y1 - y0);
+    const uint32_t white = rgb(255, 255, 255);
+    target.fill_rect(rx, ry, rw, 1, white);
+    target.fill_rect(rx, ry + rh - 1, rw, 1, white);
+    target.fill_rect(rx, ry, 1, rh, white);
+    target.fill_rect(rx + rw - 1, ry, 1, rh, white);
 }
 
 BootyStats LevelPlay::booty() const {

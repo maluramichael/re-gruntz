@@ -57,9 +57,11 @@ Bilder aus `GAME/IMAGEZ/STATUSBAR`, Lage nach Dizgruntled `client/src/draw/SideB
 
 Im Original liegen unter `STATUSBAR/TABZ/GAMETAB` auch `AUDIO`, `DISPLAY`, `SETTINGS`, `REPLAYLEVEL`, `QUITTOMAINMENU`, `RESUME`, `MISSIONSTATUS`, `PLAYNEXTLEVEL` und unter `TABZ/DIALOG` ein Ja/Nein-Dialog (`AREYOUSURE`, `YES`, `NO`, `REASON`, `STATZ`). Dizgruntled nutzt sie nicht; wie das Original sie anordnet, ist nicht geprüft. Hilfebücher: `smarts` des `InGameText` ist die Nummer eines Eintrags der Stringtabelle von `Gruntz.exe` (Dizgruntled `data/HelpText.ts` führt dieselben Nummern ab 32771). `assets/exe_strings.h` liest die Tabelle zur Laufzeit aus der Exe im Spielordner (nur die Datei, nach der PE/COFF-Beschreibung), der Text kommt also nicht ins Repo. 1160 ms nach dem Aufheben (HELP_DELAY) steht er gelb in `SMALL.FNT` über dem halb abgedunkelten Spielfeld, das Spiel hält an, ein Klick oder Esc schließt ihn (Dizgruntled pausiert ebenso). Kasten, Schrift und Farbe sind eigene Gestaltung, das Aussehen im Original ist nicht geprüft. Pause zeigt `GAME/IMAGEZ/MESSAGEZ/PAUSE2` ("PAUSED") mittig über dem Spielfeld (Lage vermutet).
 
-Es fehlen noch: Minimap oben in der Leiste (im Original dort, mit Rahmen um den sichtbaren Ausschnitt, Projektinhabers Aufnahme), die Werte im Reiter Statz, Ziehen gekochter Grunts aus dem Ofen.
+Minimap: im dunklen Fenster oben in `MAINBAR` (ausgemessen x 20 bis 139, y 3 bis 121 ab der linken Kante der Leiste), wie in Projektinhabers Aufnahme des Originals. Jede Kachel in der mittleren Farbe ihres Bilds (`LevelView::tile_color`, folgt Kachelwechseln), lebende Grunts als Punkte (eigene orange, Gegner rot), weißer Rahmen um den Ausschnitt; ganze Pixel je Kachel, solange das Level hineinpasst. Drücken oder Ziehen auf der Karte setzt den Ausschnitt. Maßstab und Punktfarben sind eigene Wahl, die rote Zahl oben rechts im Original ist nicht nachgebaut (Bedeutung nicht geprüft).
 
-Prüfung: `tests/test_side_bar.cpp` (`ui_side_bar_game_tab`: Reiter, Pause an und aus, Spielzeit, Ziehen über der Leiste, Quit; `ui_side_bar_machine_icons`: Chip der Schaufel nach dem Megaphon; `ui_side_bar_chip_drag`: fallender Chip noch nicht greifbar, Greifen und Ablegen; `ui_tool_cursor`: Zeigerwahl und Zeichnen über der Leiste; `ui_help_book`: Stringtabelle, Hilfetext nach 1160 ms, Spiel steht, Klick schließt). Bilder: `<bilder>/re-gruntz/3263/`.
+Es fehlen noch: die Werte im Reiter Statz, Ziehen gekochter Grunts aus dem Ofen.
+
+Prüfung: `tests/test_side_bar.cpp` (`ui_side_bar_game_tab`: Reiter, Pause an und aus, Spielzeit, Ziehen über der Leiste, Quit; `ui_side_bar_machine_icons`: Chip der Schaufel nach dem Megaphon; `ui_side_bar_chip_drag`: fallender Chip noch nicht greifbar, Greifen und Ablegen; `ui_tool_cursor`: Zeigerwahl und Zeichnen über der Leiste; `ui_help_book`: Stringtabelle, Hilfetext nach 1160 ms, Spiel steht, Klick schließt; `ui_minimap`: Karte gezeichnet, Klick setzt den Ausschnitt). Bilder: `<bilder>/re-gruntz/3263/`.
 
 ## Darstellung
 
@@ -98,6 +100,6 @@ Level 1 ganz per Skript (nach der Reihenfolge von `game_win_level1`): `integrati
 
 - Ton nur nach Lage zur Kamera, Werte eigene Festlegung. Hörprobe auf dem XP-Testrechner steht aus (dort lief der Ton, angehört wurde nichts).
 - ANI-Ereignisse der Levelobjekte (Vögel, Fallen, Warlord) werden nicht abgespielt, nur die der Grunts.
-- Seitenleiste ohne Minimap, ohne Ziehen aus dem Ofen, ohne Statz-Werte; Zeiger ohne Animation und ohne Spielzeugzeiger (siehe Seitenleiste).
+- Seitenleiste ohne Ziehen aus dem Ofen, ohne Statz-Werte; Zeiger ohne Animation und ohne Spielzeugzeiger (siehe Seitenleiste).
 - Nach Niederlage gibt es kein "Nochmal", der Bootybildschirm kommt wie nach einem Sieg.
 - Laden blockiert die Schleife, ist aber kurz: `LevelPlay` samt erstem Bild braucht für das langsamste der 54 Level (AREA8 LEVEL32) 23 ms auf Build-Rechner (gemessen 06.12.2026, Karte 3268). Der Ladebalken füllt sich vorher zeitgesteuert über 1500 ms und steht während des Ladens voll. Ein Lade-Thread lohnt sich daher nicht; auf XP-Testrechner (XP) ist die Zeit nicht gemessen.
