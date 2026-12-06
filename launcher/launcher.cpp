@@ -368,6 +368,20 @@ INT_PTR CALLBACK dialog_proc(HWND dlg, UINT msg, WPARAM wp, LPARAM lp) {
     case WM_TIMER:
         if (wp == kQuitTimer) close_dialog(dlg);
         return TRUE;
+    case WM_CTLCOLORSTATIC:
+    case WM_CTLCOLORBTN: {
+        // Beschriftungen und Haken auf der hellen Reiterfläche sonst mit grauem Kasten: alles innerhalb des Reiters
+        // bekommt den Fensterhintergrund.
+        RECT tab, ctl;
+        GetWindowRect(GetDlgItem(dlg, IDC_TABS), &tab);
+        GetWindowRect(reinterpret_cast<HWND>(lp), &ctl);
+        const POINT mid = {(ctl.left + ctl.right) / 2, (ctl.top + ctl.bottom) / 2};
+        if (!PtInRect(&tab, mid)) break;
+        // ponytail: fester Ton der Reiterfläche unter Windows 11; auf XP (Verlauf) bliebe ein schwacher Kasten.
+        static const HBRUSH page = CreateSolidBrush(RGB(249, 249, 249));
+        SetBkColor(reinterpret_cast<HDC>(wp), RGB(249, 249, 249));
+        return reinterpret_cast<INT_PTR>(page);
+    }
     case WM_NOTIFY:
         if (reinterpret_cast<NMHDR*>(lp)->idFrom == IDC_TABS && reinterpret_cast<NMHDR*>(lp)->code == TCN_SELCHANGE)
             show_page(dlg, int(SendDlgItemMessageW(dlg, IDC_TABS, TCM_GETCURSEL, 0, 0)));
