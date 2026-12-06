@@ -89,8 +89,8 @@ Options parse_command_line(const std::wstring& arguments) {
     wchar_t** wide = CommandLineToArgvW((L"gruntz.exe " + arguments).c_str(), &argc);
     std::vector<std::string> parts;
     for (int i = 0; i < argc; ++i) {
-        const std::wstring w = wide[i];
-        parts.emplace_back(w.begin(), w.end());  // Testwerte sind ASCII
+        parts.emplace_back();
+        for (const wchar_t* c = wide[i]; *c; ++c) parts.back() += static_cast<char>(*c);  // Testwerte sind ASCII
     }
     LocalFree(wide);
     std::vector<char*> argv;

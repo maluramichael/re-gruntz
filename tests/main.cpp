@@ -1,6 +1,8 @@
 // gruntz_test.exe <spielverzeichnis> [filter]: führt alle registrierten Fälle aus (optional nur Namen mit filter).
 // Ohne Filter schreibt der Lauf test-results.json neben die Exe: Ergebnis je Fall, übersprungene Fälle und die
 // Fortschrittszahlen, Grundlage für tools/progress.py (re-playbook HANDBUCH.md Abschnitt 16, nach re-sacredgold).
+// Im Debug-Build (tools/check.ps1, RE_CHECK=leak) läuft jeder Fall zweimal; was beim zweiten Lauf liegen bleibt, ist
+// ein Fehler (common/include/re/leak_check.h). Fälle müssen deshalb wiederholbar sein.
 #include <windows.h>
 
 #include <cstdio>
@@ -12,6 +14,7 @@
 
 #include "check.h"
 #include "mem_limit.h"
+#include "re/leak_check.h"
 
 namespace gruntz::test {
 namespace {
@@ -57,6 +60,14 @@ void write_results(const std::vector<std::pair<std::string, bool>>& cases, const
     std::printf("Ergebnisse: %s\n", path.c_str());
 }
 
+void run_case(const Registry::Entry& e, const std::string& game) {
+    try {
+        e.fn(game);
+    } catch (const std::exception& ex) {
+        check(false, std::string(e.name) + ": Ausnahme: " + ex.what());
+    }
+}
+
 }  // namespace
 
 void check(bool ok, const std::string& what) {
@@ -91,11 +102,8 @@ int main(int argc, char** argv) {
         }
         std::printf("== %s\n", e.name);
         const int before = g_failures;
-        try {
-            e.fn(game);
-        } catch (const std::exception& ex) {
-            check(false, std::string(e.name) + ": Ausnahme: " + ex.what());
-        }
+        const long long leaked = re::leaked_bytes([&] { run_case(e, game); });
+        if (leaked > 0) check(false, std::string(e.name) + ": Speicherleck, " + std::to_string(leaked) + " Byte");
         cases.emplace_back(e.name, g_failures == before);
     }
     if (filter.empty()) write_results(cases, skipped);
