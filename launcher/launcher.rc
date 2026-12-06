@@ -5,29 +5,80 @@
 1 RT_MANIFEST "launcher.manifest"
 1 ICON "../app/gruntz.ico"
 
-IDD_LAUNCHER DIALOGEX 0, 0, 300, 242
+IDD_LAUNCHER DIALOGEX 0, 0, 360, 266
 STYLE DS_MODALFRAME | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX
 CAPTION "re-gruntz"
 FONT 9, "Segoe UI", 400, 0, 1
 BEGIN
-    LTEXT           "Gruntz folder (the one with GRUNTZ.REZ and GRUNTZ.VRZ):", -1, 12, 10, 276, 10
-    EDITTEXT        IDC_GAME, 12, 22, 222, 14, ES_AUTOHSCROLL
-    PUSHBUTTON      "Browse...", IDC_BROWSE, 240, 21, 48, 16
-    LTEXT           "", IDC_STATUS, 12, 42, 276, 30
-    LTEXT           "Display:", -1, 12, 80, 70, 10
-    COMBOBOX        IDC_MODE, 90, 78, 120, 100, CBS_DROPDOWNLIST | WS_TABSTOP
-    LTEXT           "Alt+Enter switches to:", -1, 12, 98, 76, 10
-    COMBOBOX        IDC_FULLSCREEN, 90, 96, 120, 100, CBS_DROPDOWNLIST | WS_TABSTOP
-    AUTOCHECKBOX    "Scale pixels by whole factors (sharp)", IDC_INTEGER, 12, 116, 276, 12
-    AUTOCHECKBOX    "Blurred borders around the 640x480 menus", IDC_BORDERS, 12, 130, 276, 12
-    AUTOCHECKBOX    "Skip the logo and intro movies at start (Esc or a click skips a running movie)", IDC_SKIPINTRO, 12, 144, 276, 12
-    GROUPBOX        "Developer (for testing, not saved)", -1, 8, 160, 284, 52
-    LTEXT           "Game speed:", -1, 16, 176, 46, 10
-    COMBOBOX        IDC_SPEED, 64, 174, 40, 100, CBS_DROPDOWNLIST | WS_TABSTOP
-    LTEXT           "Start level:", -1, 120, 176, 40, 10
-    EDITTEXT        IDC_LEVEL, 162, 174, 40, 14, ES_AUTOHSCROLL
-    AUTOCHECKBOX    "Autopilot wins the start level", IDC_SOLVE, 16, 194, 200, 12
-    DEFPUSHBUTTON   "Play", IDOK, 112, 220, 56, 16
-    PUSHBUTTON      "Save", IDC_SAVE, 172, 220, 56, 16
-    PUSHBUTTON      "Exit", IDCANCEL, 232, 220, 56, 16
+    LTEXT           "Gruntz folder (the one with GRUNTZ.REZ and GRUNTZ.VRZ):", -1, 12, 10, 336, 10
+    EDITTEXT        IDC_GAME, 12, 22, 282, 14, ES_AUTOHSCROLL
+    PUSHBUTTON      "Browse...", IDC_BROWSE, 300, 21, 48, 16
+    LTEXT           "", IDC_STATUS, 12, 42, 336, 22
+    CONTROL         "", IDC_TABS, "SysTabControl32", WS_TABSTOP, 12, 68, 336, 168
+
+    // Tab "Game"
+    AUTOCHECKBOX    "Skip the logo and intro movies at start (Esc or a click skips a running movie)", IDC_SKIPINTRO, 20, 90, 316, 10
+    LTEXT           "Sound effects volume:", IDC_L_SOUNDVOL, 20, 108, 100, 9
+    COMBOBOX        IDC_SOUNDVOL, 20, 118, 100, 120, CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    LTEXT           "Music volume:", IDC_L_MUSICVOL, 128, 108, 100, 9
+    COMBOBOX        IDC_MUSICVOL, 128, 118, 100, 120, CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    LTEXT           "Scroll speed:", IDC_L_SCROLL, 236, 108, 100, 9
+    COMBOBOX        IDC_SCROLL, 236, 118, 100, 100, CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    LTEXT           "Battlez setup (computer teams and team size):", IDC_L_BATTLEZ, 20, 142, 300, 9
+    LTEXT           "Opponent 1:", IDC_L_OPPONENT1, 20, 156, 100, 9
+    COMBOBOX        IDC_OPPONENT1, 20, 166, 100, 80, CBS_DROPDOWNLIST | WS_TABSTOP
+    LTEXT           "Opponent 2:", IDC_L_OPPONENT2, 128, 156, 100, 9
+    COMBOBOX        IDC_OPPONENT2, 128, 166, 100, 80, CBS_DROPDOWNLIST | WS_TABSTOP
+    LTEXT           "Opponent 3:", IDC_L_OPPONENT3, 236, 156, 100, 9
+    COMBOBOX        IDC_OPPONENT3, 236, 166, 100, 80, CBS_DROPDOWNLIST | WS_TABSTOP
+    LTEXT           "Gruntz per team:", IDC_L_MAXGRUNTZ, 20, 186, 100, 9
+    COMBOBOX        IDC_MAXGRUNTZ, 20, 196, 100, 120, CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+
+    // Tab "Graphics"
+    LTEXT           "Display:", IDC_L_MODE, 20, 90, 120, 9
+    COMBOBOX        IDC_MODE, 20, 100, 150, 100, CBS_DROPDOWNLIST | WS_TABSTOP
+    LTEXT           "Alt+Enter switches to:", IDC_L_FULLSCREEN, 186, 90, 120, 9
+    COMBOBOX        IDC_FULLSCREEN, 186, 100, 150, 100, CBS_DROPDOWNLIST | WS_TABSTOP
+    AUTOCHECKBOX    "Scale pixels by whole factors (sharp)", IDC_INTEGER, 20, 122, 316, 10
+    AUTOCHECKBOX    "Blurred borders around the 640x480 menus", IDC_BORDERS, 20, 136, 316, 10
+    LTEXT           "Picture size (empty = 640x480):", IDC_L_RES, 20, 154, 150, 9
+    COMBOBOX        IDC_RES, 20, 164, 150, 100, CBS_DROPDOWN | WS_VSCROLL | WS_TABSTOP
+    LTEXT           "Window size factor:", IDC_L_SCALE, 186, 154, 150, 9
+    COMBOBOX        IDC_SCALE, 186, 164, 150, 80, CBS_DROPDOWNLIST | WS_TABSTOP
+
+    // Tab "Developer"
+    LTEXT           "Game speed (-speed):", IDC_L_SPEED, 20, 86, 100, 9
+    COMBOBOX        IDC_SPEED, 20, 96, 100, 100, CBS_DROPDOWN | WS_VSCROLL | WS_TABSTOP
+    LTEXT           "Start level (-level):", IDC_L_LEVEL, 128, 86, 100, 9
+    EDITTEXT        IDC_LEVEL, 128, 96, 100, 13, ES_AUTOHSCROLL
+    LTEXT           "Menu page (-menu):", IDC_L_MENU, 236, 86, 100, 9
+    COMBOBOX        IDC_MENU, 236, 96, 100, 140, CBS_DROPDOWN | WS_VSCROLL | WS_TABSTOP
+    LTEXT           "Camera x y (-cam):", IDC_L_CAM, 20, 111, 100, 9
+    EDITTEXT        IDC_CAM, 20, 121, 100, 13, ES_AUTOHSCROLL
+    LTEXT           "Quit after seconds (-quit):", IDC_L_QUIT, 128, 111, 100, 9
+    EDITTEXT        IDC_QUIT, 128, 121, 100, 13, ES_AUTOHSCROLL
+    LTEXT           "Shot at second (-shot-at):", IDC_L_SHOT_AT, 236, 111, 100, 9
+    EDITTEXT        IDC_SHOT_AT, 236, 121, 100, 13, ES_AUTOHSCROLL
+    LTEXT           "Screenshot .bmp (-shot):", IDC_L_SHOT, 20, 136, 100, 9
+    EDITTEXT        IDC_SHOT, 20, 146, 100, 13, ES_AUTOHSCROLL
+    LTEXT           "Input script (-script):", IDC_L_SCRIPT, 128, 136, 100, 9
+    EDITTEXT        IDC_SCRIPT, 128, 146, 100, 13, ES_AUTOHSCROLL
+    LTEXT           "Record to file (-record):", IDC_L_RECORD, 236, 136, 100, 9
+    EDITTEXT        IDC_RECORD, 236, 146, 100, 13, ES_AUTOHSCROLL
+    LTEXT           "Replay file (-replay):", IDC_L_REPLAY, 20, 161, 100, 9
+    EDITTEXT        IDC_REPLAY, 20, 171, 100, 13, ES_AUTOHSCROLL
+    LTEXT           "Music preview (-music):", IDC_L_MUSIC, 128, 161, 100, 9
+    EDITTEXT        IDC_MUSIC, 128, 171, 100, 13, ES_AUTOHSCROLL
+    LTEXT           "Sound preview (-sound):", IDC_L_SOUND, 236, 161, 100, 9
+    EDITTEXT        IDC_SOUND, 236, 171, 100, 13, ES_AUTOHSCROLL
+    AUTOCHECKBOX    "Autopilot wins (-solve)", IDC_SOLVE, 20, 190, 105, 10
+    AUTOCHECKBOX    "Hidden, fast (-headless)", IDC_HEADLESS, 128, 190, 105, 10
+    AUTOCHECKBOX    "Background (-background)", IDC_BACKGROUND, 236, 190, 108, 10
+    AUTOCHECKBOX    "Preview (-grunts)", IDC_GRUNTS, 20, 204, 105, 10
+    AUTOCHECKBOX    "Gallery (-grunt-gallery)", IDC_GALLERY, 128, 204, 105, 10
+    AUTOCHECKBOX    "Pass display and intro settings as switches", IDC_ASSWITCHES, 20, 218, 316, 10
+
+    DEFPUSHBUTTON   "Play", IDOK, 172, 244, 56, 16
+    PUSHBUTTON      "Save", IDC_SAVE, 232, 244, 56, 16
+    PUSHBUTTON      "Exit", IDCANCEL, 292, 244, 56, 16
 END

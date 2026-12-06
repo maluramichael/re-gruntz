@@ -2,12 +2,13 @@
 // Mod-Schnittstelle). Nach re-evermore launcher/launcher.cpp.
 //   re-gruntz-launcher.exe [-data <ordner>] [-background] [-quit <s>] [-play] [-speed <n>] [-level <l>] [-solve]
 // Die letzten drei füllen die Developer-Felder vor (Speed-Modus, Karte 3447); sie werden nie gespeichert.
-// Gruntz-Ordner wählen und prüfen (setup/game_check, derselbe Code wie das Setup), Anzeige einstellen (gruntz.ini der
-// Engine, core/display_ini.h), "Play" startet gruntz.exe bzw. re-gruntz.exe aus demselben Ordner mit -data.
+// Gruntz-Ordner wählen und prüfen (setup/game_check, derselbe Code wie das Setup), Reiter Game, Graphics, Developer
+// (nach re-evermore): jeder Schalter der Engine und jeder ini-Schlüssel hat ein Bedienelement (launcher_logic.cpp,
+// Karte 3463). "Play" startet gruntz.exe bzw. re-gruntz.exe aus demselben Ordner mit -data und den gefüllten Feldern.
 // Ordner: -data vor launcher.ini vor dem Apps-Eintrag des Setups (GruntzDir) vor dem Ordner des Launchers.
 // Testschalter: -background (hinten ohne Aktivierung, setzt GRUNTZ_BACKGROUND, liest und schreibt keine ini),
 // -quit <s> (nach s Sekunden schließen), -play (sofort starten und schließen). Exitcodes: 0 ok, 1 Fehler.
-// ponytail: kein -shot per PrintWindow, kein Kopfbild aus den Spieldaten; dazu, wenn der Dialog wächst.
+// ponytail: kein -shot per PrintWindow, kein Kopfbild aus den Spieldaten; Bilder nimmt man von außen auf.
 #include <windows.h>
 
 #include <commctrl.h>
@@ -15,6 +16,7 @@
 #include <shellapi.h>
 
 #include <cwchar>
+#include <iterator>
 #include <string>
 #include <vector>
 
@@ -22,6 +24,7 @@
 #include "core/display_ini.h"
 #include "core/game_options.h"
 #include "game_check.h"
+#include "launcher_logic.h"
 #include "launcher_resource.h"
 
 #ifndef REGRUNTZ_VERSION
@@ -39,7 +42,36 @@ const char* const kModes[] = {"window", "borderless", "fullscreen"};
 const wchar_t* const kModeNames[] = {L"Window", L"Borderless window", L"Fullscreen (640x480)"};
 const char* const kFullscreenModes[] = {"borderless", "fullscreen"};
 const wchar_t* const kFullscreenNames[] = {L"Borderless window", L"Fullscreen (640x480)"};
-const int kSpeeds[] = {1, 2, 4, 8, 16};
+const wchar_t* const kOpponentNames[] = {L"None", L"Easy", L"Normal", L"Difficult"};
+const wchar_t* const kSpeedNames[] = {L"1x", L"2x", L"4x", L"8x", L"16x"};
+const wchar_t* const kScaleNames[] = {L"1x", L"2x", L"3x", L"4x"};
+const wchar_t* const kSizeNames[] = {L"800x600", L"1024x768", L"1280x720", L"1280x960"};
+// Ziele von -menu (engine/frontend Frontend::jump_to), Feld frei für "ziel:KNOPF".
+const wchar_t* const kMenuTargets[] = {L"",      L"attract", L"main",    L"single",      L"questz",  L"training",
+                                       L"area1", L"area2",   L"area3",   L"area4",       L"area5",   L"area6",
+                                       L"area7", L"area8",   L"multi",   L"moviez",      L"options", L"custom",
+                                       L"battlez", L"battlesetup", L"help", L"credits",  L"loading", L"booty"};
+
+// Reiter und ihre Felder: show_page blendet nur die des gewählten Reiters ein.
+struct PageItem {
+    int id;
+    int page;
+};
+const wchar_t* const kTabNames[] = {L"Game", L"Graphics", L"Developer"};
+const PageItem kPages[] = {
+    {IDC_SKIPINTRO, 0},    {IDC_L_SOUNDVOL, 0},  {IDC_SOUNDVOL, 0},     {IDC_L_MUSICVOL, 0},  {IDC_MUSICVOL, 0},
+    {IDC_L_SCROLL, 0},     {IDC_SCROLL, 0},      {IDC_L_BATTLEZ, 0},    {IDC_L_OPPONENT1, 0}, {IDC_OPPONENT1, 0},
+    {IDC_L_OPPONENT2, 0},  {IDC_OPPONENT2, 0},   {IDC_L_OPPONENT3, 0},  {IDC_OPPONENT3, 0},   {IDC_L_MAXGRUNTZ, 0},
+    {IDC_MAXGRUNTZ, 0},    {IDC_L_MODE, 1},      {IDC_MODE, 1},         {IDC_L_FULLSCREEN, 1}, {IDC_FULLSCREEN, 1},
+    {IDC_INTEGER, 1},      {IDC_BORDERS, 1},     {IDC_L_RES, 1},        {IDC_RES, 1},         {IDC_L_SCALE, 1},
+    {IDC_SCALE, 1},        {IDC_L_SPEED, 2},     {IDC_SPEED, 2},        {IDC_L_LEVEL, 2},     {IDC_LEVEL, 2},
+    {IDC_L_MENU, 2},       {IDC_MENU, 2},        {IDC_L_CAM, 2},        {IDC_CAM, 2},         {IDC_L_QUIT, 2},
+    {IDC_QUIT, 2},         {IDC_L_SHOT_AT, 2},   {IDC_SHOT_AT, 2},      {IDC_L_SHOT, 2},      {IDC_SHOT, 2},
+    {IDC_L_SCRIPT, 2},     {IDC_SCRIPT, 2},      {IDC_L_RECORD, 2},     {IDC_RECORD, 2},      {IDC_L_REPLAY, 2},
+    {IDC_REPLAY, 2},       {IDC_L_MUSIC, 2},     {IDC_MUSIC, 2},        {IDC_L_SOUND, 2},     {IDC_SOUND, 2},
+    {IDC_SOLVE, 2},        {IDC_HEADLESS, 2},    {IDC_BACKGROUND, 2},   {IDC_GRUNTS, 2},      {IDC_GALLERY, 2},
+    {IDC_ASSWITCHES, 2},
+};
 
 struct LauncherState {
     std::wstring data_arg;   // -data
@@ -105,9 +137,43 @@ std::wstring trimmed(std::wstring s) {
 }
 
 std::wstring dialog_text(HWND dlg, int id) {
-    wchar_t buf[MAX_PATH] = {};
-    GetDlgItemTextW(dlg, id, buf, MAX_PATH);
-    return trimmed(buf);
+    HWND h = GetDlgItem(dlg, id);
+    std::vector<wchar_t> buf(size_t(GetWindowTextLengthW(h)) + 1);
+    GetWindowTextW(h, buf.data(), int(buf.size()));
+    return trimmed(buf.data());
+}
+
+bool checked(HWND dlg, int id) { return IsDlgButtonChecked(dlg, id) == BST_CHECKED; }
+
+void check_box(HWND dlg, int id, bool on) { CheckDlgButton(dlg, id, on ? BST_CHECKED : BST_UNCHECKED); }
+
+template <size_t N>
+void fill_combo(HWND dlg, int id, const wchar_t* const (&items)[N]) {
+    for (const wchar_t* item : items) SendDlgItemMessageW(dlg, id, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(item));
+}
+
+// Alle gefüllten Felder, die als Schalter an die Engine gehen, so wie die Tabelle sie nennt.
+SwitchValues dialog_switches(HWND dlg) {
+    SwitchValues values;
+    for (const LauncherSwitch& s : launcher_switches()) {
+        if (s.kind == SwitchKind::Folder || s.kind == SwitchKind::Setting) continue;
+        const std::wstring v = s.kind == SwitchKind::Flag ? std::wstring(checked(dlg, s.control) ? L"1" : L"")
+                                                          : dialog_text(dlg, s.control);
+        if (!v.empty()) values[s.name] = v;
+    }
+    return values;
+}
+
+// options.ini: die Felder des Reiters Game über die Werte, die schon dastehen.
+GameOptions dialog_options(HWND dlg) {
+    GameOptions o;
+    if (!background_mode()) read_game_options(options_ini(), o);
+    o.skip_intro = checked(dlg, IDC_SKIPINTRO);
+    for (const LauncherOptionList& list : launcher_option_lists()) {
+        const LRESULT i = SendDlgItemMessageW(dlg, list.control, CB_GETCURSEL, 0, 0);
+        if (i >= 0 && i < list.count) list.value(o) = list.first + int(i);
+    }
+    return o;
 }
 
 std::wstring registry_game_dir() {
@@ -133,21 +199,20 @@ DisplaySettings dialog_display(HWND dlg) {
     const LRESULT f = SendDlgItemMessageW(dlg, IDC_FULLSCREEN, CB_GETCURSEL, 0, 0);
     d.mode = kModes[m >= 0 && m < 3 ? m : 0];
     d.fullscreen_mode = kFullscreenModes[f >= 0 && f < 2 ? f : 0];
-    d.integer_scale = IsDlgButtonChecked(dlg, IDC_INTEGER) == BST_CHECKED;
-    d.blur_borders = IsDlgButtonChecked(dlg, IDC_BORDERS) == BST_CHECKED;
+    d.integer_scale = checked(dlg, IDC_INTEGER);
+    d.blur_borders = checked(dlg, IDC_BORDERS);
     return d;
 }
 
-// Ordner nach launcher.ini, Anzeige nach gruntz.ini; im Hintergrundmodus nichts (HANDBUCH.md Abschnitt 18).
+// Ordner, Bildgröße und Fensterfaktor nach launcher.ini, Anzeige nach gruntz.ini, Spiel nach options.ini; im
+// Hintergrundmodus nichts (HANDBUCH.md Abschnitt 18). Die Developer-Felder werden nie gespeichert.
 void save_settings(HWND dlg) {
     if (background_mode()) return;
     WritePrivateProfileStringW(L"launcher", L"game", dialog_text(dlg, IDC_GAME).c_str(), launcher_ini().c_str());
+    WritePrivateProfileStringW(L"launcher", L"res", dialog_text(dlg, IDC_RES).c_str(), launcher_ini().c_str());
+    WritePrivateProfileStringW(L"launcher", L"scale", dialog_text(dlg, IDC_SCALE).c_str(), launcher_ini().c_str());
     write_display_ini(engine_ini(), dialog_display(dlg));
-    // Karte 3424: Haken "Skip the logo and intro movies"; die übrigen Werte der options.ini bleiben.
-    GameOptions o;
-    read_game_options(options_ini(), o);
-    o.skip_intro = IsDlgButtonChecked(dlg, IDC_SKIPINTRO) == BST_CHECKED;
-    write_game_options(options_ini(), o);
+    write_game_options(options_ini(), dialog_options(dlg));
 }
 
 void refresh(HWND dlg) {
@@ -168,21 +233,22 @@ void refresh(HWND dlg) {
 }
 
 bool play(HWND dlg) {
-    std::wstring dir = dialog_text(dlg, IDC_GAME);
+    const std::wstring dir = dialog_text(dlg, IDC_GAME);
     const std::wstring exe = engine_path();
     if (exe.empty() || setup::check_game_dir(dir).state == setup::FolderState::Missing) return false;
-    save_settings(dlg);
-    if (dir.back() == L'\\') dir += L'.';  // Backslash vor dem Anführungszeichen würde es maskieren
-    std::wstring line = L"\"" + exe + L"\" -data \"" + dir + L"\"";
-    // Developer-Felder: nur Abweichungen vom normalen Start gehen an die Engine.
-    const LRESULT sp = SendDlgItemMessageW(dlg, IDC_SPEED, CB_GETCURSEL, 0, 0);
-    if (sp > 0 && sp < 5) line += L" -speed " + std::to_wstring(kSpeeds[sp]);
-    const std::wstring level = dialog_text(dlg, IDC_LEVEL);
-    if (!level.empty() && level.find(L'"') == std::wstring::npos) {
-        line += L" -level \"" + level + L"\"";
-        if (IsDlgButtonChecked(dlg, IDC_SOLVE) == BST_CHECKED) line += L" -solve";
+    const SwitchValues values = dialog_switches(dlg);
+    const std::wstring error = check_switches(values);
+    if (!error.empty()) {
+        SetDlgItemTextW(dlg, IDC_STATUS, error.c_str());
+        return false;
     }
-    if (background_mode()) line += L" -quit 2";  // Testlauf: Engine beendet sich selbst
+    save_settings(dlg);
+    const bool as_switches = checked(dlg, IDC_ASSWITCHES);
+    const DisplaySettings display = dialog_display(dlg);
+    const GameOptions options = dialog_options(dlg);
+    std::wstring line = L"\"" + exe + L"\" " +
+                        engine_arguments(dir, values, as_switches ? &display : nullptr, as_switches ? &options : nullptr);
+    if (background_mode() && !values.count("quit")) line += L" -quit 2";  // Testlauf: Engine beendet sich selbst
     std::vector<wchar_t> buf(line.begin(), line.end());
     buf.push_back(0);
     STARTUPINFOW si = {};
@@ -207,35 +273,75 @@ void browse(HWND dlg) {
     CoTaskMemFree(pidl);
 }
 
+void show_page(HWND dlg, int page) {
+    for (const PageItem& item : kPages) ShowWindow(GetDlgItem(dlg, item.id), item.page == page ? SW_SHOW : SW_HIDE);
+}
+
+void fill_game(HWND dlg, GameOptions opts) {
+    check_box(dlg, IDC_SKIPINTRO, opts.skip_intro);
+    for (const LauncherOptionList& list : launcher_option_lists()) {
+        const std::string key = list.key;
+        for (int i = 0; i < list.count; ++i) {
+            const std::wstring item = key.compare(0, 15, "battle_opponent") == 0 ? std::wstring(kOpponentNames[i])
+                                                                                : std::to_wstring(list.first + i);
+            SendDlgItemMessageW(dlg, list.control, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(item.c_str()));
+        }
+        SendDlgItemMessageW(dlg, list.control, CB_SETCURSEL, WPARAM(list.value(opts) - list.first), 0);
+    }
+}
+
+void fill_graphics(HWND dlg, const DisplaySettings& d) {
+    fill_combo(dlg, IDC_MODE, kModeNames);
+    fill_combo(dlg, IDC_FULLSCREEN, kFullscreenNames);
+    SendDlgItemMessageW(dlg, IDC_MODE, CB_SETCURSEL, WPARAM(index_of(kModes, d.mode)), 0);
+    SendDlgItemMessageW(dlg, IDC_FULLSCREEN, CB_SETCURSEL, WPARAM(index_of(kFullscreenModes, d.fullscreen_mode)), 0);
+    check_box(dlg, IDC_INTEGER, d.integer_scale);
+    check_box(dlg, IDC_BORDERS, d.blur_borders);
+    fill_combo(dlg, IDC_RES, kSizeNames);
+    fill_combo(dlg, IDC_SCALE, kScaleNames);
+    SendDlgItemMessageW(dlg, IDC_SCALE, CB_SETCURSEL, 0, 0);
+}
+
+void fill_developer(HWND dlg, const LauncherState& st) {
+    fill_combo(dlg, IDC_SPEED, kSpeedNames);
+    fill_combo(dlg, IDC_MENU, kMenuTargets);
+    SetDlgItemTextW(dlg, IDC_SPEED, (std::to_wstring(st.speed > 1 ? st.speed : 1) + L"x").c_str());
+    SetDlgItemTextW(dlg, IDC_LEVEL, st.level.c_str());
+    check_box(dlg, IDC_SOLVE, st.solve);
+}
+
 void fill_controls(HWND dlg, const LauncherState& st) {
     std::wstring dir = st.data_arg;
     DisplaySettings d;
     GameOptions opts;
+    std::wstring res, scale = L"1x";
     if (!background_mode()) {
         read_game_options(options_ini(), opts);
         wchar_t buf[MAX_PATH] = {};
         GetPrivateProfileStringW(L"launcher", L"game", L"", buf, MAX_PATH, launcher_ini().c_str());
         if (dir.empty()) dir = buf;
+        GetPrivateProfileStringW(L"launcher", L"res", L"", buf, MAX_PATH, launcher_ini().c_str());
+        res = buf;
+        GetPrivateProfileStringW(L"launcher", L"scale", L"1x", buf, MAX_PATH, launcher_ini().c_str());
+        scale = buf;
         read_display_ini(engine_ini(), d);
     }
     if (dir.empty()) dir = registry_game_dir();
     if (dir.empty() && setup::check_game_dir(exe_dir()).state != setup::FolderState::Missing) dir = exe_dir();
     SetDlgItemTextW(dlg, IDC_GAME, dir.c_str());
-    for (const wchar_t* n : kModeNames) SendDlgItemMessageW(dlg, IDC_MODE, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(n));
-    for (const wchar_t* n : kFullscreenNames)
-        SendDlgItemMessageW(dlg, IDC_FULLSCREEN, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(n));
-    SendDlgItemMessageW(dlg, IDC_MODE, CB_SETCURSEL, WPARAM(index_of(kModes, d.mode)), 0);
-    SendDlgItemMessageW(dlg, IDC_FULLSCREEN, CB_SETCURSEL, WPARAM(index_of(kFullscreenModes, d.fullscreen_mode)), 0);
-    CheckDlgButton(dlg, IDC_INTEGER, d.integer_scale ? BST_CHECKED : BST_UNCHECKED);
-    CheckDlgButton(dlg, IDC_BORDERS, d.blur_borders ? BST_CHECKED : BST_UNCHECKED);
-    CheckDlgButton(dlg, IDC_SKIPINTRO, opts.skip_intro ? BST_CHECKED : BST_UNCHECKED);
-    for (int i = 0; i < 5; ++i) {
-        const std::wstring n = std::to_wstring(kSpeeds[i]) + L"x";
-        SendDlgItemMessageW(dlg, IDC_SPEED, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(n.c_str()));
-        if (i == 0 || kSpeeds[i] == st.speed) SendDlgItemMessageW(dlg, IDC_SPEED, CB_SETCURSEL, WPARAM(i), 0);
+    fill_game(dlg, opts);
+    fill_graphics(dlg, d);
+    SetDlgItemTextW(dlg, IDC_RES, res.c_str());
+    SendDlgItemMessageW(dlg, IDC_SCALE, CB_SELECTSTRING, WPARAM(-1), reinterpret_cast<LPARAM>(scale.c_str()));
+    fill_developer(dlg, st);
+    HWND tabs = GetDlgItem(dlg, IDC_TABS);
+    for (int i = 0; i < int(std::size(kTabNames)); ++i) {
+        TCITEMW item = {};
+        item.mask = TCIF_TEXT;
+        item.pszText = const_cast<LPWSTR>(kTabNames[i]);
+        SendMessageW(tabs, TCM_INSERTITEMW, WPARAM(i), reinterpret_cast<LPARAM>(&item));
     }
-    SetDlgItemTextW(dlg, IDC_LEVEL, st.level.c_str());
-    CheckDlgButton(dlg, IDC_SOLVE, st.solve ? BST_CHECKED : BST_UNCHECKED);
+    show_page(dlg, 0);
 }
 
 INT_PTR init_dialog(HWND dlg, LauncherState& st) {
@@ -261,6 +367,10 @@ INT_PTR CALLBACK dialog_proc(HWND dlg, UINT msg, WPARAM wp, LPARAM lp) {
         return init_dialog(dlg, *reinterpret_cast<LauncherState*>(lp));
     case WM_TIMER:
         if (wp == kQuitTimer) close_dialog(dlg);
+        return TRUE;
+    case WM_NOTIFY:
+        if (reinterpret_cast<NMHDR*>(lp)->idFrom == IDC_TABS && reinterpret_cast<NMHDR*>(lp)->code == TCN_SELCHANGE)
+            show_page(dlg, int(SendDlgItemMessageW(dlg, IDC_TABS, TCM_GETCURSEL, 0, 0)));
         return TRUE;
     case WM_COMMAND:
         switch (LOWORD(wp)) {
@@ -312,7 +422,7 @@ LauncherState parse_args() {
 int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, LPWSTR, int) {
     LauncherState st = parse_args();
     CoInitialize(nullptr);
-    INITCOMMONCONTROLSEX icc = {sizeof(icc), ICC_STANDARD_CLASSES};
+    INITCOMMONCONTROLSEX icc = {sizeof(icc), ICC_STANDARD_CLASSES | ICC_TAB_CLASSES};
     InitCommonControlsEx(&icc);
     const LPARAM param = reinterpret_cast<LPARAM>(&st);
     if (background_mode()) {

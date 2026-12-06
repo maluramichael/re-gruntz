@@ -46,6 +46,7 @@ Because the game is deterministic, a save game is the level plus the command log
 | Menus and screens | `engine/frontend` |
 | Settings files (`gruntz.ini`, `options.ini`) | `engine/core` (`display_ini`, `game_options`), shared with the launcher |
 | Installer and game-folder check | `setup/` (the check is reused by the launcher) |
+| Launcher | `launcher/` (`launcher_logic` maps every engine switch and ini key to a control; tests enforce it) |
 | Tests | `tests/` (one executable, cases registered by name) |
 
 Module notes in German, with evidence for rules and measured values, are in `docs/module-*.md`.

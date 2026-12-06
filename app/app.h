@@ -39,7 +39,10 @@ struct Options {
     bool preview() const { return preview_grunts || grunt_gallery || !music.empty() || !sound.empty(); }
 };
 
+// Ohne Argumente die Kommandozeile des Prozesses (__argc, __argv); mit Argumenten für tests/test_launcher.cpp.
+// Jeder Schalter hier braucht ein Bedienelement im Launcher (launcher/launcher_logic.cpp), der Test prüft das.
 Options parse_options();
+Options parse_options(int argc, char** argv);
 // Anzeige-Einstellungen nach gruntz.ini schreiben (nach Alt+Enter). Fehler werden nur geloggt.
 void save_display_settings(const Options& o);
 
