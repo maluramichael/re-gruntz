@@ -15,6 +15,7 @@
 #include "assets/world.h"
 #include "flow/level_totals.h"
 #include "flow/pointer.h"
+#include "flow/save_game.h"
 #include "flow/side_bar.h"
 #include "flow/sound_sink.h"
 #include "frontend/font.h"
@@ -100,6 +101,10 @@ public:
     // Spielordner (assets/exe_strings.h) über dem Spielfeld, das Spiel hält an, bis ein Klick (oder Esc über die
     // Session) ihn schließt. Wie Dizgruntled PickupController.showHelp und Level.ts (Help pausiert).
     const std::string& help_text() const { return help_text_; }
+    // Spielstand (Karte 3262, flow/save_game.h): Befehle und Zeit heraus, bzw. auf einem frisch geladenen Level die
+    // Befehle zu ihren Zeiten nachspielen (stumm, Ansicht und Kontrollpunkt laufen mit).
+    SaveGame save_state() const;
+    void restore_from(const SaveGame& s);
     void close_help();
 
 private:
@@ -127,6 +132,7 @@ private:
     void handle_pointer(const LevelInput& in);
     void show_target(int wx, int wy, bool use_tool);
     void apply_changes();
+    void settle();  // nach game_.tick: Ansicht, Ereignisse, Posen, Hilfetext, Kontrollpunkt
     void handle_events();
     void update_poses();
     void grunt_animation_sounds();

@@ -430,6 +430,18 @@ struct Game::Impl {
     std::vector<TilePos> red_pyramids;
     std::set<int32_t> crumbling;
     std::vector<int32_t> selection;
+    std::vector<GameCommand> commands;  // Befehle des Spielers (Speichern, Karte 3262)
+    void log_command(GameCommand::Kind k, int32_t a = 0, int32_t b = 0, int32_t c = 0, int32_t d = 0, bool add = false) {
+        GameCommand g;
+        g.time_ms = now;
+        g.kind = k;
+        g.a = a;
+        g.b = b;
+        g.c = c;
+        g.d = d;
+        g.add = add;
+        commands.push_back(g);
+    }
     int32_t next_item_id = 1;
     // Zeit und Aufgaben
     uint32_t now = 0;
@@ -3376,6 +3388,7 @@ void Game::load(const GameData& data, const WwdLevel& level) {
 
 bool Game::select(int32_t id, bool add) {
     Impl& m = *impl_;
+    m.log_command(GameCommand::Kind::Select, id, 0, 0, 0, add);
     const Grunt* g = m.find_grunt(id);
     if (!g || g->team != 0 || !g->alive() || g->exiting) return false;
     if (!add) m.selection.clear();
@@ -3398,6 +3411,7 @@ bool Game::select_at(int32_t x, int32_t y, bool add) {
 
 int Game::select_rect(int32_t x0, int32_t y0, int32_t x1, int32_t y1, bool add) {
     Impl& m = *impl_;
+    m.log_command(GameCommand::Kind::SelectRect, x0, y0, x1, y1, add);
     if (!add) m.selection.clear();
     const int32_t l = std::min(x0, x1), r = std::max(x0, x1), t = std::min(y0, y1), b = std::max(y0, y1);
     int n = 0;
@@ -3413,7 +3427,10 @@ int Game::select_rect(int32_t x0, int32_t y0, int32_t x1, int32_t y1, bool add) 
     return n;
 }
 
-void Game::clear_selection() { impl_->selection.clear(); }
+void Game::clear_selection() {
+    impl_->log_command(GameCommand::Kind::ClearSelection);
+    impl_->selection.clear();
+}
 std::vector<int32_t> Game::selection() const { return impl_->selection; }
 
 namespace {
@@ -3449,11 +3466,33 @@ bool issue(Game::Impl& m, int32_t x, int32_t y, bool use_tool, bool use_toy = fa
 }
 }  // namespace
 
-bool Game::command_move(int32_t x, int32_t y) { return issue(*impl_, x, y, false); }
-bool Game::command_use(int32_t x, int32_t y) { return issue(*impl_, x, y, true); }
+bool Game::command_move(int32_t x, int32_t y) {
+    impl_->log_command(GameCommand::Kind::Move, x, y);
+    return issue(*impl_, x, y, false);
+}
+bool Game::command_use(int32_t x, int32_t y) {
+    impl_->log_command(GameCommand::Kind::Use, x, y);
+    return issue(*impl_, x, y, true);
+}
+
+const std::vector<GameCommand>& Game::commands() const { return impl_->commands; }
+
+void Game::apply(const GameCommand& c) {
+    switch (c.kind) {
+    case GameCommand::Kind::Select: select(c.a, c.add); break;
+    case GameCommand::Kind::SelectRect: select_rect(c.a, c.b, c.c, c.d, c.add); break;
+    case GameCommand::Kind::ClearSelection: clear_selection(); break;
+    case GameCommand::Kind::Move: command_move(c.a, c.b); break;
+    case GameCommand::Kind::Use: command_use(c.a, c.b); break;
+    case GameCommand::Kind::Toy: command_toy(c.a, c.b); break;
+    case GameCommand::Kind::GiveSlot: give_slot(c.a, c.b); break;
+    case GameCommand::Kind::DropGrunt: drop_cooked_grunt(TilePos{c.a, c.b}); break;
+    }
+}
 
 bool Game::command_toy(int32_t x, int32_t y) {
     Impl& m = *impl_;
+    m.log_command(GameCommand::Kind::Toy, x, y);
     if (m.state != GameState::Running || m.selection.size() != 1) return false;
     Grunt* g = m.find_grunt(m.selection.front());
     if (!g || !g->alive() || g->toy.empty()) return false;
@@ -3479,6 +3518,7 @@ bool Game::oven(int index, int team) const { return impl_->ovens[team & 3][index
 
 bool Game::give_slot(int slot, int32_t grunt_id) {
     Impl& m = *impl_;
+    m.log_command(GameCommand::Kind::GiveSlot, slot, grunt_id);
     if (slot < 0 || slot >= 12 || m.slots[slot].empty()) return false;
     Grunt* g = m.find_grunt(grunt_id);
     if (!g || !g->alive() || g->team != 0 || m.busy(*g)) return false;  // InputController.pickupChip: nur ruhende Grunts
@@ -3645,6 +3685,7 @@ int Game::cooked_grunts(int team) const {
 
 int32_t Game::drop_cooked_grunt(TilePos p) {
     Impl& m = *impl_;
+    m.log_command(GameCommand::Kind::DropGrunt, p.x, p.y);
     // InputController.dropGrunt: nur auf einen eigenen Erschaffungspunkt, ein Grunt dort wird zerquetscht.
     if (m.state != GameState::Running || !m.valid(p)) return 0;
     bool point = false;

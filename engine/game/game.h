@@ -42,6 +42,19 @@ enum class GameEventKind : uint8_t {
     Lost,        // kein eigener Grunt mehr am Leben
 };
 
+// Befehl des Spielers mit Levelzeit (Karte 3262, Speichern). Die Logik läuft in festen Schritten mit eigenem
+// Zufallsgenerator; dieselben Befehle zur selben Levelzeit ergeben denselben Zustand. Ein Spielstand ist deshalb Level +
+// Befehlsliste, Laden spielt sie nach (Game::apply). Auch die Auswahl zählt: sie lässt Grunts sprechen und zieht dabei
+// Zufallszahlen.
+struct GameCommand {
+    enum class Kind : char { Select = 'S', SelectRect = 'R', ClearSelection = 'C', Move = 'M', Use = 'U', Toy = 'T',
+                             GiveSlot = 'G', DropGrunt = 'D' };
+    uint32_t time_ms = 0;
+    Kind kind = Kind::Select;
+    int32_t a = 0, b = 0, c = 0, d = 0;
+    bool add = false;
+};
+
 struct GameEvent {
     GameEventKind kind = GameEventKind::Sound;
     uint32_t time_ms = 0;
@@ -165,6 +178,9 @@ public:
     bool give_toy(int32_t grunt_id, const std::string& toy, int spell = 0);  // für Tests und Werkzeuge
     // Grunt-Maschine (Dizgruntled TeamController): 12 Plätze, Reihe 0 Werkzeuge, 1 Spielzeuge, 2 Rest; ein Megaphon
     // füllt den nächsten Gegenstand nach 1000 ms ein. give_slot gibt ihn einem ruhenden eigenen Grunt.
+    // Alle Befehle seit dem Start (bzw. seit dem wiederhergestellten Zustand) und einen davon ausführen.
+    const std::vector<GameCommand>& commands() const;
+    void apply(const GameCommand& c);
     std::vector<std::string> machine_slots() const;
     uint32_t machine_slot_time(int slot) const;  // Levelzeit, zu der der Platz gefüllt wurde
     std::string next_megaphone_item() const;  // kommt mit dem nächsten Megaphon, "" wenn keiner mehr

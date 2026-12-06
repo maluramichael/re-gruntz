@@ -24,7 +24,7 @@ struct FrontendInput {
 
 // Ergebnis eines Schritts an den Aufrufer.
 struct FrontendResult {
-    enum class Action { None, StartLevel, Quit };
+    enum class Action { None, StartLevel, Quit, LoadGame };
     Action action = Action::None;
     std::string level_path;  // bei StartLevel: Archivpfad mit Endung, z. B. "AREA1/WORLDZ/LEVEL1.WWD"
 };
@@ -95,6 +95,11 @@ public:
     // (Zeichenketten "\custom\*.wwd" und "Custom Questz Level: " in Gruntz.exe). Battlez-Karten (Name enthält
     // "Battlez", vermutet) bleiben draußen (Karte 3406). Höchstens kCustomMax Einträge.
     static constexpr int kCustomMax = 8;
+    // Einzelspieler LOADGAME ist wählbar, wenn ein Spielstand da ist (Session, Karte 3262); Klick meldet LoadGame.
+    void set_can_load(bool on) {
+        can_load_ = on;
+        if (state_ == State::Menu) layout_page();
+    }
     void set_custom_dir(const std::string& dir) { custom_dir_ = dir; }
     const std::vector<std::string>& custom_levels() const { return custom_paths_; }
 
@@ -189,7 +194,8 @@ private:
     std::string custom_dir_;
     std::vector<std::string> custom_paths_;  // Dateipfade der Einträge CUSTOM1 ...
     std::vector<int> custom_areas_;
-    bool custom_started_ = false;            // laufendes bzw. letztes Level kam von der Seite Custom
+    bool custom_started_ = false;
+    bool can_load_ = false;            // laufendes bzw. letztes Level kam von der Seite Custom
     std::vector<std::string> sounds_;
 };
 
