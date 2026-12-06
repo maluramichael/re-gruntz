@@ -1,5 +1,5 @@
 // re-gruntz-setup.exe: installiert re-gruntz für Tester ohne Build-Umgebung (docs/installer.md, Karte 3353).
-// Nach re-sacredgold setup/setup.cpp, ohne Launcher (re-gruntz hat noch keinen, HANDBUCH.md Abschnitt 11).
+// Nach re-sacredgold setup/setup.cpp. Bringt Engine und Launcher (launcher/, docs/launcher.md) als RCDATA mit.
 //   re-gruntz-setup.exe                                        Fenster: Gruntz-Ordner wählen, Installieren, Deinstallieren
 //   re-gruntz-setup.exe /S /game <ordner> [/desktop] [/force]  still installieren (/force: auch unbekannte Fassung)
 //   re-gruntz-setup.exe /S /uninstall                          still deinstallieren
@@ -31,7 +31,9 @@ namespace {
 const wchar_t kUninstallKey[] = L"Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\re-gruntz";
 const wchar_t kExeName[] = L"re-gruntz.exe";
 const wchar_t kSetupName[] = L"re-gruntz-setup.exe";
-const wchar_t kLinkName[] = L"re-gruntz.lnk";
+const wchar_t kLinkName[] = L"re-gruntz.lnk";  // zeigt auf den Launcher (docs/launcher.md)
+const wchar_t kLauncherName[] = L"re-gruntz-launcher.exe";
+const wchar_t kDirectLinkName[] = L"re-gruntz (direct).lnk";  // Engine ohne Launcher, mit -data
 const wchar_t kTitle[] = L"re-gruntz Setup";
 
 std::wstring widen(const char* s) {
@@ -147,6 +149,11 @@ bool install(const std::wstring& game, bool desktop, std::wstring& err) {
         err = L"Could not write " + exe + L". Is re-gruntz still running? Close it and try again.";
         return false;
     }
+    const std::wstring launcher = dir + L"\\" + kLauncherName;
+    if (!write_payload(IDR_LAUNCHER, launcher)) {
+        err = L"Could not write " + launcher + L". Is the launcher still running? Close it and try again.";
+        return false;
+    }
     // Kopie des Setups zum Deinstallieren (Apps-Eintrag). Läuft das Setup schon von dort, bleibt es.
     const std::wstring setup = dir + L"\\" + kSetupName;
     if (lstrcmpiW(self_path().c_str(), setup.c_str()) != 0 && !CopyFileW(self_path().c_str(), setup.c_str(), FALSE)) {
@@ -156,11 +163,14 @@ bool install(const std::wstring& game, bool desktop, std::wstring& err) {
     const std::wstring args = data_arg(game);
     const std::wstring menu = start_menu_dir();
     SHCreateDirectoryExW(nullptr, menu.c_str(), nullptr);
-    if (!make_link(menu + L"\\" + kLinkName, exe, args, dir)) {
-        err = L"Could not create the Start menu shortcut.";
+    // Startmenü und Desktop zeigen auf den Launcher (ohne Argumente: er liest GruntzDir aus dem Apps-Eintrag und merkt
+    // sich einen anders gewählten Ordner selbst), "re-gruntz (direct)" startet die Engine mit -data.
+    if (!make_link(menu + L"\\" + kLinkName, launcher, L"", dir) ||
+        !make_link(menu + L"\\" + kDirectLinkName, exe, args, dir)) {
+        err = L"Could not create the Start menu shortcuts.";
         return false;
     }
-    if (desktop && !make_link(desktop_link(), exe, args, dir)) {
+    if (desktop && !make_link(desktop_link(), launcher, L"", dir)) {
         err = L"Could not create the desktop shortcut.";
         return false;
     }
@@ -188,13 +198,16 @@ bool install(const std::wstring& game, bool desktop, std::wstring& err) {
 bool uninstall(std::wstring& err) {
     const std::wstring dir = install_dir();
     note(L"Deinstallieren aus " + dir);
-    const std::wstring exe = dir + L"\\" + kExeName;
-    if (exists(exe) && !DeleteFileW(exe.c_str())) {
-        err = L"Could not remove " + exe + L". Is re-gruntz still running? Close it and try again.";
-        return false;
+    for (const wchar_t* name : {kExeName, kLauncherName}) {
+        const std::wstring exe = dir + L"\\" + name;
+        if (exists(exe) && !DeleteFileW(exe.c_str())) {
+            err = L"Could not remove " + exe + L". Is re-gruntz or its launcher still running? Close it and try again.";
+            return false;
+        }
     }
     DeleteFileW((dir + L"\\gruntz.log").c_str());
     DeleteFileW((start_menu_dir() + L"\\" + kLinkName).c_str());
+    DeleteFileW((start_menu_dir() + L"\\" + kDirectLinkName).c_str());
     RemoveDirectoryW(start_menu_dir().c_str());
     DeleteFileW(desktop_link().c_str());
     RegDeleteKeyW(HKEY_CURRENT_USER, kUninstallKey);
@@ -281,20 +294,21 @@ void on_install(HWND dlg) {
         return;
     }
     refresh(dlg);
-    const std::wstring exe = install_dir() + L"\\" + kExeName;
+    const std::wstring launcher = install_dir() + L"\\" + kLauncherName;
     if (MessageBoxW(dlg,
                     (L"re-gruntz " + widen(REGRUNTZ_VERSION) +
-                     L" is installed. Start it from the Start menu (re-gruntz) or the desktop shortcut.\n\nStart it now?")
+                     L" is installed. Start it from the Start menu (re-gruntz) or the desktop shortcut. Both open the "
+                     L"launcher, where you choose the display settings.\n\nOpen the launcher now?")
                         .c_str(),
                     kTitle, MB_YESNO | MB_ICONINFORMATION) == IDYES) {
-        ShellExecuteW(dlg, nullptr, exe.c_str(), data_arg(game).c_str(), install_dir().c_str(), SW_SHOWNORMAL);
+        ShellExecuteW(dlg, nullptr, launcher.c_str(), nullptr, install_dir().c_str(), SW_SHOWNORMAL);
         EndDialog(dlg, 0);
     }
 }
 
 void on_uninstall(HWND dlg) {
     if (MessageBoxW(dlg,
-                    (L"Remove re-gruntz from " + install_dir() + L"? Your settings (gruntz.ini) are kept.\n\n"
+                    (L"Remove re-gruntz from " + install_dir() + L"? Your settings (gruntz.ini, launcher.ini) are kept.\n\n"
                      L"Gruntz itself is not touched.").c_str(),
                     kTitle, MB_YESNO | MB_ICONQUESTION) != IDYES)
         return;

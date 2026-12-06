@@ -203,4 +203,4 @@ Multiplayer | Team colours per player | -
 
 # Drumherum
 Extras | Installer | setup_sha256_and_missing,setup_known_version,setup_quiet_exit_codes
-Extras | Launcher | -
+Extras | Launcher | launcher_settings_and_play,launcher_play_starts_engine

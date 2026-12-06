@@ -5,6 +5,7 @@
 #include <string>
 
 #include "check.h"
+#include "core/display_ini.h"
 #include "game_check.h"
 
 using namespace gruntz::setup;
@@ -36,14 +37,14 @@ GRUNTZ_TEST_DATA(setup_known_version) {
 }
 
 namespace {
-// Startet re-gruntz-setup.exe (liegt neben gruntz_test.exe, tools/build.ps1) still und liefert den Exitcode, -1 wenn
-// es nicht startet.
-int run_setup_quiet(const std::string& game) {
+// Startet eine Exe neben gruntz_test.exe (tools/build.ps1 legt Setup und Launcher dorthin) und liefert den Exitcode,
+// -1 wenn sie nicht startet.
+int run_beside(const char* name, const std::string& args) {
     char self[MAX_PATH] = {};
     GetModuleFileNameA(nullptr, self, MAX_PATH);
     std::string exe = self;
-    exe = exe.substr(0, exe.find_last_of("\\/") + 1) + "re-gruntz-setup.exe";
-    std::string line = "\"" + exe + "\" /S /game \"" + game + "\"";
+    exe = exe.substr(0, exe.find_last_of("\\/") + 1) + name;
+    std::string line = "\"" + exe + "\" " + args;
     STARTUPINFOA si = {};
     si.cb = sizeof(si);
     PROCESS_INFORMATION pi = {};
@@ -56,6 +57,7 @@ int run_setup_quiet(const std::string& game) {
     CloseHandle(pi.hProcess);
     return int(code);
 }
+int run_setup_quiet(const std::string& game) { return run_beside("re-gruntz-setup.exe", "/S /game \"" + game + "\""); }
 }  // namespace
 
 // Das Setup selbst verweigert still ohne Spieldaten (3) und bei unbekannter Fassung ohne /force (2). Installiert wird
@@ -75,4 +77,37 @@ GRUNTZ_TEST(setup_quiet_exit_codes) {
     DeleteFileA((dir + "\\GRUNTZ.REZ").c_str());
     DeleteFileA((dir + "\\GRUNTZ.VRZ").c_str());
     RemoveDirectoryA(dir.c_str());
+}
+
+// Extras | Launcher (launcher/, docs/launcher.md): gruntz.ini überlebt den Weg Launcher -> Datei -> Engine
+// (core/display_ini), der Launcher öffnet und schließt sich im Hintergrundmodus (Exit 0) und verweigert Play ohne
+// Spieldaten (Exit 1). Mit Spieldaten startet Play die Engine (Exit 0, die Engine beendet sich nach 2 s selbst).
+GRUNTZ_TEST(launcher_settings_and_play) {
+    char tmp[MAX_PATH];
+    GetTempPathA(MAX_PATH, tmp);
+    const std::string ini = std::string(tmp) + "re-gruntz-display-test.ini";
+    gruntz::DisplaySettings out;
+    out.mode = "borderless";
+    out.fullscreen_mode = "fullscreen";
+    out.integer_scale = false;
+    out.blur_borders = false;
+    gruntz::DisplaySettings in;
+    const bool written = write_display_ini(ini, out);
+    read_display_ini(ini, in);
+    DeleteFileA(ini.c_str());
+    check(written && in.mode == "borderless" && in.fullscreen_mode == "fullscreen" && !in.integer_scale && !in.blur_borders,
+          "gruntz.ini: alle vier Anzeigewerte kommen so zurück, wie sie geschrieben wurden");
+    check(run_beside("re-gruntz-launcher.exe", "-background -quit 0.3") == 0, "Launcher öffnet und schließt sich (Exit 0)");
+    const std::string empty = std::string(tmp) + "re-gruntz-launcher-test";
+    CreateDirectoryA(empty.c_str(), nullptr);
+    check(run_beside("re-gruntz-launcher.exe", "-background -play -data \"" + empty + "\"") == 1,
+          "Play ohne Spieldaten: Exit 1");
+    RemoveDirectoryA(empty.c_str());
+}
+
+GRUNTZ_TEST_DATA(launcher_play_starts_engine) {
+    char full[MAX_PATH] = {};
+    GetFullPathNameA(game_dir.c_str(), MAX_PATH, full, nullptr);
+    check(run_beside("re-gruntz-launcher.exe", "-background -play -data \"" + std::string(full) + "\"") == 0,
+          "Play mit Spieldaten startet die Engine (Exit 0)");
 }
