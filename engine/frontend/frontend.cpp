@@ -195,6 +195,8 @@ void Frontend::enter_page(Page p, int area) {
 void Frontend::enter_loading(const std::string& level_path, int area) {
     state_ = State::Loading;
     custom_started_ = !data_.find(level_path);  // Datei von der Platte: eigenes Level
+    battlez_started_ = false;
+    for (const std::string& b : battlez_paths_) battlez_started_ |= b == level_path;
     area_ = area;
     loading_path_ = level_path;
     loading_reported_ = false;
@@ -225,6 +227,7 @@ bool Frontend::level_won(const std::string& level_path) {
 
 void Frontend::show_menu() {
     if (custom_started_) enter_page(Page::Custom);
+    else if (battlez_started_) enter_page(Page::Battlez);
     else if (!loading_path_.empty() || !booty_.level_path.empty()) enter_page(Page::Area, area_);
     else enter_page(Page::Main);
 }
@@ -297,6 +300,7 @@ std::string Frontend::page_dir() const {
     case Page::Moviez: name = "MOVIEZ"; break;
     case Page::Options: name = "MAINMENU"; break;
     case Page::Custom: name = "SINGLEPLAYER"; break;
+    case Page::Battlez: name = "SINGLEPLAYER"; break;
     }
     return std::string(kMenuImages) + "/" + name;
 }
@@ -346,6 +350,7 @@ std::string Frontend::title_dir() const {
     // Seiten ohne eigenen Titel: das Knopfbild, das zu ihnen führt (eigene Wahl).
     if (page_ == Page::Options) return std::string(kMenuImages) + "/MAINMENU/OPTIONZ";
     if (page_ == Page::Custom) return std::string(kMenuImages) + "/SINGLEPLAYER/CUSTOMLEVELZ";
+    if (page_ == Page::Battlez) return std::string(kMenuImages) + "/SINGLEPLAYER/BATTLEZ";
     if (page_ == Page::Area)
         return page_dir() + "/" + (area_ == 0 ? std::string("TRAININGTITLE") : "AREA" + std::to_string(area_) + "TITLE");
     return page_dir() + "/TITLE";
@@ -370,6 +375,40 @@ void Frontend::scan_custom_levels() {
             log_line("Frontend: eigenes Level nicht lesbar: %s (%s)", path.c_str(), ex.what());
         }
         if (int(custom_paths_.size()) >= kCustomMax) break;
+    }
+}
+
+void Frontend::scan_battlez_levels() {
+    // Die Übungskarte zuerst, dann nach der Zahl im Kopf ("Gruntz - Battlez n"); GAME/MULTI hat dieselben Karten.
+    struct Entry {
+        int order;
+        std::string path;
+        int area;
+    };
+    std::vector<Entry> found;
+    battlez_paths_.clear();
+    battlez_areas_.clear();
+    for (const RezEntry* e : data_.list("GAME/BATTLEZ")) {
+        if (e->path.size() < 4 || e->path.compare(e->path.size() - 4, 4, ".WWD") != 0) continue;
+        try {
+            const ByteView bytes = data_.data(*e);
+            const WwdLevel w = WwdLevel::decode(bytes);
+            int n = 0;
+            const size_t at = w.name.find("Battlez");
+            if (at != std::string::npos) n = std::atoi(w.name.c_str() + at + 7);
+            const bool training = e->path.find("/TRAINING.") != std::string::npos;
+            int area = 1;
+            const std::string set = normalize_rez_path(w.image_sets[0]);
+            if (set.compare(0, 4, "AREA") == 0 && set.size() > 4 && set[4] >= '1' && set[4] <= '8') area = set[4] - '0';
+            found.push_back(Entry{training ? 0 : n + 1, e->path, area});
+        } catch (const std::exception& ex) {
+            log_line("Frontend: Battlez-Karte nicht lesbar: %s (%s)", e->path.c_str(), ex.what());
+        }
+    }
+    std::stable_sort(found.begin(), found.end(), [](const Entry& a, const Entry& b) { return a.order < b.order; });
+    for (const Entry& f : found) {
+        battlez_paths_.push_back(f.path);
+        battlez_areas_.push_back(f.area);
     }
 }
 
@@ -405,7 +444,8 @@ void Frontend::layout_page() {
         add_button("QUESTZ", true);
         add_button("LOADGAME", can_load_);
         add_button("CUSTOMLEVELZ", true);
-        add_button("BATTLEZ", false);
+        scan_battlez_levels();
+        add_button("BATTLEZ", !battlez_paths_.empty());
         add_button("BACK", true);
         break;
     case Page::Questz:
@@ -434,6 +474,16 @@ void Frontend::layout_page() {
     case Page::Options:
         layout_options();
         return;
+    case Page::Battlez: {
+        scan_battlez_levels();
+        for (size_t i = 0; i < battlez_paths_.size(); ++i) {
+            std::string name = battlez_paths_[i].substr(battlez_paths_[i].find_last_of('/') + 1);
+            if (name.size() > 4) name.resize(name.size() - 4);
+            add_text_button("BATTLE" + std::to_string(i + 1), name, true);
+        }
+        add_button("BACK", true, std::string(kMenuImages) + "/SINGLEPLAYER/BACK");
+        break;
+    }
     case Page::Custom: {
         scan_custom_levels();
         for (size_t i = 0; i < custom_paths_.size(); ++i) {
@@ -545,6 +595,7 @@ FrontendResult Frontend::click(const Button& b) {
         if (id == "QUICKSTART") enter_loading(level_path((quick_ - 1) / 4 + 1, (quick_ - 1) % 4 + 1), (quick_ - 1) / 4 + 1);
         else if (id == "QUESTZ") enter_page(Page::Questz);
         else if (id == "CUSTOMLEVELZ") enter_page(Page::Custom);
+        else if (id == "BATTLEZ") enter_page(Page::Battlez);
         else if (id == "LOADGAME") r.action = FrontendResult::Action::LoadGame;
         break;
     case Page::Questz:
@@ -574,6 +625,12 @@ FrontendResult Frontend::click(const Button& b) {
         options_changed_ = true;
         break;
     }
+    case Page::Battlez:
+        if (id.compare(0, 6, "BATTLE") == 0) {
+            const size_t n = size_t(std::atoi(id.c_str() + 6)) - 1;
+            if (n < battlez_paths_.size()) enter_loading(battlez_paths_[n], battlez_areas_[n]);
+        }
+        break;
     case Page::Custom:
         if (id.compare(0, 6, "CUSTOM") == 0) {
             const size_t n = size_t(std::atoi(id.c_str() + 6)) - 1;
@@ -593,7 +650,8 @@ void Frontend::go_back() {
     case Page::Multiplayer:
     case Page::Moviez:
     case Page::Options: enter_page(Page::Main); break;
-    case Page::Custom: enter_page(Page::SinglePlayer); break;
+    case Page::Custom:
+    case Page::Battlez: enter_page(Page::SinglePlayer); break;
     case Page::Questz: enter_page(Page::SinglePlayer); break;
     case Page::Area: enter_page(Page::Questz); break;
     }

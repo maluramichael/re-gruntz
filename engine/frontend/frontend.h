@@ -46,7 +46,7 @@ struct BootyStats {
 class Frontend {
 public:
     enum class State { Attract, Menu, Help, Credits, Loading, Booty };
-    enum class Page { Main, SinglePlayer, Questz, Area, Multiplayer, Moviez, Options, Custom };
+    enum class Page { Main, SinglePlayer, Questz, Area, Multiplayer, Moviez, Options, Custom, Battlez };
 
     // Schriften liegen neben GRUNTZ.REZ (LARGE.FNT ...). Fehlt eine, bleibt Text dieser Größe aus (Log).
     Frontend(const GameData& data, SpriteCache& sprites);
@@ -106,6 +106,9 @@ public:
         if (state_ == State::Menu) layout_page();
     }
     void set_custom_dir(const std::string& dir) { custom_dir_ = dir; }
+    // Battlez (Einzelspieler BATTLEZ, Karte 3406): die Schlachtfelder aus GAME/BATTLEZ im Archiv, nach der Zahl im Kopf
+    // ("Gruntz - Battlez n") geordnet, die Übungskarte zuerst. Klick auf einen Eintrag meldet den Archivpfad zum Laden.
+    const std::vector<std::string>& battlez_levels() const { return battlez_paths_; }
     const std::vector<std::string>& custom_levels() const { return custom_paths_; }
 
     State state() const { return state_; }
@@ -141,6 +144,7 @@ private:
     void add_text_button(const std::string& id, const std::string& text, bool enabled);
     void layout_options();
     void scan_custom_levels();
+    void scan_battlez_levels();
     void draw_options(Surface& s, int ox, int oy);
     std::string title_dir() const;
     FrontendResult click(const Button& b);
@@ -200,6 +204,9 @@ private:
     std::vector<std::string> custom_paths_;  // Dateipfade der Einträge CUSTOM1 ...
     std::vector<int> custom_areas_;
     bool custom_started_ = false;
+    std::vector<std::string> battlez_paths_;  // Archivpfade der Einträge BATTLE1 ...
+    std::vector<int> battlez_areas_;
+    bool battlez_started_ = false;
     bool can_load_ = false;
     bool movies_ = false;            // laufendes bzw. letztes Level kam von der Seite Custom
     std::vector<std::string> sounds_;
