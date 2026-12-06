@@ -150,7 +150,7 @@ enum class TaskKind : uint8_t {
     LightFuse, StartRun, PlaceTimeBomb, TimeBombTick, TimeBombFast, TimeBombExplode, FinishSpy, FinishWand, FinishBrick,
     StartSuck, FinishSuck, CookGrunt,
     WormholeOpened, WormholeClose, WormholeGone, WormholeReopen, FinishTeleport,
-    HazardEmit, HazardKill, HazardIdle, SpotCheck, SpotResume, MoverTick, UfoRotate, SlimeTick,
+    HazardEmit, HazardKill, HazardIdle, SpotCheck, SpotResume, MoverTick, UfoRotate, SlimeTick, BallMove, BallTick, BallGone, DropperTick, PoopSplat, PoopGone,
     TriggerDown, TriggerUp, TriggerLoop, SwitchEnable, Crumble, Tinkle, WinDone,
 };
 
@@ -387,6 +387,36 @@ struct Game::Impl {
         std::string dir;
     };
     std::vector<SlimeObj> slimes;
+    // Rollkugeln (RollingBallController): rollen Kachel für Kachel, Pfeile lenken, zerquetschen bis 14 Pixel.
+    struct BallObj {
+        int wwd_index = -1;
+        int32_t visual = 0;
+        TilePos at, next;
+        int dx = 1, dy = 0;
+        int rate = 1000;
+        uint32_t start = 0;
+        bool dead = false;
+        std::string dir;
+    };
+    std::vector<BallObj> balls;
+    // Vogel und Flugzeug (ObjectDropperController) mit ihrer Fracht (PoopController).
+    struct DropperObj {
+        int wwd_index = -1;
+        int32_t visual = 0;
+        std::string dir;
+        double x0 = 0, y0 = 0, x1 = 0, y1 = 0;
+        uint32_t start = 0, duration = 1, cooldown = 0;
+    };
+    std::vector<DropperObj> droppers;
+    struct PoopObj {
+        int32_t id = 0, visual = 0, shadow = 0;
+        TilePos tile;
+        int32_t x = 0, y = 0;
+        uint32_t start = 0;
+        bool hit = false;
+    };
+    std::vector<PoopObj> poops;
+    int32_t next_poop = 1;
     int goo_count[4] = {0, 0, 0, 0};
     bool ovens[4][4] = {};
     std::vector<ItemObj> items;
@@ -1817,6 +1847,131 @@ struct Game::Impl {
         }
     }
 
+    // ---- Rollkugel ----
+    void ball_visual(BallObj& b, const std::string& ani, const std::string& images) {
+        replace_visual(b.wwd_index, b.visual, tile_center(b.at.x), tile_center(b.at.y), images, ani, "", 1);
+    }
+    // RollingBallController.checkTile: Wand/nogo explodiert, Loch, Tod, Wasser versenken; Schalter drücken.
+    bool ball_check_tile(size_t i, TilePos p) {
+        BallObj& b = balls[i];
+        const uint64_t tr = valid(p) ? traits_at(p) : kTraitSolid;
+        std::string death, snd;
+        if (tr & (kTraitSolid | kTraitNogo)) death = "EXPLOSION", snd = "ROLLINGBALLEXPLOSION";
+        else if (tr & kTraitHole) death = "SINKHOLE", snd = "ROLLINGBALLWATER";
+        else if (tr & kTraitDeath) {
+            death = "SINKDEATH", snd = "ROLLINGBALLDEATH";
+            animate(area_dir() + "/ANIZ/DEATHSPLASH", area_dir() + "/IMAGEZ/DEATHSPLASH", p);
+        } else if (tr & kTraitWater) death = "SINKWATER", snd = "ROLLINGBALLWATER";
+        if (death.empty()) {
+            for (SwitchObj& s : switches)
+                if (s.tile == p) {
+                    press_switch(s, nullptr);
+                    schedule(100, Task{TaskKind::BallTick, int32_t(i), 1, p, 0});  // releaseSwitch nach SQUASH_TICK
+                }
+            return false;
+        }
+        b.dead = true;
+        sound(area_dir() + "/SOUNDZ/" + snd, tile_center(b.at.x), tile_center(b.at.y));
+        ball_visual(b, area_dir() + "/ANIZ/ROLLINGBALL" + death + ".ANI",
+                    area_dir() + "/IMAGEZ/ROLLINGBALL/" + (death == "EXPLOSION" ? "EXPLOSION" : "SINK"));
+        move_visual(b.visual, tile_center(p.x), tile_center(p.y));
+        schedule(1000, Task{TaskKind::BallGone, int32_t(i), 0, {}, 0});  // DEATH_DURATION
+        return true;
+    }
+    void ball_aim(BallObj& b) {
+        Facing f;
+        if (TileRules::arrow_direction(tile_at(b.at), f)) facing_delta(f, b.dx, b.dy);
+        b.next = TilePos{b.at.x + b.dx, b.at.y + b.dy};
+    }
+    void ball_move(size_t i) {
+        BallObj& b = balls[i];
+        if (b.dead) return;
+        if (ball_check_tile(i, b.next)) return;
+        b.at = b.next;
+        b.start = now;
+        ball_aim(b);
+        sound(area_dir() + "/SOUNDZ/ROLLINGBALL", tile_center(b.at.x), tile_center(b.at.y));
+        schedule(uint32_t(b.rate), Task{TaskKind::BallMove, int32_t(i), 0, {}, 0});
+    }
+    void ball_tick(size_t i) {
+        BallObj& b = balls[i];
+        if (b.dead) return;
+        schedule(100, Task{TaskKind::BallTick, int32_t(i), 0, {}, 0});  // SQUASH_TICK
+        const double f = std::min(1.0, double(now - b.start) / b.rate);
+        const double x = tile_center(b.at.x) + b.dx * kTileSize * f, y = tile_center(b.at.y) + b.dy * kTileSize * f;
+        move_visual(b.visual, x, y);
+        for (Grunt& g : grunts) {
+            if (!g.alive() || chebyshev(g.occupied(), b.at) > 1) continue;
+            int32_t gx, gy;
+            position(g, gx, gy);
+            if (std::hypot(gx - x, gy - y) <= 14) squash(g);
+        }
+    }
+
+    // ---- Vogel und Flugzeug, Fracht ----
+    // ObjectDropperController.checkPoop: alle 50 ms, eigene Grunts bis 50 Pixel unter dem Flieger bekommen etwas ab.
+    void dropper_tick(size_t i) {
+        DropperObj& d = droppers[i];
+        schedule(50, Task{TaskKind::DropperTick, int32_t(i), 0, {}, 0});
+        while (now - d.start >= d.duration) d.start += d.duration;
+        const double f = double(now - d.start) / d.duration;
+        const double x = d.x0 + (d.x1 - d.x0) * f, y = d.y0 + (d.y1 - d.y0) * f;
+        move_visual(d.visual, x, y);
+        for (PoopObj& p : poops)
+            if (!p.hit) move_visual(p.visual, p.x, p.y - 500.0 * (1.0 - std::min(1.0, double(now - p.start) / 2000)));
+        if (d.cooldown > now) return;
+        for (Grunt& g : grunts) {
+            if (!g.alive() || g.team != 0) continue;
+            int32_t gx, gy;
+            position(g, gx, gy);
+            if (std::hypot(gx - x, gy - y) > 50) continue;  // TRIGGER_DISTANCE
+            PoopObj p;
+            p.id = next_poop++;
+            p.tile = g.occupied();
+            p.x = gx;
+            p.y = gy;
+            p.start = now;
+            int none = -1;
+            replace_visual(none, p.shadow, gx, gy, area_dir() + "/IMAGEZ/OBJECTDROPPER/SHADOW",
+                           area_dir() + "/ANIZ/DROPPEDOBJECTSHADOW.ANI", "@50", 1);
+            none = -1;
+            replace_visual(none, p.visual, gx, gy - 500, area_dir() + "/IMAGEZ/OBJECTDROPPER/OBJECT",
+                           area_dir() + "/ANIZ/DROPPEDOBJECT.ANI", "", 2);
+            poops.push_back(p);
+            schedule(2000, Task{TaskKind::PoopSplat, p.id, 0, {}, 0});  // HIT_DELAY
+            d.cooldown = now + 3000;                                    // COOLDOWN_TIME
+            break;
+        }
+    }
+    PoopObj* poop(int32_t id) {
+        for (PoopObj& p : poops)
+            if (p.id == id) return &p;
+        return nullptr;
+    }
+    void poop_splat(int32_t id) {
+        PoopObj* p = poop(id);
+        if (!p) return;
+        p->hit = true;
+        int none = -1;
+        replace_visual(none, p->visual, p->x, p->y, area_dir() + "/IMAGEZ/OBJECTDROPPER/OBJECT",
+                       area_dir() + "/ANIZ/DROPPEDOBJECTHIT.ANI", "", 2);
+        for (Grunt& g : grunts) {
+            if (!g.alive() || chebyshev(g.occupied(), p->tile) > 1) continue;
+            int32_t gx, gy;
+            position(g, gx, gy);
+            if (std::hypot(double(gx - p->x), double(gy - p->y)) <= 16) squash(g);  // KILL_DISTANCE
+        }
+        schedule(800, Task{TaskKind::PoopGone, id, 0, {}, 0});  // HIT_DURATION
+    }
+    void remove_visual(int32_t& visual) {
+        if (!visual) return;
+        ObjectChange r;
+        r.kind = ObjectChange::Kind::Removed;
+        r.item_id = visual;
+        object_changes.push_back(r);
+        visual = 0;
+    }
+
     // ToolController.startSuck, finishSuck, cookGrunt
     void start_suck(Grunt& g, int32_t puddle_id) {
         for (PuddleObj& d : puddles)
@@ -2603,6 +2758,27 @@ struct Game::Impl {
             case TaskKind::SpotCheck: spot_check(size_t(t.owner)); return;
             case TaskKind::MoverTick: mover_tick(size_t(t.owner)); return;
             case TaskKind::SlimeTick: slime_tick(size_t(t.owner)); return;
+            case TaskKind::BallMove: ball_move(size_t(t.owner)); return;
+            case TaskKind::BallTick:
+                if (t.gen == 1) {  // Schalter wieder loslassen
+                    for (SwitchObj& s : switches)
+                        if (s.tile == t.pos) release_switch(s);
+                } else {
+                    ball_tick(size_t(t.owner));
+                }
+                return;
+            case TaskKind::BallGone: remove_visual(balls[size_t(t.owner)].visual); return;
+            case TaskKind::DropperTick: dropper_tick(size_t(t.owner)); return;
+            case TaskKind::PoopSplat: poop_splat(t.owner); return;
+            case TaskKind::PoopGone:
+                for (size_t k = 0; k < poops.size(); ++k)
+                    if (poops[k].id == t.owner) {
+                        remove_visual(poops[k].visual);
+                        remove_visual(poops[k].shadow);
+                        poops.erase(poops.begin() + std::ptrdiff_t(k));
+                        break;
+                    }
+                return;
             case TaskKind::UfoRotate:
                 movers[size_t(t.owner)].rotate_start = now;
                 schedule(uint32_t(movers[size_t(t.owner)].rotate_rate), Task{TaskKind::UfoRotate, t.owner, 0, {}, 0});
@@ -2935,6 +3111,44 @@ struct Game::Impl {
                 sp.rate = o.damage > 0 ? o.damage : 1000;
                 sp.clockwise = o.direction == 1;
                 spots.push_back(sp);
+            } else if (logic == "RollingBall" || logic == "ObjectDropper") {
+                // Richtung aus dem Bildverweis (letztes "_NORTH" usw.), speed = ms je Kachel (Kugel sonst 1000,
+                // Flieger sonst 600). buildLogic.ts RollingBall, ObjectDropper.
+                const size_t us = o.image_set.rfind('_');
+                const std::string dir = us == std::string::npos ? std::string() : o.image_set.substr(us + 1);
+                int dx = 0, dy = 0;
+                if (dir == "NORTH") dy = -1;
+                else if (dir == "SOUTH") dy = 1;
+                else if (dir == "WEST") dx = -1;
+                else dx = 1;
+                if (logic == "RollingBall") {
+                    BallObj b;
+                    b.wwd_index = int(i);
+                    b.at = p;
+                    b.dx = dx;
+                    b.dy = dy;
+                    b.dir = dir.empty() ? "EAST" : dir;
+                    b.rate = o.speed > 0 ? o.speed : 1000;
+                    balls.push_back(b);
+                } else {
+                    DropperObj d;
+                    d.wwd_index = int(i);
+                    d.dir = dir.empty() ? "EAST" : dir;
+                    droppers.push_back(d);
+                    DropperObj& dd = droppers.back();
+                    const int rate = o.speed > 0 ? o.speed : 600;
+                    const int env = 3 * kTileSize;  // ENVELOPE
+                    const double px = tile_center(p.x), py = tile_center(p.y);
+                    dd.x0 = dx > 0 ? -env : dx < 0 ? w * kTileSize + env : px;
+                    dd.x1 = dx > 0 ? w * kTileSize + env : dx < 0 ? -env : px;
+                    dd.y0 = dy > 0 ? -env : dy < 0 ? h * kTileSize + env : py;
+                    dd.y1 = dy > 0 ? h * kTileSize + env : dy < 0 ? -env : py;
+                    const int count = dy ? h : w;
+                    dd.duration = uint32_t(rate * (count + 6));
+                    // Startet dort, wo das Objekt im Level steht (init: progress).
+                    const double along = dy ? (dy > 0 ? py + env : h * kTileSize + env - py) : (dx > 0 ? px + env : w * kTileSize + env - px);
+                    dd.start = 0 - uint32_t(along / ((count + 6) * double(kTileSize)) * dd.duration);
+                }
             } else if (logic == "KitchenSlime") {
                 // buildLogic.ts KitchenSlime: Rechteck von der Startkachel bis (speedX, speedY), speed ms je Kachel,
                 // direction 0 = im Uhrzeigersinn.
@@ -3090,6 +3304,22 @@ struct Game::Impl {
         for (size_t i = 0; i < slimes.size(); ++i) {
             slime_target(slimes[i]);
             slime_tick(i);
+        }
+        for (size_t i = 0; i < balls.size(); ++i) {
+            BallObj& b = balls[i];
+            ball_visual(b, "", area_dir() + "/IMAGEZ/ROLLINGBALL/" + b.dir);
+            Facing f;
+            if (TileRules::arrow_direction(tile_at(b.at), f)) facing_delta(f, b.dx, b.dy);
+            b.next = TilePos{b.at.x + b.dx, b.at.y + b.dy};
+            if (ball_check_tile(i, b.at)) continue;
+            ball_tick(i);
+            schedule(uint32_t(b.rate), Task{TaskKind::BallMove, int32_t(i), 0, {}, 0});
+        }
+        for (size_t i = 0; i < droppers.size(); ++i) {
+            DropperObj& d = droppers[i];
+            replace_visual(d.wwd_index, d.visual, int32_t(d.x0), int32_t(d.y0),
+                           area_dir() + "/IMAGEZ/OBJECTDROPPER/" + d.dir, "", "@50", 2);
+            dropper_tick(i);
         }
         for (size_t i = 0; i < movers.size(); ++i) {
             MoverObj& m = movers[i];

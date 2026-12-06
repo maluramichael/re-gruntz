@@ -86,13 +86,13 @@ Objects | Brickz: break and lay, colours | objects_brickz,tool_brick
 Objects | Covered items revealed by tools | feature_covered_item
 Objects | Teleporters | feature_teleporter
 Objects | Secret teleporters and secret levels | -
-Objects | Rolling balls | -
+Objects | Rolling balls | feature_rolling_ball
 Objects | Static hazards | feature_static_hazard
 Objects | UFOs | feature_ufo
 Objects | Kitchen slime | feature_kitchen_slime
 Objects | Rain clouds | feature_rain_cloud
 Objects | Spotlights | feature_spotlight
-Objects | Object droppers | -
+Objects | Object droppers | feature_object_dropper
 Objects | Grunt puddles | feature_grunt_puddles
 Objects | Grunt creation point (new grunts from goo) | feature_creation_point
 Objects | Fortress flags (Battlez) | -
