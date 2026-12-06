@@ -133,7 +133,13 @@ std::vector<ObjectVisual> describe_object(const WwdLevel& level, const WwdObject
         }
     } else if (logic == "ExitTrigger") {
         // Dizgruntled views/FortView.ts: Fort mit allen Bildern, darüber der Warlord des Teams (smarts) im Leerlauf.
-        out.push_back(cycle(images));
+        // Fort und Grunts haben im WWD beide z = 0 (alle 105 Forts der 54 Level). Dizgruntled sortiert das Fort nach
+        // der Bildunterkante (getZIndex), dann verschwindet ein Grunt in der mittleren Fortreihe hinter dem Reifen am
+        // Baum (Karte 3385). Hier zählt die Fortmitte: Grunts in mittlerer und unterer Reihe stehen davor, in der
+        // oberen dahinter. Wie das Original sortiert, ist nicht belegt.
+        ObjectVisual fort = cycle(images);
+        fort.sort_at_anchor = true;
+        out.push_back(fort);
         const char* team = pick(kTeams, o.smarts);
         if (team) {
             ObjectVisual w = cycle(std::string("GRUNTZ/IMAGEZ/WARLORDZ/") + team + "/IDLE",
