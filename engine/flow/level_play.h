@@ -74,6 +74,7 @@ public:
     LevelView& view() { return *view_; }
     const WwdLevel& level() const { return level_; }
     size_t animation_sounds() const { return animation_sounds_; }
+    size_t object_sounds() const { return object_sounds_; }  // davon aus Levelobjekten und Effekten
 
     // Kontrollpunkt (Karte 3262): beim Erreichen sichert das Level Spiel, Ansicht, Kamera und Tode (Dizgruntled
     // saveLevel am CheckpointFlag). restore_checkpoint setzt alles darauf zurück; false, wenn keiner erreicht wurde.
@@ -108,6 +109,7 @@ private:
     void handle_events();
     void update_poses();
     void grunt_animation_sounds();
+    void object_animation_sounds();
     void update_ambient();
     void play_at(const std::string& path, int x, int y, float gain = 1.0f);
     const AniInfo& ani_info(const std::string& path);
@@ -142,6 +144,8 @@ private:
     } checkpoint_;
     bool checkpoint_pending_ = false;
     size_t animation_sounds_ = 0;
+    size_t object_sounds_ = 0;
+    std::map<int, std::pair<std::string, int>> object_frames_;  // Objekt -> ANI und zuletzt gesehenes Bild
 };
 
 }  // namespace gruntz

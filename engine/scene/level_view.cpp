@@ -57,6 +57,7 @@ LevelView::LevelView(SpriteCache& sprites, const WwdLevel& level) : sprites_(spr
                 const Sprite* first = nullptr;
                 if (v.animated) {
                     p.clip = sprites.clip(v.images, v.ani, v.color);
+                    p.ani = v.ani;
                     if (p.clip && !p.clip->first()) p.clip = nullptr;
                     if (p.clip) {
                         first = p.clip->first();
@@ -152,6 +153,7 @@ void LevelView::add_item(int32_t item_id, const std::string& image_set, int x, i
     if (!clip && !still) return;
     Placed p;
     p.clip = clip;
+    p.ani = clip ? ani : std::string();
     p.still = still;
     p.x = x;
     p.y = y;
@@ -165,6 +167,16 @@ void LevelView::add_item(int32_t item_id, const std::string& image_set, int x, i
     p.seq = next_seq_++;
     p.item_id = item_id;
     objects_.push_back(p);
+}
+
+std::vector<LevelView::AnimatedObject> LevelView::animated_in(int x0, int y0, int x1, int y1, int32_t time_ms) const {
+    std::vector<AnimatedObject> out;
+    for (const std::vector<Placed>* list : {&objects_, &effects_})
+        for (const Placed& o : *list) {
+            if (o.hidden || !o.clip || o.ani.empty() || o.x < x0 || o.x > x1 || o.y < y0 || o.y > y1) continue;
+            out.push_back(AnimatedObject{o.seq, o.ani, o.x, o.y, time_ms - o.start_ms, o.mode});
+        }
+    return out;
 }
 
 void LevelView::move_item(int32_t item_id, int x, int y) {
@@ -189,6 +201,7 @@ bool LevelView::add_effect(const std::string& ani, const std::string& images, in
     if (!clip || !clip->first()) return false;
     Placed p;
     p.clip = clip;
+    p.ani = ani_path;
     p.mode = PlayMode::Once;
     p.x = x;
     p.y = y;

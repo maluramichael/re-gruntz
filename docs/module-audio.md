@@ -111,6 +111,8 @@ Gerätepfad auf dem Entwicklungsrechner (Windows 11) kurz geprüft: `gruntz.exe 
 
 ## Offene Punkte
 
+- Erledigt (Karte 3267, 06.12.2026): ANI-Ereignistöne auch für Levelobjekte und Effekte (`LevelPlay::object_animation_sounds`, Objekte im Bild und zwei Kacheln darum, `LevelView::animated_in`). Über alle 32 Level an der Startkamera in 6 s: 244 Objekttöne in 8 Leveln, alle Dateien vorhanden (Test `feature_object_sounds`).
+- Geprüft und offen gelassen (Karte 3267): Für `VOICES/DEATH<KING|...>`, `VOICES/CURSOR`, `VOICES/GIVETOY`, `VOICES/CHECKPOINT`, `VOICES/ENEMYSELECT` nennt Dizgruntled keinen Anlass (nur auskommentierte Hinweise in `InputController.ts`), eine Zuordnung wäre geraten. Ebenso die `TIMB`-Blöcke und die Musikzuordnung: ohne Vergleich mit dem Original nicht belegbar.
 - Hörprobe auf dem XP-Testrechner (XP, echte Soundkarte, "Microsoft GS Wavetable SW Synth") steht aus: Klang, Tempo der Musik, Latenz.
 - Instrumente: Die XMI tragen `TIMB`-Blöcke (Bank/Patch für Miles). Wir schicken nur die Program-Change- und Bank-Controller der Stücke an den GM-Synthesizer; ob Gruntz eigene Klänge (DLS) mitbringt, ist nicht untersucht.
 - Ob das Original zwischen Thema-Wiederholungen eine Pause macht, ist offen (Dizgruntled wartet 1 s, wir spielen nahtlos).

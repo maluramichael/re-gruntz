@@ -58,6 +58,16 @@ public:
     // Animationen, die nicht ladbar waren und als Standbild gezeichnet werden.
     size_t animation_fallbacks() const { return animation_fallbacks_; }
     GruntRenderer& grunts() { return grunts_; }
+    // Animierte Objekte mit ANI im Rechteck (Weltpixel) samt Zeit in ihrer Animation, für die Ereignistöne
+    // (LevelPlay::object_animation_sounds). key bleibt je Objekt gleich.
+    struct AnimatedObject {
+        int key = 0;
+        std::string ani;
+        int x = 0, y = 0;
+        int32_t local_ms = 0;
+        PlayMode mode = PlayMode::Loop;
+    };
+    std::vector<AnimatedObject> animated_in(int x0, int y0, int x1, int y1, int32_t time_ms) const;
 
 private:
     struct PlaneView {
@@ -82,6 +92,7 @@ private:
         bool hidden = false;
         int32_t start_ms = 0;   // Effekt: Beginn in Levelzeit
         int32_t end_ms = -1;    // Effekt: Ende in Levelzeit, -1 = bleibt
+        std::string ani;        // ANI-Pfad (für die Ereignistöne), leer bei Bildfolgen ohne ANI
     };
 
     const Sprite* tile_sprite(PlaneView& pv, int32_t t);

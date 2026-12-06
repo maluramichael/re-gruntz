@@ -194,7 +194,7 @@ Sound | Sound effects mixer | audio_wav_formats,audio_mixer
 Sound | Music from XMI | audio_xmi_to_smf,audio_sequencer
 Sound | Positional sound | integration_sound_position
 Sound | Grunt voices (select, command, pickup, death) | feature_voices
-Sound | Object and tool sounds | -
+Sound | Object and tool sounds | feature_object_sounds
 
 # Mehrspieler
 Multiplayer | Network game (LAN) | -
