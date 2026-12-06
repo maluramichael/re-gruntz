@@ -47,6 +47,10 @@ inline const char* grunt_selection_images() { return "GAME/IMAGEZ/GRUNTSELECTEDS
 std::string grunt_health_image(int health);
 constexpr int kGruntHealthOffsetY = -26;
 constexpr int kGruntMaxHealth = 20;
+// Ausdauerbalken: GAME/IMAGEZ/GRUNTSTAMINASPRITE/FRAME(21 - stamina), 32 Pixel über dem Grunt, sichtbar solange
+// stamina < 20 (Dizgruntled GruntView.drawStamina; Hilfetext: zeigt, wie lange der Grunt bis zum nächsten Werkzeug wartet).
+std::string grunt_stamina_image(int stamina);
+constexpr int kGruntStaminaOffsetY = -32;
 
 // Vorschau ohne Spiellogik: an jedem GruntStartingPoint der Hauptebene ein Grunt im Leerlauf, Blick nach Süden.
 // Felder nach Dizgruntled client/src/logic/buildLogic.ts (GruntStartingPoint) und data/data.ts:
@@ -57,7 +61,7 @@ constexpr int kGruntMaxHealth = 20;
 std::vector<GruntPose> starting_grunt_poses(const WwdLevel& level);
 
 // Prüfbild: Zeilen verschiedener Werkzeuge und Teamfarben, Spalten die 8 Richtungen (N, NO, O, SO, S, SW, W, NW),
-// abwechselnd Laufen und Leerlauf; die erste Zeile ist ausgewählt und hat halbe Lebenskraft. Linke obere Ecke (x, y).
+// abwechselnd Laufen und Leerlauf; die erste Zeile ist ausgewählt und hat halbe Lebenskraft und Ausdauer. Linke obere Ecke (x, y).
 std::vector<GruntPose> gallery_grunt_poses(int x, int y);
 
 }  // namespace gruntz

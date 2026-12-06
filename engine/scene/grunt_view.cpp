@@ -48,6 +48,12 @@ void GruntRenderer::collect(const GruntPose& pose, int32_t time_ms, std::vector<
         if (const Sprite* s = sprites_.image(grunt_health_image(pose.health)))
             out.push_back({s, pose.x, pose.y + kGruntHealthOffsetY, false, DrawLayer::Overlay, 0, pose.y, seq++});
     }
+    // Ausdauerbalken, solange das Werkzeug nachlädt (Dizgruntled GruntView.ts drawStamina). Ohne ihn sieht man nicht,
+    // warum ein Klick in dieser Zeit nichts tut (Karte 3381).
+    if (alive && pose.stamina < 20) {
+        if (const Sprite* s = sprites_.image(grunt_stamina_image(pose.stamina)))
+            out.push_back({s, pose.x, pose.y + kGruntStaminaOffsetY, false, DrawLayer::Overlay, 0, pose.y, seq++});
+    }
 }
 
 }  // namespace gruntz

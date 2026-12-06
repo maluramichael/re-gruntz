@@ -55,6 +55,14 @@ std::string grunt_health_image(int health) {
     return name;
 }
 
+std::string grunt_stamina_image(int stamina) {
+    if (stamina < 0) stamina = 0;
+    if (stamina > 20) stamina = 20;
+    char name[64];
+    std::snprintf(name, sizeof(name), "GAME/IMAGEZ/GRUNTSTAMINASPRITE/FRAME%03d.PID", 21 - stamina);
+    return name;
+}
+
 std::vector<GruntAnimRef> grunt_animation_candidates(const GruntPose& pose) {
     const std::string tool = grunt_tool_name(pose.tool);
     const std::string ani = "GRUNTZ/ANIZ/" + tool + "GRUNT/";
@@ -188,6 +196,7 @@ std::vector<GruntPose> gallery_grunt_poses(int x, int y) {
             if (row == 0) {
                 p.selected = true;
                 p.health = kGruntMaxHealth / 2;
+                p.stamina = 10;  // Ausdauerbalken halb (Karte 3381)
             }
             out.push_back(p);
         }
