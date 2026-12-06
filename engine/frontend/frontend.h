@@ -5,6 +5,7 @@
 #include <vector>
 
 #include "assets/animation.h"
+#include "core/game_options.h"
 #include "frontend/font.h"
 #include "gfx/surface.h"
 
@@ -45,7 +46,7 @@ struct BootyStats {
 class Frontend {
 public:
     enum class State { Attract, Menu, Help, Credits, Loading, Booty };
-    enum class Page { Main, SinglePlayer, Questz, Area, Multiplayer, Moviez };
+    enum class Page { Main, SinglePlayer, Questz, Area, Multiplayer, Moviez, Options, Custom };
 
     // Schriften liegen neben GRUNTZ.REZ (LARGE.FNT ...). Fehlt eine, bleibt Text dieser Größe aus (Log).
     Frontend(const GameData& data, SpriteCache& sprites);
@@ -77,6 +78,26 @@ public:
     // Nach einem Sieg: nächstes Level freischalten. true, wenn sich der Stand geändert hat.
     bool level_won(const std::string& level_path);
 
+    // Optionsseite (Hauptmenü OPTIONZ, Karte 3264): Lautstärke Geräusche und Musik, Scrollgeschwindigkeit. Das Original
+    // nutzte einen Windows-Dialog; hier eine Menüseite mit Schrift, Knöpfen und Tönen des Menüs (Projektinhaber 06.12.2026).
+    void set_options(const GameOptions& o) {
+        options_ = o;
+        options_.clamp();
+    }
+    const GameOptions& options() const { return options_; }
+    // true einmal nach jeder Änderung auf der Optionsseite.
+    bool take_options_changed() {
+        const bool c = options_changed_;
+        options_changed_ = false;
+        return c;
+    }
+    // Eigene Level (Einzelspieler CUSTOMLEVELZ): Questz-Level aus diesem Ordner, im Original <Spielordner>\Custom\*.wwd
+    // (Zeichenketten "\custom\*.wwd" und "Custom Questz Level: " in Gruntz.exe). Battlez-Karten (Name enthält
+    // "Battlez", vermutet) bleiben draußen (Karte 3406). Höchstens kCustomMax Einträge.
+    static constexpr int kCustomMax = 8;
+    void set_custom_dir(const std::string& dir) { custom_dir_ = dir; }
+    const std::vector<std::string>& custom_levels() const { return custom_paths_; }
+
     State state() const { return state_; }
     Page page() const { return page_; }
     int area() const { return area_; }  // 0 = Training, 1 bis 8
@@ -106,7 +127,12 @@ private:
     void enter_page(Page p, int area = 0);
     void enter_loading(const std::string& level_path, int area);
     void layout_page();
-    void add_button(const std::string& id, bool enabled);
+    void add_button(const std::string& id, bool enabled, const std::string& dir = std::string());
+    void add_text_button(const std::string& id, const std::string& text, bool enabled);
+    void layout_options();
+    void scan_custom_levels();
+    void draw_options(Surface& s, int ox, int oy);
+    std::string title_dir() const;
     FrontendResult click(const Button& b);
     void go_back();
 
@@ -158,6 +184,12 @@ private:
     int unlocked_ = kLevelCount;
     int quick_ = 1;  // Ziel des Schnellstarts: ohne Spielstand Level 1
     BootyStats booty_;
+    GameOptions options_;
+    bool options_changed_ = false;
+    std::string custom_dir_;
+    std::vector<std::string> custom_paths_;  // Dateipfade der Einträge CUSTOM1 ...
+    std::vector<int> custom_areas_;
+    bool custom_started_ = false;            // laufendes bzw. letztes Level kam von der Seite Custom
     std::vector<std::string> sounds_;
 };
 

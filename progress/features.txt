@@ -52,8 +52,8 @@ Menu | Questz: area selection | feature_menu_questz
 Menu | Level selection with level names | feature_menu_levels
 Menu | Loading screen | feature_menu_loading
 Menu | Booty screen with level statistics | feature_menu_booty
-Menu | Options (sound, music, game settings) | -
-Menu | Custom levels | -
+Menu | Options (sound, music, game settings) | feature_menu_options
+Menu | Custom levels | feature_menu_custom_levels
 Menu | Save and load game screens | -
 Menu | Moviez menu | -
 Menu | Help screens | feature_menu_help

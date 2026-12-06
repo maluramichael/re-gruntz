@@ -69,6 +69,10 @@ public:
     // Spielstand der Levelwahl (Frontend::set_unlocked): liest "unlocked = N" aus path (fehlt die Datei: nur Level 1)
     // und schreibt nach jedem Sieg, der etwas freischaltet. Ohne Aufruf bleibt alles frei und nichts wird geschrieben.
     void set_progress_file(const std::string& path);
+    // Optionen (Frontend-Seite OPTIONZ): liest path, wendet an und schreibt nach jeder Änderung. Ohne Aufruf gelten
+    // die Vorgaben, nichts wird geschrieben (Hintergrundmodus).
+    void set_options_file(const std::string& path);
+    void apply_options();
     bool paused() const { return paused_; }
     // Level von vorn (gleicher Pfad, ohne Ladebildschirm) bzw. zurück zum letzten Kontrollpunkt. false ohne Level
     // bzw. ohne erreichten Kontrollpunkt.
@@ -104,6 +108,7 @@ private:
     bool checkpoint_was_down_ = false;
     bool paused_ = false;
     std::string progress_path_;
+    std::string options_path_;
     int end_timer_ms_ = -1;
     bool quit_ = false;
     BootyStats last_booty_;

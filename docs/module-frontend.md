@@ -100,8 +100,10 @@ Zustände: `Attract` (Titelbilder) → `Menu` (Seiten) → `Loading` → Ergebni
 | Zustand/Seite | Verhalten |
 |---|---|
 | Attract | TITLE1 bis TITLE14 wechseln alle 5 s, Klick oder Esc: Hauptmenü |
-| Hauptmenü | Single Player, Moviez, Help, Quit aktiv; Multiplayer, Optionz gesperrt |
-| Single Player | Quick Start (Level 1), Questz aktiv; Load Game, Custom Levelz, Battlez gesperrt |
+| Hauptmenü | Single Player, Optionz, Moviez, Help, Quit aktiv; Multiplayer gesperrt |
+| Single Player | Quick Start, Questz, Custom Levelz aktiv; Load Game, Battlez gesperrt |
+| Optionz | Sound Effectz und Music 0 bis 10, Scroll Speed 1 bis 5, je mit "-" und "+"; jede Änderung gilt sofort (Ton über `SoundSink::set_levels`, Scrollen über `LevelPlay::set_scroll_speed`) und steht in `options.ini` neben der Exe (`core/game_options.h`) |
+| Custom Levelz | Questz-Level aus `<Spielordner>/Custom/*.wwd` als Schriftknöpfe mit dem Dateinamen (höchstens 8), Klick startet über den Ladebildschirm; Esc und Booty führen zurück auf diese Seite, Booty mit `CUSTOMLEVEL.PCX` |
 | Questz | Training und 8 Gebiete |
 | Gebiet | Stage 1 bis 4 (gesperrt, wenn das Level fehlt), darunter der Levelname des gewählten Stage |
 | Moviez | nur Creditz aktiv (Abspann aus `STATEZ/CREDITZ/CREDITZ.TXT` über `CREDITS.PCX`), Filme gesperrt (kein Smacker) |
@@ -125,17 +127,20 @@ Vermutet (nicht aus dem Original belegt, Dizgruntled baut das Originalmenü nich
 - Bootybildschirm: Anordnung und Beschriftung (englisch wie das Spiel, die Schriften haben keine Umlaute); die Buchstaben W, A, R, P (Geheimnisse) sind noch nicht eingebaut.
 - Abspann: Zeilen ohne Einrückung als Überschrift (MEDIUM, gelb), eingerückte als Namen (SMALL, weiß), 40 Pixel je Sekunde.
 - Töne und Musik je Zustand wie oben.
+- Optionz und Custom Levelz: das Original öffnete dafür Windows-Dialoge der Exe (Ressourcen in `Gruntz.exe` 1.01: "Sound Effectz", "Music", "Scroll Speed", "Disable Sound Effectz", "Disable Music", "Load Custom Level"; Zeichenketten "\custom\*.wwd", "Custom Questz Level: "). Projektinhaber wollte am 06.12.2026 Menüseiten im Stil des Spiels; Anordnung, Wertebereiche und die Geschwindigkeiten 200, 300, 400, 550, 700 Pixel je Sekunde sind eigene Wahl. Titel ist jeweils das Knopfbild, das zur Seite führt (`MAINMENU/OPTIONZ`, `SINGLEPLAYER/CUSTOMLEVELZ`). "<", ">" und "%" zeichnen die Spielschriften als leere Kästchen, deshalb "-", "+" und Zahlen ohne Prozent. Battlez-Karten erkennt die Liste am Namen im Kopf ("Gruntz - Battlez n", vermutet, alle Beispielkarten des Editors heißen so) und lässt sie weg (Karte 3406). Ein eigenes Level schaltet nichts frei; Musik: erste Stufe seines Gebiets.
 - Levelnamen: die WWD-Köpfe tragen nur "Gruntz - Level Set n" (alle 37 Questlevel in `GRUNTZ.REZ` und die 7 im Patch, Feld bei 0x10), die Schlachtfelder "Gruntz - Battlez n". Die angezeigten Namen ("The giant rock" ...) stammen aus Dizgruntled `client/src/ui/Menu.tsx` (MIT) und sind nicht am Archiv belegt.
 
 ## Beweisbilder
 
 Auf Entwicklungsrechner mit `.local/bin/gruntz.exe -data .local/game -menu <ziel[:KNOPF]> -shot <datei>.bmp -shot-at 2`, umgewandelt nach PNG unter dem Bilderordner (`screenshots` in `.local/machine.json`):
 
+Karte 3264 unter `<bilder>/re-gruntz/3264/`: `optionen.png`, `eigene-level.png`, `hauptmenue.png`. Tests `feature_menu_options`, `feature_menu_custom_levels` (`tests/test_menu_options.cpp`).
+
 `frontend-attract.png`, `frontend-main.png` (Single Player hervorgehoben), `frontend-single.png`, `frontend-questz.png`, `frontend-area3.png`, `frontend-area6.png`, `frontend-training.png`, `frontend-moviez.png`, `frontend-help.png`, `frontend-credits.png`, `frontend-loading.png`, `frontend-booty.png`.
 
 ## Offene Punkte
 
-- Optionen, Laden/Speichern, eigene Level, Battlez, Mehrspieler, Filme (Smacker) fehlen; die Knöpfe sind gesperrt.
+- Laden/Speichern, Battlez, Mehrspieler, Filme (Smacker) fehlen; die Knöpfe sind gesperrt. Optionen ohne eigene Stimmenlautstärke und ohne "High Detail" (beides im Dialog des Originals). Mehr als 8 eigene Level werden nicht geblättert.
 - Quick Start startet immer Level 1 (kein Spielstand). Freischalten von Leveln fehlt, alle sind wählbar.
 - Bootybildschirm ohne Geheimbuchstaben W, A, R, P und ohne `MISSED`-Zeichen, ohne Glitzern (`GLITTER1.ANI`).
 - `STATEZ/BOOTY/SCREENZ/MULTI.PCX` und `CUSTOMLEVEL.PCX` werden noch nicht genutzt.

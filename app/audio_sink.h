@@ -17,9 +17,10 @@ public:
 
     Handle play(const std::string& path, float volume, float pan, bool loop) override;
     void stop(Handle h) override { audio_.stop(h); }
-    void set_volume(Handle h, float volume) override { audio_.set_volume(h, volume); }
+    void set_volume(Handle h, float volume) override { audio_.set_volume(h, volume * sound_level_); }
     void stop_all() override;
     void music(const std::string& intro, const std::string& theme) override;
+    void set_levels(float sound, float music) override;
 
     AudioDevice& audio() { return audio_; }
     MusicPlayer& player() { return player_; }
@@ -29,6 +30,7 @@ private:
     MusicPlayer player_;
     std::string intro_, theme_;
     Handle wav_music_ = 0;
+    float sound_level_ = 1.0f, music_level_ = 1.0f;
 };
 
 }  // namespace gruntz

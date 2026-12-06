@@ -9,6 +9,7 @@
 #include "assets/rez_archive.h"
 #include "assets/world.h"
 #include "core/file.h"
+#include "core/game_options.h"
 #include "core/log.h"
 #include "frontend/pcx.h"
 #include "scene/sprite_cache.h"
@@ -23,7 +24,8 @@ namespace gruntz {
 
 struct Frontend::Button {
     std::string id;
-    std::string dir;  // Bildersatz im Archiv
+    std::string dir;   // Bildersatz im Archiv
+    std::string text;  // statt Bild: Schrift MEDIUM (Optionen, eigene Level)
     bool enabled = false;
     Rect r;
 };
@@ -192,6 +194,7 @@ void Frontend::enter_page(Page p, int area) {
 
 void Frontend::enter_loading(const std::string& level_path, int area) {
     state_ = State::Loading;
+    custom_started_ = !data_.find(level_path);  // Datei von der Platte: eigenes Level
     area_ = area;
     loading_path_ = level_path;
     loading_reported_ = false;
@@ -213,6 +216,7 @@ void Frontend::show_booty(const BootyStats& stats) {
 }
 
 bool Frontend::level_won(const std::string& level_path) {
+    if (!data_.find(level_path)) return false;  // eigene Level von der Platte schalten nichts frei
     const int n = level_number(level_path);
     if (n < 1 || n + 1 <= unlocked_ || n >= kLevelCount) return false;
     quick_ = unlocked_ = n + 1;
@@ -220,7 +224,8 @@ bool Frontend::level_won(const std::string& level_path) {
 }
 
 void Frontend::show_menu() {
-    if (!loading_path_.empty() || !booty_.level_path.empty()) enter_page(Page::Area, area_);
+    if (custom_started_) enter_page(Page::Custom);
+    else if (!loading_path_.empty() || !booty_.level_path.empty()) enter_page(Page::Area, area_);
     else enter_page(Page::Main);
 }
 
@@ -234,6 +239,8 @@ bool Frontend::jump_to(const std::string& target) {
         enter_page(Page::Area, target[4] - '0');
     else if (target == "multi") enter_page(Page::Multiplayer);
     else if (target == "moviez") enter_page(Page::Moviez);
+    else if (target == "options") enter_page(Page::Options);
+    else if (target == "custom") enter_page(Page::Custom);
     else if (target == "help") {
         state_ = State::Help;
         time_ms_ = 0;
@@ -288,6 +295,8 @@ std::string Frontend::page_dir() const {
     case Page::Area: name = "AREAS"; break;
     case Page::Multiplayer: name = "MULTIPLAYER"; break;
     case Page::Moviez: name = "MOVIEZ"; break;
+    case Page::Options: name = "MAINMENU"; break;
+    case Page::Custom: name = "SINGLEPLAYER"; break;
     }
     return std::string(kMenuImages) + "/" + name;
 }
@@ -322,10 +331,52 @@ std::string Frontend::level_name(const std::string& path) {
     return name;
 }
 
-void Frontend::add_button(const std::string& id, bool enabled) {
+void Frontend::add_text_button(const std::string& id, const std::string& text, bool enabled) {
+    if (!font_medium_) return;
     Button b;
     b.id = id;
-    b.dir = page_dir() + "/" + id;
+    b.text = text;
+    b.enabled = enabled;
+    b.r.w = font_medium_->text_width(text);
+    b.r.h = font_medium_->height();
+    buttons_.push_back(b);
+}
+
+std::string Frontend::title_dir() const {
+    // Seiten ohne eigenen Titel: das Knopfbild, das zu ihnen führt (eigene Wahl).
+    if (page_ == Page::Options) return std::string(kMenuImages) + "/MAINMENU/OPTIONZ";
+    if (page_ == Page::Custom) return std::string(kMenuImages) + "/SINGLEPLAYER/CUSTOMLEVELZ";
+    if (page_ == Page::Area)
+        return page_dir() + "/" + (area_ == 0 ? std::string("TRAININGTITLE") : "AREA" + std::to_string(area_) + "TITLE");
+    return page_dir() + "/TITLE";
+}
+
+void Frontend::scan_custom_levels() {
+    custom_paths_.clear();
+    custom_areas_.clear();
+    if (custom_dir_.empty()) return;
+    for (const std::string& name : list_files(custom_dir_, "*.wwd")) {
+        const std::string path = path_join(custom_dir_, name);
+        try {
+            const std::vector<uint8_t> bytes = read_file(path);
+            const WwdLevel w = WwdLevel::decode(ByteView{bytes.data(), bytes.size()});
+            if (w.name.find("Battlez") != std::string::npos) continue;
+            int area = 1;
+            const std::string set = normalize_rez_path(w.image_sets[0]);
+            if (set.compare(0, 4, "AREA") == 0 && set.size() > 4 && set[4] >= '1' && set[4] <= '8') area = set[4] - '0';
+            custom_paths_.push_back(path);
+            custom_areas_.push_back(area);
+        } catch (const std::exception& ex) {
+            log_line("Frontend: eigenes Level nicht lesbar: %s (%s)", path.c_str(), ex.what());
+        }
+        if (int(custom_paths_.size()) >= kCustomMax) break;
+    }
+}
+
+void Frontend::add_button(const std::string& id, bool enabled, const std::string& dir) {
+    Button b;
+    b.id = id;
+    b.dir = dir.empty() ? page_dir() + "/" + id : dir;
     b.enabled = enabled;
     const Sprite* s = sprites_.frame(b.dir, 1);
     if (!s) {
@@ -344,7 +395,7 @@ void Frontend::layout_page() {
     case Page::Main:
         add_button("SINGLEPLAYER", true);
         add_button("MULTIPLAYER", false);
-        add_button("OPTIONZ", false);
+        add_button("OPTIONZ", true);
         add_button("MOVIEZ", true);
         add_button("HELP", true);
         add_button("QUIT", true);
@@ -353,7 +404,7 @@ void Frontend::layout_page() {
         add_button("QUICKSTART", true);
         add_button("QUESTZ", true);
         add_button("LOADGAME", false);
-        add_button("CUSTOMLEVELZ", false);
+        add_button("CUSTOMLEVELZ", true);
         add_button("BATTLEZ", false);
         add_button("BACK", true);
         break;
@@ -380,13 +431,23 @@ void Frontend::layout_page() {
         add_button("CREDITZ", true);
         add_button("BACK", true);
         break;
+    case Page::Options:
+        layout_options();
+        return;
+    case Page::Custom: {
+        scan_custom_levels();
+        for (size_t i = 0; i < custom_paths_.size(); ++i) {
+            std::string name = custom_paths_[i].substr(custom_paths_[i].find_last_of("/\\") + 1);
+            if (name.size() > 4) name.resize(name.size() - 4);
+            add_text_button("CUSTOM" + std::to_string(i + 1), name, true);
+        }
+        add_button("BACK", true, std::string(kMenuImages) + "/SINGLEPLAYER/BACK");
+        break;
+    }
     }
 
     // Überschrift oben mittig, darunter die Knöpfe als Spalte, mittig im freien Raum (vermutet).
-    std::string title = page_dir() + "/TITLE";
-    if (page_ == Page::Area)
-        title = page_dir() + "/" + (area_ == 0 ? std::string("TRAININGTITLE") : "AREA" + std::to_string(area_) + "TITLE");
-    const Sprite* t = sprites_.frame(title, 1);
+    const Sprite* t = sprites_.frame(title_dir(), 1);
     title_rect_ = Rect{};
     const int margin = page_ == Page::Area ? 10 : 16;
     if (t) title_rect_ = Rect{(kScreenW - t->width) / 2, margin, t->width, t->height};
@@ -402,6 +463,45 @@ void Frontend::layout_page() {
         b.r.x = (kScreenW - b.r.w) / 2;
         b.r.y = y;
         y += b.r.h + gap;
+    }
+}
+
+namespace {
+// Zeilen der Optionsseite: Bezeichnung (wie im Dialog des Originals: "Sound Effectz", "Music", "Scroll Speed").
+const char* const kOptionLabels[3] = {"Sound Effectz", "Music", "Scroll Speed"};
+const char* const kOptionIds[3] = {"SOUND", "MUSIC", "SCROLL"};
+constexpr int kOptionTop = 150, kOptionStep = 70, kOptionLabelX = 90, kOptionMinusX = 380, kOptionValueX = 455,
+              kOptionPlusX = 540;
+}  // namespace
+
+void Frontend::layout_options() {
+    // Eigene Anordnung (das Original hatte einen Windows-Dialog): je Zeile Bezeichnung links, "-" Wert "+" rechts.
+    const Sprite* t = sprites_.frame(title_dir(), 1);
+    title_rect_ = t ? Rect{(kScreenW - t->width) / 2, 40, t->width, t->height} : Rect{};
+    for (int i = 0; i < 3; ++i) {
+        const int y = kOptionTop + i * kOptionStep;
+        add_text_button(std::string(kOptionIds[i]) + "-", "-", true);
+        if (!buttons_.empty()) buttons_.back().r.x = kOptionMinusX, buttons_.back().r.y = y;
+        add_text_button(std::string(kOptionIds[i]) + "+", "+", true);
+        if (!buttons_.empty()) buttons_.back().r.x = kOptionPlusX, buttons_.back().r.y = y;
+    }
+    add_button("BACK", true, std::string(kMenuImages) + "/SINGLEPLAYER/BACK");
+    if (!buttons_.empty() && buttons_.back().id == "BACK") {
+        Button& b = buttons_.back();
+        b.r.x = (kScreenW - b.r.w) / 2;
+        b.r.y = kOptionTop + 3 * kOptionStep + 10;
+    }
+}
+
+void Frontend::draw_options(Surface& s, int ox, int oy) {
+    if (!font_medium_) return;
+    // Lautstärke 0 bis 10, Scrollen 1 bis 5. "<", ">" und "%" sind in den Spielschriften leere Kästchen.
+    const int values[3] = {options_.sound, options_.music, options_.scroll};
+    for (int i = 0; i < 3; ++i) {
+        const int y = oy + kOptionTop + i * kOptionStep;
+        font_medium_->draw_shadowed(s, ox + kOptionLabelX, y, kOptionLabels[i], rgb(255, 255, 255));
+        const std::string v = std::to_string(values[i]);
+        font_medium_->draw_centered(s, ox + kOptionValueX, y, v, rgb(255, 216, 0), 2);
     }
 }
 
@@ -431,6 +531,7 @@ FrontendResult Frontend::click(const Button& b) {
     switch (page_) {
     case Page::Main:
         if (id == "SINGLEPLAYER") enter_page(Page::SinglePlayer);
+        else if (id == "OPTIONZ") enter_page(Page::Options);
         else if (id == "MULTIPLAYER") enter_page(Page::Multiplayer);
         else if (id == "MOVIEZ") enter_page(Page::Moviez);
         else if (id == "HELP") {
@@ -443,6 +544,7 @@ FrontendResult Frontend::click(const Button& b) {
         // Schnellstart: höchstes freigeschaltetes Level (im Original vermutlich das nächste ungelöste).
         if (id == "QUICKSTART") enter_loading(level_path((quick_ - 1) / 4 + 1, (quick_ - 1) % 4 + 1), (quick_ - 1) / 4 + 1);
         else if (id == "QUESTZ") enter_page(Page::Questz);
+        else if (id == "CUSTOMLEVELZ") enter_page(Page::Custom);
         break;
     case Page::Questz:
         if (id == "TRAINING") enter_page(Page::Area, 0);
@@ -459,6 +561,23 @@ FrontendResult Frontend::click(const Button& b) {
         }
         break;
     case Page::Multiplayer: break;
+    case Page::Options: {
+        const int delta = id.back() == '+' ? 1 : -1;
+        if (id.compare(0, 5, "SOUND") == 0) options_.sound += delta;
+        else if (id.compare(0, 5, "MUSIC") == 0) options_.music += delta;
+        else if (id.compare(0, 6, "SCROLL") == 0) options_.scroll += delta;
+        options_.clamp();
+        options_changed_ = true;
+        break;
+    }
+    case Page::Custom:
+        if (id.compare(0, 6, "CUSTOM") == 0) {
+            const size_t n = size_t(std::atoi(id.c_str() + 6)) - 1;
+            if (n < custom_paths_.size()) {
+                enter_loading(custom_paths_[n], custom_areas_[n]);
+            }
+        }
+        break;
     }
     return r;
 }
@@ -468,7 +587,9 @@ void Frontend::go_back() {
     case Page::Main: break;
     case Page::SinglePlayer:
     case Page::Multiplayer:
-    case Page::Moviez: enter_page(Page::Main); break;
+    case Page::Moviez:
+    case Page::Options: enter_page(Page::Main); break;
+    case Page::Custom: enter_page(Page::SinglePlayer); break;
     case Page::Questz: enter_page(Page::SinglePlayer); break;
     case Page::Area: enter_page(Page::Questz); break;
     }
@@ -548,7 +669,8 @@ FrontendResult Frontend::update(int ms, const FrontendInput& in) {
     case State::Booty:
         if (time_ms_ >= kBootyLockMs && (press || esc_press)) {
             sound(kSoundActivate);
-            enter_page(Page::Area, area_);
+            if (custom_started_) enter_page(Page::Custom);
+            else enter_page(Page::Area, area_);
         }
         break;
     }
@@ -614,19 +736,25 @@ void Frontend::draw_cursor_coin(Surface& s, int cx, int cy) {
 void Frontend::draw_menu(Surface& s, int ox, int oy) {
     const std::string bg = title_screens_.empty() ? std::string() : title_screens_[size_t(title_index_)];
     if (const Sprite* b = dimmed("bg:" + bg, pcx(bg), kBackgroundPercent)) s.blit(*b, ox, oy);
-    std::string title = page_dir() + "/TITLE";
-    if (page_ == Page::Area)
-        title = page_dir() + "/" + (area_ == 0 ? std::string("TRAININGTITLE") : "AREA" + std::to_string(area_) + "TITLE");
-    if (const Sprite* t = sprites_.frame(title, 1)) s.blit(*t, ox + title_rect_.x, oy + title_rect_.y);
+    if (const Sprite* t = sprites_.frame(title_dir(), 1)) s.blit(*t, ox + title_rect_.x, oy + title_rect_.y);
+    if (page_ == Page::Options) draw_options(s, ox, oy);
+    if (page_ == Page::Custom && custom_paths_.empty() && font_small_)
+        font_small_->draw_centered(s, ox + kScreenW / 2, oy + 200, "No custom levelz in the Custom folder", rgb(255, 216, 0), 2);
 
     for (int i = 0; i < int(buttons_.size()); ++i) {
         const Button& b = buttons_[size_t(i)];
         const bool hot = i == hover_;
         const bool held = hot && pressed_ == i && mouse_was_down_;
-        const Sprite* img = button_frame(b, !b.enabled ? 3 : hot ? 2 : 1);
-        if (!img) continue;
         const int shift = held ? 2 : 0;  // gedrückt: um 2 Pixel versetzt (vermutet, es gibt kein eigenes Bild)
-        s.blit(*img, ox + b.r.x + shift, oy + b.r.y + shift);
+        if (!b.text.empty()) {
+            // Schriftknopf: gelb wie die Levelnamen, unter der Maus weiß, gesperrt grau (eigene Wahl).
+            const uint32_t c = !b.enabled ? rgb(128, 128, 128) : hot ? rgb(255, 255, 255) : rgb(255, 216, 0);
+            if (font_medium_) font_medium_->draw_shadowed(s, ox + b.r.x + shift, oy + b.r.y + shift, b.text, c);
+        } else {
+            const Sprite* img = button_frame(b, !b.enabled ? 3 : hot ? 2 : 1);
+            if (!img) continue;
+            s.blit(*img, ox + b.r.x + shift, oy + b.r.y + shift);
+        }
         if (hot) draw_cursor_coin(s, ox + b.r.x - 30, oy + b.r.y + b.r.h / 2);
     }
 
@@ -676,7 +804,8 @@ void Frontend::draw_loading(Surface& s, int ox, int oy) {
 }
 
 void Frontend::draw_booty(Surface& s, int ox, int oy) {
-    if (const Sprite* b = pcx("STATEZ/BOOTY/SCREENZ/BG.PCX")) s.blit(*b, ox, oy);
+    // Eigenes Level: CUSTOMLEVEL.PCX statt BG.PCX (liegt daneben im Archiv, Zuordnung vermutet).
+    if (const Sprite* b = pcx(custom_started_ ? "STATEZ/BOOTY/SCREENZ/CUSTOMLEVEL.PCX" : "STATEZ/BOOTY/SCREENZ/BG.PCX")) s.blit(*b, ox, oy);
     // Münze dreht sich im Loch oben rechts (Lage aus dem Bild gemessen, Verwendung vermutet).
     draw_cursor_coin(s, ox + 497, oy + 123);
     const uint32_t yellow = rgb(255, 216, 0), white = rgb(255, 255, 255);

@@ -19,6 +19,12 @@ public:
     // Hintergrundmusik: intro einmal, danach theme in Schleife. XMI läuft über MIDI, WAV als Tonschleife;
     // intro leer = gleich das Thema, beide leer = Stille. Gleiche Musik wie bisher läuft ungestört weiter.
     virtual void music(const std::string& intro, const std::string& theme) = 0;
+    // Lautstärke der Optionen (0..1): sound für alle neuen Geräusche und Stimmen, music für die Musik (auch die
+    // laufende). Vorgabe: nichts (Testsinks).
+    virtual void set_levels(float sound, float music) {
+        (void)sound;
+        (void)music;
+    }
 };
 
 }  // namespace gruntz

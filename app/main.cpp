@@ -66,6 +66,8 @@ int run_session(const Options& opt, const GameData& data) {
     session.set_blur_borders(opt.blur_borders);
     // Freigeschaltete Level in progress.ini neben der Exe; Prüfläufe (Hintergrundmodus) haben alles frei.
     if (!background_mode()) session.set_progress_file(path_join(exe_directory(), "progress.ini"));
+    // Optionen aus dem Menü (Lautstärke, Scrollgeschwindigkeit) in options.ini neben der Exe, ebenso nicht im Prüflauf.
+    if (!background_mode()) session.set_options_file(path_join(exe_directory(), "options.ini"));
 
     std::string hover_button;
     if (!opt.level.empty()) {
