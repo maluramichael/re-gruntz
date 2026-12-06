@@ -162,3 +162,19 @@ Eingebunden wie unten beschrieben (`LevelPlay`). Änderungen an diesem Paket dab
 ## Tests
 
 `tests/test_game.cpp` (Filter `tile_rules` und `game_`), 87 Prüfungen, alle bestanden: Tabellen, Zuordnung an allen 54 Leveln, alle Level laden und laufen 15 s, LEVEL1-Objekte, Wegsuche (Wände, Wasser, Ecken, Ziel auf Wand), Schalter hebt Brücke, Gauntletz aufheben, Fels brechen mit Münze darunter, Schaufel, Tod durch Wasser/Loch/Todeskachel (Gebiet 3: BURN), Stacheln, Pfeil, Nahkampf, Auswahl, Determinismus und der Durchlauf von LEVEL1 bis zum Ausgang.
+
+## Abgleich mit der Spielhilfe (Karte 3455)
+
+Diese Regeln folgen der Spielhilfe des Originals und gehen den älteren Angaben oben vor (Prüfungen in `tests/test_hilfe.cpp`).
+
+- Kachel 209 ist eine Kreuzung: der geschobene Grunt läuft geradeaus weiter.
+- Jäger lassen ab, wenn der Gegner außer Reichweite ist. Smart Chaser wehren sich auch gegen Stärkere, Post Guards bleiben stehen.
+- Gauntletz- und Timebomber-Gegner brechen sich zum Gegner durch und zerschlagen ohne Anlass nichts.
+- Der Bomben-Grunt rennt zum befohlenen Ort. Bomber zünden beim Entdecken und rennen geradeaus.
+- Wingz blasen Tornados (Reichweite 4). Der Tornado wird noch nicht gezeichnet.
+- Stöße gehen auch ins Wasser. Toob Spikez lassen den Reifen platzen.
+- Spione übernehmen Spielzeugkisten, Kisten werden in Teamfarbe gezeichnet. Den Inhalt zeigt die Oberfläche noch nicht.
+- Ein Treffer beendet das Spielen mit Spielzeug. Unverwundbare verbrennen nicht, reaktive Rüstung wirkt auch gegen Geschosse, Bekehrte verlieren ihre KI.
+- Schriftrollen bleiben beim Besitzer, Werkzeugdiebe jagen nur Gruntz mit Werkzeug.
+
+Vermutet (die Hilfe sagt dazu nichts): Ablageort der Zeitbombe beim Timebomber, Umweg und Zündung der eigenen Bombe an einer Blockade, 500 ms Tornadoflug je Kachel.
