@@ -215,7 +215,7 @@ void LevelPlay::apply_changes() {
         if (c.kind == ObjectChange::Kind::Moved) {
             view_->move_item(c.item_id, c.x, c.y);
         } else if (c.kind == ObjectChange::Kind::Added) {
-            view_->add_item(c.item_id, c.image_set, c.x, c.y, c.ani, c.color, c.sorted);
+            view_->add_item(c.item_id, c.image_set, c.x, c.y, c.ani, c.color, c.layer);
         } else if (c.wwd_index >= 0) {
             view_->set_object_hidden(c.wwd_index, true);
         } else {

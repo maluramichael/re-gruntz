@@ -150,7 +150,7 @@ enum class TaskKind : uint8_t {
     LightFuse, StartRun, PlaceTimeBomb, TimeBombTick, TimeBombFast, TimeBombExplode, FinishSpy, FinishWand, FinishBrick,
     StartSuck, FinishSuck, CookGrunt,
     WormholeOpened, WormholeClose, WormholeGone, WormholeReopen, FinishTeleport,
-    HazardEmit, HazardKill, HazardIdle, SpotCheck, SpotResume,
+    HazardEmit, HazardKill, HazardIdle, SpotCheck, SpotResume, MoverTick, UfoRotate,
     TriggerDown, TriggerUp, TriggerLoop, SwitchEnable, Crumble, Tinkle, WinDone,
 };
 
@@ -356,6 +356,18 @@ struct Game::Impl {
         bool paused = false;
     };
     std::vector<SpotObj> spots;
+    // Regenwolken und UFOs (RainCloudController, UFOController): fahren ihren Weg ab und töten unterwegs.
+    struct MoverObj {
+        bool ufo = false;
+        int wwd_index = -1;
+        int32_t visual = 0, light[2] = {0, 0};
+        std::vector<TilePos> points;  // Start, dann die Punkte aus den Rechtecken
+        size_t at = 0;                // fährt von points[at] zum nächsten
+        int rate = 1000, delay = 0, rotate_rate = 3000;
+        bool clockwise = false;
+        uint32_t start = 0, rotate_start = 0;
+    };
+    std::vector<MoverObj> movers;
     int goo_count[4] = {0, 0, 0, 0};
     bool ovens[4][4] = {};
     std::vector<ItemObj> items;
@@ -1576,7 +1588,7 @@ struct Game::Impl {
 
     // Bild eines Objekts ersetzen: das WWD-Bild bzw. das zuletzt gezeigte verschwindet, ein neues erscheint.
     void replace_visual(int& wwd_index, int32_t& visual, int x, int y, const std::string& images, const std::string& ani,
-                        const std::string& color, bool sorted) {
+                        const std::string& color, int layer) {
         if (visual || wwd_index >= 0) {
             ObjectChange r;
             r.kind = ObjectChange::Kind::Removed;
@@ -1593,7 +1605,7 @@ struct Game::Impl {
         c.image_set = images;
         c.ani = ani;
         c.color = color;
-        c.sorted = sorted;
+        c.layer = layer;
         object_changes.push_back(c);
     }
     std::string area_dir() const { return "AREA" + std::to_string(rules->area()); }
@@ -1601,7 +1613,7 @@ struct Game::Impl {
     // ---- Fallen (StaticHazardController): ausbrechen, in Abständen töten, ruhen ----
     void show_hazard(HazardObj& hz) {
         replace_visual(hz.wwd_index, hz.visual, tile_center(hz.tile.x), tile_center(hz.tile.y), area_dir() + "/IMAGEZ/STATICHAZARD",
-                       area_dir() + "/ANIZ/STATICHAZARD" + (hz.idle ? "IDLE" : "GO") + ".ANI", "", true);
+                       area_dir() + "/ANIZ/STATICHAZARD" + (hz.idle ? "IDLE" : "GO") + ".ANI", "", 1);
     }
     void hazard_emit(size_t i) {
         HazardObj& hz = hazards[i];
@@ -1665,6 +1677,75 @@ struct Game::Impl {
             s.paused = true;
             s.pause_time = now;
             schedule(13650, Task{TaskKind::SpotResume, int32_t(i), 0, {}, 0});  // KILL_DURATION
+        }
+    }
+
+    // ---- Regenwolke und UFO ----
+    // Lage auf dem Weg zur Zeit t: von points[at] zum nächsten Punkt mit rate ms je Kachel (getLinearPosition).
+    void mover_position(const MoverObj& m, uint32_t t, double& x, double& y) const {
+        const TilePos a = m.points[m.at], b = m.points[(m.at + 1) % m.points.size()];
+        const double ax = tile_center(a.x), ay = tile_center(a.y), bx = tile_center(b.x), by = tile_center(b.y);
+        const double seg = m.rate * std::hypot(bx - ax, by - ay) / kTileSize;
+        const double f = seg > 0 ? std::min(1.0, std::max(0.0, double(t - m.start) / seg)) : 1.0;
+        x = ax + (bx - ax) * f;
+        y = ay + (by - ay) * f;
+    }
+    // UFOController.getSpotLightPosition: 64 Pixel links und rechts, dreht in 2 * rotateRate, neu ab je rotateRate.
+    void ufo_light(const MoverObj& m, int parity, double& x, double& y) const {
+        mover_position(m, now, x, y);
+        const double turn = std::min(1.0, std::max(0.0, double(now - m.rotate_start) / (m.rotate_rate * 2.0)));
+        const double angle = (parity > 0 ? 0.0 : 3.14159265358979) + turn * 2 * 3.14159265358979 * (m.clockwise ? 1 : -1);
+        x += std::cos(angle) * 64;
+        y += std::sin(angle) * 64;
+    }
+    void move_visual(int32_t id, double x, double y) {
+        ObjectChange c;
+        c.kind = ObjectChange::Kind::Moved;
+        c.item_id = id;
+        c.x = int32_t(std::lround(x));
+        c.y = int32_t(std::lround(y));
+        object_changes.push_back(c);
+    }
+    // DeathController.melt: Tod MELT, Pfütze sofort.
+    void melt(Grunt& g) {
+        if (g.dying) return;
+        int32_t x, y;
+        position(g, x, y);
+        set_death(g, "MELT");
+        sound("GRUNTZ/SOUNDZ/DEATHZ/DEATHZMELT1A", x, y);
+        spawn_puddle(g.tile, g.color);
+    }
+    void mover_tick(size_t i) {
+        MoverObj& m = movers[i];
+        schedule(m.ufo ? 50 : 100, Task{TaskKind::MoverTick, int32_t(i), 0, {}, 0});  // MELT_TICK, ZAP_TICK
+        if (m.points.size() > 1) {
+            // move: am Ziel delay ms warten, dann weiter zum nächsten Punkt.
+            for (;;) {
+                const TilePos a = m.points[m.at], b = m.points[(m.at + 1) % m.points.size()];
+                const uint32_t seg = uint32_t(m.rate * std::hypot(double(b.x - a.x), double(b.y - a.y))) + uint32_t(m.delay);
+                if (seg == 0 || now - m.start < seg) break;
+                m.start += seg;
+                m.at = (m.at + 1) % m.points.size();
+            }
+        }
+        double x, y;
+        mover_position(m, now, x, y);
+        move_visual(m.visual, x, y);
+        double lx[2] = {x, x}, ly[2] = {y, y};
+        if (m.ufo)
+            for (int k = 0; k < 2; ++k) {
+                ufo_light(m, k == 0 ? 1 : -1, lx[k], ly[k]);
+                move_visual(m.light[k], lx[k], ly[k]);
+            }
+        for (Grunt& g : grunts) {
+            if (!g.alive()) continue;
+            int32_t gx, gy;
+            position(g, gx, gy);
+            if (m.ufo) {
+                if (std::hypot(gx - lx[0], gy - ly[0]) <= 20 || std::hypot(gx - lx[1], gy - ly[1]) <= 20) melt(g);
+            } else if (std::hypot(gx - x, gy - y) <= 32) {
+                set_death(g, "ELECTROCUTE");
+            }
         }
     }
 
@@ -2452,6 +2533,11 @@ struct Game::Impl {
             case TaskKind::HazardKill: hazard_kill(size_t(t.owner)); return;
             case TaskKind::HazardIdle: hazard_idle(size_t(t.owner)); return;
             case TaskKind::SpotCheck: spot_check(size_t(t.owner)); return;
+            case TaskKind::MoverTick: mover_tick(size_t(t.owner)); return;
+            case TaskKind::UfoRotate:
+                movers[size_t(t.owner)].rotate_start = now;
+                schedule(uint32_t(movers[size_t(t.owner)].rotate_rate), Task{TaskKind::UfoRotate, t.owner, 0, {}, 0});
+                return;
             case TaskKind::SpotResume: {
                 SpotObj& s = spots[size_t(t.owner)];
                 s.action_time += now - s.pause_time;
@@ -2780,6 +2866,23 @@ struct Game::Impl {
                 sp.rate = o.damage > 0 ? o.damage : 1000;
                 sp.clockwise = o.direction == 1;
                 spots.push_back(sp);
+            } else if (logic == "RainCloud" || logic == "UFO") {
+                // buildLogic.ts: Weg = Startkachel und die Punkte aus den drei Rechtecken (left/top, right/bottom),
+                // speed = ms je Kachel (sonst 1000), damage = Wartezeit am Punkt; UFO: faceDir = Drehzeit (sonst
+                // 3000), direction 1 = im Uhrzeigersinn.
+                MoverObj mv;
+                mv.ufo = logic == "UFO";
+                mv.wwd_index = int(i);
+                mv.points.push_back(p);
+                for (const WwdRect* rc : {&o.move_rect, &o.hit_rect, &o.attack_rect}) {
+                    if (rc->left) mv.points.push_back(TilePos{rc->left, rc->top});
+                    if (rc->right) mv.points.push_back(TilePos{rc->right, rc->bottom});
+                }
+                mv.rate = o.speed ? o.speed : 1000;
+                mv.delay = o.damage;
+                mv.rotate_rate = o.face_dir ? o.face_dir : 3000;
+                mv.clockwise = o.direction == 1;
+                movers.push_back(mv);
             } else if (logic == "Teleporter") {
                 // buildLogic.ts Teleporter: Ziel speedX/speedY, smarts 1 = blau, sonst grün; offen.
                 WormholeObj wh;
@@ -2887,8 +2990,24 @@ struct Game::Impl {
         for (size_t i = 0; i < spots.size(); ++i) {
             int32_t x, y;
             spot_position(spots[i], 0, x, y);
-            replace_visual(spots[i].wwd_index, spots[i].visual, x, y, "AREA5/IMAGEZ/SPOTLIGHT", "", "#FF6666@60", true);
+            replace_visual(spots[i].wwd_index, spots[i].visual, x, y, "AREA5/IMAGEZ/SPOTLIGHT", "", "#FF6666@60", 1);
             spot_check(i);
+        }
+        for (size_t i = 0; i < movers.size(); ++i) {
+            MoverObj& m = movers[i];
+            const int32_t x = tile_center(m.points[0].x), y = tile_center(m.points[0].y);
+            const std::string& images = plane.objects[size_t(m.wwd_index)].image_set;
+            if (m.ufo) {
+                replace_visual(m.wwd_index, m.visual, x, y, level.resolve_image_set(images), area_dir() + "/ANIZ/UFO.ANI", "@60", 2);
+                for (int32_t& l : m.light) {
+                    int none = -1;
+                    replace_visual(none, l, x, y, "AREA8/IMAGEZ/SPOTLIGHT", "", "#FFFFFF@40", 2);
+                }
+                schedule(uint32_t(m.rotate_rate), Task{TaskKind::UfoRotate, int32_t(i), 0, {}, 0});
+            } else {
+                replace_visual(m.wwd_index, m.visual, x, y, "AREA7/IMAGEZ/RAINCLOUD", "", "#000000", 1);
+            }
+            mover_tick(i);
         }
         // Eigene Grunts kommen durch ein Wurmloch (GruntController.init: Enter, TELEPORT_TIME).
         bool first = true;
