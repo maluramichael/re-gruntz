@@ -43,6 +43,8 @@ public:
     // true, wenn seit dem letzten Aufruf Alt+Enter gedrückt wurde (einmal je Druck, gehalten nicht nochmal).
     bool take_fullscreen_toggle();
 
+    // System-Mauszeiger über der Zeichenfläche zeigen (Menü) oder nicht (Level zeichnet seinen eigenen, Karte 3263).
+    void set_system_cursor(bool visible) { system_cursor_ = visible; }
     // Mausfang erlaubt (im Level ja, im Menü nein). false gibt die Maus sofort frei.
     void set_mouse_capture(bool allowed);
     bool capture_armed() const { return armed_; }
@@ -95,6 +97,7 @@ private:
     char display_device_[32] = {};    // Bildschirm, dessen Auflösung umgestellt ist (MONITORINFOEX::szDevice)
     WINDOWPLACEMENT placement_ = {};  // Lage im Fenstermodus, für die Rückkehr aus randlos/Vollbild
     bool capture_allowed_ = true;
+    bool system_cursor_ = true;
     bool armed_ = false;    // Klick in die Zeichenfläche seit dem letzten Lösen
     bool clipped_ = false;  // ClipCursor ist von diesem Fenster gesetzt
 };

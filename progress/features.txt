@@ -40,9 +40,9 @@ Interface | Scroll with keys and screen edge | feature_scroll
 Interface | Tool and toy mouse cursors | -
 Interface | Sidebar: grunt portraits, health and stamina | -
 Interface | Sidebar: coins, secret letters and time | -
-Interface | Sidebar: tool and toy icons | -
+Interface | Sidebar: tool and toy icons | ui_side_bar_machine_icons
 Interface | Help books with in-game text | -
-Interface | In-game menu (pause, restart, quit) | -
+Interface | In-game menu (pause, restart, quit) | ui_side_bar_game_tab,flow_restart_level
 
 # Menüs
 Menu | Title screens | feature_menu_title

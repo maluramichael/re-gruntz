@@ -15,12 +15,6 @@ namespace gruntz::test {
 
 inline std::string num(long long v) { return std::to_string(v); }
 
-inline int32_t pickup_index(const std::string& item) {
-    for (int32_t i = 1; i < 200; ++i)
-        if (pickup_item(i) == item) return i;
-    return 0;
-}
-
 inline int32_t tool_index(const std::string& tool) {
     if (tool.empty()) return 0;
     for (int32_t i = 1; i < 40; ++i)

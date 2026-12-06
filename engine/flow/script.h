@@ -13,6 +13,7 @@
 //   drag x0 y0 x1 y1    Rahmen mit links aufziehen
 //   esc                 Esc drücken und loslassen
 //   button ID           Linksklick auf einen Menüknopf ("SINGLEPLAYER", "QUICKSTART", "STAGE1" ...)
+//                       oder im Level auf die Seitenleiste ("PAUSE", "QUIT", Reiter "TAB:GAMETAB" ...)
 //   grunt N             Linksklick auf den N-ten eigenen Grunt (1 = erster)
 //   tile TX TY          Linksklick auf die Mitte der Kachel (TX, TY) der Hauptebene
 //   rtile TX TY         Rechtsklick auf die Mitte der Kachel (TX, TY)

@@ -55,6 +55,8 @@ public:
     void set_size(int width, int height);
     // Ränder ums 640x480-Menü in breiten Fenstern: unscharfe, abgedunkelte Kopie (true) oder schwarz.
     void set_blur_borders(bool on) { blur_borders_ = on; }
+    // Seitenleiste und eigener Mauszeiger in jedem Level (LevelPlay side_bar), Vorgabe an; gilt ab dem nächsten Level.
+    void set_side_bar(bool on) { side_bar_ = on; }
 
     bool quit() const { return quit_; }
     Mode mode() const { return level_ ? Mode::Level : Mode::Frontend; }
@@ -88,6 +90,7 @@ private:
     const GameData& data_;
     int width_, height_;
     bool blur_borders_ = true;
+    bool side_bar_ = true;
     SoundSink* sink_;
     SpriteCache sprites_;  // Bilder des Frontends; jedes Level hat einen eigenen Speicher
     Frontend frontend_;

@@ -3470,6 +3470,10 @@ std::vector<std::string> Game::machine_slots() const {
     return std::vector<std::string>(std::begin(impl_->slots), std::end(impl_->slots));
 }
 
+std::string Game::next_megaphone_item() const { return impl_->next_megaphone_item(); }
+int Game::goo(int team) const { return impl_->goo_count[team & 3]; }
+bool Game::oven(int index, int team) const { return impl_->ovens[team & 3][index & 3]; }
+
 bool Game::give_slot(int slot, int32_t grunt_id) {
     Impl& m = *impl_;
     if (slot < 0 || slot >= 12 || m.slots[slot].empty()) return false;

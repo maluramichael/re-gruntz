@@ -128,6 +128,8 @@ int run_session(const Options& opt, const GameData& data) {
             }
             // Maus nur im Level einfangen, im Menü frei.
             window.set_mouse_capture(session.mode() == Session::Mode::Level);
+            // Im Level zeichnet die Engine den Mauszeiger selbst (Seitenleiste, Karte 3263).
+            window.set_system_cursor(session.mode() != Session::Mode::Level);
         }
         SessionInput in;
         ScriptFrame sf;

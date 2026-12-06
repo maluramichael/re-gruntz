@@ -42,6 +42,9 @@ const ToyInfo* toy_info(const std::string& toy);
 
 // Pickup-Nummer der WWD-Felder powerup/points (Dizgruntled Pickup.ts getPickupItem). 0 = nichts ("").
 std::string pickup_item(int32_t index);
+// Umkehrung: kleinste Pickup-Nummer des Gegenstands, 0 für unbekannt (Dizgruntled Pickup.ts getPickupIndex; Bilder
+// GAME/IMAGEZ/INGAMEICONZ/NORMCHIPZ/FRAMEnnn der Seitenleiste).
+int32_t pickup_index(const std::string& item);
 // Gegenstand aus dem Bildverweis eines InGameIcon ("GAME_INGAMEICONZ_TOOLZ_GAUNTLETZ" -> "GAUNTLETZ",
 // "GAME_INGAMEICONZ_TOYZ_BEACHBALLZ" -> "BEACHBALL", "GAME_INGAMEICONZ_SECRETW" -> "SECRETW").
 // Nachbau von getPickupItemFromImage; nimmt den rohen WWD-Verweis oder einen Archivpfad.

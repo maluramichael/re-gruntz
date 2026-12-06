@@ -106,6 +106,13 @@ std::string pickup_item(int32_t index) {
     return "TIMEBOMB";
 }
 
+int32_t pickup_index(const std::string& item) {
+    if (item.empty()) return 0;
+    for (int32_t i = 1; i < 100; ++i)
+        if (pickup_item(i) == item) return i;
+    return 0;
+}
+
 std::string pickup_item_from_image(const std::string& image_ref) {
     // Letzter Pfadteil, ohne Präfix "GAME_": "INGAMEICONZ_TOOLZ_GAUNTLETZ".
     std::string g = image_ref;

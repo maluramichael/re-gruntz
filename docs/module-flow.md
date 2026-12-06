@@ -11,6 +11,7 @@ Ordner `engine/flow/`, Test `tests/test_integration.cpp`. Führt die vier Pakete
 | `flow/sound_sink.h` | `SoundSink`: Schnittstelle für Töne und Musik |
 | `flow/level_totals.h/.cpp` | Münzen und Geheimbuchstaben eines Levels für den Bootybildschirm |
 | `flow/level_play.h/.cpp` | `LevelPlay`: Game + LevelView + Ton für ein Level, Kamera, Maus, Ereignisse, ANI-Ereignistöne, Ambient |
+| `flow/side_bar.h/.cpp` | `SideBar`: Seitenleiste im Level mit fünf Reitern (Karte 3263) |
 | `flow/session.h/.cpp` | `Session`: Frontend und Level im Wechsel, Musik, Esc, Sieg und Niederlage; `find_level_path` |
 | `app/main.cpp` | Fenster, Hauptschleife, Optionen an die Session, Skript, Bildaufnahmen |
 | `app/options.cpp`, `app/app.h` | Befehlszeile, Uhr |
@@ -25,7 +26,7 @@ Abhängigkeiten: `flow` nutzt `game`, `scene`, `anim`, `frontend`, `audio/sound_
 |---|---|
 | Frontend (Titel, Menü, Hilfe, Abspann) | `Frontend::update` mit Maus und Esc; `StartLevel` setzt das Level als ausstehend |
 | Freischalten | Level 1 bis `unlocked` wählbar, ein Gebiet ab seinem ersten Level, Training immer; Sieg in Level N schaltet N + 1 frei, Schnellstart nimmt das höchste freie Level. `gruntz.exe` liest und schreibt `progress.ini` neben der Exe (`unlocked = N`), im Hintergrundmodus ist alles frei (Karte 3262, Test `flow_unlock_levels`) |
-| Pause | P hält das Level an und lässt es weiterlaufen, ohne Anzeige; die Taste ist vermutet, nicht am Original geprüft (Test `flow_pause`) |
+| Pause | P oder "Pause Game" im Reiter Game der Seitenleiste hält das Level an und lässt es weiterlaufen; die Taste ist vermutet, nicht am Original geprüft (Tests `flow_pause`, `ui_side_bar_game_tab`). "Quit" im Reiter Game verlässt das Level wie Esc |
 | Kontrollpunkt und Neustart | Beim Ereignis `Checkpoint` sichert `LevelPlay` Spiel (`Game::snapshot`, Kopie des ganzen Zustands wie Dizgruntled `saveLevel`), Ansicht, Kamera und Tode; `Session::restart_from_checkpoint` setzt alles zurück, `Session::restart_level` lädt das Level neu. Vorläufig auf den Tasten C und R, bis das Spielmenü (Karte 3263) Knöpfe hat; wie das Original nach einer Niederlage fragt, ist nicht geprüft (Tests `flow_restart_from_checkpoint`, `flow_restart_level`) |
 | Laden | Frontend zeigt den Ladebildschirm; im nächsten Schritt lädt `LevelPlay` (blockiert, die Bildzeit danach wird auf 100 ms gekappt) |
 | Level | `LevelPlay::update`; Esc: `Frontend::show_menu` (Levelwahl des Gebiets); `Won`: sofort `show_booty` (die Logik meldet Won erst nach der Abgangsanimation); `Lost`: nach 2 s `show_booty` |
@@ -39,7 +40,24 @@ Abhängigkeiten: `flow` nutzt `game`, `scene`, `anim`, `frontend`, `audio/sound_
 
 - Fensterpixel auf Bildpixel: `x * bild_breite / fenster_breite` (wie `run_menu` im Frontend-Paket), stimmt bei `-scale 2` und bei vergrößertem Fenster. Bildpixel auf Weltpixel: `kamera + x` (Hauptebene, ohne Parallaxe), wie in `docs/module-game.md`.
 - Linksklick (Loslassen mit höchstens 4 Pixeln Bewegung): `select_at`, sonst `command_use`. Ziehen mit links: `select_rect`, der Rahmen wird weiß gezeichnet. Umschalt fügt zur Auswahl hinzu. Rechtsklick (beim Drücken): `command_move`. Die Schwelle von 4 Pixeln ist eigene Festlegung.
+- Seitenleiste (Session-Vorgabe an, `Session::set_side_bar`; `LevelPlay` ohne sie für die übrigen Tests): rechts 160 Pixel, das Spielfeld (`play_w`) ist so viel schmaler, die Kamera begrenzt und zentriert danach. Maus über der Leiste geht nicht ans Spielfeld (Tasten dort gelten als losgelassen). `bar_input` läuft jedes Bild vor der Pause, damit "Pause Game" sie auch wieder aufhebt. Ist das Bild höher als 480, bleibt die Leiste unten schwarz.
+- Mauszeiger: im Level zeichnet `LevelPlay` ihn selbst über Spielfeld und Leiste, der Windows-Zeiger ist dort über `WM_SETCURSOR` aus (`Window::set_system_cursor`, wie re-nfsu), im Menü an. Bild: `GAME/IMAGEZ/CURSORZ/<Werkzeug>` bzw. `<Werkzeug>Z` des ersten gewählten Grunts, sonst `POINTER`, jeweils das erste Bild. Die PIDs sind 32x32 ohne Versatz; Klickpunkt links oben ist vermutet. Ob und wann das Original die 10 bis 16 Bilder je Zeiger abspielt, ist nicht geprüft. Spielzeugzeiger (beim Ziehen eines Spielzeugs, Dizgruntled `dragToy`) fehlen.
 - Scrollen wie bisher: Pfeiltasten/WASD oder Maus am Bildrand (8 Pixel, 400 Pixel je Sekunde, vermutet), Mausrand nur mit echter Maus und Fenster im Vordergrund.
+
+## Seitenleiste
+
+Bilder aus `GAME/IMAGEZ/STATUSBAR`, Lage nach Dizgruntled `client/src/draw/SideBar.ts` (Mitte der Leiste 80 Pixel rechts der linken Kante, 240 von oben; Bilder um ihren Anker gezeichnet). Teile mit Teamfarbe in ORANGE.
+
+| Reiter | Inhalt |
+|---|---|
+| Gruntz | Vier Öfen (`GRUNTOVEN` Bild 26 voll, 1 leer, `Game::oven`), Brunnen mit Goo (`Game::goo`; Dizgruntled schneidet das obere Goo-Bild auf 45 Pixel je Pfütze zu, hier wird es ganz, nur höher gezeichnet, eigene Vereinfachung) |
+| Resource | Grunt-Maschine: die 12 Plätze aus `Game::machine_slots` als `INGAMEICONZ/NORMCHIPZ/FRAME<Pickup-Nummer>`, der nächste Megaphon-Gegenstand grau (`GREYCHIPZ`, `Game::next_megaphone_item`). Ohne das Einfahren der Chips (Dizgruntled tween über 1000 ms). Ein Chip lässt sich noch nicht an einen Grunt geben |
+| Statz, Multiplayer | Nur der Rahmen, Dizgruntled zeichnet dort auch nichts |
+| Game | Warpsteine (Stufe im Gebiet - 1), "Pause Game", "Save Game", "Load Game", "Quit" (Bild 2 unter der Maus), "Destruct". Save, Load und Destruct tun noch nichts (Karte 3262) |
+
+Im Original liegen unter `STATUSBAR/TABZ/GAMETAB` auch `AUDIO`, `DISPLAY`, `SETTINGS`, `REPLAYLEVEL`, `QUITTOMAINMENU`, `RESUME`, `MISSIONSTATUS`, `PLAYNEXTLEVEL` und unter `TABZ/DIALOG` ein Ja/Nein-Dialog (`AREYOUSURE`, `YES`, `NO`, `REASON`, `STATZ`). Dizgruntled nutzt sie nicht; wie das Original sie anordnet, ist nicht geprüft. Hilfebücher (Ereignis `Help`) zeigen noch keinen Text: Dizgruntled hat die Texte in `HelpText.ts` abgeschrieben, Spieltext kommt aber nicht ins öffentliche Repo. Ob sie zur Laufzeit aus den Spieldaten oder der Exe zu lesen sind, ist nicht geprüft.
+
+Prüfung: `tests/test_side_bar.cpp` (`ui_side_bar_game_tab`: Reiter, Pause an und aus, Spielzeit, Ziehen über der Leiste, Quit; `ui_side_bar_machine_icons`: Chip der Schaufel nach dem Megaphon; `ui_tool_cursor`: Zeigerwahl und Zeichnen über der Leiste). Bilder: `~/.claude/screenshots/re-gruntz/3263/`.
 
 ## Darstellung
 
@@ -78,6 +96,6 @@ Level 1 ganz per Skript (nach der Reihenfolge von `game_win_level1`): `integrati
 
 - Ton nur nach Lage zur Kamera, Werte eigene Festlegung. Hörprobe auf dem XP-Testrechner steht aus (dort lief der Ton, angehört wurde nichts).
 - ANI-Ereignisse der Levelobjekte (Vögel, Fallen, Warlord) werden nicht abgespielt, nur die der Grunts.
-- Kein Mauszeiger aus dem Spiel (Windows-Pfeil), keine Seitenleiste, kein Hilfetext bei Hilfebüchern (Ereignis `Help` wird nicht angezeigt), keine Pause.
+- Kein Hilfetext bei Hilfebüchern (Ereignis `Help` wird nicht angezeigt). Seitenleiste ohne Ziehen aus Maschine und Ofen, ohne Statz-Werte; Zeiger ohne Animation und ohne Spielzeugzeiger (siehe Seitenleiste).
 - Nach Niederlage gibt es kein "Nochmal", der Bootybildschirm kommt wie nach einem Sieg.
 - Laden blockiert die Schleife, ist aber kurz: `LevelPlay` samt erstem Bild braucht für das langsamste der 54 Level (AREA8 LEVEL32) 23 ms auf beast (gemessen 06.12.2026, Karte 3268). Der Ladebalken füllt sich vorher zeitgesteuert über 1500 ms und steht während des Ladens voll. Ein Lade-Thread lohnt sich daher nicht; auf usagi (XP) ist die Zeit nicht gemessen.

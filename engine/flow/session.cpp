@@ -83,7 +83,7 @@ void Session::enter_level(const std::string& level_path) {
         level_.reset();
         if (sink_) sink_->stop_all();
         music_.clear();
-        level_ = std::make_unique<LevelPlay>(data_, level_path, width_, height_, sink_);
+        level_ = std::make_unique<LevelPlay>(data_, level_path, width_, height_, sink_, side_bar_);
         ++levels_started_;
     } catch (const std::exception& ex) {
         // Kaputtes oder fehlendes Level: zurück ins Menü statt Abbruch.
@@ -153,9 +153,14 @@ void Session::update(int ms, const SessionInput& in) {
             leave_level(false);
             return;
         }
+        const SideBar::Action bar = level_->bar_input(eff.pointer);
+        if (bar == SideBar::Action::Quit) {
+            leave_level(false);
+            return;
+        }
         const bool pause_press = eff.pause && !pause_was_down_;
         pause_was_down_ = eff.pause;
-        if (pause_press) {
+        if (pause_press || bar == SideBar::Action::Pause) {
             paused_ = !paused_;
             log_line(paused_ ? "Pause" : "weiter");
         }
@@ -212,7 +217,9 @@ void Session::draw(Surface& target) {
 bool Session::locate(const ScriptStep& step, int& x, int& y) {
     switch (step.kind) {
     case ScriptStep::Kind::Button:
-        if (level_ || !frontend_.button_center(step.text, x, y)) return false;
+        // Im Level: Knöpfe und Reiter der Seitenleiste ("PAUSE", "QUIT", "TAB:GAMETAB").
+        if (level_) return level_->side_bar() && level_->side_bar()->button_center(step.text, level_->play_w(), x, y);
+        if (!frontend_.button_center(step.text, x, y)) return false;
         // Knöpfe liegen in 640x480, das Frontend zeichnet diese Fläche mittig.
         x += (width_ - kFrontendW) / 2;
         y += (height_ - kFrontendH) / 2;
