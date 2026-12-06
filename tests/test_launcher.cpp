@@ -75,8 +75,10 @@ void source_files(const std::string& dir, std::vector<std::string>& out) {
     do {
         const std::string name = f.cFileName;
         if (name == "." || name == "..") continue;
-        if (f.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) source_files(dir + "/" + name, out);
-        else if (std::regex_search(name, std::regex("\\.(cpp|h|inc)$"))) out.push_back(dir + "/" + name);
+        if (f.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)
+            source_files(dir + "/" + name, out);
+        else if (std::regex_search(name, std::regex("\\.(cpp|h|inc)$")))
+            out.push_back(dir + "/" + name);
     } while (FindNextFileA(h, &f));
     FindClose(h);
 }
@@ -149,9 +151,11 @@ GRUNTZ_TEST(launcher_covers_every_switch_and_ini_key) {
     const std::string rc = read_file(root + "/launcher/launcher.rc");
     std::string missing;
     for (const LauncherSwitch& s : launcher_switches())
-        if (rc.find(std::string(s.control_name) + ",") == std::string::npos) missing += " " + std::string(s.control_name);
+        if (rc.find(std::string(s.control_name) + ",") == std::string::npos)
+            missing += " " + std::string(s.control_name);
     for (const LauncherIniKey& k : launcher_ini_keys())
-        if (rc.find(std::string(k.control_name) + ",") == std::string::npos) missing += " " + std::string(k.control_name);
+        if (rc.find(std::string(k.control_name) + ",") == std::string::npos)
+            missing += " " + std::string(k.control_name);
     check(missing.empty(), "alle Bedienelemente stehen in launcher.rc" + missing);
 }
 
@@ -162,14 +166,25 @@ GRUNTZ_TEST(launcher_command_line_reaches_the_engine) {
           "Normalstart mit Vorgaben und Backslash am Ende");
 
     const SwitchValues v = {
-        {"res", L"1024x768"},   {"scale", L"3x"},        {"speed", L"16x"},
-        {"level", L"GAME/BATTLEZ/RUMBLE IN THE ROCKZ"},  {"solve", L"1"},
-        {"menu", L"main:SINGLEPLAYER"},                  {"cam", L"120, -40"},
-        {"quit", L"12,5"},      {"shot", L"C:\\Mit Leerzeichen\\bild.bmp"},
-        {"shot-at", L"7"},      {"script", L"t=7000:grunt 1; +300:quit"},
-        {"record", L"C:\\Stand\\"},                      {"replay", L"alt.txt"},
-        {"music", L"a b.xmi"},  {"sound", L"klick.wav"}, {"headless", L"1"},
-        {"background", L"1"},   {"grunts", L"1"},        {"grunt-gallery", L"1"},
+        {"res", L"1024x768"},
+        {"scale", L"3x"},
+        {"speed", L"16x"},
+        {"level", L"GAME/BATTLEZ/RUMBLE IN THE ROCKZ"},
+        {"solve", L"1"},
+        {"menu", L"main:SINGLEPLAYER"},
+        {"cam", L"120, -40"},
+        {"quit", L"12,5"},
+        {"shot", L"C:\\Mit Leerzeichen\\bild.bmp"},
+        {"shot-at", L"7"},
+        {"script", L"t=7000:grunt 1; +300:quit"},
+        {"record", L"C:\\Stand\\"},
+        {"replay", L"alt.txt"},
+        {"music", L"a b.xmi"},
+        {"sound", L"klick.wav"},
+        {"headless", L"1"},
+        {"background", L"1"},
+        {"grunts", L"1"},
+        {"grunt-gallery", L"1"},
     };
     check(check_switches(v).empty(), "alle Werte gültig");
     DisplaySettings display;
@@ -231,15 +246,16 @@ GRUNTZ_TEST(launcher_option_lists_write_their_keys) {
         GameOptions o;
         list.value(o) = list.first;
         write_game_options(ini, o);
-        const bool low = read_file(ini).find(std::string(list.key) + " = " + std::to_string(list.first)) != std::string::npos;
+        const bool low =
+            read_file(ini).find(std::string(list.key) + " = " + std::to_string(list.first)) != std::string::npos;
         // Der höchste Eintrag überlebt clamp beim Lesen.
         list.value(o) = list.first + list.count - 1;
         write_game_options(ini, o);
         GameOptions back;
         read_game_options(ini, back);
-        check(low && list.value(back) == list.first + list.count - 1,
-              std::string(list.key) + ": " + std::to_string(list.first) + " bis " +
-                  std::to_string(list.first + list.count - 1));
+        check(low && list.value(back) == list.first + list.count - 1, std::string(list.key) + ": " +
+                                                                          std::to_string(list.first) + " bis " +
+                                                                          std::to_string(list.first + list.count - 1));
     }
     DeleteFileA(ini.c_str());
 }

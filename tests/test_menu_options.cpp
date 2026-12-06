@@ -2,8 +2,8 @@
 // Menüseiten mit Schrift, Knöpfen und Tönen des Menüs (Projektinhaber 06.12.2026). Aufbau: docs/module-frontend.md.
 #include <direct.h>
 
-#include <cstdlib>
 #include <cstdio>
+#include <cstdlib>
 #include <string>
 #include <vector>
 
@@ -19,7 +19,9 @@ using gruntz::test::check;
 
 namespace {
 
-std::string num(long long v) { return std::to_string(v); }
+std::string num(long long v) {
+    return std::to_string(v);
+}
 
 struct LevelSink : SoundSink {
     float got_sound = -1, got_music = -1;
@@ -95,9 +97,11 @@ GRUNTZ_TEST_DATA(feature_menu_options) {
     check(press(s, "OPTIONZ") && s.frontend().page() == Frontend::Page::Options, "Hauptmenü OPTIONZ öffnet die Seite");
     s.update(16, idle);
     check(press(s, "SOUND-") && press(s, "SOUND-"), "zweimal Geräusche leiser");
-    check(s.frontend().options().sound == 8 && sink.got_sound > 0.79f && sink.got_sound < 0.81f, "Geräusche 80 % am Ton (" + num(s.frontend().options().sound) + ")");
+    check(s.frontend().options().sound == 8 && sink.got_sound > 0.79f && sink.got_sound < 0.81f,
+          "Geräusche 80 % am Ton (" + num(s.frontend().options().sound) + ")");
     check(press(s, "MUSIC-") && sink.got_music > 0.89f && sink.got_music < 0.91f, "Musik 90 %");
-    check(press(s, "SCROLL+") && press(s, "SCROLL+") && press(s, "SCROLL+") && s.frontend().options().scroll == 5, "Scrollen bis 5, nicht weiter");
+    check(press(s, "SCROLL+") && press(s, "SCROLL+") && press(s, "SCROLL+") && s.frontend().options().scroll == 5,
+          "Scrollen bis 5, nicht weiter");
     GameOptions saved;
     read_game_options(ini, saved);
     check(saved == s.frontend().options(), "options.ini nach jeder Änderung geschrieben");
@@ -135,9 +139,11 @@ GRUNTZ_TEST_DATA(feature_menu_custom_levels) {
     s.jump_to("single");
     SessionInput idle;
     s.update(16, idle);
-    check(press(s, "CUSTOMLEVELZ") && s.frontend().page() == Frontend::Page::Custom, "Einzelspieler CUSTOMLEVELZ öffnet die Seite");
+    check(press(s, "CUSTOMLEVELZ") && s.frontend().page() == Frontend::Page::Custom,
+          "Einzelspieler CUSTOMLEVELZ öffnet die Seite");
     const std::vector<std::string>& list = s.frontend().custom_levels();
-    check(list.size() == 1 && list[0].find("MyQuest.wwd") != std::string::npos, "nur das Questz-Level gelistet (" + num(static_cast<long long>(list.size())) + ")");
+    check(list.size() == 1 && list[0].find("MyQuest.wwd") != std::string::npos,
+          "nur das Questz-Level gelistet (" + num(static_cast<long long>(list.size())) + ")");
     s.frontend().set_loading_auto_ms(0);
     check(press(s, "CUSTOM1"), "Eintrag angeklickt");
     for (int t = 0; t < 3000 && !s.level(); t += 20) s.update(20, idle);
@@ -148,8 +154,10 @@ GRUNTZ_TEST_DATA(feature_menu_custom_levels) {
     for (int t = 0; t < 200; t += 20) s.update(20, idle);
     s.update(20, esc);
     s.update(20, idle);
-    check(press(s, "YES") && !s.level() && s.frontend().page() == Frontend::Page::Custom, "Esc, Yes: zurück zu den eigenen Leveln");
-    check(!s.frontend().level_won(path_join(dir, "MyQuest.wwd")) && s.frontend().unlocked() == 1, "eigenes Level schaltet nichts frei");
+    check(press(s, "YES") && !s.level() && s.frontend().page() == Frontend::Page::Custom,
+          "Esc, Yes: zurück zu den eigenen Leveln");
+    check(!s.frontend().level_won(path_join(dir, "MyQuest.wwd")) && s.frontend().unlocked() == 1,
+          "eigenes Level schaltet nichts frei");
     std::remove(path_join(dir, "MyQuest.wwd").c_str());
     std::remove(path_join(dir, "MyBattle.wwd").c_str());
 }
@@ -217,6 +225,7 @@ GRUNTZ_TEST_DATA(flow_save_load_game) {
     const bool clicked = press(s, "LOADGAME");
     // press läuft nach dem Laden noch einen Schritt (Loslassen): Levelzeit höchstens 20 ms weiter.
     const uint32_t lt = s.level() ? s.level()->game().time_ms() : 0;
-    check(clicked && s.level() && lt >= sg.time_ms && lt <= sg.time_ms + 20, "Einzelspieler LOADGAME lädt den Stand (Levelzeit " + num(lt) + ")");
+    check(clicked && s.level() && lt >= sg.time_ms && lt <= sg.time_ms + 20,
+          "Einzelspieler LOADGAME lädt den Stand (Levelzeit " + num(lt) + ")");
     std::remove(path.c_str());
 }

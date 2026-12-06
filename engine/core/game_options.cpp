@@ -29,14 +29,22 @@ void read_game_options(const std::string& path, GameOptions& o) {
         std::string key = line.substr(0, eq);
         while (!key.empty() && (key.back() == ' ' || key.back() == '\t')) key.pop_back();
         const int v = std::atoi(line.c_str() + eq + 1);
-        if (key == "sound_volume") o.sound = v;
-        else if (key == "music_volume") o.music = v;
-        else if (key == "scroll_speed") o.scroll = v;
-        else if (key == "battle_opponent1") o.battle_opponent[0] = v;
-        else if (key == "battle_opponent2") o.battle_opponent[1] = v;
-        else if (key == "battle_opponent3") o.battle_opponent[2] = v;
-        else if (key == "battle_max_gruntz") o.battle_max_gruntz = v;
-        else if (key == "skip_intro") o.skip_intro = v != 0;
+        if (key == "sound_volume")
+            o.sound = v;
+        else if (key == "music_volume")
+            o.music = v;
+        else if (key == "scroll_speed")
+            o.scroll = v;
+        else if (key == "battle_opponent1")
+            o.battle_opponent[0] = v;
+        else if (key == "battle_opponent2")
+            o.battle_opponent[1] = v;
+        else if (key == "battle_opponent3")
+            o.battle_opponent[2] = v;
+        else if (key == "battle_max_gruntz")
+            o.battle_max_gruntz = v;
+        else if (key == "skip_intro")
+            o.skip_intro = v != 0;
     }
     o.clamp();
 }

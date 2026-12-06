@@ -2,17 +2,20 @@
 // Teamfarben: Grunt-Bilder tragen die Grundfarbe GREENTOOL (Werkzeug-Grunts) oder GREENTOY (Spielzeug-Grunts);
 // eine Teamfarbe tauscht die Teamfarbtöne gegen die gleichen Indizes aus <FARBE>TOOL.PAL bzw. <FARBE>TOY.PAL.
 //
-// Herkunft: Dizgruntled client/src/rez/Resources.ts (getColorMapRez) und getImageRez.ts: Farbe für Farbe, Schlüssel ist der
-// RGB-Wert aus GREENTOOL, Ziel derselbe Index in <FARBE>TOOL. Die Spielzeug-Paletten nutzt Dizgruntled nicht; hier
+// Herkunft: Dizgruntled client/src/rez/Resources.ts (getColorMapRez) und getImageRez.ts: Farbe für Farbe, Schlüssel ist
+// der RGB-Wert aus GREENTOOL, Ziel derselbe Index in <FARBE>TOOL. Die Spielzeug-Paletten nutzt Dizgruntled nicht; hier
 // zusätzlich, weil die 613 Spielzeugbilder genau GREENTOY tragen (s. u.).
 //
 // Belegt am Archiv (GRUNTZ.REZ):
-//   - GRUNTZ/PALETTEZ hat 17 Farben je als TOOL und TOY (BLACK, BLUE, CYAN, DKBLUE, DKGREEN, DKRED, DKYELLOW, GREEN, GREY,
+//   - GRUNTZ/PALETTEZ hat 17 Farben je als TOOL und TOY (BLACK, BLUE, CYAN, DKBLUE, DKGREEN, DKRED, DKYELLOW, GREEN,
+//   GREY,
 //     HOTPINK, ORANGE, PINK, PURPLE, RED, TURQ, WHITE, YELLOW) plus TOOL.PAL/TOY.PAL (TOOL.PAL gleich GREENTOOL.PAL).
-//   - GREENTOOL und ORANGETOOL/REDTOOL/BLUETOOL unterscheiden sich an genau 46 Indizes (80, 81, 87, ... 224), GREENTOOL hat
+//   - GREENTOOL und ORANGETOOL/REDTOOL/BLUETOOL unterscheiden sich an genau 46 Indizes (80, 81, 87, ... 224), GREENTOOL
+//   hat
 //     keine doppelten Farben; GREENTOY gegen ORANGETOY ebenfalls 46 Indizes (75, 76, 83, ...).
 //   - 12.120 PIDs tragen genau GREENTOOL als eingebettete Palette, 613 genau GREENTOY, alle mit Flag 512 und 256;
-//     weitere 139 mit Flag 512 eine abgewandelte Palette (z. B. BRICKGRUNT/<RICHTUNG>/ITEM, GAUNTLETZGRUNT/<RICHTUNG>/HIT).
+//     weitere 139 mit Flag 512 eine abgewandelte Palette (z. B. BRICKGRUNT/<RICHTUNG>/ITEM,
+//     GAUNTLETZGRUNT/<RICHTUNG>/HIT).
 // Vermutet: Flag 512 im PID-Kopf heißt "Teamfarbe anwenden".
 #include <array>
 #include <cstdint>

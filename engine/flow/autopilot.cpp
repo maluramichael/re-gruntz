@@ -42,7 +42,8 @@ SolveResult solve_level(LevelPlay& lp, uint32_t max_ms) {
     TilePos fort{-1, -1};
     for (const WwdObject& o : lp.level().main_plane().objects) {
         if (o.logic == "ExitTrigger") fort = tile_at(o.x, o.y);
-        if (o.logic == "CoveredPowerup" && pickup_item(o.powerup).compare(0, 9, "WARPSTONE") == 0) r.has_warpstone = true;
+        if (o.logic == "CoveredPowerup" && pickup_item(o.powerup).compare(0, 9, "WARPSTONE") == 0)
+            r.has_warpstone = true;
         if (o.logic == "InGameIcon" && o.image_set.find("WARPSTONE") != std::string::npos) r.has_warpstone = true;
     }
     if (fort.x < 0) return done("kein Fort (ExitTrigger) im Level");
@@ -51,13 +52,15 @@ SolveResult solve_level(LevelPlay& lp, uint32_t max_ms) {
     if (!id) return done("kein lebender eigener Grunt nach 12 s");
     // Der Warpstein kommt direkt in die Hand: ein Aufheben am Start kann in Gefahren liegen (Level 24: Küchenschleim).
     if (!lp.game().give_tool(id, "WARPSTONEZ1")) return done("Werkzeug Warpstein nicht vergeben");
-    // Ans Fort: erst die Kacheln im 3x3-Feld, die frei sind; ein laufender Grunt lässt sich nicht versetzen, also warten.
+    // Ans Fort: erst die Kacheln im 3x3-Feld, die frei sind; ein laufender Grunt lässt sich nicht versetzen, also
+    // warten.
     bool placed = false;
     for (int attempt = 0; attempt < 20 && !placed; ++attempt) {
         for (int dy = 1; dy >= -1 && !placed; --dy)
             for (int dx = -1; dx <= 1 && !placed; ++dx) {
                 const TilePos p{fort.x + dx, fort.y + dy};
-                if (lp.game().grunt_at(p) == 0 || lp.game().grunt_at(p) == id) placed = lp.game().place_grunt(id, p, true);
+                if (lp.game().grunt_at(p) == 0 || lp.game().grunt_at(p) == id)
+                    placed = lp.game().place_grunt(id, p, true);
             }
         if (!placed) run(lp, 500);
     }

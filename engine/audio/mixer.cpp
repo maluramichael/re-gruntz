@@ -110,8 +110,10 @@ void Mixer::render(int16_t* out, size_t frames) {
     ScopedLock guard(lock_);
     mix_.assign(frames * 2, 0.0f);
     for (size_t i = 0; i < voices_.size();) {
-        if (mix_voice(voices_[i], frames)) ++i;
-        else voices_.erase(voices_.begin() + std::ptrdiff_t(i));
+        if (mix_voice(voices_[i], frames))
+            ++i;
+        else
+            voices_.erase(voices_.begin() + std::ptrdiff_t(i));
     }
     for (size_t i = 0; i < frames * 2; ++i) {
         const float s = std::floor(mix_[i] * master_ + 0.5f);

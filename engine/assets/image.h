@@ -33,9 +33,10 @@ struct Palette {
 // Mit kEmbeddedPalette liegen die letzten 768 Byte als Palette in der Datei.
 struct PidImage {
     enum Flags : uint32_t {
-        kTransparent = 1,          // Bild hat durchsichtige Stellen (vermutet; durchsichtig sind übersprungene Pixel und die Schlüsselfarbe)
-        kRle = 32,                 // Lauflängen mit übersprungenen Pixeln (libwap: "compression")
-        kEmbeddedPalette = 128,    // eigene Palette am Dateiende
+        kTransparent = 1,  // Bild hat durchsichtige Stellen (vermutet; durchsichtig sind übersprungene Pixel und die
+                           // Schlüsselfarbe)
+        kRle = 32,         // Lauflängen mit übersprungenen Pixeln (libwap: "compression")
+        kEmbeddedPalette = 128,  // eigene Palette am Dateiende
     };
 
     int width = 0;

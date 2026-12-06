@@ -11,7 +11,9 @@ namespace {
 uint32_t be32(ByteView v, size_t o) {
     return (uint32_t(v[o]) << 24) | (uint32_t(v[o + 1]) << 16) | (uint32_t(v[o + 2]) << 8) | uint32_t(v[o + 3]);
 }
-uint16_t be16(ByteView v, size_t o) { return uint16_t((v[o] << 8) | v[o + 1]); }
+uint16_t be16(ByteView v, size_t o) {
+    return uint16_t((v[o] << 8) | v[o + 1]);
+}
 
 uint32_t read_vlq(ByteReader& r) {
     uint32_t v = 0;
@@ -81,7 +83,8 @@ MidiSong MidiSong::parse(ByteView smf) {
                 const ByteView data = body.sub(r.pos(), n);
                 r.skip(n);
                 ++song.meta_events;
-                if (type == 0x2f) ended = true;
+                if (type == 0x2f)
+                    ended = true;
                 else if (type == 0x51 && n == 3) {
                     raw.push_back({tick, true, (uint32_t(data[0]) << 16) | (uint32_t(data[1]) << 8) | data[2]});
                     ++song.tempo_changes;
@@ -178,8 +181,10 @@ void MidiSequencer::send(uint32_t message, const Sink& out) {
     const uint8_t status = uint8_t(message);
     const uint8_t kind = status & 0xf0, ch = status & 0x0f;
     const uint8_t d1 = uint8_t(message >> 8) & 0x7f, d2 = uint8_t(message >> 16) & 0x7f;
-    if (kind == 0x90 && d2 > 0) held_[ch][d1] = 1;
-    else if (kind == 0x80 || kind == 0x90) held_[ch][d1] = 0;
+    if (kind == 0x90 && d2 > 0)
+        held_[ch][d1] = 1;
+    else if (kind == 0x80 || kind == 0x90)
+        held_[ch][d1] = 0;
     else if (kind == 0xb0 && d1 == 7) {
         channel_volume_[ch] = d2;
         const uint32_t scaled = uint32_t(std::lround(d2 * double(volume_)));

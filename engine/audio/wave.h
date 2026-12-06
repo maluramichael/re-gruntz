@@ -25,7 +25,7 @@ struct PcmFormat {
 // Sicht auf eine WAV-Datei im Archiv (keine Kopie der Proben).
 struct WaveSound {
     PcmFormat format;
-    ByteView samples;  // Inhalt des "data"-Blocks
+    ByteView samples;                 // Inhalt des "data"-Blocks
     std::vector<std::string> chunks;  // Blocknamen in Dateireihenfolge, z. B. "fmt ", "data"
 
     uint32_t frames() const { return format.frame_bytes() ? uint32_t(samples.size / format.frame_bytes()) : 0; }

@@ -7,7 +7,9 @@ namespace gruntz {
 
 namespace {
 
-uint32_t le32(const uint8_t* p) { return uint32_t(p[0]) | uint32_t(p[1]) << 8 | uint32_t(p[2]) << 16 | uint32_t(p[3]) << 24; }
+uint32_t le32(const uint8_t* p) {
+    return uint32_t(p[0]) | uint32_t(p[1]) << 8 | uint32_t(p[2]) << 16 | uint32_t(p[3]) << 24;
+}
 
 // Bitleser, niederwertiges Bit zuerst (Smacker).
 class Bits {
@@ -210,9 +212,10 @@ void SmackerVideo::decode_palette(const uint8_t* p, size_t size) {
 }
 
 void SmackerVideo::decode_video(const uint8_t* p, size_t size) {
-    static const int kRuns[64] = {1,  2,  3,  4,  5,  6,  7,  8,  9,  10, 11, 12, 13, 14, 15,  16,  17,  18,  19,   20,   21,  22,
-                                  23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37,  38,  39,  40,  41,   42,   43,  44,
-                                  45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 128, 256, 512, 1024, 2048};
+    static const int kRuns[64] = {1,  2,  3,  4,  5,  6,  7,  8,  9,  10, 11, 12,  13,  14,  15,   16,
+                                  17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28,  29,  30,  31,   32,
+                                  33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44,  45,  46,  47,   48,
+                                  49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 128, 256, 512, 1024, 2048};
     Bits b(p, size);
     mmap_->reset();
     mclr_->reset();
@@ -225,69 +228,71 @@ void SmackerVideo::decode_video(const uint8_t* p, size_t size) {
         const int type = type_->decode(b);
         int run = kRuns[(type >> 2) & 0x3F];
         switch (type & 3) {
-        case 0:  // MONO: zwei Farben, 16-Bit-Maske
-            while (run-- > 0 && blk < blocks) {
-                const int clr = mclr_->decode(b);
-                int map = mmap_->decode(b);
-                uint8_t* out = &pixels_[size_t(blk / bw) * stride * 4 + size_t(blk % bw) * 4];
-                const uint8_t hi = uint8_t(clr >> 8), lo = uint8_t(clr);
-                for (int y = 0; y < 4; ++y, out += stride, map >>= 4)
-                    for (int x = 0; x < 4; ++x) out[x] = (map >> x) & 1 ? hi : lo;
-                ++blk;
-            }
-            break;
-        case 1: {  // FULL: 16 Pixel einzeln (SMK4 auch doppelt)
-            int mode = 0;
-            if (v4_) {
-                if (b.bit()) mode = 1;
-                else if (b.bit()) mode = 2;
-            }
-            while (run-- > 0 && blk < blocks) {
-                uint8_t* out = &pixels_[size_t(blk / bw) * stride * 4 + size_t(blk % bw) * 4];
-                if (mode == 0) {
-                    for (int y = 0; y < 4; ++y, out += stride) {
-                        int pix = full_->decode(b);
-                        out[2] = uint8_t(pix);
-                        out[3] = uint8_t(pix >> 8);
-                        pix = full_->decode(b);
-                        out[0] = uint8_t(pix);
-                        out[1] = uint8_t(pix >> 8);
-                    }
-                } else if (mode == 1) {
-                    for (int y = 0; y < 2; ++y) {
-                        const int pix = full_->decode(b);
-                        for (int r = 0; r < 2; ++r, out += stride) {
-                            out[0] = out[1] = uint8_t(pix);
-                            out[2] = out[3] = uint8_t(pix >> 8);
-                        }
-                    }
-                } else {
-                    for (int y = 0; y < 2; ++y) {
-                        const int pix2 = full_->decode(b), pix1 = full_->decode(b);
-                        for (int r = 0; r < 2; ++r, out += stride) {
-                            out[0] = uint8_t(pix1);
-                            out[1] = uint8_t(pix1 >> 8);
-                            out[2] = uint8_t(pix2);
-                            out[3] = uint8_t(pix2 >> 8);
-                        }
-                    }
+            case 0:  // MONO: zwei Farben, 16-Bit-Maske
+                while (run-- > 0 && blk < blocks) {
+                    const int clr = mclr_->decode(b);
+                    int map = mmap_->decode(b);
+                    uint8_t* out = &pixels_[size_t(blk / bw) * stride * 4 + size_t(blk % bw) * 4];
+                    const uint8_t hi = uint8_t(clr >> 8), lo = uint8_t(clr);
+                    for (int y = 0; y < 4; ++y, out += stride, map >>= 4)
+                        for (int x = 0; x < 4; ++x) out[x] = (map >> x) & 1 ? hi : lo;
+                    ++blk;
                 }
-                ++blk;
+                break;
+            case 1: {  // FULL: 16 Pixel einzeln (SMK4 auch doppelt)
+                int mode = 0;
+                if (v4_) {
+                    if (b.bit())
+                        mode = 1;
+                    else if (b.bit())
+                        mode = 2;
+                }
+                while (run-- > 0 && blk < blocks) {
+                    uint8_t* out = &pixels_[size_t(blk / bw) * stride * 4 + size_t(blk % bw) * 4];
+                    if (mode == 0) {
+                        for (int y = 0; y < 4; ++y, out += stride) {
+                            int pix = full_->decode(b);
+                            out[2] = uint8_t(pix);
+                            out[3] = uint8_t(pix >> 8);
+                            pix = full_->decode(b);
+                            out[0] = uint8_t(pix);
+                            out[1] = uint8_t(pix >> 8);
+                        }
+                    } else if (mode == 1) {
+                        for (int y = 0; y < 2; ++y) {
+                            const int pix = full_->decode(b);
+                            for (int r = 0; r < 2; ++r, out += stride) {
+                                out[0] = out[1] = uint8_t(pix);
+                                out[2] = out[3] = uint8_t(pix >> 8);
+                            }
+                        }
+                    } else {
+                        for (int y = 0; y < 2; ++y) {
+                            const int pix2 = full_->decode(b), pix1 = full_->decode(b);
+                            for (int r = 0; r < 2; ++r, out += stride) {
+                                out[0] = uint8_t(pix1);
+                                out[1] = uint8_t(pix1 >> 8);
+                                out[2] = uint8_t(pix2);
+                                out[3] = uint8_t(pix2 >> 8);
+                            }
+                        }
+                    }
+                    ++blk;
+                }
+                break;
             }
-            break;
-        }
-        case 2:  // SKIP: Block bleibt aus dem vorigen Bild
-            blk += run;
-            break;
-        case 3: {  // FILL: eine Farbe
-            const uint8_t col = uint8_t(type >> 8);
-            while (run-- > 0 && blk < blocks) {
-                uint8_t* out = &pixels_[size_t(blk / bw) * stride * 4 + size_t(blk % bw) * 4];
-                for (int y = 0; y < 4; ++y, out += stride) std::memset(out, col, 4);
-                ++blk;
+            case 2:  // SKIP: Block bleibt aus dem vorigen Bild
+                blk += run;
+                break;
+            case 3: {  // FILL: eine Farbe
+                const uint8_t col = uint8_t(type >> 8);
+                while (run-- > 0 && blk < blocks) {
+                    uint8_t* out = &pixels_[size_t(blk / bw) * stride * 4 + size_t(blk % bw) * 4];
+                    for (int y = 0; y < 4; ++y, out += stride) std::memset(out, col, 4);
+                    ++blk;
+                }
+                break;
             }
-            break;
-        }
         }
     }
 }
@@ -368,7 +373,8 @@ std::vector<int16_t> SmackerVideo::decode_audio(int& rate, int& channels) const 
                         int pred[2] = {0, 0};
                         for (int c = st ? 1 : 0; c >= 0; --c) pred[c] = int(b.bits(8));
                         size_t i = 0;
-                        for (; i <= size_t(st ? 1 : 0) && i < unpacked; ++i) out.push_back(int16_t((pred[i] - 128) << 8));
+                        for (; i <= size_t(st ? 1 : 0) && i < unpacked; ++i)
+                            out.push_back(int16_t((pred[i] - 128) << 8));
                         for (; i < unpacked; ++i) {
                             const int c = (st && (i & 1)) ? 1 : 0;
                             pred[c] = uint8_t(pred[c] + int8_t(tr[c].decode(b)));

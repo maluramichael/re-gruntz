@@ -65,7 +65,8 @@ public:
     void sync(const Game& game);
     int32_t statz_grunt(int row) const { return row >= 0 && row < kStatzRows ? rows_[size_t(row)] : 0; }
 
-    // Karte 3441: Grunt-Zeile angeklickt (einmal abholen); Gruppen je Grunt als Bitmaske, Bit n - 1 = Gruppe n (1 bis 9).
+    // Karte 3441: Grunt-Zeile angeklickt (einmal abholen); Gruppen je Grunt als Bitmaske, Bit n - 1 = Gruppe n (1 bis
+    // 9).
     bool take_center(int32_t& grunt_id) {
         if (!center_id_) return false;
         grunt_id = center_id_;
@@ -73,15 +74,17 @@ public:
         return true;
     }
     void set_group_mask(int32_t grunt_id, uint16_t mask) {
-        if (mask) groups_[grunt_id] = mask;
-        else groups_.erase(grunt_id);
+        if (mask)
+            groups_[grunt_id] = mask;
+        else
+            groups_.erase(grunt_id);
     }
     int view_team() const { return view_team_; }
 
     Tab tab() const { return tab_; }
     void set_tab(Tab t) { tab_ = t; }
-    // Mitte eines Knopfs des Game-Reiters ("PAUSE", "OPTIONZ", "HELP", "QUIT") bzw. eines Reiters ("TAB:GAME") in Bildpixeln, für
-    // Skripte und Tests; false, wenn unbekannt.
+    // Mitte eines Knopfs des Game-Reiters ("PAUSE", "OPTIONZ", "HELP", "QUIT") bzw. eines Reiters ("TAB:GAME") in
+    // Bildpixeln, für Skripte und Tests; false, wenn unbekannt.
     bool button_center(const std::string& name, int left, int& x, int& y);
 
 private:

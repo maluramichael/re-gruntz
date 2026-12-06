@@ -6,12 +6,14 @@ namespace gruntz {
 namespace {
 
 // Dizgruntled client/src/logic/Pickup.ts (MIT).
-const char* const kTools[] = {"BOMB",   "BOOMERANG", "BRICK", "CLUB", "GAUNTLETZ", "GLOVEZ",   "GOOBER", "GRAVITYBOOTZ",
-                              "GUNHAT", "NERFGUN",   "ROCK",  "SHIELD", "SHOVEL",  "SPRING",   "SPY",    "SWORD",
-                              "TIMEBOMB", "TOOB",    "WAND",  "WARPSTONE", "WELDER", "WINGZ"};
-const char* const kToys[] = {"BABYWALKER", "BEACHBALL", "BIGWHEEL", "GOKART", "JACKINTHEBOX",
+const char* const kTools[] = {"BOMB",   "BOOMERANG",    "BRICK",  "CLUB",    "GAUNTLETZ", "GLOVEZ",
+                              "GOOBER", "GRAVITYBOOTZ", "GUNHAT", "NERFGUN", "ROCK",      "SHIELD",
+                              "SHOVEL", "SPRING",       "SPY",    "SWORD",   "TIMEBOMB",  "TOOB",
+                              "WAND",   "WARPSTONE",    "WELDER", "WINGZ"};
+const char* const kToys[] = {"BABYWALKER", "BEACHBALL", "BIGWHEEL", "GOKART",    "JACKINTHEBOX",
                              "JUMPROPE",   "POGOSTICK", "SCROLL",   "SQUEAKTOY", "YOYO"};
-const char* const kPowerups[] = {"GHOST", "SUPERSPEED", "INVULNERABILITY", "CONVERSION", "DEATHTOUCH", "ROIDZ", "REACTIVEARMOR"};
+const char* const kPowerups[] = {"GHOST",      "SUPERSPEED", "INVULNERABILITY", "CONVERSION",
+                                 "DEATHTOUCH", "ROIDZ",      "REACTIVEARMOR"};
 const char* const kCurses[] = {"BLACKSCREEN", "MINICAM", "RANDOMCOLORZ", "SCREENSHAKE"};
 const char* const kRewards[] = {"COIN", "SECRETW", "SECRETA", "SECRETR", "SECRETP"};
 const char* const kUtilities[] = {"MEGAPHONEZ", "HEALTH1", "HEALTH2", "HEALTH3", "STOPWATCH", "TOYBOX", "TIMEBOMB"};
@@ -26,42 +28,30 @@ bool contains(const char* const (&list)[N], const std::string& s) {
 // Dizgruntled client/src/data/GruntInfo.ts ToolInfos (MIT). Bei mehreren Werten (attackDelay [300, 430])
 // gilt hier der erste.
 //   name, damage, rate, recharge, itemRecharge, attackDelay, attackIdleDelay, struckDelay, deathDuration
-// Abweichend davon: BOMB recharge nach ATTRIBUTEZ [BOMBGRUNT] AttackDowntime, SPRING rate nach [SPRINGGRUNT] TimePerTile.
+// Abweichend davon: BOMB recharge nach ATTRIBUTEZ [BOMBGRUNT] AttackDowntime, SPRING rate nach [SPRINGGRUNT]
+// TimePerTile.
 const ToolInfo kToolInfos[] = {
-    {"NORMAL", 1, 600, 2000, 0, 290, 350, 430, 0},
-    {"REAPER", 100, 800, 0, 0, 700, 700, 430, 0},
-    {"HAREKRISHNA", 0, 600, 0, 0, 600, 400, 430, 0},
-    {"BOMB", 1, 600, 2000, 0, 1500, 450, 430, 0},
-    {"BOOMERANG", 6, 600, 6000, 0, 400, 320, 240, 0},
-    {"BRICK", 4, 600, 2500, 15000, 430, 230, 420, 3200},
-    {"CLUB", 8, 600, 3500, 0, 370, 350, 550, 0},
-    {"GAUNTLETZ", 5, 600, 2750, 2750, 300, 300, 430, 0},
-    {"GLOVEZ", 1, 600, 2000, 0, 200, 280, 430, 0},
-    {"GOOBER", 2, 600, 2250, 2250, 250, 270, 590, 2730},
-    {"GRAVITYBOOTZ", 3, 600, 2250, 0, 475, 475, 430, 0},
-    {"GUNHAT", 10, 600, 10000, 0, 360, 200, 310, 1200},
-    {"NERFGUN", 1, 600, 5000, 0, 350, 350, 430, 0},
-    {"ROCK", 8, 600, 8000, 0, 300, 340, 490, 2310},
-    {"SHIELD", 1, 600, 2000, 0, 300, 300, 430, 0},
-    {"SHOVEL", 6, 600, 3000, 3000, 300, 330, 480, 1400},
-    {"SPRING", 5, 800, 2750, 0, 525, 525, 1900, 0},
-    {"SPY", 4, 500, 2500, 5000, 325, 325, 430, 0},
-    {"SWORD", 10, 600, 4000, 0, 300, 300, 430, 2100},
-    {"TIMEBOMB", 0, 600, 8000, 0, 700, 700, 430, 0},
-    {"TOOB", 2, 600, 2250, 0, 340, 340, 430, 0},
-    {"TOOBWATER", 2, 1000, 2250, 0, 340, 340, 430, 0},
-    {"WAND", 0, 600, 2000, 15000, 500, 500, 430, 0},
-    {"WARPSTONEZ", 0, 800, 2000, 0, 0, 0, 430, 0},
-    {"WELDER", 20, 600, 15000, 0, 250, 250, 430, 2250},
-    {"WINGZ", 2, 600, 5000, 0, 450, 450, 430, 3150},
+    {"NORMAL", 1, 600, 2000, 0, 290, 350, 430, 0},       {"REAPER", 100, 800, 0, 0, 700, 700, 430, 0},
+    {"HAREKRISHNA", 0, 600, 0, 0, 600, 400, 430, 0},     {"BOMB", 1, 600, 2000, 0, 1500, 450, 430, 0},
+    {"BOOMERANG", 6, 600, 6000, 0, 400, 320, 240, 0},    {"BRICK", 4, 600, 2500, 15000, 430, 230, 420, 3200},
+    {"CLUB", 8, 600, 3500, 0, 370, 350, 550, 0},         {"GAUNTLETZ", 5, 600, 2750, 2750, 300, 300, 430, 0},
+    {"GLOVEZ", 1, 600, 2000, 0, 200, 280, 430, 0},       {"GOOBER", 2, 600, 2250, 2250, 250, 270, 590, 2730},
+    {"GRAVITYBOOTZ", 3, 600, 2250, 0, 475, 475, 430, 0}, {"GUNHAT", 10, 600, 10000, 0, 360, 200, 310, 1200},
+    {"NERFGUN", 1, 600, 5000, 0, 350, 350, 430, 0},      {"ROCK", 8, 600, 8000, 0, 300, 340, 490, 2310},
+    {"SHIELD", 1, 600, 2000, 0, 300, 300, 430, 0},       {"SHOVEL", 6, 600, 3000, 3000, 300, 330, 480, 1400},
+    {"SPRING", 5, 800, 2750, 0, 525, 525, 1900, 0},      {"SPY", 4, 500, 2500, 5000, 325, 325, 430, 0},
+    {"SWORD", 10, 600, 4000, 0, 300, 300, 430, 2100},    {"TIMEBOMB", 0, 600, 8000, 0, 700, 700, 430, 0},
+    {"TOOB", 2, 600, 2250, 0, 340, 340, 430, 0},         {"TOOBWATER", 2, 1000, 2250, 0, 340, 340, 430, 0},
+    {"WAND", 0, 600, 2000, 15000, 500, 500, 430, 0},     {"WARPSTONEZ", 0, 800, 2000, 0, 0, 0, 430, 0},
+    {"WELDER", 20, 600, 15000, 0, 250, 250, 430, 2250},  {"WINGZ", 2, 600, 5000, 0, 450, 450, 430, 3150},
 };
 
 const char* const kColors[] = {"ORANGE", "GREEN", "DKGREEN", "YELLOW", "PURPLE", "PINK",  "HOTPINK", "RED",
                                "DKBLUE", "BLUE",  "CYAN",    "TURQ",   "DKRED",  "BLACK", "WHITE"};
 const char* const kTeamColors[] = {"ORANGE", "GREEN", "BLUE", "RED"};
-const char* const kAi[] = {"",       "DumbChaser", "SmartChaser", "HitAndRun", "Defender", "PostGuard",
-                           "ObjectGuard", "Bomber", "Brick",      "Gauntletz", "Goober",   "Shovel",
-                           "TimeBomb", "ToolThief", "Toyer",      "Wand",      "Scroll"};
+const char* const kAi[] = {"",       "DumbChaser", "SmartChaser", "HitAndRun", "Defender", "PostGuard", "ObjectGuard",
+                           "Bomber", "Brick",      "Gauntletz",   "Goober",    "Shovel",   "TimeBomb",  "ToolThief",
+                           "Toyer",  "Wand",       "Scroll"};
 
 bool ends_with(const std::string& s, const char* suffix) {
     const size_t n = std::strlen(suffix);
@@ -72,9 +62,9 @@ bool ends_with(const std::string& s, const char* suffix) {
 
 const ToyInfo* toy_info(const std::string& toy) {
     static const ToyInfo kToyInfos[] = {
-        {"BABYWALKER", 5000, 2080, 1200, 1}, {"BEACHBALL", 25000, 2080, 0, 0},  {"BIGWHEEL", 15000, 2080, 600, 3},
+        {"BABYWALKER", 5000, 2080, 1200, 1}, {"BEACHBALL", 25000, 2080, 0, 0},    {"BIGWHEEL", 15000, 2080, 600, 3},
         {"GOKART", 20000, 2080, 600, 4},     {"JACKINTHEBOX", 20000, 2080, 0, 0}, {"JUMPROPE", 15000, 2080, 0, 0},
-        {"POGOSTICK", 10000, 2080, 600, 2},  {"SCROLL", 4200, 1700, 0, 0},       {"SQUEAKTOY", 10000, 2080, 0, 0},
+        {"POGOSTICK", 10000, 2080, 600, 2},  {"SCROLL", 4200, 1700, 0, 0},        {"SQUEAKTOY", 10000, 2080, 0, 0},
         {"YOYO", 5000, 2080, 0, 0},
     };
     for (const ToyInfo& t : kToyInfos)
@@ -134,7 +124,8 @@ std::string pickup_item_from_image(const std::string& image_ref) {
     if (parts.size() < 3 || parts[2].empty()) return type;
     const std::string& item = parts[2];
     if (type == "TOOLZ") {
-        const bool cut = ends_with(item, "Z") && item != "GAUNTLETZ" && item != "GLOVEZ" && item != "GRAVITYBOOTZ" && item != "WINGZ";
+        const bool cut = ends_with(item, "Z") && item != "GAUNTLETZ" && item != "GLOVEZ" && item != "GRAVITYBOOTZ" &&
+                         item != "WINGZ";
         return cut ? item.substr(0, item.size() - 1) : item;
     }
     if (type == "TOYZ") return item.substr(0, item.size() - 1);
@@ -162,18 +153,42 @@ std::string toy_from_index(int32_t index) {
     return kToys[i];
 }
 
-bool is_water_tool(const std::string& tool) { return tool == "TOOB" || tool == "TOOBWATER" || tool == "WINGZ"; }
+bool is_water_tool(const std::string& tool) {
+    return tool == "TOOB" || tool == "TOOBWATER" || tool == "WINGZ";
+}
 
 std::string pickup_voice_name(const std::string& item) {
     static const char* const map[][2] = {
-        {"BEACHBALL", "BEACHBALLZ"}, {"BIGWHEEL", "BIGWHEELZ"}, {"BOOMERANG", "BOOMERANGZ"}, {"BOMB", "BOMBZ"},
-        {"BRICK", "BRICKZ"},         {"GOOBER", "GOOBERZ"},     {"GUNHAT", "GUNHATZ"},
-        {"JUMPROPE", "JUMPROPEZ"},   {"POGOSTICK", "POGOSTICKZ"}, {"ROCK", "ROCKZ"},         {"SCROLL", "SCROLLZ"},
-        {"SHIELD", "SHIELDZ"},       {"SHOVEL", "SHOVELZ"},     {"SPRING", "SPRINGZ"},       {"SPY", "SPYZ"},
-        {"TOOB", "TOOBZ"},           {"TIMEBOMB", "TIMEBOMBZ"}, {"WAND", "WANDZ"},           {"WARPSTONEZ1", "WARPSTONE"},
-        {"WARPSTONEZ2", "WARPSTONE"}, {"WARPSTONEZ3", "WARPSTONE"}, {"WARPSTONEZ4", "WARPSTONE"}, {"WELDER", "WELDERZ"},
-        {"SWORD", "SWORDZ"},         {"BABYWALKER", "BABYWALKERZ"}, {"GOKART", "GOKARTZ"},   {"YOYO", "YOYOZ"},
-        {"HEALTH1", "ZAPCAN"},       {"HEALTH2", "ZAP2LITRE"},  {"HEALTH3", "ZAPKEG"},
+        {"BEACHBALL", "BEACHBALLZ"},
+        {"BIGWHEEL", "BIGWHEELZ"},
+        {"BOOMERANG", "BOOMERANGZ"},
+        {"BOMB", "BOMBZ"},
+        {"BRICK", "BRICKZ"},
+        {"GOOBER", "GOOBERZ"},
+        {"GUNHAT", "GUNHATZ"},
+        {"JUMPROPE", "JUMPROPEZ"},
+        {"POGOSTICK", "POGOSTICKZ"},
+        {"ROCK", "ROCKZ"},
+        {"SCROLL", "SCROLLZ"},
+        {"SHIELD", "SHIELDZ"},
+        {"SHOVEL", "SHOVELZ"},
+        {"SPRING", "SPRINGZ"},
+        {"SPY", "SPYZ"},
+        {"TOOB", "TOOBZ"},
+        {"TIMEBOMB", "TIMEBOMBZ"},
+        {"WAND", "WANDZ"},
+        {"WARPSTONEZ1", "WARPSTONE"},
+        {"WARPSTONEZ2", "WARPSTONE"},
+        {"WARPSTONEZ3", "WARPSTONE"},
+        {"WARPSTONEZ4", "WARPSTONE"},
+        {"WELDER", "WELDERZ"},
+        {"SWORD", "SWORDZ"},
+        {"BABYWALKER", "BABYWALKERZ"},
+        {"GOKART", "GOKARTZ"},
+        {"YOYO", "YOYOZ"},
+        {"HEALTH1", "ZAPCAN"},
+        {"HEALTH2", "ZAP2LITRE"},
+        {"HEALTH3", "ZAPKEG"},
     };
     for (const auto& m : map)
         if (item == m[0]) return m[1];
@@ -183,13 +198,15 @@ std::string pickup_voice_name(const std::string& item) {
 const char* color_name(int32_t index) {
     return index >= 0 && index < int32_t(sizeof(kColors) / sizeof(kColors[0])) ? kColors[index] : "";
 }
-const char* team_color_name(int32_t team) { return team >= 0 && team < 4 ? kTeamColors[team] : ""; }
+const char* team_color_name(int32_t team) {
+    return team >= 0 && team < 4 ? kTeamColors[team] : "";
+}
 const char* ai_name(int32_t index) {
     return index > 0 && index < int32_t(sizeof(kAi) / sizeof(kAi[0])) ? kAi[index] : "";
 }
 const char* ai_tool(const std::string& ai) {
-    static const char* const map[][2] = {{"Bomber", "BOMB"},   {"Brick", "BRICK"},       {"Gauntletz", "GAUNTLETZ"},
-                                         {"Goober", "GOOBER"}, {"Shovel", "SHOVEL"},     {"TimeBomb", "TIMEBOMB"},
+    static const char* const map[][2] = {{"Bomber", "BOMB"},   {"Brick", "BRICK"},   {"Gauntletz", "GAUNTLETZ"},
+                                         {"Goober", "GOOBER"}, {"Shovel", "SHOVEL"}, {"TimeBomb", "TIMEBOMB"},
                                          {"Wand", "WAND"}};
     for (const auto& m : map)
         if (ai == m[0]) return m[1];
@@ -198,7 +215,8 @@ const char* ai_tool(const std::string& ai) {
 
 // Dizgruntled client/src/data/GruntVoices.ts (MIT).
 const VoiceSet& voices_select() {
-    static const VoiceSet v{"VOICES/ACKNOWLEDGE/SELECTGRUNT", {"1J", "1K", "1A", "1B", "1C", "1D", "1E", "1F", "1G", "1H", "1I"}};
+    static const VoiceSet v{"VOICES/ACKNOWLEDGE/SELECTGRUNT",
+                            {"1J", "1K", "1A", "1B", "1C", "1D", "1E", "1F", "1G", "1H", "1I"}};
     return v;
 }
 const VoiceSet& voices_good_command() {
@@ -210,23 +228,27 @@ const VoiceSet& voices_bad_command() {
     return v;
 }
 const VoiceSet& voices_attack_command() {
-    static const VoiceSet v{"VOICES/ACKNOWLEDGE/COMMANDATTACK", {"A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L"}};
+    static const VoiceSet v{"VOICES/ACKNOWLEDGE/COMMANDATTACK",
+                            {"A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L"}};
     return v;
 }
 const VoiceSet& voices_entry() {
     static const VoiceSet v{"VOICES/ENTRANCEZ/",
-                            {"TWOG", "ONED", "TWOH", "ONEE", "ONEF", "ONEG", "ONEH", "ONEI", "ONEJ", "THREEA", "THREEB", "THREEC", "THREED",
-                             "THREEE", "THREEF", "TWOA", "TWOB", "TWOC", "ONEA", "TWOD", "ONEA2", "TWOE", "ONEB", "TWOF", "ONEC"}};
+                            {"TWOG",   "ONED",   "TWOH",   "ONEE",   "ONEF",   "ONEG",   "ONEH", "ONEI", "ONEJ",
+                             "THREEA", "THREEB", "THREEC", "THREED", "THREEE", "THREEF", "TWOA", "TWOB", "TWOC",
+                             "ONEA",   "TWOD",   "ONEA2",  "TWOE",   "ONEB",   "TWOF",   "ONEC"}};
     return v;
 }
 const VoiceSet& voices_exit() {
-    static const VoiceSet v{"VOICES/EXITZ/", {"ONEE", "THREEA", "THREEB", "THREEC", "THREED", "THREEE", "TWOA", "TWOC", "TWOD",
-                                              "TWOE", "ONEA", "ONEB", "ONEC", "ONED"}};
+    static const VoiceSet v{"VOICES/EXITZ/",
+                            {"ONEE", "THREEA", "THREEB", "THREEC", "THREED", "THREEE", "TWOA", "TWOC", "TWOD", "TWOE",
+                             "ONEA", "ONEB", "ONEC", "ONED"}};
     return v;
 }
 const VoiceSet& voices_goo_death() {
-    static const VoiceSet v{"VOICES/GRUNTZ/NORMALGRUNT/DEATH", {"X", "D", "Y", "E", "Z", "F", "Z1", "G", "Z2", "H", "I", "J", "K", "L",
-                                                                "M", "N", "O", "P", "Q", "R", "S", "U", "A", "V", "B", "W", "C"}};
+    static const VoiceSet v{"VOICES/GRUNTZ/NORMALGRUNT/DEATH",
+                            {"X", "D", "Y", "E", "Z", "F", "Z1", "G", "Z2", "H", "I", "J", "K", "L",
+                             "M", "N", "O", "P", "Q", "R", "S",  "U", "A",  "V", "B", "W", "C"}};
     return v;
 }
 const VoiceSet& voices_spikez() {
@@ -234,12 +256,14 @@ const VoiceSet& voices_spikez() {
     return v;
 }
 const VoiceSet& voices_gauntletz() {
-    static const VoiceSet v{"VOICES/GRUNTZ/GAUNTLETZGRUNT/ITEM", {"O", "P", "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N"}};
+    static const VoiceSet v{"VOICES/GRUNTZ/GAUNTLETZGRUNT/ITEM",
+                            {"O", "P", "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N"}};
     return v;
 }
 const VoiceSet& voices_shovel() {
-    static const VoiceSet v{"VOICES/GRUNTZ/SHOVELGRUNT/ITEM", {"H1", "H2", "I1", "I2", "L", "M", "N", "O", "D", "E", "F1", "F2", "F3",
-                                                               "F4", "F5", "F6", "F7", "G1", "G2", "G3"}};
+    static const VoiceSet v{"VOICES/GRUNTZ/SHOVELGRUNT/ITEM",
+                            {"H1", "H2", "I1", "I2", "L",  "M",  "N",  "O",  "D",  "E",
+                             "F1", "F2", "F3", "F4", "F5", "F6", "F7", "G1", "G2", "G3"}};
     return v;
 }
 

@@ -1,9 +1,10 @@
 #pragma once
-// Spieleinstellungen der Optionsseite im Menü (Karte 3264): Lautstärke der Geräusche und der Musik, Scrollgeschwindigkeit.
-// Das Original hatte dafür einen Windows-Dialog in der Exe (Einträge "Sound Effectz", "Music", "Scroll Speed", gelesen
-// in den Ressourcen von Gruntz.exe 1.01) und speicherte "Sound Volume", "Music Volume", "Scroll Speed". Hier eine eigene
-// Datei options.ini neben der Exe, Zeilen "schlüssel = wert" wie gruntz.ini. Eigene Datei, weil write_display_ini
-// gruntz.ini ganz neu schreibt (Alt+Enter, Launcher). Im Hintergrundmodus liest und schreibt sie niemand.
+// Spieleinstellungen der Optionsseite im Menü (Karte 3264): Lautstärke der Geräusche und der Musik,
+// Scrollgeschwindigkeit. Das Original hatte dafür einen Windows-Dialog in der Exe (Einträge "Sound Effectz", "Music",
+// "Scroll Speed", gelesen in den Ressourcen von Gruntz.exe 1.01) und speicherte "Sound Volume", "Music Volume", "Scroll
+// Speed". Hier eine eigene Datei options.ini neben der Exe, Zeilen "schlüssel = wert" wie gruntz.ini. Eigene Datei,
+// weil write_display_ini gruntz.ini ganz neu schreibt (Alt+Enter, Launcher). Im Hintergrundmodus liest und schreibt sie
+// niemand.
 #include <string>
 
 namespace gruntz {
@@ -11,15 +12,16 @@ namespace gruntz {
 struct GameOptions {
     static constexpr int kSteps = 10;        // Lautstärke in Schritten von 10 %
     static constexpr int kScrollLevels = 5;  // Scrollgeschwindigkeit 1 bis 5
-    int sound = 10;   // 0 bis kSteps
+    int sound = 10;                          // 0 bis kSteps
     int music = 10;
-    int scroll = 3;   // 1 bis kScrollLevels; 3 = 400 Pixel je Sekunde wie bisher
+    int scroll = 3;  // 1 bis kScrollLevels; 3 = 400 Pixel je Sekunde wie bisher
     // Battlez Setup (Karte 3406, Dialog "Battlez Setup" des Originals): Gegner auf den Plätzen 1 bis 3, 0 None, 1 easy,
     // 2 normal, 3 difficult (Vorgabe normal), und MaxGruntz je Team (Vorgabe DefaultMaxGruntz 8, höchstens 15).
     int battle_opponent[3] = {2, 2, 2};
     int battle_max_gruntz = 8;
-    // Logo und Intro beim Start überspringen (Karte 3424, Projektinhaber 06.12.2026): Vorgabe an. Aus = wie im Original: beide Filme
-    // laufen, Esc oder Klick überspringt den laufenden Film. Startschalter -skipintro (an) und -intro (aus) gehen vor.
+    // Logo und Intro beim Start überspringen (Karte 3424, Projektinhaber 06.12.2026): Vorgabe an. Aus = wie im Original: beide
+    // Filme laufen, Esc oder Klick überspringt den laufenden Film. Startschalter -skipintro (an) und -intro (aus) gehen
+    // vor.
     bool skip_intro = true;
 
     float sound_volume() const { return sound / float(kSteps); }
@@ -29,14 +31,17 @@ struct GameOptions {
     // Werte in ihren Bereich holen.
     void clamp();
     bool operator==(const GameOptions& o) const {
-        return sound == o.sound && music == o.music && scroll == o.scroll && battle_opponent[0] == o.battle_opponent[0] &&
-               battle_opponent[1] == o.battle_opponent[1] && battle_opponent[2] == o.battle_opponent[2] && battle_max_gruntz == o.battle_max_gruntz &&
+        return sound == o.sound && music == o.music && scroll == o.scroll &&
+               battle_opponent[0] == o.battle_opponent[0] && battle_opponent[1] == o.battle_opponent[1] &&
+               battle_opponent[2] == o.battle_opponent[2] && battle_max_gruntz == o.battle_max_gruntz &&
                skip_intro == o.skip_intro;
     }
 };
 
 // Spielen beim Start Logo und Intro? cmd: -1 = kein Startschalter, 1 = -skipintro, 0 = -intro (Original-Modus).
-inline bool play_startup_movies(const GameOptions& o, int cmd) { return cmd >= 0 ? cmd == 0 : !o.skip_intro; }
+inline bool play_startup_movies(const GameOptions& o, int cmd) {
+    return cmd >= 0 ? cmd == 0 : !o.skip_intro;
+}
 
 // Liest, was in der Datei steht, über die Vorgaben in o (fehlende Datei: unverändert).
 void read_game_options(const std::string& path, GameOptions& o);

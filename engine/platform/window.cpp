@@ -10,8 +10,9 @@
 namespace gruntz {
 namespace {
 const char kClassName[] = "GruntzEngineWindow";
-const UINT kReapplyMode = WM_APP + 1;  // Vollbild nach Alt+Tab zurück wiederherstellen (nachgereicht, nicht verschachtelt)
-}
+const UINT kReapplyMode =
+    WM_APP + 1;  // Vollbild nach Alt+Tab zurück wiederherstellen (nachgereicht, nicht verschachtelt)
+}  // namespace
 
 Window::Window(const std::string& title, int client_width, int client_height, bool visible) : visible_(visible) {
     // Eigene Pixel statt Hochskalierung durch Windows bei 125/150 % Anzeigegröße (sonst unscharf). Die Funktion gibt
@@ -197,111 +198,112 @@ LRESULT CALLBACK Window::window_proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) 
 
 LRESULT Window::handle_message(UINT msg, WPARAM wp, LPARAM lp) {
     switch (msg) {
-    case WM_CLOSE:
-        closed_ = true;
-        return 0;
-    case WM_SETCURSOR:
-        if (!system_cursor_ && LOWORD(lp) == HTCLIENT) {
-            SetCursor(nullptr);
-            return TRUE;
-        }
-        break;
-    case WM_SIZE:
-        if (wp == SIZE_MINIMIZED) {
+        case WM_CLOSE:
+            closed_ = true;
+            return 0;
+        case WM_SETCURSOR:
+            if (!system_cursor_ && LOWORD(lp) == HTCLIENT) {
+                SetCursor(nullptr);
+                return TRUE;
+            }
+            break;
+        case WM_SIZE:
+            if (wp == SIZE_MINIMIZED) {
+                disarm();
+                return 0;
+            }
+            if (LOWORD(lp) > 0 && HIWORD(lp) > 0) {
+                width_ = LOWORD(lp);
+                height_ = HIWORD(lp);
+            }
+            apply_clip();
+            return 0;
+        case WM_MOVE:
+            apply_clip();
+            break;
+        case WM_ENTERSIZEMOVE:  // Fenster ziehen oder Größe ändern: Maus frei
             disarm();
-            return 0;
-        }
-        if (LOWORD(lp) > 0 && HIWORD(lp) > 0) {
-            width_ = LOWORD(lp);
-            height_ = HIWORD(lp);
-        }
-        apply_clip();
-        return 0;
-    case WM_MOVE:
-        apply_clip();
-        break;
-    case WM_ENTERSIZEMOVE:  // Fenster ziehen oder Größe ändern: Maus frei
-        disarm();
-        break;
-    case WM_ACTIVATE:
-        if (LOWORD(wp) == WA_INACTIVE) disarm();
-        break;
-    case WM_ACTIVATEAPP:
-        // Vollbild und Alt+Tab: Auflösung zurück und klein machen, beim Zurückkommen wieder umstellen.
-        if (mode_ == Mode::Fullscreen) {
-            if (!wp && display_changed_) {
-                restore_display();
-                ShowWindow(hwnd_, SW_MINIMIZE);
-            } else if (wp && !display_changed_) {
-                PostMessageA(hwnd_, kReapplyMode, 0, 0);
+            break;
+        case WM_ACTIVATE:
+            if (LOWORD(wp) == WA_INACTIVE) disarm();
+            break;
+        case WM_ACTIVATEAPP:
+            // Vollbild und Alt+Tab: Auflösung zurück und klein machen, beim Zurückkommen wieder umstellen.
+            if (mode_ == Mode::Fullscreen) {
+                if (!wp && display_changed_) {
+                    restore_display();
+                    ShowWindow(hwnd_, SW_MINIMIZE);
+                } else if (wp && !display_changed_) {
+                    PostMessageA(hwnd_, kReapplyMode, 0, 0);
+                }
             }
-        }
-        break;
-    case kReapplyMode:
-        if (mode_ == Mode::Fullscreen && !display_changed_) {
-            ShowWindow(hwnd_, SW_RESTORE);
-            set_mode(Mode::Fullscreen);
-        }
-        return 0;
-    case WM_SYSCHAR:
-        if (wp == VK_RETURN) return 0;  // Alt+Enter ohne Warnton
-        break;
-    case WM_SYSKEYDOWN:
-        if (wp == VK_RETURN && (lp & (1 << 29))) {  // Alt gedrückt
-            // Hin und her zwischen Fenster und dem eingestellten Vollbildmodus (HANDBUCH.md Abschnitt 7), nicht im
-            // Kreis: ein Druck führt immer zurück ins Fenster. Gehalten (Bit 30) schaltet nicht nochmal, das Enter
-            // kommt nicht im Spiel an.
-            if (!(lp & (1 << 30))) {
-                toggle_requested_ = true;
-                if (!(background_ && visible_)) set_mode(mode_ == Mode::Windowed ? fullscreen_mode_ : Mode::Windowed);
+            break;
+        case kReapplyMode:
+            if (mode_ == Mode::Fullscreen && !display_changed_) {
+                ShowWindow(hwnd_, SW_RESTORE);
+                set_mode(Mode::Fullscreen);
             }
             return 0;
-        }
-        keys_[wp & 0xff] = true;
-        break;
-    case WM_KEYDOWN:
-        keys_[wp & 0xff] = true;
-        if (wp == VK_ESCAPE && escape_closes_) closed_ = true;
-        break;
-    case WM_KEYUP:
-    case WM_SYSKEYUP:
-        keys_[wp & 0xff] = false;
-        break;
-    case WM_KILLFOCUS:
-        disarm();
-        for (bool& k : keys_) k = false;
-        mouse_left_ = mouse_right_ = false;
-        break;
-    case WM_MOUSEWHEEL:
-        wheel_ += GET_WHEEL_DELTA_WPARAM(wp);
-        return 0;
-    case WM_MOUSEMOVE:
-        mouse_x_ = GET_X_LPARAM(lp);
-        mouse_y_ = GET_Y_LPARAM(lp);
-        mouse_seen_ = true;
-        return 0;
-    case WM_LBUTTONDOWN:
-        mouse_left_ = true;
-        if (visible_) SetCapture(hwnd_);  // Ziehen über den Rand hinaus; Testfenster greifen nie nach der Maus
-        armed_ = true;
-        apply_clip();
-        return 0;
-    case WM_LBUTTONUP:
-        mouse_left_ = false;
-        if (visible_) ReleaseCapture();
-        return 0;
-    case WM_RBUTTONDOWN:
-        mouse_right_ = true;
-        armed_ = true;
-        apply_clip();
-        return 0;
-    case WM_RBUTTONUP:
-        mouse_right_ = false;
-        return 0;
-    case WM_ERASEBKGND:
-        return 1;
-    default:
-        break;
+        case WM_SYSCHAR:
+            if (wp == VK_RETURN) return 0;  // Alt+Enter ohne Warnton
+            break;
+        case WM_SYSKEYDOWN:
+            if (wp == VK_RETURN && (lp & (1 << 29))) {  // Alt gedrückt
+                // Hin und her zwischen Fenster und dem eingestellten Vollbildmodus (HANDBUCH.md Abschnitt 7), nicht im
+                // Kreis: ein Druck führt immer zurück ins Fenster. Gehalten (Bit 30) schaltet nicht nochmal, das Enter
+                // kommt nicht im Spiel an.
+                if (!(lp & (1 << 30))) {
+                    toggle_requested_ = true;
+                    if (!(background_ && visible_))
+                        set_mode(mode_ == Mode::Windowed ? fullscreen_mode_ : Mode::Windowed);
+                }
+                return 0;
+            }
+            keys_[wp & 0xff] = true;
+            break;
+        case WM_KEYDOWN:
+            keys_[wp & 0xff] = true;
+            if (wp == VK_ESCAPE && escape_closes_) closed_ = true;
+            break;
+        case WM_KEYUP:
+        case WM_SYSKEYUP:
+            keys_[wp & 0xff] = false;
+            break;
+        case WM_KILLFOCUS:
+            disarm();
+            for (bool& k : keys_) k = false;
+            mouse_left_ = mouse_right_ = false;
+            break;
+        case WM_MOUSEWHEEL:
+            wheel_ += GET_WHEEL_DELTA_WPARAM(wp);
+            return 0;
+        case WM_MOUSEMOVE:
+            mouse_x_ = GET_X_LPARAM(lp);
+            mouse_y_ = GET_Y_LPARAM(lp);
+            mouse_seen_ = true;
+            return 0;
+        case WM_LBUTTONDOWN:
+            mouse_left_ = true;
+            if (visible_) SetCapture(hwnd_);  // Ziehen über den Rand hinaus; Testfenster greifen nie nach der Maus
+            armed_ = true;
+            apply_clip();
+            return 0;
+        case WM_LBUTTONUP:
+            mouse_left_ = false;
+            if (visible_) ReleaseCapture();
+            return 0;
+        case WM_RBUTTONDOWN:
+            mouse_right_ = true;
+            armed_ = true;
+            apply_clip();
+            return 0;
+        case WM_RBUTTONUP:
+            mouse_right_ = false;
+            return 0;
+        case WM_ERASEBKGND:
+            return 1;
+        default:
+            break;
     }
     return DefWindowProcA(hwnd_, msg, wp, lp);
 }

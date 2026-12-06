@@ -9,8 +9,6 @@
 #include <memory>
 #include <optional>
 #include <set>
-#include <map>
-#include <set>
 #include <string>
 #include <vector>
 
@@ -35,10 +33,10 @@ class Surface;
 struct LevelInput {
     PointerInput pointer;  // Bildpixel
     bool scroll_left = false, scroll_right = false, scroll_up = false, scroll_down = false;
-    bool edge_scroll = false;  // Maus am Bildrand scrollt (nur mit echter Maus im Vordergrund)
+    bool edge_scroll = false;                // Maus am Bildrand scrollt (nur mit echter Maus im Vordergrund)
     bool tool_key = false, toy_key = false;  // T und Y: Werkzeug bzw. Spielzeug des gewählten Grunts vormerken
-    // Karte 3442 (Hilfe "Hot Keyz"): in diesem Bild neu gedrückte Tasten (flow/keys.h, Buchstaben und Ziffern als Zeichen)
-    // und Strg; Umschalt steht in pointer.shift.
+    // Karte 3442 (Hilfe "Hot Keyz"): in diesem Bild neu gedrückte Tasten (flow/keys.h, Buchstaben und Ziffern als
+    // Zeichen) und Strg; Umschalt steht in pointer.shift.
     std::vector<int> keys;
     bool ctrl = false;
 };
@@ -127,7 +125,7 @@ public:
     // Kontrollpunkt (Karte 3262): beim Erreichen sichert das Level Spiel, Ansicht, Kamera und Tode (Dizgruntled
     // saveLevel am CheckpointFlag). restore_checkpoint setzt alles darauf zurück; false, wenn keiner erreicht wurde.
     bool has_checkpoint() const { return checkpoint_.game != nullptr; }
-    void save_checkpoint();  // sonst beim Ereignis Checkpoint; öffentlich für Tests
+    void save_checkpoint();     // sonst beim Ereignis Checkpoint; öffentlich für Tests
     bool restore_checkpoint();  // ausgelöste ANI-Ereignistöne (Diagnose, Tests)
 
     // Hilfebuch (InGameText): 1160 ms nach dem Aufheben steht der Text aus der Stringtabelle von Gruntz.exe im
@@ -152,15 +150,15 @@ public:
     }
     // Esc: schließt Hilfetext, Kasten oder Vormerkung; true, wenn etwas zu war.
     bool close_overlay();
-    // Anfragen der Tasten an die Session (Strg+M/S/V Musik, Geräusche, Stimmen; F1 Hilfe, F2/F5 speichern, F3/F8 laden),
-    // einmal abholen. Namen: "music", "sfx", "voice", "help", "save", "load".
+    // Anfragen der Tasten an die Session (Strg+M/S/V Musik, Geräusche, Stimmen; F1 Hilfe, F2/F5 speichern, F3/F8
+    // laden), einmal abholen. Namen: "music", "sfx", "voice", "help", "save", "load".
     std::vector<std::string> take_requests() {
         std::vector<std::string> r;
         r.swap(requests_);
         return r;
     }
-    // Gruppen 1 bis 9 (Strg+Ziffer weist die Auswahl zu), Heimatfort, Fort-Reihe, Kartenpunkte, Grunt-Kamera, Griffe aus der
-    // Grunt-Maschine per Ziffernblock (zum Testen lesbar).
+    // Gruppen 1 bis 9 (Strg+Ziffer weist die Auswahl zu), Heimatfort, Fort-Reihe, Kartenpunkte, Grunt-Kamera, Griffe
+    // aus der Grunt-Maschine per Ziffernblock (zum Testen lesbar).
     const std::vector<int32_t>& group(int n) const;
     int map_point_count() const { return int(map_points_.size()); }
     int32_t following() const { return follow_id_; }
@@ -236,8 +234,8 @@ private:
     int32_t action_grunt_ = 0;
     int box_x_ = 0, box_y_ = 0;
     Armed armed_ = Armed::None;
-    int32_t armed_grunt_ = 0;  // wechselt die Auswahl, ist die Vormerkung weg
-    int64_t ui_ms_ = 0;        // Uhr der Oberfläche (Zeigerbilder, Doppelklick)
+    int32_t armed_grunt_ = 0;   // wechselt die Auswahl, ist die Vormerkung weg
+    int64_t ui_ms_ = 0;         // Uhr der Oberfläche (Zeigerbilder, Doppelklick)
     TilePos pad_tile_{-1, -1};  // letzter Klick auf einen Erschaffungspunkt (Doppelklick)
     int64_t pad_click_ms_ = -1000000;
     bool tool_key_was_ = false, toy_key_was_ = false;
@@ -254,20 +252,20 @@ private:
     // Tasten (Karte 3442)
     std::vector<std::string> requests_;
     std::map<int, std::vector<int32_t>> groups_;
-    std::set<int32_t> grouped_;  // Gruntz mit Gruppenanzeige in der Seitenleiste
+    std::set<int32_t> grouped_;   // Gruntz mit Gruppenanzeige in der Seitenleiste
     std::vector<TilePos> forts_;  // ExitTrigger: das eigene Fort zuerst
     int fort_index_ = -1;
     std::vector<std::pair<int, int>> map_points_;  // Weltpixel der Bildmitte
     int map_point_ = -1;
     int32_t follow_id_ = 0;
     int grab_slot_ = -1;
-    bool grab_baked_ = false;  // gebackener Grunt am Zeiger (Ofen oder Ziffernblock 0)
-    int grab_oven_ = -1;       // aus welchem Ofen, -1: erster voller
+    bool grab_baked_ = false;     // gebackener Grunt am Zeiger (Ofen oder Ziffernblock 0)
+    int grab_oven_ = -1;          // aus welchem Ofen, -1: erster voller
     bool grab_dragging_ = false;  // mit gedrückter Taste aus dem Ofen gezogen
     // Kann der eine gewählte Grunt an der Bildstelle etwas tun? Für Zeiger und Linksklick.
     bool can_act_at(int x, int y, Game::Aim aim) const;
     std::string item_cursor(const std::string& item) const;  // Zeigerordner eines Werkzeugs oder Spielzeugs, "" ohne
-    void use_slot(Armed slot, const GruntInfo& g);  // Chip der Action Optionz bzw. T und Y
+    void use_slot(Armed slot, const GruntInfo& g);           // Chip der Action Optionz bzw. T und Y
     void draw_range_line(Surface& target);
     void draw_cursor(Surface& target);
     void handle_keys(const LevelInput& in);

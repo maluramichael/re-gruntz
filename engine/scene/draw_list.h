@@ -11,17 +11,19 @@ namespace gruntz {
 
 struct DrawItem {
     const Sprite* sprite = nullptr;
-    int x = 0, y = 0;   // Ankerpunkt in Weltpixeln (Mitte des Bilds = Anker + Versatz, Surface::blit_anchored)
+    int x = 0, y = 0;  // Ankerpunkt in Weltpixeln (Mitte des Bilds = Anker + Versatz, Surface::blit_anchored)
     bool mirror = false;
     DrawLayer layer = DrawLayer::Sorted;
-    int order = 0;      // Boden: floor_order; sortiert: WWD-z (Grunts 0)
-    int sort_y = 0;     // Unterkante des Bilds in Weltpixeln
-    int seq = 0;        // Einfügereihenfolge bei Gleichstand (z. B. Warlord nach Fort)
+    int order = 0;   // Boden: floor_order; sortiert: WWD-z (Grunts 0)
+    int sort_y = 0;  // Unterkante des Bilds in Weltpixeln
+    int seq = 0;     // Einfügereihenfolge bei Gleichstand (z. B. Warlord nach Fort)
 };
 
 // Unterkante eines Sprites, das um (x, y) verankert ist (Dizgruntled draw/SpriteDrawer.ts getZIndex nutzt ebenso die
 // Unterkante: rect.bottom + position.y).
-inline int sprite_bottom(const Sprite& s, int y) { return y + s.offset_y + s.height - s.height / 2; }
+inline int sprite_bottom(const Sprite& s, int y) {
+    return y + s.offset_y + s.height - s.height / 2;
+}
 
 inline void sort_draw_items(std::vector<DrawItem>& items) {
     std::sort(items.begin(), items.end(), [](const DrawItem& a, const DrawItem& b) {

@@ -24,7 +24,9 @@ using gruntz::test::check;
 
 namespace {
 
-std::string n(size_t v) { return std::to_string(v); }
+std::string n(size_t v) {
+    return std::to_string(v);
+}
 
 bool has_suffix(const std::string& s, const char* suffix) {
     const std::string x(suffix);
@@ -34,7 +36,9 @@ bool has_suffix(const std::string& s, const char* suffix) {
 const Facing kAllFacings[] = {Facing::North, Facing::NorthEast, Facing::East, Facing::SouthEast,
                               Facing::South, Facing::SouthWest, Facing::West, Facing::NorthWest};
 
-WwdLevel load_level(const GameData& data, const std::string& path) { return WwdLevel::decode(data.load(path)); }
+WwdLevel load_level(const GameData& data, const std::string& path) {
+    return WwdLevel::decode(data.load(path));
+}
 
 }  // namespace
 
@@ -49,7 +53,8 @@ GRUNTZ_TEST(anim_frame_timing_rules) {
     check(frame_at_time(f, 350, PlayMode::Once) == 2, "einmalig nach dem Ende: letztes Bild vor der Endmarke");
     // Wie EXITZ/DRAIN.ANI: endet mit 1000 ms Bild 0, danach bleibt der Grunt unsichtbar.
     const std::vector<FrameTiming> drain = {{100, true}, {1000, false}};
-    check(frame_at_time(drain, 5000, PlayMode::Once) == 1, "einmalig: letztes Bild mit Dauer zählt, auch wenn unsichtbar");
+    check(frame_at_time(drain, 5000, PlayMode::Once) == 1,
+          "einmalig: letztes Bild mit Dauer zählt, auch wenn unsichtbar");
     check(frame_at_time(f, -50, PlayMode::Loop) == 0, "negative Zeit zählt als 0");
     check(frame_at_time({}, 10, PlayMode::Loop) == -1, "leere Abfolge -> -1");
 }
@@ -62,8 +67,9 @@ GRUNTZ_TEST_DATA(anim_frame_timing_real_ani) {
     check(a.frames.size() == 4 && total_duration_ms(t) == 800, "IDLE1: 4 Bilder, 800 ms");
     auto image_at = [&](int32_t ms, PlayMode m) { return int(a.frames[size_t(frame_at_time(t, ms, m))].image); };
     check(image_at(0, PlayMode::Loop) == 6 && image_at(199, PlayMode::Loop) == 6, "IDLE1: 0..199 ms Bild 6");
-    check(image_at(200, PlayMode::Loop) == 7 && image_at(400, PlayMode::Loop) == 8 && image_at(600, PlayMode::Loop) == 7,
-          "IDLE1: 200 ms Bild 7, 400 ms Bild 8, 600 ms Bild 7");
+    check(
+        image_at(200, PlayMode::Loop) == 7 && image_at(400, PlayMode::Loop) == 8 && image_at(600, PlayMode::Loop) == 7,
+        "IDLE1: 200 ms Bild 7, 400 ms Bild 8, 600 ms Bild 7");
     check(image_at(800, PlayMode::Loop) == 6 && image_at(1000, PlayMode::Loop) == 7, "IDLE1: Schleife nach 800 ms");
 
     SpriteCache sprites(data);
@@ -77,9 +83,12 @@ GRUNTZ_TEST_DATA(anim_frame_timing_real_ani) {
     }
     // Bildersatz ohne ANI: alle Bilder des Ordners je 100 ms (AREA1/IMAGEZ/WATER1 hat 8).
     const SpriteClip* water = sprites.clip("AREA1/IMAGEZ/WATER1", "");
-    check(water && water->sprites.size() == 8 && total_duration_ms(water->timing) == 800, "WATER1-Ordner: 8 Bilder zu 100 ms");
-    if (water) check(water->at(0, PlayMode::Loop) != water->at(100, PlayMode::Loop), "Wasser: Bild wechselt nach 100 ms");
-    check(sprites.clip("GRUNTZ/IMAGEZ/NORMALGRUNT/SOUTH/IDLE", "GRUNTZ/ANIZ/GIBTSNICHT.ANI") == nullptr, "fehlende ANI -> nullptr");
+    check(water && water->sprites.size() == 8 && total_duration_ms(water->timing) == 800,
+          "WATER1-Ordner: 8 Bilder zu 100 ms");
+    if (water)
+        check(water->at(0, PlayMode::Loop) != water->at(100, PlayMode::Loop), "Wasser: Bild wechselt nach 100 ms");
+    check(sprites.clip("GRUNTZ/IMAGEZ/NORMALGRUNT/SOUTH/IDLE", "GRUNTZ/ANIZ/GIBTSNICHT.ANI") == nullptr,
+          "fehlende ANI -> nullptr");
 }
 
 GRUNTZ_TEST_DATA(anim_grunt_animations_all_directions) {
@@ -89,8 +98,9 @@ GRUNTZ_TEST_DATA(anim_grunt_animations_all_directions) {
         const char* ani;
         const char* group;
     };
-    const Group groups[] = {{"IDLE1", "IDLE"},   {"WALK", "WALK"},       {"ATTACK1", "ATTACK"}, {"ATTACK2", "ATTACK"},
-                            {"ATTACK-IDLE", "ATTACK"}, {"STRUCK1", "STRUCK"}, {"STRUCK2", "STRUCK"}};
+    const Group groups[] = {{"IDLE1", "IDLE"},     {"WALK", "WALK"},          {"ATTACK1", "ATTACK"},
+                            {"ATTACK2", "ATTACK"}, {"ATTACK-IDLE", "ATTACK"}, {"STRUCK1", "STRUCK"},
+                            {"STRUCK2", "STRUCK"}};
     size_t tools = 0, checked = 0, bad = 0, death_bad = 0;
     std::string bad_list;
     for (const RezEntry& e : data.rez().entries()) {
@@ -128,8 +138,9 @@ GRUNTZ_TEST_DATA(anim_grunt_animations_all_directions) {
     }
     std::printf("     %zu Werkzeug-Grunts, %zu ANI-Richtungs-Paare geprüft%s\n", tools, checked, bad_list.c_str());
     check(tools == 26, "26 Werkzeug-Grunts mit IDLE1.ANI (" + n(tools) + ")");
-    check(checked > 1400 && bad == 0, "IDLE1, WALK, ATTACK1/2, ATTACK-IDLE, STRUCK1/2 finden alle Bilder in allen 8 Richtungen (" +
-                                          n(bad) + " Fehler)");
+    check(checked > 1400 && bad == 0,
+          "IDLE1, WALK, ATTACK1/2, ATTACK-IDLE, STRUCK1/2 finden alle Bilder in allen 8 Richtungen (" + n(bad) +
+              " Fehler)");
     check(death_bad == 0, "DEATH.ANI aller Werkzeuge findet seine Bilder in <WERKZEUG>GRUNT/DEATH");
 }
 
@@ -146,7 +157,8 @@ GRUNTZ_TEST_DATA(anim_grunt_renderer_resolves_poses) {
         const GruntRenderer::Resolved& idle = r.resolve(p);
         p.action = GruntAction::Walk;
         const GruntRenderer::Resolved& walk = r.resolve(p);
-        if (idle.clip && !idle.fallback && has_suffix(idle.ani, "NORMALGRUNT/IDLE1.ANI") && walk.clip && !walk.fallback) ++ok;
+        if (idle.clip && !idle.fallback && has_suffix(idle.ani, "NORMALGRUNT/IDLE1.ANI") && walk.clip && !walk.fallback)
+            ++ok;
     }
     check(ok == 8, "NORMAL: Leerlauf und Laufen in allen 8 Richtungen ohne Rückfall");
 
@@ -155,7 +167,8 @@ GRUNTZ_TEST_DATA(anim_grunt_renderer_resolves_poses) {
     p.variant = 3;
     p.facing = Facing::SouthEast;
     const GruntRenderer::Resolved& diag = r.resolve(p);
-    check(diag.clip && diag.fallback && has_suffix(diag.ani, "IDLE1.ANI"), "IDLE3 Südost -> Rückfall IDLE1 (" + diag.ani + ")");
+    check(diag.clip && diag.fallback && has_suffix(diag.ani, "IDLE1.ANI"),
+          "IDLE3 Südost -> Rückfall IDLE1 (" + diag.ani + ")");
     p.facing = Facing::South;
     const GruntRenderer::Resolved& south = r.resolve(p);
     check(south.clip && !south.fallback && has_suffix(south.ani, "IDLE3.ANI"), "IDLE3 Süd ohne Rückfall");
@@ -191,8 +204,8 @@ GRUNTZ_TEST_DATA(anim_grunt_renderer_resolves_poses) {
         q.entrance_kind = c.entrance;
         q.facing = Facing::SouthWest;
         const GruntRenderer::Resolved& res = r.resolve(q);
-        check(res.clip && has_suffix(res.ani, c.expect), std::string(c.tool) + " Aktion " + n(size_t(c.action)) + " -> " + c.expect +
-                                                            " (" + res.ani + ")");
+        check(res.clip && has_suffix(res.ani, c.expect),
+              std::string(c.tool) + " Aktion " + n(size_t(c.action)) + " -> " + c.expect + " (" + res.ani + ")");
     }
     // Einmalige Animation hält das letzte Bild.
     GruntPose dead;
@@ -277,8 +290,9 @@ GRUNTZ_TEST_DATA(anim_level_objects_all_levels) {
     }
     std::string list;
     for (const auto& kv : missing) list += " " + kv.first + "(" + n(kv.second) + ")";
-    std::printf("     %zu Level, %zu EyeCandyAni/BehindCandyAni (%zu mit ANI), %zu animierte Objekte, %zu als Standbild%s\n",
-                levels, candy, candy_ani, animated, fallbacks, list.c_str());
+    std::printf(
+        "     %zu Level, %zu EyeCandyAni/BehindCandyAni (%zu mit ANI), %zu animierte Objekte, %zu als Standbild%s\n",
+        levels, candy, candy_ani, animated, fallbacks, list.c_str());
     check(candy == 3411 && candy_ani == 2945, "3.411 Candy-Animationen, 2.945 mit ANI-Verweis im 4. Feld");
     check(candy_missing == 0, "jede Candy-Animation findet ANI und alle Bilder (" + n(candy_missing) + " fehlen)");
     check(animated > 3411, "LevelView animiert mehr als die Candy-Objekte (" + n(animated) + ")");
@@ -302,7 +316,8 @@ GRUNTZ_TEST_DATA(anim_level1_preview_and_motion) {
     check(centered, "Startgrunts stehen auf Kachelmitten");
     SpriteCache sprites(data);
     LevelView view(sprites, w);
-    check(view.animated_objects() >= 16, "LEVEL1: mindestens 16 animierte Objekte (Wasser, Fort, Pickups): " + n(view.animated_objects()));
+    check(view.animated_objects() >= 16,
+          "LEVEL1: mindestens 16 animierte Objekte (Wasser, Fort, Pickups): " + n(view.animated_objects()));
     check(view.animation_fallbacks() == 0, "LEVEL1: keine Animation fällt auf ein Standbild zurück");
 
     // Gleiche Kamera, andere Zeit: das Bild muss sich ändern (Wasser, Grunts).
@@ -369,12 +384,14 @@ GRUNTZ_TEST_DATA(anim_light_objects_all_levels) {
         if (!has_suffix(e.name, ".WWD")) continue;
         const WwdLevel w = load_level(data, e.path);
         for (const WwdObject& o : w.main_plane().objects) {
-            if (o.logic != "Teleporter" && o.logic != "SpotLight" && o.logic != "RainCloud" && o.logic != "UFO") continue;
+            if (o.logic != "Teleporter" && o.logic != "SpotLight" && o.logic != "RainCloud" && o.logic != "UFO")
+                continue;
             for (const ObjectVisual& v : describe_object(w, o)) {
                 const Sprite* s = v.animated ? nullptr : sprites.frame(v.images, v.still_frame, v.color);
                 if (v.animated)
                     if (const SpriteClip* c = sprites.clip(v.images, v.ani, v.color)) s = c->first();
-                const bool wormhole_color = o.logic != "Teleporter" || v.color == (o.smarts == 1 ? "#0088FF" : "#00FF00");
+                const bool wormhole_color =
+                    o.logic != "Teleporter" || v.color == (o.smarts == 1 ? "#0088FF" : "#00FF00");
                 if (!s || s->alpha.empty() || !wormhole_color) {
                     if (++bad <= 3) bad_list += " " + e.path + ":" + o.logic;
                 } else {

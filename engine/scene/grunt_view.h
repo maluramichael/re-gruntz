@@ -21,8 +21,8 @@ public:
     struct Resolved {
         const SpriteClip* clip = nullptr;  // nullptr: nichts gefunden (wird nicht gezeichnet)
         PlayMode mode = PlayMode::Loop;
-        std::string ani;                   // gewählte ANI (zum Prüfen und Protokollieren)
-        bool fallback = false;             // nicht der erste Kandidat
+        std::string ani;        // gewählte ANI (zum Prüfen und Protokollieren)
+        bool fallback = false;  // nicht der erste Kandidat
     };
 
     // Erster Kandidat mit vorhandener ANI und vollständigen Bildern, je Pose-Art einmal gesucht.

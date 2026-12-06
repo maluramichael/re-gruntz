@@ -22,7 +22,7 @@ class Surface;
 struct SessionInput {
     PointerInput pointer;  // Bildpixel
     bool escape = false;   // Esc gedrückt (Zustand)
-    bool pause = false;    // P gedrückt (Zustand): Level anhalten oder weiter (Taste vermutet, nicht am Original geprüft)
+    bool pause = false;  // P gedrückt (Zustand): Level anhalten oder weiter (Taste vermutet, nicht am Original geprüft)
     // Vorläufige Tasten, bis das Spielmenü (Karte 3263) Knöpfe dafür hat: R Level neu, C zurück zum Kontrollpunkt.
     bool restart = false;
     bool checkpoint = false;

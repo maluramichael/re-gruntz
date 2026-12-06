@@ -28,7 +28,8 @@ std::string find_movie_file(const std::string& game_dir) {
 
 MoviePlay::MoviePlay(const std::string& file, int index, SoundSink* sink) : file_(file), sink_(sink) {
     const std::vector<size_t> at = find_smacker_movies(file_.view());
-    if (index < 0 || size_t(index) >= at.size()) throw std::runtime_error("Film " + std::to_string(index) + " fehlt in " + file);
+    if (index < 0 || size_t(index) >= at.size())
+        throw std::runtime_error("Film " + std::to_string(index) + " fehlt in " + file);
     const ByteView v = file_.view();
     video_ = std::make_unique<SmackerVideo>(ByteView{v.data + at[size_t(index)], v.size - at[size_t(index)]});
     video_->next_frame();
@@ -40,10 +41,13 @@ MoviePlay::MoviePlay(const std::string& file, int index, SoundSink* sink) : file
         clip->channels = uint16_t(channels);
         if (!clip->samples.empty()) sound_ = sink_->play_clip(clip, 1.0f);
     }
-    log_line("Film %d aus %s: %dx%d, %d Bilder", index, file.c_str(), video_->width(), video_->height(), video_->frames());
+    log_line("Film %d aus %s: %dx%d, %d Bilder", index, file.c_str(), video_->width(), video_->height(),
+             video_->frames());
 }
 
-MoviePlay::~MoviePlay() { stop(); }
+MoviePlay::~MoviePlay() {
+    stop();
+}
 
 void MoviePlay::stop() {
     if (sink_ && sound_) sink_->stop(sound_);
@@ -54,8 +58,10 @@ bool MoviePlay::update(int ms) {
     // Der Ton läuft am Stück weiter, auch wenn die Schleife hängt und Zeit verloren geht: solange er läuft, gibt er
     // den Takt vor (HANDBUCH.md Abschnitt 28). Ohne Ton (kein Gerät, Zeitraffer) zählt die Zeit der Schritte.
     const int heard = sink_ && sound_ ? sink_->position_ms(sound_) : -1;
-    if (heard >= 0) time_ms_ = (std::max)(time_ms_, double(heard));
-    else time_ms_ += (std::max)(0, ms);
+    if (heard >= 0)
+        time_ms_ = (std::max)(time_ms_, double(heard));
+    else
+        time_ms_ += (std::max)(0, ms);
     // Bild k zeigt ab k * Bildabstand; aufholen, wenn ein Schritt länger war.
     while ((video_->current_frame() + 1) * video_->frame_ms() <= time_ms_)
         if (!video_->next_frame()) break;

@@ -92,10 +92,14 @@ GRUNTZ_TEST_DATA(toy_gokart) {
 }
 
 // Toys | Jack in the box (20000 ms)
-GRUNTZ_TEST_DATA(toy_jackinthebox) { check(toy_case(game_dir, "JACKINTHEBOX") == 1, "Springteufel: bleibt stehen"); }
+GRUNTZ_TEST_DATA(toy_jackinthebox) {
+    check(toy_case(game_dir, "JACKINTHEBOX") == 1, "Springteufel: bleibt stehen");
+}
 
 // Toys | Jump rope (15000 ms)
-GRUNTZ_TEST_DATA(toy_jumprope) { check(toy_case(game_dir, "JUMPROPE") == 1, "Springseil: bleibt stehen"); }
+GRUNTZ_TEST_DATA(toy_jumprope) {
+    check(toy_case(game_dir, "JUMPROPE") == 1, "Springseil: bleibt stehen");
+}
 
 // Toys | Pogo stick (alle 600 ms, 2 Kacheln je Richtung, 10000 ms)
 GRUNTZ_TEST_DATA(toy_pogostick) {
@@ -104,10 +108,14 @@ GRUNTZ_TEST_DATA(toy_pogostick) {
 }
 
 // Toys | Squeak toy (10000 ms)
-GRUNTZ_TEST_DATA(toy_squeaktoy) { check(toy_case(game_dir, "SQUEAKTOY") == 1, "Quietschente: bleibt stehen"); }
+GRUNTZ_TEST_DATA(toy_squeaktoy) {
+    check(toy_case(game_dir, "SQUEAKTOY") == 1, "Quietschente: bleibt stehen");
+}
 
 // Toys | Yo-yo (5000 ms)
-GRUNTZ_TEST_DATA(toy_yoyo) { check(toy_case(game_dir, "YOYO") == 1, "Jo-Jo: bleibt stehen"); }
+GRUNTZ_TEST_DATA(toy_yoyo) {
+    check(toy_case(game_dir, "YOYO") == 1, "Jo-Jo: bleibt stehen");
+}
 
 // Toys | Scroll (ToyController.castSpell: nach 4200 ms Zauber im Umkreis von 4 Kacheln; 1 Frost 10000 + 2000 ms,
 // 2 Heilung auf 20; selbst gelesen verschwindet die Rolle). Weitergeben geht nicht (hilfe_scroll_stays).

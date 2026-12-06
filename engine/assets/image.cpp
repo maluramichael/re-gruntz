@@ -9,7 +9,9 @@ constexpr size_t kPidHeaderSize = 32;
 constexpr int kMaxImageSide = 4096;
 }  // namespace
 
-bool is_color_key(const Rgb& c) { return (c.r == 255 && c.g == 0 && c.b == 132) || (c.r == 252 && c.g == 2 && c.b == 132); }
+bool is_color_key(const Rgb& c) {
+    return (c.r == 255 && c.g == 0 && c.b == 132) || (c.r == 252 && c.g == 2 && c.b == 132);
+}
 
 Palette Palette::decode(ByteView data) {
     if (data.size < kPaletteBytes) throw std::runtime_error("Palette kürzer als 768 Byte");
@@ -32,7 +34,8 @@ PidImage PidImage::decode(ByteView data) {
 
     size_t end = data.size;
     if (img.flags & kEmbeddedPalette) {
-        if (data.size < kPidHeaderSize + kPaletteBytes) throw std::runtime_error("PID: zu kurz für eingebettete Palette");
+        if (data.size < kPidHeaderSize + kPaletteBytes)
+            throw std::runtime_error("PID: zu kurz für eingebettete Palette");
         end = data.size - kPaletteBytes;
         img.palette = Palette::decode(data.from(end));
         img.has_palette = true;
@@ -73,8 +76,8 @@ PidImage PidImage::decode(ByteView data) {
             }
         }
     }
-    // Schlüsselfarbe Magenta ist durchsichtig, an welchem Index sie auch steht (Bäume in AREA1: Flags 129, Index 0 schwarz;
-    // Dizgruntled getImageRez.ts behandelt ff0084 und fc0284 genauso).
+    // Schlüsselfarbe Magenta ist durchsichtig, an welchem Index sie auch steht (Bäume in AREA1: Flags 129, Index 0
+    // schwarz; Dizgruntled getImageRez.ts behandelt ff0084 und fc0284 genauso).
     if (img.has_palette) {
         bool key[256] = {};
         for (int c = 0; c < 256; ++c) key[c] = is_color_key(img.palette.colors[size_t(c)]);

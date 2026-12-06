@@ -63,7 +63,8 @@ GRUNTZ_TEST_DATA(ui_side_bar_game_tab) {
     LevelPlay& lp = *s.level();
     check(lp.play_w() == 480 && lp.side_bar() != nullptr, "Spielfeld 480 Pixel breit, Leiste rechts");
     check(lp.side_bar()->tab() == SideBar::Tab::Game, "Start auf dem Reiter Game");
-    check(click_button(s, "TAB:GRUNTZTAB") && lp.side_bar()->tab() == SideBar::Tab::Gruntz, "Klick auf den Reiter Gruntz");
+    check(click_button(s, "TAB:GRUNTZTAB") && lp.side_bar()->tab() == SideBar::Tab::Gruntz,
+          "Klick auf den Reiter Gruntz");
     check(!click_button(s, "PAUSE") || !s.paused(), "Pause wirkt nur im Reiter Game");
     check(click_button(s, "TAB:GAMETAB") && lp.side_bar()->tab() == SideBar::Tab::Game, "Klick auf den Reiter Game");
 
@@ -82,7 +83,8 @@ GRUNTZ_TEST_DATA(ui_side_bar_game_tab) {
     check(click_button(s, "PAUSE") && s.paused(), "Pause angeklickt: angehalten");
     s.draw(pause_on);
     check(paused_text() > running + 800, "\"Game Paused\" gelb im Spielfeld (" + num(paused_text()) + " Pixel)");
-    check(region_sum(pause_off, 480, 213, 160, 24) != region_sum(pause_on, 480, 213, 160, 24), "Knopf wird zu \"Resume Game\"");
+    check(region_sum(pause_off, 480, 213, 160, 24) != region_sum(pause_on, 480, 213, 160, 24),
+          "Knopf wird zu \"Resume Game\"");
     const uint32_t t0 = lp.game().time_ms();
     for (int t = 0; t < 1000; t += 20) s.update(20, idle);
     check(lp.game().time_ms() == t0, "in der Pause steht die Spielzeit");
@@ -99,7 +101,8 @@ GRUNTZ_TEST_DATA(ui_side_bar_game_tab) {
     check(lp.game().time_ms() == t1, "solange steht das Spiel");
     const int sound = s.frontend().options().sound;
     check(click_button(s, "SOUND-") && s.frontend().options().sound == sound - 1, "Einstellung wirkt");
-    check(click_button(s, "BACK") && !s.frontend().over_level() && s.mode() == Session::Mode::Level, "Back: zurück ins Level");
+    check(click_button(s, "BACK") && !s.frontend().over_level() && s.mode() == Session::Mode::Level,
+          "Back: zurück ins Level");
     // Help: die Hilfeseite, ein Klick schließt sie.
     for (int t = 0; t < 100; t += 20) s.update(20, idle);
     check(click_button(s, "HELP") && s.frontend().over_level() && s.frontend().state() == Frontend::State::Help,
@@ -235,7 +238,8 @@ GRUNTZ_TEST_DATA(ui_side_bar_chip_drag) {
     p.left = false;
     bar.update(p, 480, m.game);
     int slot = -1, x = 0, y = 0;
-    check(bar.take_drop(slot, x, y) && slot == 0 && x == 100 && y == 120 && bar.dragging() < 0, "abgelegt bei (100, 120)");
+    check(bar.take_drop(slot, x, y) && slot == 0 && x == 100 && y == 120 && bar.dragging() < 0,
+          "abgelegt bei (100, 120)");
     check(!bar.take_drop(slot, x, y), "Ablage nur einmal gemeldet");
 }
 
@@ -244,14 +248,17 @@ GRUNTZ_TEST_DATA(ui_side_bar_chip_drag) {
 GRUNTZ_TEST_DATA(ui_help_book) {
     const std::vector<uint8_t> exe = read_file(path_join(game_dir, "Gruntz.exe"));
     check(exe_string(exe, 32771) == "Gruntz", "Stringtabelle: 32771 ist der Spielname");
-    check(exe_string(exe, 1).empty() && exe_string(std::vector<uint8_t>(64, 0), 32771).empty(), "unbekannt oder kein PE: leer");
+    check(exe_string(exe, 1).empty() && exe_string(std::vector<uint8_t>(64, 0), 32771).empty(),
+          "unbekannt oder kein PE: leer");
 
     const GameData data(game_dir);
     LevelPlay lp(data, "AREA1/WORLDZ/LEVEL1.WWD", 640, 480, nullptr, true);
     const WwdObject* book = nullptr;
     for (const WwdObject& o : lp.level().main_plane().objects)
         if (o.logic == "InGameText" && !book) book = &o;
-    check(book != nullptr, "Level 1 hat ein Hilfebuch" + (book ? " (Kachel " + num(book->x / 32) + "," + num(book->y / 32) + ")" : std::string()));
+    check(book != nullptr,
+          "Level 1 hat ein Hilfebuch" +
+              (book ? " (Kachel " + num(book->x / 32) + "," + num(book->y / 32) + ")" : std::string()));
     if (!book) return;
     check(!exe_string(exe, uint32_t(book->smarts)).empty(), "Text " + num(book->smarts) + " steht in der Exe");
     int32_t id = 0;
@@ -305,17 +312,19 @@ GRUNTZ_TEST_DATA(ui_minimap) {
     // Farben aus der Aufnahme des Originals: Boden, Wasser, eigener Grunt (orange), Gegner (violett), Fläche des Forts.
     check((at(0, 0) >> 16 & 0xFF) > (at(0, 0) & 0xFF) && (at(31, 0) & 0xFF) > (at(31, 0) >> 16 & 0xFF),
           "Boden rötlich, Wasser bläulich");
-    check(at(15, 14) == 0xC06000 && at(2, 4) == 0xC06000 && at(4, 23) == 0x600060, "Gruntz als Kachel in der Teamfarbe");
+    check(at(15, 14) == 0xC06000 && at(2, 4) == 0xC06000 && at(4, 23) == 0x600060,
+          "Gruntz als Kachel in der Teamfarbe");
     check(at(29, 27) == 0, "Fort: schwarze Fläche");
     // Kamera (220, 220): Kacheln 6 bis 21 sind angeschnitten, der Rahmen liegt bei x 530 und 577, y 35 und 82.
     const uint32_t white = rgb(255, 255, 255);
-    check(s.pixels()[50 * 640 + 530] == white && s.pixels()[50 * 640 + 577] == white && s.pixels()[35 * 640 + 550] == white &&
-              s.pixels()[82 * 640 + 550] == white,
+    check(s.pixels()[50 * 640 + 530] == white && s.pixels()[50 * 640 + 577] == white &&
+              s.pixels()[35 * 640 + 550] == white && s.pixels()[82 * 640 + 550] == white,
           "Rahmen um die sichtbaren Kacheln");
     p.left = true;
     lp.bar_input(p);
     check(lp.cam_x() > cx && lp.cam_y() > cy, "Klick unten rechts in die Minimap: Ausschnitt nach unten rechts (" +
-                                                  num(cx) + "," + num(cy) + " -> " + num(lp.cam_x()) + "," + num(lp.cam_y()) + ")");
+                                                  num(cx) + "," + num(cy) + " -> " + num(lp.cam_x()) + "," +
+                                                  num(lp.cam_y()) + ")");
 }
 
 // Anim | Getragenes Spielzeug: nach dem Aufheben des Wasserballs (Aufhebe-Animation PICKUPS/BEACHBALL vollständig)
@@ -336,14 +345,16 @@ GRUNTZ_TEST_DATA(anim_held_toy_icon) {
     });
     SpriteCache sprites(m.data);
     const SpriteClip* clip = sprites.clip("GRUNTZ/IMAGEZ/PICKUPS", anim + ".ANI");
-    check(anim == "GRUNTZ/ANIZ/PICKUPS/BEACHBALL" && clip && clip->complete(), "Aufhebe-Animation " + anim + " vollständig");
+    check(anim == "GRUNTZ/ANIZ/PICKUPS/BEACHBALL" && clip && clip->complete(),
+          "Aufhebe-Animation " + anim + " vollständig");
     m.run_until(3000, [&] { return m.idle(g); });
     std::string held;
     for (const GruntPose& p : m.game.poses())
         if (p.id == g) held = p.held_toy;
     check(held == "BEACHBALL", "Grunt trägt den Ball (" + held + ")");
-    check(sprites.image("GAME/IMAGEZ/STATUSBAR/TABZ/STATZTAB/SMALLICONZ/FRAME" + std::string(pickup_index(held) < 100 ? "0" : "") +
-                        std::to_string(pickup_index(held)) + ".PID") != nullptr,
+    check(sprites.image("GAME/IMAGEZ/STATUSBAR/TABZ/STATZTAB/SMALLICONZ/FRAME" +
+                        std::string(pickup_index(held) < 100 ? "0" : "") + std::to_string(pickup_index(held)) +
+                        ".PID") != nullptr,
           "Symbol SMALLICONZ/FRAME" + num(pickup_index(held)) + " vorhanden");
 }
 
@@ -371,7 +382,8 @@ GRUNTZ_TEST_DATA(ui_action_optionz) {
     int32_t id = 0;
     for (const GruntInfo& g : lp.game().grunts())
         if (g.team == 0 && !id) id = g.id;
-    check(lp.game().give_toy(id, "BEACHBALL") && lp.game().give_tool(id, "SHOVEL"), "Grunt hat Wasserball und Schaufel");
+    check(lp.game().give_toy(id, "BEACHBALL") && lp.game().give_tool(id, "SHOVEL"),
+          "Grunt hat Wasserball und Schaufel");
     for (int t = 0; t < 1000; t += 20) lp.update(20, idle);
     int gx = 0, gy = 0;
     check(lp.own_grunt_screen(1, gx, gy), "Grunt im Bild");
@@ -398,8 +410,8 @@ GRUNTZ_TEST_DATA(ui_action_optionz) {
     check(lp.armed() == LevelPlay::Armed::None, "nochmal T: aufgehoben");
 }
 
-// Interface | Sidebar: grunt portraits, health and stamina (Karte 3441): Reiter Statz zeigt je eigenem Grunt eine Zeile mit
-// Kopf (grün, gelb, rot nach Schaden), ein Klick auf die Zeile zentriert den Hauptschirm auf den Grunt.
+// Interface | Sidebar: grunt portraits, health and stamina (Karte 3441): Reiter Statz zeigt je eigenem Grunt eine Zeile
+// mit Kopf (grün, gelb, rot nach Schaden), ein Klick auf die Zeile zentriert den Hauptschirm auf den Grunt.
 GRUNTZ_TEST_DATA(ui_side_bar_statz_page) {
     const GameData data(game_dir);
     Session s(data, 640, 480, nullptr);
@@ -414,8 +426,8 @@ GRUNTZ_TEST_DATA(ui_side_bar_statz_page) {
     check(click_button(s, "TAB:STATZTAB") && lp.side_bar()->tab() == SideBar::Tab::Statz, "Klick auf den Reiter Statz");
     // Wie im Original: der Grunt mit der Keule steht in der ersten Zeile, darunter der andere; 15 Zeilen, auch leere.
     GruntInfo top;
-    check(lp.game().grunt(lp.side_bar()->statz_grunt(0), top) && top.tool == "CLUB" && lp.side_bar()->statz_grunt(1) != 0 &&
-              lp.side_bar()->statz_grunt(2) == 0,
+    check(lp.game().grunt(lp.side_bar()->statz_grunt(0), top) && top.tool == "CLUB" &&
+              lp.side_bar()->statz_grunt(1) != 0 && lp.side_bar()->statz_grunt(2) == 0,
           "Zeilen: erst der Grunt mit der Keule, dann der andere");
     std::reverse(own.begin(), own.end());
     {
@@ -448,9 +460,12 @@ GRUNTZ_TEST_DATA(ui_side_bar_statz_page) {
     lp.game().set_health(first, 3);
     s.update(20, idle);
     const auto red = head_rgb(0);
-    check(green[1] > green[0] && green[1] > green[2], "voll: grüner Kopf (" + num(green[0]) + "," + num(green[1]) + "," + num(green[2]) + ")");
-    check(yellow[0] > 150 && yellow[1] > 120 && yellow[2] < 100, "halb: gelber Kopf (" + num(yellow[0]) + "," + num(yellow[1]) + "," + num(yellow[2]) + ")");
-    check(red[0] > red[1] + 60 && red[0] > red[2] + 60, "fast tot: roter Kopf (" + num(red[0]) + "," + num(red[1]) + "," + num(red[2]) + ")");
+    check(green[1] > green[0] && green[1] > green[2],
+          "voll: grüner Kopf (" + num(green[0]) + "," + num(green[1]) + "," + num(green[2]) + ")");
+    check(yellow[0] > 150 && yellow[1] > 120 && yellow[2] < 100,
+          "halb: gelber Kopf (" + num(yellow[0]) + "," + num(yellow[1]) + "," + num(yellow[2]) + ")");
+    check(red[0] > red[1] + 60 && red[0] > red[2] + 60,
+          "fast tot: roter Kopf (" + num(red[0]) + "," + num(red[1]) + "," + num(red[2]) + ")");
     // Klick auf die Zeile zentriert die Kamera auf den Grunt.
     lp.set_camera(0, 0);
     check(click_button(s, "BAR:0"), "Zeile 0 angeklickt");
@@ -465,5 +480,6 @@ GRUNTZ_TEST_DATA(ui_side_bar_statz_page) {
     const int ex = std::max(0, std::min(plane.tiles_x * 32 - lp.play_w(), px - lp.play_w() / 2));
     const int ey = std::max(0, std::min(plane.tiles_y * 32 - 480, py - 240));
     check(std::abs(lp.cam_x() - ex) <= 40 && std::abs(lp.cam_y() - ey) <= 40,
-          "Hauptschirm zentriert auf den Grunt (Kamera " + num(lp.cam_x()) + "," + num(lp.cam_y()) + " erwartet " + num(ex) + "," + num(ey) + ")");
+          "Hauptschirm zentriert auf den Grunt (Kamera " + num(lp.cam_x()) + "," + num(lp.cam_y()) + " erwartet " +
+              num(ex) + "," + num(ey) + ")");
 }

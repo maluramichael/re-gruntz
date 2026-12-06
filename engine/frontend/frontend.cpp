@@ -1,9 +1,9 @@
 #include "frontend/frontend.h"
 
 #include <algorithm>
-#include <cstdlib>
 #include <cstdint>
 #include <cstdio>
+#include <cstdlib>
 #include <exception>
 
 #include "assets/exe_strings.h"
@@ -35,15 +35,15 @@ struct Frontend::Button {
 namespace {
 constexpr int kScreenW = 640;
 constexpr int kScreenH = 480;
-constexpr int kTitleMs = 5000;      // Wechsel der Titelbilder (vermutet)
+constexpr int kTitleMs = 5000;  // Wechsel der Titelbilder (vermutet)
 // Lage der Überschrift und Abstände der Knöpfe (an fünf Seiten des Originals pixelgenau gemessen): Überschrift bei
 // y 8, erster Knopf 20 darunter, danach je 10 Abstand; Höhen zählen auf gerade Zahlen abgerundet.
 constexpr int kTitleTop = 8, kTitleGap = 20, kButtonGap = 10;
 // Texte in Gruntz.exe (Stringtabelle).
 constexpr uint32_t kTextContinue = 33064, kTextLevel1 = 33143, kTextTraining1 = 33175, kTextLoading = 33179,
                    kTextBattlez = 33182, kTextCustom = 33184, kTextTrainingStage1 = 33186, kTextArea1 = 33198;
-constexpr int kBootyLockMs = 500;   // Bootybildschirm nimmt erst danach Klicks an (vermutet)
-constexpr int kCreditsSpeed = 40;   // Abspann in Pixel je Sekunde (vermutet)
+constexpr int kBootyLockMs = 500;       // Bootybildschirm nimmt erst danach Klicks an (vermutet)
+constexpr int kCreditsSpeed = 40;       // Abspann in Pixel je Sekunde (vermutet)
 constexpr int kBackgroundPercent = 35;  // Helligkeit des Titelbilds hinter dem Menü (vermutet)
 constexpr int kTextWidth = 600;         // größte Zeilenbreite für Namen und Abspann
 
@@ -78,16 +78,41 @@ std::string format_time(int ms) {
 // Stringtabelle von Gruntz.exe (33143 bis 33174 Level 1 bis 32, 33175 bis 33178 Training). Diese Liste ist nur der
 // Ersatz ohne Exe: Dizgruntled client/src/ui/Menu.tsx (MIT), Reihenfolge Training 1 bis 4, dann Level 1 bis 32.
 const char* const kLevelNames[36] = {
-    "Basic Controlz", "Toolz and Toyz", "Combat Exercisez", "Pyramidz, Bridgez, and Switchez",
-    "The giant rock", "Holy shovelz!", "Gruntz, start your enginez", "I get by with a little help from my friendz",
-    "Spyz like us", "Brick layerz have all the fun", "The Grunt that was left behind", "I want a rock right now!",
-    "Toobin it", "La la la la la bomba", "Now who put that warpstone piece there?!", "Guardz!  There's a thief on the premisez!",
-    "Just wing it", "Candlez and cupcakez and bombz, oh my!", "You take the high road and I'll take the low", "The intersection",
-    "Swordz akimbo", "I've always wanted to be a welder", "Back from the dead and into the pool", "Keep your eye on the ball",
-    "You should never play near electrical outletz!", "Pay no attention to the grunt with the shield", "The big split up",
+    "Basic Controlz",
+    "Toolz and Toyz",
+    "Combat Exercisez",
+    "Pyramidz, Bridgez, and Switchez",
+    "The giant rock",
+    "Holy shovelz!",
+    "Gruntz, start your enginez",
+    "I get by with a little help from my friendz",
+    "Spyz like us",
+    "Brick layerz have all the fun",
+    "The Grunt that was left behind",
+    "I want a rock right now!",
+    "Toobin it",
+    "La la la la la bomba",
+    "Now who put that warpstone piece there?!",
+    "Guardz!  There's a thief on the premisez!",
+    "Just wing it",
+    "Candlez and cupcakez and bombz, oh my!",
+    "You take the high road and I'll take the low",
+    "The intersection",
+    "Swordz akimbo",
+    "I've always wanted to be a welder",
+    "Back from the dead and into the pool",
+    "Keep your eye on the ball",
+    "You should never play near electrical outletz!",
+    "Pay no attention to the grunt with the shield",
+    "The big split up",
     "With four Gruntz, you can take on the world!",
-    "Come back with a friend", "Save that squeak toy!", "Golf anyone?", "Where's my buddy?",
-    "Use those sponge gunz!", "Would you like some holez to go with that?", "Could someone get those purple switchez for me?",
+    "Come back with a friend",
+    "Save that squeak toy!",
+    "Golf anyone?",
+    "Where's my buddy?",
+    "Use those sponge gunz!",
+    "Would you like some holez to go with that?",
+    "Could someone get those purple switchez for me?",
     "The final battle",
 };
 
@@ -183,7 +208,9 @@ Frontend::Frontend(const GameData& data, SpriteCache& sprites) : data_(data), sp
 
 Frontend::~Frontend() = default;
 
-std::string Frontend::exe_text(uint32_t id) const { return exe_string(exe_, id); }
+std::string Frontend::exe_text(uint32_t id) const {
+    return exe_string(exe_, id);
+}
 
 void Frontend::open_over_level(bool help) {
     over_level_ = true;
@@ -252,33 +279,46 @@ bool Frontend::level_won(const std::string& level_path) {
 }
 
 void Frontend::show_menu() {
-    if (custom_started_) enter_page(Page::Custom);
-    else if (battlez_started_) enter_page(Page::Battlez);
-    else if (!loading_path_.empty() || !booty_.level_path.empty()) enter_page(Page::Area, area_);
-    else enter_page(Page::Main);
+    if (custom_started_)
+        enter_page(Page::Custom);
+    else if (battlez_started_)
+        enter_page(Page::Battlez);
+    else if (!loading_path_.empty() || !booty_.level_path.empty())
+        enter_page(Page::Area, area_);
+    else
+        enter_page(Page::Main);
 }
 
 bool Frontend::jump_to(const std::string& target) {
-    if (target == "attract") enter_attract();
-    else if (target == "main") enter_page(Page::Main);
-    else if (target == "single") enter_page(Page::SinglePlayer);
-    else if (target == "questz") enter_page(Page::Questz);
-    else if (target == "training") enter_page(Page::Area, 0);
+    if (target == "attract")
+        enter_attract();
+    else if (target == "main")
+        enter_page(Page::Main);
+    else if (target == "single")
+        enter_page(Page::SinglePlayer);
+    else if (target == "questz")
+        enter_page(Page::Questz);
+    else if (target == "training")
+        enter_page(Page::Area, 0);
     else if (target.size() == 5 && target.compare(0, 4, "area") == 0 && target[4] >= '1' && target[4] <= '8')
         enter_page(Page::Area, target[4] - '0');
-    else if (target == "multi") enter_page(Page::Multiplayer);
-    else if (target == "moviez") enter_page(Page::Moviez);
-    else if (target == "options") enter_page(Page::Options);
-    else if (target == "custom") enter_page(Page::Custom);
-    else if (target == "battlez") enter_page(Page::Battlez);
+    else if (target == "multi")
+        enter_page(Page::Multiplayer);
+    else if (target == "moviez")
+        enter_page(Page::Moviez);
+    else if (target == "options")
+        enter_page(Page::Options);
+    else if (target == "custom")
+        enter_page(Page::Custom);
+    else if (target == "battlez")
+        enter_page(Page::Battlez);
     else if (target == "battlesetup") {
         scan_battlez_levels();
         if (battlez_paths_.size() < 2) return false;
         battle_pending_ = battlez_paths_[1];
         battle_pending_area_ = battlez_areas_[1];
         enter_page(Page::BattleSetup);
-    }
-    else if (target == "help") {
+    } else if (target == "help") {
         state_ = State::Help;
         time_ms_ = 0;
         buttons_.clear();
@@ -286,7 +326,8 @@ bool Frontend::jump_to(const std::string& target) {
         state_ = State::Credits;
         time_ms_ = 0;
         buttons_.clear();
-    } else if (target == "loading") enter_loading(level_path(1, 1), 1);
+    } else if (target == "loading")
+        enter_loading(level_path(1, 1), 1);
     else if (target == "booty") {
         // Vorführwerte, keine Spielergebnisse.
         BootyStats demo;
@@ -298,7 +339,8 @@ bool Frontend::jump_to(const std::string& target) {
         demo.letters = "WA";
         demo.deaths = 3;
         show_booty(demo);
-    } else return false;
+    } else
+        return false;
     return true;
 }
 
@@ -310,12 +352,17 @@ std::vector<std::string> Frontend::take_sounds() {
 
 std::string Frontend::music() const {
     switch (state_) {
-    case State::Attract: return "STATEZ/ATTRACT/SOUNDZ/TITLE.WAV";
-    case State::Menu:
-    case State::Help: return "STATEZ/MENU/SOUNDZ/MENU.WAV";
-    case State::Credits: return "STATEZ/CREDITZ/MIDIZ/PLAY.XMI";
-    case State::Booty: return "STATEZ/BOOTY/SOUNDZ/LOOP.WAV";  // Dizgruntled FortController.ts spielt LOOP am Levelende
-    case State::Loading: break;
+        case State::Attract:
+            return "STATEZ/ATTRACT/SOUNDZ/TITLE.WAV";
+        case State::Menu:
+        case State::Help:
+            return "STATEZ/MENU/SOUNDZ/MENU.WAV";
+        case State::Credits:
+            return "STATEZ/CREDITZ/MIDIZ/PLAY.XMI";
+        case State::Booty:
+            return "STATEZ/BOOTY/SOUNDZ/LOOP.WAV";  // Dizgruntled FortController.ts spielt LOOP am Levelende
+        case State::Loading:
+            break;
     }
     return "";
 }
@@ -326,16 +373,36 @@ std::string Frontend::music() const {
 std::string Frontend::page_dir() const {
     const char* name = "MAINMENU";
     switch (page_) {
-    case Page::Main: name = "MAINMENU"; break;
-    case Page::SinglePlayer: name = "SINGLEPLAYER"; break;
-    case Page::Questz: name = "QUESTZ"; break;
-    case Page::Area: name = "AREAS"; break;
-    case Page::Multiplayer: name = "MULTIPLAYER"; break;
-    case Page::Moviez: name = "MOVIEZ"; break;
-    case Page::Options: name = "MAINMENU"; break;
-    case Page::Custom: name = "SINGLEPLAYER"; break;
-    case Page::Battlez: name = "SINGLEPLAYER"; break;
-    case Page::BattleSetup: name = "SINGLEPLAYER"; break;
+        case Page::Main:
+            name = "MAINMENU";
+            break;
+        case Page::SinglePlayer:
+            name = "SINGLEPLAYER";
+            break;
+        case Page::Questz:
+            name = "QUESTZ";
+            break;
+        case Page::Area:
+            name = "AREAS";
+            break;
+        case Page::Multiplayer:
+            name = "MULTIPLAYER";
+            break;
+        case Page::Moviez:
+            name = "MOVIEZ";
+            break;
+        case Page::Options:
+            name = "MAINMENU";
+            break;
+        case Page::Custom:
+            name = "SINGLEPLAYER";
+            break;
+        case Page::Battlez:
+            name = "SINGLEPLAYER";
+            break;
+        case Page::BattleSetup:
+            name = "SINGLEPLAYER";
+            break;
     }
     return std::string(kMenuImages) + "/" + name;
 }
@@ -390,7 +457,8 @@ std::string Frontend::title_dir() const {
     if (page_ == Page::Custom) return std::string(kMenuImages) + "/SINGLEPLAYER/CUSTOMLEVELZ";
     if (page_ == Page::Battlez || page_ == Page::BattleSetup) return std::string(kMenuImages) + "/SINGLEPLAYER/BATTLEZ";
     if (page_ == Page::Area)
-        return page_dir() + "/" + (area_ == 0 ? std::string("TRAININGTITLE") : "AREA" + std::to_string(area_) + "TITLE");
+        return page_dir() + "/" +
+               (area_ == 0 ? std::string("TRAININGTITLE") : "AREA" + std::to_string(area_) + "TITLE");
     return page_dir() + "/TITLE";
 }
 
@@ -469,79 +537,83 @@ void Frontend::layout_page() {
     buttons_.clear();
     // Reihenfolge der Einträge vermutet; gesperrt ist, was die Engine noch nicht kann.
     switch (page_) {
-    case Page::Main:
-        add_button("SINGLEPLAYER", true);
-        add_button("MULTIPLAYER", false);
-        add_button("OPTIONZ", true);
-        add_button("MOVIEZ", true);
-        add_button("HELP", true);
-        add_button("QUIT", true);
-        break;
-    case Page::SinglePlayer:
-        add_button("QUICKSTART", true);
-        add_button("QUESTZ", true);
-        scan_battlez_levels();
-        add_button("BATTLEZ", !battlez_paths_.empty());
-        add_button("LOADGAME", can_load_);
-        add_button("CUSTOMLEVELZ", true);
-        add_button("BACK", true);
-        break;
-    case Page::Questz:
-        add_button("TRAINING", true);
-        for (int a = 1; a <= 8; ++a) add_button("AREA" + std::to_string(a), (a - 1) * 4 + 1 <= unlocked_);
-        add_button("BACK", true);
-        break;
-    case Page::Area:
-        for (int s = 1; s <= 4; ++s)
-            add_button("STAGE" + std::to_string(s),
-                       data_.find(level_path(area_, s)) != nullptr && (area_ == 0 || (area_ - 1) * 4 + s <= unlocked_));
-        add_button("BACK", true);
-        break;
-    case Page::Multiplayer:
-        add_button("HOST", false);
-        add_button("JOIN", false);
-        add_button("BACK", true);
-        break;
-    case Page::Moviez:
-        add_button("INTRO", movies_);
-        add_button("FINAL", movies_);
-        add_button("LOGO", movies_);
-        add_button("CREDITZ", true);
-        add_button("BACK", true);
-        break;
-    case Page::Options:
-        layout_options();
-        return;
-    case Page::BattleSetup: {
-        static const char* const kLevels[4] = {"NONE", "EASY", "NORMAL", "DIFFICULT"};
-        for (int i = 0; i < 3; ++i)
-            add_text_button("OPPONENT" + std::to_string(i + 1), "OPPONENT " + std::to_string(i + 1) + ": " + kLevels[options_.battle_opponent[i]], true);
-        add_text_button("MAXGRUNTZ", "MAX GRUNTZ: " + std::to_string(options_.battle_max_gruntz), true);
-        // Mindestens ein Gegner (der OK-Knopf des Dialogs ist sonst gesperrt).
-        add_text_button("START", "START", options_.battle_opponent[0] + options_.battle_opponent[1] + options_.battle_opponent[2] > 0);
-        add_button("BACK", true, std::string(kMenuImages) + "/SINGLEPLAYER/BACK");
-        break;
-    }
-    case Page::Battlez: {
-        scan_battlez_levels();
-        for (size_t i = 0; i < battlez_paths_.size(); ++i) {
-            std::string name = battlez_paths_[i].substr(battlez_paths_[i].find_last_of('/') + 1);
-            if (name.size() > 4) name.resize(name.size() - 4);
-            add_text_button("BATTLE" + std::to_string(i + 1), name, true);
+        case Page::Main:
+            add_button("SINGLEPLAYER", true);
+            add_button("MULTIPLAYER", false);
+            add_button("OPTIONZ", true);
+            add_button("MOVIEZ", true);
+            add_button("HELP", true);
+            add_button("QUIT", true);
+            break;
+        case Page::SinglePlayer:
+            add_button("QUICKSTART", true);
+            add_button("QUESTZ", true);
+            scan_battlez_levels();
+            add_button("BATTLEZ", !battlez_paths_.empty());
+            add_button("LOADGAME", can_load_);
+            add_button("CUSTOMLEVELZ", true);
+            add_button("BACK", true);
+            break;
+        case Page::Questz:
+            add_button("TRAINING", true);
+            for (int a = 1; a <= 8; ++a) add_button("AREA" + std::to_string(a), (a - 1) * 4 + 1 <= unlocked_);
+            add_button("BACK", true);
+            break;
+        case Page::Area:
+            for (int s = 1; s <= 4; ++s)
+                add_button("STAGE" + std::to_string(s), data_.find(level_path(area_, s)) != nullptr &&
+                                                            (area_ == 0 || (area_ - 1) * 4 + s <= unlocked_));
+            add_button("BACK", true);
+            break;
+        case Page::Multiplayer:
+            add_button("HOST", false);
+            add_button("JOIN", false);
+            add_button("BACK", true);
+            break;
+        case Page::Moviez:
+            add_button("INTRO", movies_);
+            add_button("FINAL", movies_);
+            add_button("LOGO", movies_);
+            add_button("CREDITZ", true);
+            add_button("BACK", true);
+            break;
+        case Page::Options:
+            layout_options();
+            return;
+        case Page::BattleSetup: {
+            static const char* const kLevels[4] = {"NONE", "EASY", "NORMAL", "DIFFICULT"};
+            for (int i = 0; i < 3; ++i)
+                add_text_button("OPPONENT" + std::to_string(i + 1),
+                                "OPPONENT " + std::to_string(i + 1) + ": " + kLevels[options_.battle_opponent[i]],
+                                true);
+            add_text_button("MAXGRUNTZ", "MAX GRUNTZ: " + std::to_string(options_.battle_max_gruntz), true);
+            // Mindestens ein Gegner (der OK-Knopf des Dialogs ist sonst gesperrt).
+            add_text_button(
+                "START", "START",
+                options_.battle_opponent[0] + options_.battle_opponent[1] + options_.battle_opponent[2] > 0);
+            add_button("BACK", true, std::string(kMenuImages) + "/SINGLEPLAYER/BACK");
+            break;
         }
-        add_button("BACK", true, std::string(kMenuImages) + "/SINGLEPLAYER/BACK");
-        break;
-    }
-    case Page::Custom: {
-        scan_custom_levels();
-        for (size_t i = 0; i < custom_paths_.size(); ++i) {
-            std::string name = custom_paths_[i].substr(custom_paths_[i].find_last_of("/\\") + 1);
-            if (name.size() > 4) name.resize(name.size() - 4);
-            add_text_button("CUSTOM" + std::to_string(i + 1), name, true);
+        case Page::Battlez: {
+            scan_battlez_levels();
+            for (size_t i = 0; i < battlez_paths_.size(); ++i) {
+                std::string name = battlez_paths_[i].substr(battlez_paths_[i].find_last_of('/') + 1);
+                if (name.size() > 4) name.resize(name.size() - 4);
+                add_text_button("BATTLE" + std::to_string(i + 1), name, true);
+            }
+            add_button("BACK", true, std::string(kMenuImages) + "/SINGLEPLAYER/BACK");
+            break;
         }
-        add_button("BACK", true, std::string(kMenuImages) + "/SINGLEPLAYER/BACK");
-        break;
-    }
+        case Page::Custom: {
+            scan_custom_levels();
+            for (size_t i = 0; i < custom_paths_.size(); ++i) {
+                std::string name = custom_paths_[i].substr(custom_paths_[i].find_last_of("/\\") + 1);
+                if (name.size() > 4) name.resize(name.size() - 4);
+                add_text_button("CUSTOM" + std::to_string(i + 1), name, true);
+            }
+            add_button("BACK", true, std::string(kMenuImages) + "/SINGLEPLAYER/BACK");
+            break;
+        }
     }
 
     const Sprite* t = sprites_.frame(title_dir(), 1);
@@ -620,7 +692,8 @@ void Frontend::draw_options(Surface& s, int ox, int oy) {
         const std::string v = std::to_string(values[i]);
         font_medium_->draw_centered(s, ox + kOptionValueX, y, v, rgb(255, 216, 0), 2);
     }
-    font_medium_->draw_shadowed(s, ox + kOptionLabelX, oy + kOptionTop + 3 * kOptionStep, kSkipIntroLabel, rgb(255, 255, 255));
+    font_medium_->draw_shadowed(s, ox + kOptionLabelX, oy + kOptionTop + 3 * kOptionStep, kSkipIntroLabel,
+                                rgb(255, 255, 255));
 }
 
 std::vector<Frontend::ButtonInfo> Frontend::buttons() const {
@@ -647,109 +720,136 @@ FrontendResult Frontend::click(const Button& b) {
         return r;
     }
     switch (page_) {
-    case Page::Main:
-        if (id == "SINGLEPLAYER") enter_page(Page::SinglePlayer);
-        else if (id == "OPTIONZ") enter_page(Page::Options);
-        else if (id == "MULTIPLAYER") enter_page(Page::Multiplayer);
-        else if (id == "MOVIEZ") enter_page(Page::Moviez);
-        else if (id == "HELP") {
-            state_ = State::Help;
-            time_ms_ = 0;
-            buttons_.clear();
-        } else if (id == "QUIT") r.action = FrontendResult::Action::Quit;
-        break;
-    case Page::SinglePlayer:
-        // Schnellstart: höchstes freigeschaltetes Level (im Original vermutlich das nächste ungelöste).
-        if (id == "QUICKSTART") enter_loading(level_path((quick_ - 1) / 4 + 1, (quick_ - 1) % 4 + 1), (quick_ - 1) / 4 + 1);
-        else if (id == "QUESTZ") enter_page(Page::Questz);
-        else if (id == "CUSTOMLEVELZ") enter_page(Page::Custom);
-        else if (id == "BATTLEZ") enter_page(Page::Battlez);
-        else if (id == "LOADGAME") r.action = FrontendResult::Action::LoadGame;
-        break;
-    case Page::Questz:
-        if (id == "TRAINING") enter_page(Page::Area, 0);
-        else if (id.compare(0, 4, "AREA") == 0) enter_page(Page::Area, id[4] - '0');
-        break;
-    case Page::Area:
-        if (id.compare(0, 5, "STAGE") == 0) enter_loading(level_path(area_, id[5] - '0'), area_);
-        break;
-    case Page::Moviez:
-        if (id == "INTRO" || id == "FINAL" || id == "LOGO") {
-            r.action = FrontendResult::Action::PlayMovie;
-            r.level_path = id;
-        } else if (id == "CREDITZ") {
-            state_ = State::Credits;
-            time_ms_ = 0;
-            buttons_.clear();
-        }
-        break;
-    case Page::Multiplayer: break;
-    case Page::Options: {
-        if (id == "SKIPINTRO") {
-            options_.skip_intro = !options_.skip_intro;
+        case Page::Main:
+            if (id == "SINGLEPLAYER")
+                enter_page(Page::SinglePlayer);
+            else if (id == "OPTIONZ")
+                enter_page(Page::Options);
+            else if (id == "MULTIPLAYER")
+                enter_page(Page::Multiplayer);
+            else if (id == "MOVIEZ")
+                enter_page(Page::Moviez);
+            else if (id == "HELP") {
+                state_ = State::Help;
+                time_ms_ = 0;
+                buttons_.clear();
+            } else if (id == "QUIT")
+                r.action = FrontendResult::Action::Quit;
+            break;
+        case Page::SinglePlayer:
+            // Schnellstart: höchstes freigeschaltetes Level (im Original vermutlich das nächste ungelöste).
+            if (id == "QUICKSTART")
+                enter_loading(level_path((quick_ - 1) / 4 + 1, (quick_ - 1) % 4 + 1), (quick_ - 1) / 4 + 1);
+            else if (id == "QUESTZ")
+                enter_page(Page::Questz);
+            else if (id == "CUSTOMLEVELZ")
+                enter_page(Page::Custom);
+            else if (id == "BATTLEZ")
+                enter_page(Page::Battlez);
+            else if (id == "LOADGAME")
+                r.action = FrontendResult::Action::LoadGame;
+            break;
+        case Page::Questz:
+            if (id == "TRAINING")
+                enter_page(Page::Area, 0);
+            else if (id.compare(0, 4, "AREA") == 0)
+                enter_page(Page::Area, id[4] - '0');
+            break;
+        case Page::Area:
+            if (id.compare(0, 5, "STAGE") == 0) enter_loading(level_path(area_, id[5] - '0'), area_);
+            break;
+        case Page::Moviez:
+            if (id == "INTRO" || id == "FINAL" || id == "LOGO") {
+                r.action = FrontendResult::Action::PlayMovie;
+                r.level_path = id;
+            } else if (id == "CREDITZ") {
+                state_ = State::Credits;
+                time_ms_ = 0;
+                buttons_.clear();
+            }
+            break;
+        case Page::Multiplayer:
+            break;
+        case Page::Options: {
+            if (id == "SKIPINTRO") {
+                options_.skip_intro = !options_.skip_intro;
+                options_changed_ = true;
+                layout_page();
+                break;
+            }
+            const int delta = id.back() == '+' ? 1 : -1;
+            if (id.compare(0, 5, "SOUND") == 0)
+                options_.sound += delta;
+            else if (id.compare(0, 5, "MUSIC") == 0)
+                options_.music += delta;
+            else if (id.compare(0, 6, "SCROLL") == 0)
+                options_.scroll += delta;
+            options_.clamp();
             options_changed_ = true;
-            layout_page();
             break;
         }
-        const int delta = id.back() == '+' ? 1 : -1;
-        if (id.compare(0, 5, "SOUND") == 0) options_.sound += delta;
-        else if (id.compare(0, 5, "MUSIC") == 0) options_.music += delta;
-        else if (id.compare(0, 6, "SCROLL") == 0) options_.scroll += delta;
-        options_.clamp();
-        options_changed_ = true;
-        break;
-    }
-    case Page::Battlez:
-        if (id.compare(0, 6, "BATTLE") == 0) {
-            const size_t n = size_t(std::atoi(id.c_str() + 6)) - 1;
-            if (n < battlez_paths_.size()) {
-                battle_pending_ = battlez_paths_[n];
-                battle_pending_area_ = battlez_areas_[n];
-                enter_page(Page::BattleSetup);
+        case Page::Battlez:
+            if (id.compare(0, 6, "BATTLE") == 0) {
+                const size_t n = size_t(std::atoi(id.c_str() + 6)) - 1;
+                if (n < battlez_paths_.size()) {
+                    battle_pending_ = battlez_paths_[n];
+                    battle_pending_area_ = battlez_areas_[n];
+                    enter_page(Page::BattleSetup);
+                }
             }
-        }
-        break;
-    case Page::BattleSetup:
-        if (id.compare(0, 8, "OPPONENT") == 0) {
-            int& o = options_.battle_opponent[id[8] - '1'];
-            o = (o + 1) % 4;
-            options_changed_ = true;
-            layout_page();
-        } else if (id == "MAXGRUNTZ") {
-            options_.battle_max_gruntz = options_.battle_max_gruntz % 15 + 1;
-            options_changed_ = true;
-            layout_page();
-        } else if (id == "START") {
-            enter_loading(battle_pending_, battle_pending_area_);
-        }
-        break;
-    case Page::Custom:
-        if (id.compare(0, 6, "CUSTOM") == 0) {
-            const size_t n = size_t(std::atoi(id.c_str() + 6)) - 1;
-            if (n < custom_paths_.size()) {
-                enter_loading(custom_paths_[n], custom_areas_[n]);
+            break;
+        case Page::BattleSetup:
+            if (id.compare(0, 8, "OPPONENT") == 0) {
+                int& o = options_.battle_opponent[id[8] - '1'];
+                o = (o + 1) % 4;
+                options_changed_ = true;
+                layout_page();
+            } else if (id == "MAXGRUNTZ") {
+                options_.battle_max_gruntz = options_.battle_max_gruntz % 15 + 1;
+                options_changed_ = true;
+                layout_page();
+            } else if (id == "START") {
+                enter_loading(battle_pending_, battle_pending_area_);
             }
-        }
-        break;
+            break;
+        case Page::Custom:
+            if (id.compare(0, 6, "CUSTOM") == 0) {
+                const size_t n = size_t(std::atoi(id.c_str() + 6)) - 1;
+                if (n < custom_paths_.size()) {
+                    enter_loading(custom_paths_[n], custom_areas_[n]);
+                }
+            }
+            break;
     }
     return r;
 }
 
 void Frontend::go_back() {
     switch (page_) {
-    case Page::Main: break;
-    case Page::SinglePlayer:
-    case Page::Multiplayer:
-    case Page::Moviez:
-    case Page::Options:
-        if (over_level_) over_level_ = false;
-        else enter_page(Page::Main);
-        break;
-    case Page::Custom:
-    case Page::Battlez: enter_page(Page::SinglePlayer); break;
-    case Page::BattleSetup: enter_page(Page::Battlez); break;
-    case Page::Questz: enter_page(Page::SinglePlayer); break;
-    case Page::Area: enter_page(Page::Questz); break;
+        case Page::Main:
+            break;
+        case Page::SinglePlayer:
+        case Page::Multiplayer:
+        case Page::Moviez:
+        case Page::Options:
+            if (over_level_)
+                over_level_ = false;
+            else
+                enter_page(Page::Main);
+            break;
+        case Page::Custom:
+        case Page::Battlez:
+            enter_page(Page::SinglePlayer);
+            break;
+        case Page::BattleSetup:
+            enter_page(Page::Battlez);
+            break;
+        case Page::Questz:
+            enter_page(Page::SinglePlayer);
+            break;
+        case Page::Area:
+            enter_page(Page::Questz);
+            break;
     }
 }
 
@@ -780,64 +880,72 @@ FrontendResult Frontend::update(int ms, const FrontendInput& in) {
     const int my = in.mouse_y < 0 ? -1 : in.mouse_y - origin_y_;
 
     switch (state_) {
-    case State::Attract:
-        if (!title_screens_.empty()) title_index_ = (time_ms_ / kTitleMs) % int(title_screens_.size());
-        if (press || esc_press) {
-            sound(kSoundActivate);
-            enter_page(Page::Main);
-        }
-        break;
-    case State::Menu: {
-        int hover = -1;
-        for (int i = 0; i < int(buttons_.size()); ++i) {
-            const Rect& r = buttons_[size_t(i)].r;
-            if (buttons_[size_t(i)].enabled && mx >= r.x && mx < r.x + r.w && my >= r.y && my < r.y + r.h) hover = i;
-        }
-        if (hover != hover_ && hover >= 0) sound(kSoundSelect);
-        hover_ = hover;
-        if (press) pressed_ = hover_;
-        if (release) {
-            const int hit = pressed_;
-            pressed_ = -1;
-            if (hit >= 0 && hit == hover_) {
+        case State::Attract:
+            if (!title_screens_.empty()) title_index_ = (time_ms_ / kTitleMs) % int(title_screens_.size());
+            if (press || esc_press) {
                 sound(kSoundActivate);
-                const Button b = buttons_[size_t(hit)];  // Kopie: click baut die Seite neu auf
-                result = click(b);
+                enter_page(Page::Main);
             }
+            break;
+        case State::Menu: {
+            int hover = -1;
+            for (int i = 0; i < int(buttons_.size()); ++i) {
+                const Rect& r = buttons_[size_t(i)].r;
+                if (buttons_[size_t(i)].enabled && mx >= r.x && mx < r.x + r.w && my >= r.y && my < r.y + r.h)
+                    hover = i;
+            }
+            if (hover != hover_ && hover >= 0) sound(kSoundSelect);
+            hover_ = hover;
+            if (press) pressed_ = hover_;
+            if (release) {
+                const int hit = pressed_;
+                pressed_ = -1;
+                if (hit >= 0 && hit == hover_) {
+                    sound(kSoundActivate);
+                    const Button b = buttons_[size_t(hit)];  // Kopie: click baut die Seite neu auf
+                    result = click(b);
+                }
+            }
+            if (esc_press && state_ == State::Menu) {
+                if (page_ == Page::Main)
+                    result.action = FrontendResult::Action::Quit;
+                else
+                    go_back();
+            }
+            break;
         }
-        if (esc_press && state_ == State::Menu) {
-            if (page_ == Page::Main) result.action = FrontendResult::Action::Quit;
-            else go_back();
+        case State::Help:
+            if (press || esc_press) {
+                if (over_level_)
+                    over_level_ = false;
+                else
+                    enter_page(Page::Main);
+            }
+            break;
+        case State::Credits: {
+            const int scrolled = int(int64_t(time_ms_) * kCreditsSpeed / 1000);
+            if (press || esc_press || (credits_height_ > 0 && scrolled > credits_height_ + kScreenH))
+                enter_page(Page::Moviez);
+            break;
         }
-        break;
-    }
-    case State::Help:
-        if (press || esc_press) {
-            if (over_level_) over_level_ = false;
-            else enter_page(Page::Main);
-        }
-        break;
-    case State::Credits: {
-        const int scrolled = int(int64_t(time_ms_) * kCreditsSpeed / 1000);
-        if (press || esc_press || (credits_height_ > 0 && scrolled > credits_height_ + kScreenH)) enter_page(Page::Moviez);
-        break;
-    }
-    case State::Loading:
-        if (!loading_reported_ && time_ms_ >= kLoadingMs &&
-            (press || right_press || esc_press || (input_armed_ && in.key) ||
-             (loading_auto_ms_ >= 0 && time_ms_ >= kLoadingMs + loading_auto_ms_))) {
-            loading_reported_ = true;
-            result.action = FrontendResult::Action::StartLevel;
-            result.level_path = loading_path_;
-        }
-        break;
-    case State::Booty:
-        if (time_ms_ >= kBootyLockMs && (press || esc_press)) {
-            sound(kSoundActivate);
-            if (custom_started_) enter_page(Page::Custom);
-            else enter_page(Page::Area, area_);
-        }
-        break;
+        case State::Loading:
+            if (!loading_reported_ && time_ms_ >= kLoadingMs &&
+                (press || right_press || esc_press || (input_armed_ && in.key) ||
+                 (loading_auto_ms_ >= 0 && time_ms_ >= kLoadingMs + loading_auto_ms_))) {
+                loading_reported_ = true;
+                result.action = FrontendResult::Action::StartLevel;
+                result.level_path = loading_path_;
+            }
+            break;
+        case State::Booty:
+            if (time_ms_ >= kBootyLockMs && (press || esc_press)) {
+                sound(kSoundActivate);
+                if (custom_started_)
+                    enter_page(Page::Custom);
+                else
+                    enter_page(Page::Area, area_);
+            }
+            break;
     }
     return result;
 }
@@ -904,7 +1012,8 @@ void Frontend::draw_menu(Surface& s, int ox, int oy) {
     if (const Sprite* t = sprites_.frame(title_dir(), 1)) s.blit(*t, ox + title_rect_.x, oy + title_rect_.y);
     if (page_ == Page::Options) draw_options(s, ox, oy);
     if (page_ == Page::Custom && custom_paths_.empty() && font_small_)
-        font_small_->draw_centered(s, ox + kScreenW / 2, oy + 200, "No custom levelz in the Custom folder", rgb(255, 216, 0), 2);
+        font_small_->draw_centered(s, ox + kScreenW / 2, oy + 200, "No custom levelz in the Custom folder",
+                                   rgb(255, 216, 0), 2);
 
     for (int i = 0; i < int(buttons_.size()); ++i) {
         const Button& b = buttons_[size_t(i)];
@@ -929,9 +1038,11 @@ void Frontend::draw_menu(Surface& s, int ox, int oy) {
     // Gebietsseite: Name des gewählten (sonst des ersten) Levels unter den Knöpfen.
     if (page_ == Page::Area && font_medium_) {
         int stage = 1;
-        if (hover_ >= 0 && buttons_[size_t(hover_)].id.compare(0, 5, "STAGE") == 0) stage = buttons_[size_t(hover_)].id[5] - '0';
+        if (hover_ >= 0 && buttons_[size_t(hover_)].id.compare(0, 5, "STAGE") == 0)
+            stage = buttons_[size_t(hover_)].id[5] - '0';
         const std::string path = level_path(area_, stage);
-        if (data_.find(path)) draw_name(s, ox + kScreenW / 2, oy + kScreenH - 46, level_name(path), rgb(255, 216, 0), 2);
+        if (data_.find(path))
+            draw_name(s, ox + kScreenW / 2, oy + kScreenH - 46, level_name(path), rgb(255, 216, 0), 2);
     }
 }
 
@@ -951,14 +1062,16 @@ void Frontend::draw_name(Surface& s, int cx, int y, const std::string& text, uin
 
 void Frontend::draw_loading(Surface& s, int ox, int oy) {
     // Gebietsbild AREAn.PCX (Training: TRAINING.PCX): Bild im Rahmen, unten weißer Rand für Name und Balken.
-    const std::string bg = area_ == 0 ? std::string("AREA1/SCREENZ/TRAINING.PCX")
-                                      : "AREA" + std::to_string(area_) + "/SCREENZ/AREA" + std::to_string(area_) + ".PCX";
+    const std::string bg = area_ == 0
+                               ? std::string("AREA1/SCREENZ/TRAINING.PCX")
+                               : "AREA" + std::to_string(area_) + "/SCREENZ/AREA" + std::to_string(area_) + ".PCX";
     if (const Sprite* b = pcx(bg)) s.blit(*b, ox, oy);
     // Schrift schwarz auf dem weißen Rand, Lagen pixelgenau aus der Aufnahme des Originals.
     const uint32_t black = rgb(0, 0, 0);
     std::string stage;
     const std::string title = loading_title(stage);
-    if (font_medium_) font_medium_->draw(s, ox + (kScreenW - font_medium_->text_width(title)) / 2, oy + 7, title, black);
+    if (font_medium_)
+        font_medium_->draw(s, ox + (kScreenW - font_medium_->text_width(title)) / 2, oy + 7, title, black);
     if (font_small_) {
         auto centered = [&](const std::string& text, int y) {
             font_small_->draw(s, ox + (kScreenW - font_small_->text_width(text)) / 2, oy + y, text, black);
@@ -968,8 +1081,8 @@ void Frontend::draw_loading(Surface& s, int ox, int oy) {
         centered(exe_text(kTextLoading), 444);
     }
 
-    // Balken: FRAME001 ist die Rinne mit linker Kappe (272x21), FRAME002 ein Füllstück, FRAME003 das rechte Ende (40x21).
-    // Die Füllstücke überlappen von links (Schrittweite vermutet).
+    // Balken: FRAME001 ist die Rinne mit linker Kappe (272x21), FRAME002 ein Füllstück, FRAME003 das rechte Ende
+    // (40x21). Die Füllstücke überlappen von links (Schrittweite vermutet).
     const Sprite* frame = sprites_.frame(kLoadingBar, 1);
     const Sprite* fill = sprites_.frame(kLoadingBar, 2);
     const Sprite* end = sprites_.frame(kLoadingBar, 3);
@@ -1009,15 +1122,18 @@ std::string Frontend::loading_title(std::string& stage) const {
     }
     const int area = (std::max)(1, (std::min)(8, area_));
     const int level = level_number(path);
-    if (level >= 1 && level <= kLevelCount) stage = "Stage " + std::to_string((level - 1) % 4 + 1);  // "Stage %d" der Exe
+    if (level >= 1 && level <= kLevelCount)
+        stage = "Stage " + std::to_string((level - 1) % 4 + 1);  // "Stage %d" der Exe
     return exe_text(kTextArea1 + uint32_t(area - 1));
 }
 
 void Frontend::draw_battle_booty(Surface& s, int ox, int oy) {
-    // Battle Statz (Hilfe "Completing a Battlez Game"): eine Spalte je Team im Spiel, sieben Zeilen. Lage und Farben eigene Wahl.
+    // Battle Statz (Hilfe "Completing a Battlez Game"): eine Spalte je Team im Spiel, sieben Zeilen. Lage und Farben
+    // eigene Wahl.
     if (const Sprite* b = pcx("STATEZ/BOOTY/SCREENZ/MULTI.PCX")) s.blit(*b, ox, oy);
     const uint32_t yellow = rgb(255, 216, 0), white = rgb(255, 255, 255);
-    if (font_large_) font_large_->draw_shadowed(s, ox + 60, oy + 24, booty_.teams[0].winner ? "Victory!" : "Battle Statz", yellow);
+    if (font_large_)
+        font_large_->draw_shadowed(s, ox + 60, oy + 24, booty_.teams[0].winner ? "Victory!" : "Battle Statz", yellow);
     if (!font_medium_) return;
     static const char* const kNames[4] = {"Player", "Zed", "Serra", "Jebediah"};
     static const uint32_t kColors[4] = {rgb(255, 150, 0), rgb(40, 210, 40), rgb(90, 130, 255), rgb(240, 50, 50)};
@@ -1032,7 +1148,8 @@ void Frontend::draw_battle_booty(Surface& s, int ox, int oy) {
         font_medium_->draw_shadowed(s, x, oy + 110, kNames[t], kColors[t]);
         if (st.winner) font_medium_->draw_shadowed(s, x, oy + 135, "Winner", yellow);
         const int values[7] = {st.forts, st.kills, st.gruntz, st.tools, st.toys, st.powerups, st.curses};
-        for (int r = 0; r < 7; ++r) font_medium_->draw_shadowed(s, x, oy + 180 + r * 36, std::to_string(values[r]), white);
+        for (int r = 0; r < 7; ++r)
+            font_medium_->draw_shadowed(s, x, oy + 180 + r * 36, std::to_string(values[r]), white);
         ++c;
     }
     static const char* const kRows[7] = {"Fortz", "Killz", "Gruntz", "Toolz", "Toyz", "Powerupz", "Cursez"};
@@ -1045,7 +1162,8 @@ void Frontend::draw_booty(Surface& s, int ox, int oy) {
         return;
     }
     // Eigenes Level: CUSTOMLEVEL.PCX statt BG.PCX (liegt daneben im Archiv, Zuordnung vermutet).
-    if (const Sprite* b = pcx(custom_started_ ? "STATEZ/BOOTY/SCREENZ/CUSTOMLEVEL.PCX" : "STATEZ/BOOTY/SCREENZ/BG.PCX")) s.blit(*b, ox, oy);
+    if (const Sprite* b = pcx(custom_started_ ? "STATEZ/BOOTY/SCREENZ/CUSTOMLEVEL.PCX" : "STATEZ/BOOTY/SCREENZ/BG.PCX"))
+        s.blit(*b, ox, oy);
     // Münze dreht sich im Loch oben rechts (Lage aus dem Bild gemessen, Verwendung vermutet).
     draw_cursor_coin(s, ox + 497, oy + 123);
     const uint32_t yellow = rgb(255, 216, 0), white = rgb(255, 255, 255);
@@ -1061,7 +1179,9 @@ void Frontend::draw_booty(Surface& s, int ox, int oy) {
             // Kein "/": das Zeichen ist in den Schriften nur ein Platzhalterkästchen (docs/module-frontend.md).
             {"Coinz", std::to_string(booty_.coins) + " of " + std::to_string(booty_.coins_total)},
             // Vier Buchstaben W A R P: statt der Zahl als Bilder (unten), sonst "n of m".
-            {"Secretz", booty_.secrets_total == 4 ? std::string() : std::to_string(booty_.secrets) + " of " + std::to_string(booty_.secrets_total)},
+            {"Secretz", booty_.secrets_total == 4
+                            ? std::string()
+                            : std::to_string(booty_.secrets) + " of " + std::to_string(booty_.secrets_total)},
             {"Deathz", std::to_string(booty_.deaths)},
         };
         int y = 240;
@@ -1072,7 +1192,8 @@ void Frontend::draw_booty(Surface& s, int ox, int oy) {
         }
     }
     // Geheimbuchstaben (Karte 3264): STATEZ/BOOTY/IMAGEZ/DIMSECRET<W|A|R|P> (je 15 Bilder), gefundene drehen sich mit
-    // CYCLE100.ANI (Bild 0 = alle Bilder des Ordners je 100 ms), verpasste stehen still mit MISSED darüber. Lage und Bedeutung vermutet, nicht am Original gesehen.
+    // CYCLE100.ANI (Bild 0 = alle Bilder des Ordners je 100 ms), verpasste stehen still mit MISSED darüber. Lage und
+    // Bedeutung vermutet, nicht am Original gesehen.
     if (booty_.secrets_total == 4) {
         int x = ox + 340;
         for (const char c : std::string("WARP")) {
@@ -1123,17 +1244,25 @@ void Frontend::draw(Surface& s) {
     const int ox = origin_x_, oy = origin_y_;
     s.clear(rgb(0, 0, 0));
     switch (state_) {
-    case State::Attract:
-        if (!title_screens_.empty())
-            if (const Sprite* b = pcx(title_screens_[size_t(title_index_)])) s.blit(*b, ox, oy);
-        break;
-    case State::Menu: draw_menu(s, ox, oy); break;
-    case State::Help:
-        if (const Sprite* b = pcx("STATEZ/HELP/SCREENZ/HELP.PCX")) s.blit(*b, ox, oy);
-        break;
-    case State::Credits: draw_credits(s, ox, oy); break;
-    case State::Loading: draw_loading(s, ox, oy); break;
-    case State::Booty: draw_booty(s, ox, oy); break;
+        case State::Attract:
+            if (!title_screens_.empty())
+                if (const Sprite* b = pcx(title_screens_[size_t(title_index_)])) s.blit(*b, ox, oy);
+            break;
+        case State::Menu:
+            draw_menu(s, ox, oy);
+            break;
+        case State::Help:
+            if (const Sprite* b = pcx("STATEZ/HELP/SCREENZ/HELP.PCX")) s.blit(*b, ox, oy);
+            break;
+        case State::Credits:
+            draw_credits(s, ox, oy);
+            break;
+        case State::Loading:
+            draw_loading(s, ox, oy);
+            break;
+        case State::Booty:
+            draw_booty(s, ox, oy);
+            break;
     }
 }
 

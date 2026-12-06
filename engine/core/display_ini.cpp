@@ -24,8 +24,10 @@ void read_display_ini(const std::string& path, DisplaySettings& s) {
             s.mode = value == "windowed" ? "window" : value;
         else if (key == "fullscreen" && (value == "borderless" || value == "exclusive"))
             s.fullscreen_mode = value == "exclusive" ? "fullscreen" : "borderless";
-        else if (key == "integer_scale" && (value == "0" || value == "1")) s.integer_scale = value == "1";
-        else if (key == "borders" && (value == "blur" || value == "black")) s.blur_borders = value == "blur";
+        else if (key == "integer_scale" && (value == "0" || value == "1"))
+            s.integer_scale = value == "1";
+        else if (key == "borders" && (value == "blur" || value == "black"))
+            s.blur_borders = value == "blur";
     }
 }
 

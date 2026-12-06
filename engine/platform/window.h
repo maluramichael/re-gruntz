@@ -36,9 +36,14 @@ public:
     // (Farbtiefe bleibt); klappt das nicht, wird es randlos.
     void set_mode(Mode m);
     Mode mode() const { return mode_; }
-    void set_fullscreen_size(int w, int h) { fullscreen_w_ = w; fullscreen_h_ = h; }
+    void set_fullscreen_size(int w, int h) {
+        fullscreen_w_ = w;
+        fullscreen_h_ = h;
+    }
     // Vollbildmodus für Alt+Enter: Borderless (Vorgabe) oder Fullscreen.
-    void set_fullscreen_mode(Mode m) { if (m != Mode::Windowed) fullscreen_mode_ = m; }
+    void set_fullscreen_mode(Mode m) {
+        if (m != Mode::Windowed) fullscreen_mode_ = m;
+    }
     Mode fullscreen_mode() const { return fullscreen_mode_; }
     // true, wenn seit dem letzten Aufruf Alt+Enter gedrückt wurde (einmal je Druck, gehalten nicht nochmal).
     bool take_fullscreen_toggle();

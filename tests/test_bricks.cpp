@@ -76,7 +76,8 @@ GRUNTZ_TEST_DATA(objects_brickz) {
         return !me_kind.empty() && !foe_kind.empty();
     });
     check(m.type(3, 8) == "METAL_TILE", "schwarzer Ziegel zerbrochen");
-    check(me_kind == "EXPLODE" && foe_kind == "EXPLODE", "Brecher und Nachbar explodieren (" + me_kind + ", " + foe_kind + ")");
+    check(me_kind == "EXPLODE" && foe_kind == "EXPLODE",
+          "Brecher und Nachbar explodieren (" + me_kind + ", " + foe_kind + ")");
 }
 
 // Tools | Spy: nach 1920 ms leuchten versteckte Gegenstände in 5 x 5 Kacheln auf (GAME/ANIZ/HIDDENITEM).

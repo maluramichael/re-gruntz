@@ -56,7 +56,7 @@ std::wstring check_switches(const SwitchValues& values);
 
 // Argumente für gruntz.exe ohne den Programmnamen. Ohne gefüllte Felder nur -data "<ordner>". display und options
 // nur, wenn Anzeige und Intro als Schalter mitgehen sollen. Werte, die check_switches ablehnt, bleiben weg.
-std::wstring engine_arguments(std::wstring data_dir, const SwitchValues& values, const DisplaySettings* display = nullptr,
-                              const GameOptions* options = nullptr);
+std::wstring engine_arguments(std::wstring data_dir, const SwitchValues& values,
+                              const DisplaySettings* display = nullptr, const GameOptions* options = nullptr);
 
 }  // namespace gruntz

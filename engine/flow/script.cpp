@@ -30,18 +30,18 @@ bool parse_int(const std::string& s, int& out) {
 struct Command {
     const char* name;
     ScriptStep::Kind kind;
-    int numbers;    // Anzahl Zahlenwerte
-    bool text;      // ein Textwert
+    int numbers;  // Anzahl Zahlenwerte
+    bool text;    // ein Textwert
 };
 
 const Command kCommands[] = {
-    {"move", ScriptStep::Kind::Move, 2, false},       {"click", ScriptStep::Kind::Click, 2, false},
+    {"move", ScriptStep::Kind::Move, 2, false},         {"click", ScriptStep::Kind::Click, 2, false},
     {"sclick", ScriptStep::Kind::ShiftClick, 2, false}, {"rclick", ScriptStep::Kind::RightClick, 2, false},
-    {"drag", ScriptStep::Kind::Drag, 4, false},       {"esc", ScriptStep::Kind::Escape, 0, false},
-    {"button", ScriptStep::Kind::Button, 0, true},    {"grunt", ScriptStep::Kind::Grunt, 1, false},
-    {"tile", ScriptStep::Kind::Tile, 2, false},       {"rtile", ScriptStep::Kind::RightTile, 2, false},
-    {"cam", ScriptStep::Kind::Camera, 2, false},      {"shot", ScriptStep::Kind::Shot, 0, true},
-    {"quit", ScriptStep::Kind::Quit, 0, false},       {"teleport", ScriptStep::Kind::Teleport, 2, false},
+    {"drag", ScriptStep::Kind::Drag, 4, false},         {"esc", ScriptStep::Kind::Escape, 0, false},
+    {"button", ScriptStep::Kind::Button, 0, true},      {"grunt", ScriptStep::Kind::Grunt, 1, false},
+    {"tile", ScriptStep::Kind::Tile, 2, false},         {"rtile", ScriptStep::Kind::RightTile, 2, false},
+    {"cam", ScriptStep::Kind::Camera, 2, false},        {"shot", ScriptStep::Kind::Shot, 0, true},
+    {"quit", ScriptStep::Kind::Quit, 0, false},         {"teleport", ScriptStep::Kind::Teleport, 2, false},
     {"give", ScriptStep::Kind::Give, 0, true},
 };
 
@@ -97,12 +97,14 @@ std::vector<ScriptStep> parse_script(const std::string& text) {
         for (std::string w; words >> w;) args.push_back(w);
         const size_t expected = size_t(cmd->numbers) + (cmd->text ? 1 : 0);
         if (args.size() != expected)
-            throw std::runtime_error(where + ": \"" + name + "\" erwartet " + std::to_string(expected) + " Werte, nicht " +
-                                     std::to_string(args.size()));
+            throw std::runtime_error(where + ": \"" + name + "\" erwartet " + std::to_string(expected) +
+                                     " Werte, nicht " + std::to_string(args.size()));
         for (int i = 0; i < cmd->numbers; ++i)
-            if (!parse_int(args[size_t(i)], step.v[i])) throw std::runtime_error(where + ": \"" + args[size_t(i)] + "\" ist keine Zahl");
+            if (!parse_int(args[size_t(i)], step.v[i]))
+                throw std::runtime_error(where + ": \"" + args[size_t(i)] + "\" ist keine Zahl");
         if (cmd->text) step.text = args.back();
-        if (step.kind == ScriptStep::Kind::Grunt && step.v[0] < 1) throw std::runtime_error(where + ": Grunt-Nummer beginnt bei 1");
+        if (step.kind == ScriptStep::Kind::Grunt && step.v[0] < 1)
+            throw std::runtime_error(where + ": Grunt-Nummer beginnt bei 1");
         last = step.time_ms;
         out.push_back(step);
     }
@@ -127,66 +129,67 @@ void ScriptPlayer::click_states(int x, int y, bool right, bool shift, std::deque
 void ScriptPlayer::expand(const ScriptStep& s, std::deque<Micro>& out) const {
     Micro m;
     switch (s.kind) {
-    case ScriptStep::Kind::Move:
-        m.pointer.x = s.v[0];
-        m.pointer.y = s.v[1];
-        out.push_back(m);
-        break;
-    case ScriptStep::Kind::Click:
-    case ScriptStep::Kind::ShiftClick:
-    case ScriptStep::Kind::RightClick:
-        click_states(s.v[0], s.v[1], s.kind == ScriptStep::Kind::RightClick, s.kind == ScriptStep::Kind::ShiftClick, out);
-        break;
-    case ScriptStep::Kind::Drag: {
-        m.pointer.x = s.v[0];
-        m.pointer.y = s.v[1];
-        out.push_back(m);
-        m.pointer.left = true;
-        out.push_back(m);
-        m.pointer.x = (s.v[0] + s.v[2]) / 2;
-        m.pointer.y = (s.v[1] + s.v[3]) / 2;
-        out.push_back(m);
-        m.pointer.x = s.v[2];
-        m.pointer.y = s.v[3];
-        out.push_back(m);
-        m.pointer.left = false;
-        out.push_back(m);
-        break;
-    }
-    case ScriptStep::Kind::Escape:
-        m.escape = true;
-        out.push_back(m);
-        m.escape = false;
-        out.push_back(m);
-        break;
-    case ScriptStep::Kind::Button:
-    case ScriptStep::Kind::Grunt:
-    case ScriptStep::Kind::Tile:
-    case ScriptStep::Kind::RightTile:
-        m.op = Micro::Op::Locate;
-        m.step = s;
-        out.push_back(m);
-        break;
-    case ScriptStep::Kind::Camera:
-        m.op = Micro::Op::Camera;
-        m.step = s;
-        out.push_back(m);
-        break;
-    case ScriptStep::Kind::Shot:
-        m.op = Micro::Op::Shot;
-        m.step = s;
-        out.push_back(m);
-        break;
-    case ScriptStep::Kind::Quit:
-        m.op = Micro::Op::Quit;
-        out.push_back(m);
-        break;
-    case ScriptStep::Kind::Teleport:
-    case ScriptStep::Kind::Give:
-        m.op = Micro::Op::Action;
-        m.step = s;
-        out.push_back(m);
-        break;
+        case ScriptStep::Kind::Move:
+            m.pointer.x = s.v[0];
+            m.pointer.y = s.v[1];
+            out.push_back(m);
+            break;
+        case ScriptStep::Kind::Click:
+        case ScriptStep::Kind::ShiftClick:
+        case ScriptStep::Kind::RightClick:
+            click_states(s.v[0], s.v[1], s.kind == ScriptStep::Kind::RightClick, s.kind == ScriptStep::Kind::ShiftClick,
+                         out);
+            break;
+        case ScriptStep::Kind::Drag: {
+            m.pointer.x = s.v[0];
+            m.pointer.y = s.v[1];
+            out.push_back(m);
+            m.pointer.left = true;
+            out.push_back(m);
+            m.pointer.x = (s.v[0] + s.v[2]) / 2;
+            m.pointer.y = (s.v[1] + s.v[3]) / 2;
+            out.push_back(m);
+            m.pointer.x = s.v[2];
+            m.pointer.y = s.v[3];
+            out.push_back(m);
+            m.pointer.left = false;
+            out.push_back(m);
+            break;
+        }
+        case ScriptStep::Kind::Escape:
+            m.escape = true;
+            out.push_back(m);
+            m.escape = false;
+            out.push_back(m);
+            break;
+        case ScriptStep::Kind::Button:
+        case ScriptStep::Kind::Grunt:
+        case ScriptStep::Kind::Tile:
+        case ScriptStep::Kind::RightTile:
+            m.op = Micro::Op::Locate;
+            m.step = s;
+            out.push_back(m);
+            break;
+        case ScriptStep::Kind::Camera:
+            m.op = Micro::Op::Camera;
+            m.step = s;
+            out.push_back(m);
+            break;
+        case ScriptStep::Kind::Shot:
+            m.op = Micro::Op::Shot;
+            m.step = s;
+            out.push_back(m);
+            break;
+        case ScriptStep::Kind::Quit:
+            m.op = Micro::Op::Quit;
+            out.push_back(m);
+            break;
+        case ScriptStep::Kind::Teleport:
+        case ScriptStep::Kind::Give:
+            m.op = Micro::Op::Action;
+            m.step = s;
+            out.push_back(m);
+            break;
     }
 }
 
@@ -203,8 +206,10 @@ ScriptFrame ScriptPlayer::frame(int32_t now_ms, const Locator& locate) {
             // Ziel erst jetzt suchen (Knopf der aktuellen Seite, Grunt an seiner aktuellen Stelle), dann klicken.
             int x = 0, y = 0;
             if (!locate || !locate(m.step, x, y)) {
-                f.messages.push_back("Skript: Ziel nicht gefunden (" + std::string(m.step.kind == ScriptStep::Kind::Button ? "button " + m.step.text
-                                                                                                                       : "grunt/tile") + ")");
+                f.messages.push_back(
+                    "Skript: Ziel nicht gefunden (" +
+                    std::string(m.step.kind == ScriptStep::Kind::Button ? "button " + m.step.text : "grunt/tile") +
+                    ")");
                 continue;
             }
             std::deque<Micro> clicks;

@@ -47,7 +47,7 @@ std::vector<Section> sections_of(const std::vector<uint8_t>& b) {
 }
 
 struct Run {
-    std::vector<uint16_t> cells;          // Farbtabelle nach dem Lauf
+    std::vector<uint16_t> cells;           // Farbtabelle nach dem Lauf
     std::vector<uint32_t> absolute_reads;  // gelesene globale Variablen
 };
 

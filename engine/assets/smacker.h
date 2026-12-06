@@ -21,7 +21,8 @@ namespace gruntz {
 
 class SmackerVideo {
 public:
-    // Liest den Kopf und die Bäume; wirft std::runtime_error bei kaputten Daten. data muss so lange leben wie das Objekt.
+    // Liest den Kopf und die Bäume; wirft std::runtime_error bei kaputten Daten. data muss so lange leben wie das
+    // Objekt.
     explicit SmackerVideo(ByteView data);
     ~SmackerVideo();
     SmackerVideo(const SmackerVideo&) = delete;

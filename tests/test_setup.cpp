@@ -12,7 +12,9 @@ using namespace gruntz::setup;
 using gruntz::test::check;
 
 namespace {
-std::wstring widen(const std::string& s) { return std::wstring(s.begin(), s.end()); }
+std::wstring widen(const std::string& s) {
+    return std::wstring(s.begin(), s.end());
+}
 }  // namespace
 
 // SHA256 über CryptoAPI: bekannter Prüfwert für "abc" (FIPS 180-2), leerer Ordner zählt als fehlend.
@@ -57,7 +59,9 @@ int run_beside(const char* name, const std::string& args) {
     CloseHandle(pi.hProcess);
     return int(code);
 }
-int run_setup_quiet(const std::string& game) { return run_beside("re-gruntz-setup.exe", "/S /game \"" + game + "\""); }
+int run_setup_quiet(const std::string& game) {
+    return run_beside("re-gruntz-setup.exe", "/S /game \"" + game + "\"");
+}
 }  // namespace
 
 // Das Setup selbst verweigert still ohne Spieldaten (3) und bei unbekannter Fassung ohne /force (2). Installiert wird
@@ -95,9 +99,11 @@ GRUNTZ_TEST(launcher_settings_and_play) {
     const bool written = write_display_ini(ini, out);
     read_display_ini(ini, in);
     DeleteFileA(ini.c_str());
-    check(written && in.mode == "borderless" && in.fullscreen_mode == "fullscreen" && !in.integer_scale && !in.blur_borders,
+    check(written && in.mode == "borderless" && in.fullscreen_mode == "fullscreen" && !in.integer_scale &&
+              !in.blur_borders,
           "gruntz.ini: alle vier Anzeigewerte kommen so zurück, wie sie geschrieben wurden");
-    check(run_beside("re-gruntz-launcher.exe", "-background -quit 0.3") == 0, "Launcher öffnet und schließt sich (Exit 0)");
+    check(run_beside("re-gruntz-launcher.exe", "-background -quit 0.3") == 0,
+          "Launcher öffnet und schließt sich (Exit 0)");
     const std::string empty = std::string(tmp) + "re-gruntz-launcher-test";
     CreateDirectoryA(empty.c_str(), nullptr);
     check(run_beside("re-gruntz-launcher.exe", "-background -play -data \"" + empty + "\"") == 1,

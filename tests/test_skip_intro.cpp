@@ -1,8 +1,8 @@
-// Intro-Filme überspringen (Karte 3424): Einstellung in options.ini, Optionsseite, Startschalter und die Regel, wann Logo
-// und Intro beim Start laufen. Der Launcher setzt dieselbe Einstellung (Haken "Skip the logo and intro movies").
+// Intro-Filme überspringen (Karte 3424): Einstellung in options.ini, Optionsseite, Startschalter und die Regel, wann
+// Logo und Intro beim Start laufen. Der Launcher setzt dieselbe Einstellung (Haken "Skip the logo and intro movies").
+#include <direct.h>
 #include <cstdio>
 #include <cstdlib>
-#include <direct.h>
 #include <string>
 
 #include "assets/rez_archive.h"
@@ -31,8 +31,8 @@ bool press_id(Session& s, const std::string& id) {
 }
 }  // namespace
 
-// Flow | Cutscenes: Vorgabe an (Filme übersprungen); aus = Original-Modus, Filme laufen; die Startschalter -skipintro und
-// -intro gehen vor der Einstellung.
+// Flow | Cutscenes: Vorgabe an (Filme übersprungen); aus = Original-Modus, Filme laufen; die Startschalter -skipintro
+// und -intro gehen vor der Einstellung.
 GRUNTZ_TEST(rules_skip_intro_decision) {
     GameOptions on;  // Vorgabe
     check(on.skip_intro, "Vorgabe: Intro-Filme überspringen an");

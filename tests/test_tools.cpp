@@ -59,7 +59,8 @@ GRUNTZ_TEST_DATA(tool_glovez) {
     d.first_hit();
     d.m.run(1000);
     check(d.m.info(d.foe).tile == (TilePos{6, 4}) && d.m.info(d.foe).health == 19,
-          "Handschuh: 1 Schaden und eine Kachel weg (" + num(d.m.info(d.foe).tile.x) + "," + num(d.m.info(d.foe).tile.y) + ")");
+          "Handschuh: 1 Schaden und eine Kachel weg (" + num(d.m.info(d.foe).tile.x) + "," +
+              num(d.m.info(d.foe).tile.y) + ")");
 }
 
 // Tools | Gravity bootz: keine Stachelschäden, kein Wegrutschen.

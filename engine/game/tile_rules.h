@@ -20,31 +20,31 @@ struct WwdLevel;
 
 // Merkmale einer Kachel als Bitmaske, Namen wie in Dizgruntled TileTraits.ts.
 enum TileTrait : uint64_t {
-    kTraitNogo = 1ull << 0,              // nicht betretbar, aber Diagonalen daneben erlaubt
-    kTraitSolid = 1ull << 1,             // Wand: nicht betretbar, sperrt auch Diagonalen
+    kTraitNogo = 1ull << 0,   // nicht betretbar, aber Diagonalen daneben erlaubt
+    kTraitSolid = 1ull << 1,  // Wand: nicht betretbar, sperrt auch Diagonalen
     kTraitHill = 1ull << 2,
-    kTraitBreak = 1ull << 3,             // Handschuh (Gauntletz) bricht
+    kTraitBreak = 1ull << 3,  // Handschuh (Gauntletz) bricht
     kTraitGiantRock = 1ull << 4,
-    kTraitDeath = 1ull << 5,             // Todeskachel, Todesart nach Gebiet (AreaInfo)
+    kTraitDeath = 1ull << 5,  // Todeskachel, Todesart nach Gebiet (AreaInfo)
     kTraitFly = 1ull << 6,
-    kTraitWater = 1ull << 7,             // ertrinken ohne Schwimmreifen (TOOB)
-    kTraitHole = 1ull << 8,              // offenes Loch: hineinfallen
-    kTraitDig = 1ull << 9,               // Schaufel gräbt (Loch <-> Erdhügel)
+    kTraitWater = 1ull << 7,  // ertrinken ohne Schwimmreifen (TOOB)
+    kTraitHole = 1ull << 8,   // offenes Loch: hineinfallen
+    kTraitDig = 1ull << 9,    // Schaufel gräbt (Loch <-> Erdhügel)
     kTraitMound = 1ull << 10,
     kTraitTrap = 1ull << 11,
-    kTraitPain = 1ull << 12,             // Stacheln: 2 Lebenspunkte je Sekunde
+    kTraitPain = 1ull << 12,  // Stacheln: 2 Lebenspunkte je Sekunde
     kTraitTrigger = 1ull << 13,
-    kTraitAuto = 1ull << 14,             // schaltet von selbst im Takt
-    kTraitCrumble = 1ull << 15,          // bröckelt eine Sekunde nach dem Betreten
+    kTraitAuto = 1ull << 14,     // schaltet von selbst im Takt
+    kTraitCrumble = 1ull << 15,  // bröckelt eine Sekunde nach dem Betreten
     kTraitCrossArrow = 1ull << 16,
-    kTraitArrow = 1ull << 17,            // Pfeil: schiebt den Grunt weiter
+    kTraitArrow = 1ull << 17,  // Pfeil: schiebt den Grunt weiter
     kTraitLeftArrow = 1ull << 18,
     kTraitRightArrow = 1ull << 19,
     kTraitDownArrow = 1ull << 20,
     kTraitUpArrow = 1ull << 21,
-    kTraitSwitch = 1ull << 22,           // Schalter oben (drückbar)
-    kTraitLowSwitch = 1ull << 23,        // Schalter unten (gedrückt)
-    kTraitHoldSwitch = 1ull << 24,       // schaltet beim Verlassen zurück
+    kTraitSwitch = 1ull << 22,      // Schalter oben (drückbar)
+    kTraitLowSwitch = 1ull << 23,   // Schalter unten (gedrückt)
+    kTraitHoldSwitch = 1ull << 24,  // schaltet beim Verlassen zurück
     kTraitOneSwitch = 1ull << 25,
     kTraitManySwitch = 1ull << 26,
     kTraitPurpleSwitch = 1ull << 27,
@@ -71,8 +71,8 @@ enum TileTrait : uint64_t {
 // Werte je Gebiet (Dizgruntled AreaInfo.ts): Todesart der Todeskacheln und der statischen Gefahren.
 struct AreaInfo {
     int id = 1;
-    const char* death = "SINK";                // GRUNTZ/ANIZ/DEATHZ/<death>
-    const char* static_hazard_death = "";      // leer = keine
+    const char* death = "SINK";            // GRUNTZ/ANIZ/DEATHZ/<death>
+    const char* static_hazard_death = "";  // leer = keine
     int static_hazard_time = 0;
     int static_hazard_kill_time = 0;
     const char* static_hazard_sound = "";
@@ -119,8 +119,8 @@ public:
 
 private:
     int area_;
-    std::vector<std::string> names_;     // Index = Kachelnummer - 1
-    std::vector<uint64_t> traits_;       // Index = Kachelnummer - 1
+    std::vector<std::string> names_;  // Index = Kachelnummer - 1
+    std::vector<uint64_t> traits_;    // Index = Kachelnummer - 1
 };
 
 // Gebietsnummer aus dem WWD-Kopf: Kachelverzeichnis "\AREA1\TILEZ" (Dizgruntled getWorldRez.ts liest das

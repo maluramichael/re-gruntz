@@ -14,7 +14,9 @@ namespace gruntz {
 namespace {
 constexpr int kFolderFrameMs = 100;  // Bildersatz ohne ANI: je Bild 100 ms (Dizgruntled rez/getAnimationRez.ts)
 
-bool is_pid(const std::string& name) { return name.size() > 4 && name.compare(name.size() - 4, 4, ".PID") == 0; }
+bool is_pid(const std::string& name) {
+    return name.size() > 4 && name.compare(name.size() - 4, 4, ".PID") == 0;
+}
 }  // namespace
 
 const Sprite* SpriteClip::at(int32_t time_ms, PlayMode mode) const {
@@ -96,7 +98,8 @@ const Sprite* SpriteCache::frame(const std::string& set_path, int index, const s
     return nullptr;
 }
 
-const SpriteClip* SpriteCache::clip(const std::string& images_dir, const std::string& ani_path, const std::string& color) {
+const SpriteClip* SpriteCache::clip(const std::string& images_dir, const std::string& ani_path,
+                                    const std::string& color) {
     const std::string dir = normalize_rez_path(images_dir);
     const std::string ani = ani_path.empty() ? std::string() : normalize_rez_path(ani_path);
     const std::string key = ani + "|" + dir + "#" + color;

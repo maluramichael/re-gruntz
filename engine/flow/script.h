@@ -35,7 +35,23 @@
 namespace gruntz {
 
 struct ScriptStep {
-    enum class Kind { Move, Click, ShiftClick, RightClick, Drag, Escape, Button, Grunt, Tile, RightTile, Camera, Shot, Quit, Teleport, Give };
+    enum class Kind {
+        Move,
+        Click,
+        ShiftClick,
+        RightClick,
+        Drag,
+        Escape,
+        Button,
+        Grunt,
+        Tile,
+        RightTile,
+        Camera,
+        Shot,
+        Quit,
+        Teleport,
+        Give
+    };
     int32_t time_ms = 0;
     Kind kind = Kind::Move;
     int v[4] = {0, 0, 0, 0};

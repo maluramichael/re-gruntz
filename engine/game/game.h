@@ -28,29 +28,41 @@ struct TilePos {
 enum class GameState : uint8_t { Running, Won, Lost };
 
 enum class GameEventKind : uint8_t {
-    Sound,       // Geräusch an Position: sound = Archivpfad mit .WAV (GRUNTZ.REZ)
-    Voice,       // Grunt spricht: sound = Pfad in GRUNTZ.VRZ ("VOICES/...WAV"), grunt_id gesetzt
-    Animation,   // Effekt an Position: animation (ANI ohne Endung), images (Bildersatz), z. B. Felsbruch, Erde
-    Step,        // Grunt beginnt einen Schritt (für Schrittgeräusche, sound leer)
-    Pickup,      // grunt_id hebt detail auf (Darstellung: GRUNTZ/ANIZ/PICKUPS/<animation-Name>)
-    ToolUse,     // grunt_id benutzt sein Werkzeug detail auf Kachel (x, y)
-    Death,       // grunt_id stirbt, detail = Todesart (SINK, HOLE, EXPLODE, DEATH ...)
-    Help,        // Hilfebuch aufgehoben, detail = Textnummer (smarts des InGameText)
-    Checkpoint,  // Kontrollpunkt erreicht (Fahne bei x, y)
-    LevelExit,   // Grunt mit Warpstein am Ausgang: alle eigenen Grunts gehen ab
-    Won,         // Level geschafft (nach dem Abgang)
-    Lost,        // kein eigener Grunt mehr am Leben
-    SecretLevel, // eigener Grunt mit dem verlangten Werkzeug/Spielzeug auf dem SecretLevelTrigger: detail = Levelpfad
-    Conquered,   // Battlez: Fort erobert, detail = "<Verlierer> <Sieger>" (Teamnummern), grunt_id = Eroberer
+    Sound,        // Geräusch an Position: sound = Archivpfad mit .WAV (GRUNTZ.REZ)
+    Voice,        // Grunt spricht: sound = Pfad in GRUNTZ.VRZ ("VOICES/...WAV"), grunt_id gesetzt
+    Animation,    // Effekt an Position: animation (ANI ohne Endung), images (Bildersatz), z. B. Felsbruch, Erde
+    Step,         // Grunt beginnt einen Schritt (für Schrittgeräusche, sound leer)
+    Pickup,       // grunt_id hebt detail auf (Darstellung: GRUNTZ/ANIZ/PICKUPS/<animation-Name>)
+    ToolUse,      // grunt_id benutzt sein Werkzeug detail auf Kachel (x, y)
+    Death,        // grunt_id stirbt, detail = Todesart (SINK, HOLE, EXPLODE, DEATH ...)
+    Help,         // Hilfebuch aufgehoben, detail = Textnummer (smarts des InGameText)
+    Checkpoint,   // Kontrollpunkt erreicht (Fahne bei x, y)
+    LevelExit,    // Grunt mit Warpstein am Ausgang: alle eigenen Grunts gehen ab
+    Won,          // Level geschafft (nach dem Abgang)
+    Lost,         // kein eigener Grunt mehr am Leben
+    SecretLevel,  // eigener Grunt mit dem verlangten Werkzeug/Spielzeug auf dem SecretLevelTrigger: detail = Levelpfad
+    Conquered,    // Battlez: Fort erobert, detail = "<Verlierer> <Sieger>" (Teamnummern), grunt_id = Eroberer
 };
 
 // Befehl des Spielers mit Levelzeit (Karte 3262, Speichern). Die Logik läuft in festen Schritten mit eigenem
-// Zufallsgenerator; dieselben Befehle zur selben Levelzeit ergeben denselben Zustand. Ein Spielstand ist deshalb Level +
-// Befehlsliste, Laden spielt sie nach (Game::apply). Auch die Auswahl zählt: sie lässt Grunts sprechen und zieht dabei
-// Zufallszahlen.
+// Zufallsgenerator; dieselben Befehle zur selben Levelzeit ergeben denselben Zustand. Ein Spielstand ist deshalb Level
+// + Befehlsliste, Laden spielt sie nach (Game::apply). Auch die Auswahl zählt: sie lässt Grunts sprechen und zieht
+// dabei Zufallszahlen.
 struct GameCommand {
-    enum class Kind : char { Select = 'S', SelectRect = 'R', ClearSelection = 'C', Move = 'M', Use = 'U', Toy = 'T',
-                             GiveSlot = 'G', DropGrunt = 'D', Deselect = 'X', Stop = 'Z', Shred = 'H', Cast = 'W' };
+    enum class Kind : char {
+        Select = 'S',
+        SelectRect = 'R',
+        ClearSelection = 'C',
+        Move = 'M',
+        Use = 'U',
+        Toy = 'T',
+        GiveSlot = 'G',
+        DropGrunt = 'D',
+        Deselect = 'X',
+        Stop = 'Z',
+        Shred = 'H',
+        Cast = 'W'
+    };
     uint32_t time_ms = 0;
     Kind kind = Kind::Select;
     int32_t a = 0, b = 0, c = 0, d = 0;
@@ -61,10 +73,10 @@ struct GameEvent {
     GameEventKind kind = GameEventKind::Sound;
     uint32_t time_ms = 0;
     int32_t grunt_id = 0;
-    int32_t x = 0, y = 0;    // Weltpixel
-    std::string sound;       // Archivpfad mit Endung, nur gesetzt, wenn die Datei in den Spieldaten liegt
-    std::string animation;   // z. B. "AREA1/ANIZ/ROCKBREAK" oder "GRUNTZ/ANIZ/PICKUPS/GAUNTLETZ"
-    std::string images;      // z. B. "AREA1/IMAGEZ/ROCKBREAK"
+    int32_t x = 0, y = 0;   // Weltpixel
+    std::string sound;      // Archivpfad mit Endung, nur gesetzt, wenn die Datei in den Spieldaten liegt
+    std::string animation;  // z. B. "AREA1/ANIZ/ROCKBREAK" oder "GRUNTZ/ANIZ/PICKUPS/GAUNTLETZ"
+    std::string images;     // z. B. "AREA1/IMAGEZ/ROCKBREAK"
     std::string detail;
 };
 
@@ -76,29 +88,35 @@ struct TileChange {
 
 // Gegenstand am Boden verschwindet (aufgehoben) oder erscheint (unter Fels oder Ziegel freigelegt).
 struct ObjectChange {
-    enum class Kind : uint8_t { Removed, Added, Moved, Recolor } kind = Kind::Removed;  // Moved: item_id an (x, y); Recolor: wwd_index bekommt color (und image_set, wenn gesetzt)
-    int32_t wwd_index = -1;   // Index in WwdLevel::main_plane().objects, -1 für neue Gegenstände
-    int32_t item_id = 0;      // eigene Nummer des Gegenstands
-    int32_t x = 0, y = 0;     // Weltpixel (Kachelmitte)
-    std::string item;         // z. B. "COIN", "GAUNTLETZ"
-    std::string image_set;    // Archivpfad des Bildersatzes, nur bei Added (z. B. "GAME/IMAGEZ/INGAMEICONZ/POWERUPZ/COIN")
-    std::string ani, color;   // Animation (mit .ANI) und Farbe bzw. Lichtfarbe (Pfützen, Wurmlöcher, Fallen)
-    int layer = 0;            // 0 am Boden, 1 wie Grunts nach der Höhe sortiert (Fallen, Scheinwerfer), 2 über allem (UFO)
+    enum class Kind : uint8_t {
+        Removed,
+        Added,
+        Moved,
+        Recolor
+    } kind = Kind::Removed;  // Moved: item_id an (x, y); Recolor: wwd_index bekommt color (und image_set, wenn gesetzt)
+    int32_t wwd_index = -1;  // Index in WwdLevel::main_plane().objects, -1 für neue Gegenstände
+    int32_t item_id = 0;     // eigene Nummer des Gegenstands
+    int32_t x = 0, y = 0;    // Weltpixel (Kachelmitte)
+    std::string item;        // z. B. "COIN", "GAUNTLETZ"
+    std::string
+        image_set;  // Archivpfad des Bildersatzes, nur bei Added (z. B. "GAME/IMAGEZ/INGAMEICONZ/POWERUPZ/COIN")
+    std::string ani, color;  // Animation (mit .ANI) und Farbe bzw. Lichtfarbe (Pfützen, Wurmlöcher, Fallen)
+    int layer = 0;  // 0 am Boden, 1 wie Grunts nach der Höhe sortiert (Fallen, Scheinwerfer), 2 über allem (UFO)
 };
 
 // Lesbarer Zustand eines Grunts (für Anzeige, Tests und Seitenleiste).
 struct GruntInfo {
     int32_t id = 0;
-    int team = 0;              // 0 = Spieler
-    TilePos tile;              // Kachel, auf der der Grunt steht (beim Laufen: Startkachel)
-    std::string tool;          // intern: "", "GAUNTLETZ", "WARPSTONEZ1", "TOOBWATER" ...
+    int team = 0;      // 0 = Spieler
+    TilePos tile;      // Kachel, auf der der Grunt steht (beim Laufen: Startkachel)
+    std::string tool;  // intern: "", "GAUNTLETZ", "WARPSTONEZ1", "TOOBWATER" ...
     std::string toy;
-    std::string powerup;       // "", "GHOST", "SUPERSPEED" ... (20 s oder Dauer am Chip, CONVERSION ohne Ende)
-    std::string ai;            // leer = Spieler oder ohne KI
+    std::string powerup;  // "", "GHOST", "SUPERSPEED" ... (20 s oder Dauer am Chip, CONVERSION ohne Ende)
+    std::string ai;       // leer = Spieler oder ohne KI
     int health = 20;
     int stamina = 20;
     bool alive = true;
-    bool busy = false;         // Aktion läuft (Laufen, Werkzeug, Aufheben, Tod ...)
+    bool busy = false;  // Aktion läuft (Laufen, Werkzeug, Aufheben, Tod ...)
     GruntAction action = GruntAction::Idle;
 };
 
@@ -124,8 +142,9 @@ public:
     // Alle eigenen Grunts im Rechteck (Weltpixel, Ecken beliebig).
     int select_rect(int32_t x0, int32_t y0, int32_t x1, int32_t y1, bool add = false);
     bool select(int32_t grunt_id, bool add = false);
-    // Strg+Linksklick (Hilfe "Hot Keyz"): aus der Auswahl nehmen; Z: die gewählten Gruntz bleiben stehen (Laufbefehl und
-    // Angriffsziel verwerfen, ein begonnener Schritt wird beendet); Schredder: Gegenstand der Grunt-Maschine verwerfen.
+    // Strg+Linksklick (Hilfe "Hot Keyz"): aus der Auswahl nehmen; Z: die gewählten Gruntz bleiben stehen (Laufbefehl
+    // und Angriffsziel verwerfen, ein begonnener Schritt wird beendet); Schredder: Gegenstand der Grunt-Maschine
+    // verwerfen.
     bool deselect(int32_t grunt_id);
     bool stop_selection();
     bool discard_slot(int slot);
@@ -173,7 +192,7 @@ public:
     uint64_t traits(TilePos p) const;       // Merkmale der aktuellen Kachel
     std::vector<GruntInfo> grunts() const;  // lebende und sterbende Grunts
     bool grunt(int32_t id, GruntInfo& out) const;
-    int32_t grunt_at(TilePos p) const;      // 0 = keiner
+    int32_t grunt_at(TilePos p) const;  // 0 = keiner
     // Gegenstände, die gerade am Boden liegen (sichtbar, nicht verdeckt).
     struct Item {
         int32_t id = 0;
@@ -182,9 +201,9 @@ public:
         std::string item;
     };
     std::vector<Item> items() const;
-    int hidden_items() const;               // noch verdeckt (unter Fels oder Ziegel)
-    int coins() const;                      // vom Spieler eingesammelte Münzen
-    std::string secret_letters() const;     // eingesammelte Buchstaben (W, A, R, P)
+    int hidden_items() const;            // noch verdeckt (unter Fels oder Ziegel)
+    int coins() const;                   // vom Spieler eingesammelte Münzen
+    std::string secret_letters() const;  // eingesammelte Buchstaben (W, A, R, P)
     // Fehlende Ton- oder Bildpfade, die die Logik nennen wollte (sollte 0 sein).
     size_t missing_assets() const;
 
@@ -193,7 +212,7 @@ public:
     std::vector<TilePos> find_path(int32_t grunt_id, TilePos to, bool use_tool = false) const;
 
     // Hilfen für Tests und Schummeltasten.
-    void set_tile(TilePos p, int32_t tile);           // wie ein Auslöser: Grunt darauf prüft Tod
+    void set_tile(TilePos p, int32_t tile);  // wie ein Auslöser: Grunt darauf prüft Tod
     bool give_tool(int32_t grunt_id, const std::string& tool);
     bool set_health(int32_t grunt_id, int health);  // 0 bis 20, für Tests (Anzeige der Seitenleiste)
     bool give_toy(int32_t grunt_id, const std::string& toy, int spell = 0);  // für Tests und Werkzeuge
@@ -204,9 +223,9 @@ public:
     void apply(const GameCommand& c);
     std::vector<std::string> machine_slots() const;
     uint32_t machine_slot_time(int slot) const;  // Levelzeit, zu der der Platz gefüllt wurde
-    std::string next_megaphone_item() const;  // kommt mit dem nächsten Megaphon, "" wenn keiner mehr
-    int goo(int team = 0) const;              // aufgesaugte Pfützen im Brunnen (0 bis 3)
-    bool oven(int index, int team = 0) const;  // Ofen 0 bis 3 hat einen gekochten Grunt
+    std::string next_megaphone_item() const;     // kommt mit dem nächsten Megaphon, "" wenn keiner mehr
+    int goo(int team = 0) const;                 // aufgesaugte Pfützen im Brunnen (0 bis 3)
+    bool oven(int index, int team = 0) const;    // Ofen 0 bis 3 hat einen gekochten Grunt
     bool give_slot(int slot, int32_t grunt_id);
     // Grunt-Pfützen am Boden (beim Glibber-Tod entstanden oder aus dem Level), Goober saugt sie auf; vier Pfützen
     // kochen in 5 s einen Grunt (Dizgruntled ToolController.cookGrunt). cooked_grunts zählt die fertigen des Teams,
@@ -219,8 +238,8 @@ public:
     // (Gegenstand aufheben, Schalter, Tod), etwa nach einem Teleporter.
     bool place_grunt(int32_t grunt_id, TilePos p, bool arrive = false);
 
-    // Battlez (Karte 3406, docs/module-battlez.md): vier Teams, Platz 0 ist der Mensch, die Plätze 1 bis 3 sind Computer
-    // (0 leicht, 1 normal, 2 schwer) oder nicht im Spiel. start_battle setzt die Plätze und stellt je eigenem
+    // Battlez (Karte 3406, docs/module-battlez.md): vier Teams, Platz 0 ist der Mensch, die Plätze 1 bis 3 sind
+    // Computer (0 leicht, 1 normal, 2 schwer) oder nicht im Spiel. start_battle setzt die Plätze und stellt je eigenem
     // Erschaffungspunkt einen Grunt hin; ohne den Aufruf bleibt eine Battlez-Karte leer.
     struct BattleSetup {
         bool active[4] = {true, true, true, true};
@@ -231,7 +250,7 @@ public:
         bool in_game = false, defeated = false;
         int difficulty = -1;
         int grunts = 0, max_gruntz = 8;
-        int well = 0;  // Goo im Brunnen 0 bis 100
+        int well = 0;                                                                       // Goo im Brunnen 0 bis 100
         int forts = 0, kills = 0, made = 0, tools = 0, toys = 0, powerups = 0, curses = 0;  // Statistik der Booty-Seite
     };
     // Zeitlimit (Stoppuhr): set_time_limit(0) schaltet es aus; der Gegenstand STOPWATCH addiert 60 s. time_left_ms ist
@@ -244,8 +263,8 @@ public:
     bool is_battle() const;
     void start_battle(const BattleSetup& setup);
     BattleTeamInfo battle_team(int team) const;
-    int fort_owner(int group) const;                  // wem das Fort der Gruppe gehört (nach Eroberung der Sieger)
-    int curse_remaining(int team, int curse) const;   // Millisekunden, 0 = nicht verflucht
+    int fort_owner(int group) const;                 // wem das Fort der Gruppe gehört (nach Eroberung der Sieger)
+    int curse_remaining(int team, int curse) const;  // Millisekunden, 0 = nicht verflucht
     void give_curse(int team, int curse, uint32_t ms = 30000);  // für Tests: Fluch auf ein Team legen
 
     // Ganzer Spielzustand als Kopie (Kontrollpunkt, Dizgruntled saveLevel am CheckpointFlag) und zurück.
@@ -265,6 +284,8 @@ inline TilePos tile_at(int32_t x, int32_t y) {
                    y >= 0 ? y / Game::kTileSize : (y - Game::kTileSize + 1) / Game::kTileSize};
 }
 // Mitte einer Kachel in Weltpixeln (Dizgruntled math.ts coordToPosition).
-inline int32_t tile_center(int32_t t) { return t * Game::kTileSize + Game::kTileSize / 2; }
+inline int32_t tile_center(int32_t t) {
+    return t * Game::kTileSize + Game::kTileSize / 2;
+}
 
 }  // namespace gruntz

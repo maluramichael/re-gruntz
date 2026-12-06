@@ -37,7 +37,9 @@ void set32(Bytes& b, size_t at, uint32_t v) {
 constexpr uint32_t kBase = 0x10000000u, kText = kBase + 0x1000, kFormat = kBase + 0x3000;
 constexpr size_t kRaw = 0x200;
 
-uint32_t made_color(int area) { return uint32_t((10 * area + 1) << 16 | (100 + area) << 8 | (200 + area)); }
+uint32_t made_color(int area) {
+    return uint32_t((10 * area + 1) << 16 | (100 + area) << 8 | (200 + area));
+}
 
 Bytes made_exe(int broken_area = 0) {
     Bytes code(16, 0xCC);
@@ -71,7 +73,7 @@ Bytes made_exe(int broken_area = 0) {
         const int area = i + 1;
         while (code.size() % 16) code.push_back(0xCC);
         set32(code, call_at[i], uint32_t(code.size() - (call_at[i] + 4)));
-        put(code, {0x53, 0x8B, 0xD9});  // push ebx; mov ebx,ecx
+        put(code, {0x53, 0x8B, 0xD9});                     // push ebx; mov ebx,ecx
         if (area == broken_area) put(code, {0x0F, 0x0B});  // ud2
         // Anteil nach Verlust und Verschiebung: rot in eax, grün und blau über edx dazu.
         put(code, {0xB8});
@@ -208,7 +210,8 @@ GRUNTZ_TEST_DATA(ui_minimap_exe_colors) {
     Surface s(640, 480);
     lp.draw(s);
     LevelPlay::MinimapRect m;
-    check(in_range && lp.minimap_rect(m) && s.pixels()[size_t(m.y + 1) * 640 + size_t(m.x + 1)] == one[size_t(ground)] &&
+    check(in_range && lp.minimap_rect(m) &&
+              s.pixels()[size_t(m.y + 1) * 640 + size_t(m.x + 1)] == one[size_t(ground)] &&
               s.pixels()[size_t(m.y + 1) * 640 + size_t(m.x + 31 * 3 + 1)] == one[size_t(water)],
           "die Karte zeigt diese Farben");
 
@@ -224,7 +227,8 @@ GRUNTZ_TEST_DATA(ui_minimap_exe_colors) {
     while (std::getline(lines, line)) {
         int area = 0, tile = 0;
         unsigned rgb = 0;
-        if (std::sscanf(line.c_str(), "%d %d %x", &area, &tile, &rgb) != 3 || area < 1 || area > 8 || tile < 0) continue;
+        if (std::sscanf(line.c_str(), "%d %d %x", &area, &tile, &rgb) != 3 || area < 1 || area > 8 || tile < 0)
+            continue;
         ++compared;
         const std::vector<uint32_t>& c = colors[area - 1];
         if ((size_t(tile) < c.size() ? c[size_t(tile)] : 0u) != rgb) ++wrong;

@@ -7,8 +7,12 @@
 namespace gruntz {
 namespace {
 
-uint32_t pack(const Rgb& c) { return (uint32_t(c.r) << 16) | (uint32_t(c.g) << 8) | c.b; }
-Rgb unpack(uint32_t v) { return Rgb{uint8_t(v >> 16), uint8_t(v >> 8), uint8_t(v)}; }
+uint32_t pack(const Rgb& c) {
+    return (uint32_t(c.r) << 16) | (uint32_t(c.g) << 8) | c.b;
+}
+Rgb unpack(uint32_t v) {
+    return Rgb{uint8_t(v >> 16), uint8_t(v >> 8), uint8_t(v)};
+}
 
 bool load_palette(const GameData& data, const std::string& name, Palette& out) {
     const RezEntry* e = data.find("GRUNTZ/PALETTEZ/" + name + ".PAL");
@@ -20,12 +24,14 @@ bool load_palette(const GameData& data, const std::string& name, Palette& out) {
 }  // namespace
 
 TeamColorMap::TeamColorMap(const GameData& data, const std::string& color) : color_(color) {
-    if (!load_palette(data, "GREENTOOL", green_tool_)) throw std::runtime_error("Teamfarbe: GRUNTZ/PALETTEZ/GREENTOOL.PAL fehlt");
+    if (!load_palette(data, "GREENTOOL", green_tool_))
+        throw std::runtime_error("Teamfarbe: GRUNTZ/PALETTEZ/GREENTOOL.PAL fehlt");
     if (!load_palette(data, color + "TOOL", color_tool_))
         throw std::runtime_error("Teamfarbe: GRUNTZ/PALETTEZ/" + color + "TOOL.PAL fehlt");
     has_toy_ = load_palette(data, "GREENTOY", green_toy_) && load_palette(data, color + "TOY", color_toy_);
     for (size_t i = 0; i < 256; ++i)
-        if (!(green_tool_.colors[i] == color_tool_.colors[i])) tool_map_[pack(green_tool_.colors[i])] = pack(color_tool_.colors[i]);
+        if (!(green_tool_.colors[i] == color_tool_.colors[i]))
+            tool_map_[pack(green_tool_.colors[i])] = pack(color_tool_.colors[i]);
 }
 
 int TeamColorMap::apply(Palette& palette) const {

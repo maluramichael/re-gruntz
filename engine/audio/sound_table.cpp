@@ -13,7 +13,9 @@ bool starts_with(const std::string& s, const char* prefix) {
     return s.size() >= p.size() && s.compare(0, p.size(), p) == 0;
 }
 
-std::string area_dir(int area) { return "AREA" + std::to_string(area); }
+std::string area_dir(int area) {
+    return "AREA" + std::to_string(area);
+}
 
 // Variantenlisten aus Dizgruntled data/GruntVoices.ts und den genannten Controllern (MIT).
 const VoiceSet kVoices[] = {
@@ -30,9 +32,9 @@ const VoiceSet kVoices[] = {
     // BadCommand: BAD_COMMAND_VOICES
     {"VOICES/ACKNOWLEDGE/BADCOMMAND", {"E", "F", "G", "H", "I", "J", "K", "A", "B", "C", "D"}},
     // Entrance: ENTRY_VOICES
-    {"VOICES/ENTRANCEZ/",
-     {"TWOG", "ONED", "TWOH", "ONEE", "ONEF", "ONEG", "ONEH", "ONEI", "ONEJ", "THREEA", "THREEB", "THREEC", "THREED",
-      "THREEE", "THREEF", "TWOA", "TWOB", "TWOC", "ONEA", "TWOD", "ONEA2", "TWOE", "ONEB", "TWOF", "ONEC"}},
+    {"VOICES/ENTRANCEZ/", {"TWOG",   "ONED",   "TWOH",   "ONEE",   "ONEF",   "ONEG",   "ONEH", "ONEI", "ONEJ",
+                           "THREEA", "THREEB", "THREEC", "THREED", "THREEE", "THREEF", "TWOA", "TWOB", "TWOC",
+                           "ONEA",   "TWOD",   "ONEA2",  "TWOE",   "ONEB",   "TWOF",   "ONEC"}},
     // Exit: EXIT_VOICES
     {"VOICES/EXITZ/",
      {"ONEE", "THREEA", "THREEB", "THREEC", "THREED", "THREEE", "TWOA", "TWOC", "TWOD", "TWOE", "ONEA", "ONEB", "ONEC",
@@ -51,8 +53,8 @@ const VoiceSet kVoices[] = {
     {"VOICES/DEATHZ/HOLE", {"A", "B", "C", "D"}},
     // DeathGoo: GOO_DEATH_VOICES (Dizgruntled führt einige doppelt, das ändert nur die Gewichtung)
     {"VOICES/GRUNTZ/NORMALGRUNT/DEATH",
-     {"X", "D", "Y", "E", "Z", "F", "Z1", "G", "Z2", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "U",
-      "A", "V", "B", "W", "C", "Q", "R", "S", "U", "A", "V", "B", "W", "C"}},
+     {"X", "D", "Y", "E", "Z", "F", "Z1", "G", "Z2", "H", "I", "J", "K", "L", "M", "N", "O", "P",
+      "Q", "R", "S", "U", "A", "V", "B",  "W", "C",  "Q", "R", "S", "U", "A", "V", "B", "W", "C"}},
     // DeathKaraoke: KARAOKE_DEATH_VOICES. Dizgruntled (DeathController) nennt VOICES/GRUNTZ/NORMALGRUNT/DEATH/
     // KARAOKE, das gibt es im Archiv nicht; die Dateien liegen unter VOICES/DEATHZ/KARAOKEA..I (belegt).
     {"VOICES/DEATHZ/KARAOKE", {"A", "B", "C", "D", "E", "F", "G", "H", "I"}},
@@ -62,19 +64,20 @@ const VoiceSet kVoices[] = {
     {"VOICES/GRUNTZ/BRICKGRUNT/ITEM",
      {"J", "K", "L", "M", "N", "O", "P", "Q", "R", "A", "B", "C", "D", "E", "F", "G", "H", "I"}},
     // GauntletzItem: GAUNTLETZ_VOICES
-    {"VOICES/GRUNTZ/GAUNTLETZGRUNT/ITEM", {"O", "P", "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N"}},
+    {"VOICES/GRUNTZ/GAUNTLETZGRUNT/ITEM",
+     {"O", "P", "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N"}},
     // GooberItem: GOOBER_VOICES
     {"VOICES/GRUNTZ/GOOBERGRUNT/ITEM",
      {"N1", "N3", "O2", "O3", "P1", "P2", "P3", "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "M"}},
     // ShovelItem: SHOVEL_VOICES
-    {"VOICES/GRUNTZ/SHOVELGRUNT/ITEM",
-     {"H1", "H2", "I1", "I2", "L", "M", "N", "O", "D", "E", "F1", "F2", "F3", "F4", "F5", "F6", "F7", "G1", "G2", "G3"}},
+    {"VOICES/GRUNTZ/SHOVELGRUNT/ITEM", {"H1", "H2", "I1", "I2", "L",  "M",  "N",  "O",  "D",  "E",
+                                        "F1", "F2", "F3", "F4", "F5", "F6", "F7", "G1", "G2", "G3"}},
     // SpyItem: SPY_VOICES
     {"VOICES/GRUNTZ/SPYGRUNT/ITEM", {"L", "M", "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K"}},
     // WandItem: WAND_VOICES
     {"VOICES/GRUNTZ/WANDGRUNT/ITEM",
-     {"1D", "1D1", "1E", "1E1", "1F", "1F1", "2A", "2A2", "2A3", "2B", "2B1", "2C", "2C1",
-      "1A", "2D", "1A2", "2D1", "1A3", "2E", "1B", "2E1", "1B1", "2F", "1C", "2F2", "1C1"}},
+     {"1D", "1D1", "1E",  "1E1", "1F",  "1F1", "2A", "2A2", "2A3", "2B", "2B1", "2C",  "2C1",
+      "1A", "2D",  "1A2", "2D1", "1A3", "2E",  "1B", "2E1", "1B1", "2F", "1C",  "2F2", "1C1"}},
     // ToobSplash: TOOB_SPLASH_VOICES
     {"VOICES/GRUNTZ/TOOBGRUNT/ITEM", {"A", "B", "C", "D", "E", "F"}},
     // KingJoy: FortController.kingDance
@@ -99,7 +102,9 @@ LevelMusic level_music_for_path(const std::string& wwd_path) {
     return level_music(area, level);
 }
 
-const VoiceSet& voice_set(Voice v) { return kVoices[size_t(v) < size_t(Voice::Count) ? size_t(v) : 0]; }
+const VoiceSet& voice_set(Voice v) {
+    return kVoices[size_t(v) < size_t(Voice::Count) ? size_t(v) : 0];
+}
 
 std::string voice_path(Voice v, uint32_t pick) {
     const VoiceSet& s = voice_set(v);
@@ -130,7 +135,9 @@ std::string death_sound_path(const std::string& kind, uint32_t pick) {
     return {};
 }
 
-std::string area_sound_path(int area, const std::string& name) { return area_dir(area) + "/SOUNDZ/" + name; }
+std::string area_sound_path(int area, const std::string& name) {
+    return area_dir(area) + "/SOUNDZ/" + name;
+}
 
 std::string static_hazard_sound_path(int area) {
     // Dizgruntled data/AreaInfo.ts staticHazardSound; Gebiete 1, 2, 6 und 7 haben keins.
@@ -157,7 +164,9 @@ std::string ambient_sound_path(int area, const std::string& wwd_sound) {
     return area_dir(area) + "/SOUNDZ/AMBIENT/" + s;
 }
 
-float ambient_volume(int damage) { return float(damage) / 100.0f * 0.2f; }
+float ambient_volume(int damage) {
+    return float(damage) / 100.0f * 0.2f;
+}
 
 std::vector<std::string> animation_event_sounds(const std::string& event, int area) {
     std::vector<std::string> out;

@@ -33,7 +33,9 @@ bool ends_with(const std::string& s, const char* suffix) {
     return s.size() >= x.size() && s.compare(s.size() - x.size(), x.size(), x) == 0;
 }
 
-std::string num(size_t v) { return std::to_string(v); }
+std::string num(size_t v) {
+    return std::to_string(v);
+}
 
 std::string out_dir(const std::string& game_dir) {
     char full[MAX_PATH] = {};
@@ -43,7 +45,9 @@ std::string out_dir(const std::string& game_dir) {
     return dir;
 }
 
-bool has_wav(const GameData& data, const std::string& path) { return data.find(path + ".WAV") != nullptr; }
+bool has_wav(const GameData& data, const std::string& path) {
+    return data.find(path + ".WAV") != nullptr;
+}
 
 std::string format_key(const WaveSound& w) {
     return "PCM " + std::to_string(w.format.bits) + " Bit " + (w.format.channels == 1 ? "mono " : "stereo ") +
@@ -61,8 +65,12 @@ std::shared_ptr<const SoundClip> make_clip(uint32_t rate, uint16_t channels, siz
     return c;
 }
 
-int16_t saw(size_t i, int) { return int16_t(int(i % 200) * 100 - 10000); }
-int16_t square(size_t i, int ch) { return int16_t(((i / 50) % 2 ? 3000 : -3000) + ch * 500); }
+int16_t saw(size_t i, int) {
+    return int16_t(int(i % 200) * 100 - 10000);
+}
+int16_t square(size_t i, int ch) {
+    return int16_t(((i / 50) % 2 ? 3000 : -3000) + ch * 500);
+}
 
 std::vector<int16_t> render(Mixer& m, size_t frames) {
     std::vector<int16_t> out(frames * 2);
@@ -72,15 +80,14 @@ std::vector<int16_t> render(Mixer& m, size_t frames) {
 
 // Kleine SMF von Hand für die Schleifenprüfung: 60 PPQN, Tempo 500.000, eine Note je Durchlauf.
 std::vector<uint8_t> loop_smf(uint8_t repeat) {
-    const uint8_t track[] = {
-        0x00, 0xff, 0x51, 0x03, 0x07, 0xa1, 0x20,  // Tempo 500.000
-        0x00, 0xb0, 116, repeat,                   // FOR
-        0x00, 0x90, 60, 100,                       // Note an
-        0x3c, 0x80, 60, 64,                        // nach 60 Takten (0,5 s) aus
-        0x00, 0xb0, 117, 127,                      // NEXT
-        0x00, 0xff, 0x2f, 0x00};
-    std::vector<uint8_t> smf = {'M', 'T', 'h', 'd', 0, 0, 0, 6, 0, 0, 0, 1, 0, 60, 'M', 'T', 'r', 'k', 0, 0, 0,
-                                uint8_t(sizeof(track))};
+    const uint8_t track[] = {0x00, 0xff, 0x51, 0x03,   0x07, 0xa1, 0x20,  // Tempo 500.000
+                             0x00, 0xb0, 116,  repeat,                    // FOR
+                             0x00, 0x90, 60,   100,                       // Note an
+                             0x3c, 0x80, 60,   64,                        // nach 60 Takten (0,5 s) aus
+                             0x00, 0xb0, 117,  127,                       // NEXT
+                             0x00, 0xff, 0x2f, 0x00};
+    std::vector<uint8_t> smf = {'M', 'T', 'h', 'd', 0,   0,   0,   6, 0, 0, 0,
+                                1,   0,   60,  'M', 'T', 'r', 'k', 0, 0, 0, uint8_t(sizeof(track))};
     smf.insert(smf.end(), track, track + sizeof(track));
     return smf;
 }
@@ -90,8 +97,10 @@ struct Counter {
     void operator()(uint32_t m) {
         ++total;
         const uint8_t kind = uint8_t(m) & 0xf0;
-        if (kind == 0x90 && ((m >> 16) & 0x7f)) ++on;
-        else if (kind == 0x80 || kind == 0x90) ++off;
+        if (kind == 0x90 && ((m >> 16) & 0x7f))
+            ++on;
+        else if (kind == 0x80 || kind == 0x90)
+            ++off;
         else if (kind == 0xb0 && ((m >> 8) & 0x7f) == 7) {
             ++cc7;
             last_cc7 = (m >> 16) & 0x7f;
@@ -138,9 +147,9 @@ GRUNTZ_TEST_DATA(audio_wav_formats) {
                 ++failed;
             }
         }
-        check(wavs == a.expected && ok == a.expected && failed == 0,
-              std::string(a.name) + ": alle " + num(a.expected) + " WAV lesbar (" + num(ok) + " von " + num(wavs) +
-                  ") " + first_error);
+        check(wavs == a.expected && ok == a.expected && failed == 0, std::string(a.name) + ": alle " + num(a.expected) +
+                                                                         " WAV lesbar (" + num(ok) + " von " +
+                                                                         num(wavs) + ") " + first_error);
         check(frames_ok == ok, std::string(a.name) + ": jede WAV wandelt in 16 Bit mit gleicher Länge");
         for (const auto& kv : here) {
             std::printf("     %s: %4zu x %s\n", a.name, kv.second, kv.first.c_str());
@@ -152,10 +161,11 @@ GRUNTZ_TEST_DATA(audio_wav_formats) {
     std::printf("     Blockfolgen:%s; zusammen %.0f s, längste %s (%.1f s)\n", layouts.c_str(), total_seconds,
                 longest_name.c_str(), longest);
     // Formatzählung (belegt, siehe docs/module-audio.md).
-    check(formats["GRUNTZ.REZ PCM 8 Bit mono 22050 Hz"] == 513 && formats["GRUNTZ.REZ PCM 16 Bit stereo 22050 Hz"] == 5 &&
-              formats["GRUNTZ.REZ PCM 16 Bit mono 22050 Hz"] == 2 && formats["GRUNTZ.REZ PCM 8 Bit mono 11025 Hz"] == 2 &&
-              formats["GRUNTZ.REZ PCM 8 Bit stereo 22050 Hz"] == 1,
-          "REZ: 513 x 8 Bit mono 22050, 5 x 16 Bit stereo, 2 x 16 Bit mono, 2 x 8 Bit mono 11025, 1 x 8 Bit stereo");
+    check(
+        formats["GRUNTZ.REZ PCM 8 Bit mono 22050 Hz"] == 513 && formats["GRUNTZ.REZ PCM 16 Bit stereo 22050 Hz"] == 5 &&
+            formats["GRUNTZ.REZ PCM 16 Bit mono 22050 Hz"] == 2 && formats["GRUNTZ.REZ PCM 8 Bit mono 11025 Hz"] == 2 &&
+            formats["GRUNTZ.REZ PCM 8 Bit stereo 22050 Hz"] == 1,
+        "REZ: 513 x 8 Bit mono 22050, 5 x 16 Bit stereo, 2 x 16 Bit mono, 2 x 8 Bit mono 11025, 1 x 8 Bit stereo");
     check(formats["GRUNTZ.VRZ PCM 8 Bit mono 22050 Hz"] == 1517, "VRZ: alle 1517 Stimmen 8 Bit mono 22050 Hz");
     check(formats.size() == 6, "genau 6 Formate, nur PCM, kein ADPCM (sonst wäre decode gescheitert)");
 
@@ -185,8 +195,10 @@ GRUNTZ_TEST_DATA(audio_xmi_to_smf) {
             size_t on = 0, off = 0;
             for (const MidiEvent& ev : song.events) {
                 const uint8_t kind = uint8_t(ev.message) & 0xf0;
-                if (kind == 0x90 && ((ev.message >> 16) & 0x7f)) ++on;
-                else if (kind == 0x80 || kind == 0x90) ++off;
+                if (kind == 0x90 && ((ev.message >> 16) & 0x7f))
+                    ++on;
+                else if (kind == 0x80 || kind == 0x90)
+                    ++off;
             }
             const bool ok = song.format == 0 && song.tracks == 1 && song.end_marker && !song.events.empty() &&
                             song.division == kXmiSmfDivision && st.sequences == 1;
@@ -257,7 +269,8 @@ GRUNTZ_TEST_DATA(audio_mixer) {
     check(diff == 0, "Mischung = Summe der Einzeltöne (" + num(diff) + " Abweichungen über 1)");
     check(ra[0] == int16_t(-5000) && ra[1] == ra[0] && ra[2 * 199] == int16_t((19900 - 10000) / 2),
           "mono auf beide Seiten, Lautstärke 0,5 halbiert");
-    check(rb[0] == int16_t(-2250) && rb[1] == int16_t(-1875), "stereo bleibt getrennt (links -3000, rechts -2500, x0,75)");
+    check(rb[0] == int16_t(-2250) && rb[1] == int16_t(-1875),
+          "stereo bleibt getrennt (links -3000, rechts -2500, x0,75)");
     check(ra[2 * 1000] == 0 && ra[2 * 1199 + 1] == 0 && !mab.playing(ha) && !mab.playing(hb) && mab.voice_count() == 0,
           "Töne enden von selbst, danach Stille");
 
@@ -381,8 +394,8 @@ GRUNTZ_TEST_DATA(audio_sequencer) {
     check(c.cc7 >= 16 && c.last_cc7 == 50, "Lautstärke 0,5 setzt Controller 7 neu (Kanal 16: " + num(c.last_cc7) + ")");
     // Stopp ohne hängende Noten.
     seq.stop(sink);
-    check(!seq.active() && c.on == c.off, "Stopp schaltet alle gehaltenen Noten ab (" + num(c.on) + " an, " +
-                                              num(c.off) + " aus)");
+    check(!seq.active() && c.on == c.off,
+          "Stopp schaltet alle gehaltenen Noten ab (" + num(c.on) + " an, " + num(c.off) + " aus)");
 
     // FOR/NEXT: Wiederholung 2 = zwei Durchläufe, 0 = endlos.
     for (uint8_t repeat : {uint8_t(2), uint8_t(0)}) {
@@ -437,13 +450,13 @@ GRUNTZ_TEST_DATA(audio_sound_table) {
               data.find(music::kMonolith) && data.find(music::kCurse),
           "übrige Musik vorhanden");
 
-    const char* const sounds[] = {sound::kFlagRise, sound::kBrickBreak, sound::kFinishLevel, sound::kPowerup,
-                                  sound::kTreasure, sound::kWarpstoneFly, sound::kSwitchDown, sound::kSwitchUp,
-                                  sound::kSecretSwitch, sound::kTimeBomb, sound::kTeleporterOpen,
-                                  sound::kTeleportLoop, sound::kTeleporterClose, sound::kGooCooking,
-                                  sound::kCookingComplete, sound::kSelect, sound::kBadSelect, sound::kBootyLoop,
-                                  sound::kMenuLoop, sound::kMenuSelect, sound::kMenuActivate, sound::kGruntPuddle,
-                                  sound::kExitDisappear};
+    const char* const sounds[] = {
+        sound::kFlagRise,        sound::kBrickBreak,   sound::kFinishLevel,     sound::kPowerup,
+        sound::kTreasure,        sound::kWarpstoneFly, sound::kSwitchDown,      sound::kSwitchUp,
+        sound::kSecretSwitch,    sound::kTimeBomb,     sound::kTeleporterOpen,  sound::kTeleportLoop,
+        sound::kTeleporterClose, sound::kGooCooking,   sound::kCookingComplete, sound::kSelect,
+        sound::kBadSelect,       sound::kBootyLoop,    sound::kMenuLoop,        sound::kMenuSelect,
+        sound::kMenuActivate,    sound::kGruntPuddle,  sound::kExitDisappear};
     std::string missing_sounds;
     for (const char* s : sounds)
         if (!has_wav(data, s)) missing_sounds += std::string(" ") + s;
@@ -473,14 +486,16 @@ GRUNTZ_TEST_DATA(audio_sound_table) {
                 ++ambient;
                 if (o.move_rect.right == 0) ++loops;
                 const std::string p = ambient_sound_path(area, o.sound);
-                if (!p.empty() && has_wav(data, p)) ++ambient_found;
-                else ambient_missing += " " + e.path + ":" + o.sound;
+                if (!p.empty() && has_wav(data, p))
+                    ++ambient_found;
+                else
+                    ambient_missing += " " + e.path + ":" + o.sound;
             }
         }
     }
-    check(ambient > 0 && ambient_found == ambient,
-          "alle " + num(ambient) + " GlobalAmbientSound-Objekte finden ihre WAV (" + num(loops) + " als Schleife)" +
-              ambient_missing);
+    check(ambient > 0 && ambient_found == ambient, "alle " + num(ambient) +
+                                                       " GlobalAmbientSound-Objekte finden ihre WAV (" + num(loops) +
+                                                       " als Schleife)" + ambient_missing);
 
     // Ereignisse in ANI-Bildern.
     size_t events = 0, names = 0, found = 0;
@@ -494,8 +509,10 @@ GRUNTZ_TEST_DATA(audio_sound_table) {
             ++events;
             for (const std::string& p : animation_event_sounds(f.event, area)) {
                 ++names;
-                if (has_wav(data, p)) ++found;
-                else ++unresolved[p];
+                if (has_wav(data, p))
+                    ++found;
+                else
+                    ++unresolved[p];
             }
         }
     }

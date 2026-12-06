@@ -13,7 +13,9 @@
 
 namespace gruntz::test {
 
-inline std::string num(long long v) { return std::to_string(v); }
+inline std::string num(long long v) {
+    return std::to_string(v);
+}
 
 inline int32_t tool_index(const std::string& tool) {
     if (tool.empty()) return 0;
@@ -96,7 +98,8 @@ struct Mini {
     }
     bool order(int32_t id, int x, int y, bool use = false) {
         game.select(id);
-        return use ? game.command_use(tile_center(x), tile_center(y)) : game.command_move(tile_center(x), tile_center(y));
+        return use ? game.command_use(tile_center(x), tile_center(y))
+                   : game.command_move(tile_center(x), tile_center(y));
     }
     bool walk(int32_t id, int x, int y, uint32_t max_ms = 20000, bool use = false) {
         if (!order(id, x, y, use)) return false;
@@ -112,12 +115,11 @@ struct Mini {
     }
     bool event(GameEventKind kind, const std::string& part = std::string()) {
         for (const GameEvent& e : game.take_events())
-            if (e.kind == kind && (part.empty() || e.sound.find(part) != std::string::npos ||
-                                   e.detail.find(part) != std::string::npos))
+            if (e.kind == kind &&
+                (part.empty() || e.sound.find(part) != std::string::npos || e.detail.find(part) != std::string::npos))
                 return true;
         return false;
     }
 };
-
 
 }  // namespace gruntz::test

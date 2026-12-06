@@ -20,7 +20,8 @@
 namespace gruntz {
 
 namespace {
-// Bildrand zum Scrollen 8 Pixel (vermutet); die Geschwindigkeit kommt aus den Optionen (vorgegeben 400 Pixel je Sekunde).
+// Bildrand zum Scrollen 8 Pixel (vermutet); die Geschwindigkeit kommt aus den Optionen (vorgegeben 400 Pixel je
+// Sekunde).
 constexpr int kEdge = 8;
 // Zielmarke beim Befehl (Dizgruntled game/CommandController.ts): ANI und Lichtbilder.
 const char kTargetAni[] = "GAME/ANIZ/TARGETCURSOR";
@@ -50,10 +51,14 @@ void sound_position(int x, int y, int cam_x, int cam_y, int view_w, int view_h, 
     const int sx = x - cam_x, sy = y - cam_y;
     const float fade_x = (std::max)(1.0f, view_w * 0.5f), fade_y = (std::max)(1.0f, view_h * 0.5f);
     float out_x = 0, out_y = 0;
-    if (sx < 0) out_x = float(-sx);
-    else if (sx >= view_w) out_x = float(sx - view_w + 1);
-    if (sy < 0) out_y = float(-sy);
-    else if (sy >= view_h) out_y = float(sy - view_h + 1);
+    if (sx < 0)
+        out_x = float(-sx);
+    else if (sx >= view_w)
+        out_x = float(sx - view_w + 1);
+    if (sy < 0)
+        out_y = float(-sy);
+    else if (sy >= view_h)
+        out_y = float(sy - view_h + 1);
     volume = (std::max)(0.0f, 1.0f - (std::max)(out_x / fade_x, out_y / fade_y));
     const float half = (std::max)(1.0f, view_w * 0.5f);
     pan = (std::max)(-0.7f, (std::min)(0.7f, (sx - half) / half * 0.7f));
@@ -85,8 +90,10 @@ LevelPlay::LevelPlay(const GameData& data, const std::string& level_path, int vi
     const size_t number_at = path_.rfind("LEVEL");
     const bool quest = data.find(level_path) && number_at != std::string::npos;
     game_.load(data, level_, quest ? std::atoi(path_.c_str() + number_at + 5) : 0);
-    if (game_.is_battle()) game_.start_battle(battle ? *battle : Game::BattleSetup{});  // Karte 3406: ohne Angabe Mensch gegen drei Computer (normal)
-    if (bar_) bar_->sync(game_);  // Zeilen der Statz-Seite mit den Gruntz des Levelstarts
+    if (game_.is_battle())
+        game_.start_battle(
+            battle ? *battle : Game::BattleSetup{});  // Karte 3406: ohne Angabe Mensch gegen drei Computer (normal)
+    if (bar_) bar_->sync(game_);                      // Zeilen der Statz-Seite mit den Gruntz des Levelstarts
     area_ = game_.rules().area();
     totals_ = count_level_totals(level_);
     set_camera(level_.start_x - play_w() / 2, level_.start_y - view_h / 2);
@@ -116,7 +123,8 @@ LevelPlay::LevelPlay(const GameData& data, const std::string& level_path, int vi
         level_theme_ = m.theme;
     }
     // Ambient-Geräusche (GlobalAmbientSound): Dizgruntled logic/buildLogic.ts, controllers/SoundController.ts,
-    // views/SoundView.ts. move_rect.left/top = Spielzeit min/max, right/bottom = Pause min/max; Pause 0 = Dauerschleife.
+    // views/SoundView.ts. move_rect.left/top = Spielzeit min/max, right/bottom = Pause min/max; Pause 0 =
+    // Dauerschleife.
     for (const WwdObject& o : level_.main_plane().objects) {
         if (o.logic != "GlobalAmbientSound") continue;
         Ambient a;
@@ -140,7 +148,10 @@ LevelPlay::LevelPlay(const GameData& data, const std::string& level_path, int vi
 void LevelPlay::start_ambient() {
     for (Ambient& a : ambient_) {
         if (a.loop) {
-            if (sink_) a.handle = sink_->play(a.path, ambient_rect_volume(a.volume, a.rect, cam_x() + view_w_ / 2, cam_y() + view_h_ / 2), 0.0f, true);
+            if (sink_)
+                a.handle = sink_->play(
+                    a.path, ambient_rect_volume(a.volume, a.rect, cam_x() + view_w_ / 2, cam_y() + view_h_ / 2), 0.0f,
+                    true);
         } else {
             const int32_t span = (std::max)(0, a.pause_max - a.pause_min);
             a.paused = true;
@@ -194,8 +205,10 @@ void LevelPlay::update(int ms, const LevelInput& in) {
     frame_sounds_.clear();
     if (!help_text_.empty()) {
         // Hilfetext offen: Spiel steht, ein Klick schließt ihn (erst nach dem Loslassen der Taste, die ihn auslöste).
-        if (!in.pointer.left && !in.pointer.right) help_armed_ = true;
-        else if (help_armed_) close_help();
+        if (!in.pointer.left && !in.pointer.right)
+            help_armed_ = true;
+        else if (help_armed_)
+            close_help();
         return;
     }
     // Scrollen: Tasten oder Maus am Bildrand.
@@ -213,7 +226,8 @@ void LevelPlay::update(int ms, const LevelInput& in) {
     if (in.scroll_left || in.scroll_right || in.scroll_up || in.scroll_down) follow_id_ = 0;
     handle_keys(in);
     if (follow_id_) {
-        // Strg+C: die Kamera folgt dem Grunt, bis der Spieler scrollt (die Grunt-Kamera des Originals ist ein eigenes Bild).
+        // Strg+C: die Kamera folgt dem Grunt, bis der Spieler scrollt (die Grunt-Kamera des Originals ist ein eigenes
+        // Bild).
         bool found = false;
         for (const GruntPose& fp : poses_)
             if (fp.id == follow_id_) {
@@ -238,8 +252,10 @@ void LevelPlay::update_curses() {
     for (int k = 0; k < 4; ++k) any |= game_.curse_remaining(0, k) > 0;
     if (any == curse_music_) return;
     curse_music_ = any;
-    if (any) sink_->music("", music::kCurse);
-    else sink_->music(level_intro_, level_theme_);
+    if (any)
+        sink_->music("", music::kCurse);
+    else
+        sink_->music(level_intro_, level_theme_);
 }
 
 // Darstellung der Flüche auf dem Spielfeld: Wackeln (Versatz bis 6 Pixel, alle 45 ms neu), Schwarzbild (nur Gruntz und
@@ -261,14 +277,17 @@ void LevelPlay::draw_curses(Surface& target) {
         };
         std::vector<Box> keep;
         for (const GruntPose& p : poses_) keep.push_back(Box{p.x - cam_x() - 24, p.y - cam_y() - 56, 48, 72});
-        for (const Game::Item& it : game_.items()) keep.push_back(Box{it.tile.x * Game::kTileSize - cam_x(), it.tile.y * Game::kTileSize - cam_y(), 32, 32});
+        for (const Game::Item& it : game_.items())
+            keep.push_back(Box{it.tile.x * Game::kTileSize - cam_x(), it.tile.y * Game::kTileSize - cam_y(), 32, 32});
         std::vector<std::vector<uint32_t>> saved;
         for (Box& b : keep) {
-            const int x0 = (std::max)(0, b.x), y0 = (std::max)(0, b.y), x1 = (std::min)(pw, b.x + b.w), y1 = (std::min)(view_h_, b.y + b.h);
+            const int x0 = (std::max)(0, b.x), y0 = (std::max)(0, b.y), x1 = (std::min)(pw, b.x + b.w),
+                      y1 = (std::min)(view_h_, b.y + b.h);
             b = Box{x0, y0, (std::max)(0, x1 - x0), (std::max)(0, y1 - y0)};
             std::vector<uint32_t> px;
             for (int y = y0; y < y0 + b.h; ++y)
-                for (int x = x0; x < x0 + b.w; ++x) px.push_back(target.pixels()[size_t(y) * size_t(target.width()) + size_t(x)]);
+                for (int x = x0; x < x0 + b.w; ++x)
+                    px.push_back(target.pixels()[size_t(y) * size_t(target.width()) + size_t(x)]);
             saved.push_back(std::move(px));
         }
         target.fill_rect(0, 0, pw, view_h_, rgb(0, 0, 0));
@@ -276,34 +295,46 @@ void LevelPlay::draw_curses(Surface& target) {
             const Box& b = keep[i];
             for (int y = 0; y < b.h; ++y)
                 for (int x = 0; x < b.w; ++x)
-                    target.pixels()[size_t(b.y + y) * size_t(target.width()) + size_t(b.x + x)] = saved[i][size_t(y) * size_t(b.w) + size_t(x)];
+                    target.pixels()[size_t(b.y + y) * size_t(target.width()) + size_t(b.x + x)] =
+                        saved[i][size_t(y) * size_t(b.w) + size_t(x)];
         }
     }
 }
 
 // Tastenbelegung nach der Hilfe "Hot Keyz" (Karte 3442). Nicht umgesetzt: [ ] - + (Leiste verschieben, verkleinern),
-// Enter (Chat, nur im Netzspiel), Alt+F4 (Fenster), Grunt-Kamera als Bild im Bild (Strg+C folgt dem Grunt mit der Kamera).
+// Enter (Chat, nur im Netzspiel), Alt+F4 (Fenster), Grunt-Kamera als Bild im Bild (Strg+C folgt dem Grunt mit der
+// Kamera).
 void LevelPlay::handle_keys(const LevelInput& in) {
-    static const int kGrab[12] = {key::Num1, key::Num4, key::Num7, key::NumLock, key::Num2, key::Num5, key::Num8, key::NumDivide, key::Num3, key::Num6, key::Num9, key::NumMultiply};
+    static const int kGrab[12] = {key::Num1, key::Num4,      key::Num7, key::NumLock, key::Num2, key::Num5,
+                                  key::Num8, key::NumDivide, key::Num3, key::Num6,    key::Num9, key::NumMultiply};
     for (const int k : in.keys) {
         if (in.ctrl) {
-            if (k == 'M') requests_.push_back("music");
-            else if (k == 'S') requests_.push_back("sfx");
-            else if (k == 'V') requests_.push_back("voice");
+            if (k == 'M')
+                requests_.push_back("music");
+            else if (k == 'S')
+                requests_.push_back("sfx");
+            else if (k == 'V')
+                requests_.push_back("voice");
             else if (k == 'C') {
                 const std::vector<int32_t> sel = game_.selection();
                 follow_id_ = sel.empty() ? 0 : sel.front();
             } else if (k == key::Space) {
                 map_points_.emplace_back(cam_x() + play_w() / 2, cam_y() + view_h_ / 2);
                 map_point_ = int(map_points_.size()) - 1;
-            } else if (k >= '1' && k <= '9') assign_group(k - '0');
+            } else if (k >= '1' && k <= '9')
+                assign_group(k - '0');
             continue;
         }
-        if (k == 'A' && bar_) bar_->set_tab(SideBar::Tab::Gruntz);
-        else if (k == 'S' && bar_) bar_->set_tab(SideBar::Tab::Resource);
-        else if (k == 'D' && bar_) bar_->set_tab(SideBar::Tab::Statz);
-        else if (k == 'F' && bar_ && game_.is_battle()) bar_->set_tab(SideBar::Tab::Multiplayer);
-        else if (k == 'G' && bar_) bar_->set_tab(SideBar::Tab::Game);
+        if (k == 'A' && bar_)
+            bar_->set_tab(SideBar::Tab::Gruntz);
+        else if (k == 'S' && bar_)
+            bar_->set_tab(SideBar::Tab::Resource);
+        else if (k == 'D' && bar_)
+            bar_->set_tab(SideBar::Tab::Statz);
+        else if (k == 'F' && bar_ && game_.is_battle())
+            bar_->set_tab(SideBar::Tab::Multiplayer);
+        else if (k == 'G' && bar_)
+            bar_->set_tab(SideBar::Tab::Game);
         else if (k == 'H' && !forts_.empty()) {
             fort_index_ = 0;
             center_on(tile_center(forts_[0].x), tile_center(forts_[0].y));
@@ -329,11 +360,16 @@ void LevelPlay::handle_keys(const LevelInput& in) {
                     ++n;
                 }
             if (n) center_on(int(sx / n), int(sy / n));
-        } else if (k == 'Z') game_.stop_selection();
-        else if (k == key::F1) requests_.push_back("help");
-        else if (k == key::F2 || k == key::F5) requests_.push_back("save");
-        else if (k == key::F3 || k == key::F8) requests_.push_back("load");
-        else if (k >= '1' && k <= '9') select_group(k - '0');
+        } else if (k == 'Z')
+            game_.stop_selection();
+        else if (k == key::F1)
+            requests_.push_back("help");
+        else if (k == key::F2 || k == key::F5)
+            requests_.push_back("save");
+        else if (k == key::F3 || k == key::F8)
+            requests_.push_back("load");
+        else if (k >= '1' && k <= '9')
+            select_group(k - '0');
         else if (k == key::Num0) {
             if (game_.cooked_grunts() > 0) {
                 grab_baked_ = true;
@@ -346,7 +382,8 @@ void LevelPlay::handle_keys(const LevelInput& in) {
             for (int i = 0; i < 12; ++i)
                 if (k == kGrab[i]) {
                     const std::vector<std::string> slots = game_.machine_slots();
-                    // Wie beim Ziehen mit der Maus: erst, wenn der Chip auf seinem Platz liegt (1000 ms nach dem Einfallen).
+                    // Wie beim Ziehen mit der Maus: erst, wenn der Chip auf seinem Platz liegt (1000 ms nach dem
+                    // Einfallen).
                     if (!slots[size_t(i)].empty() && game_.time_ms() - game_.machine_slot_time(i) >= 1000) {
                         grab_slot_ = i;
                         grab_baked_ = false;
@@ -432,7 +469,9 @@ void LevelPlay::show_target(int wx, int wy, bool use_tool) {
     const int32_t id = game_.grunt_at(t);
     const bool enemy = id && game_.grunt(id, g) && g.team != 0 && g.alive;
     view_->add_effect(kTargetAni, kTargetImages, tile_center(t.x), tile_center(t.y), int32_t(game_.time_ms()),
-                      enemy ? "#AA0000" : use_tool ? "#0066FF" : "#00AA00");
+                      enemy      ? "#AA0000"
+                      : use_tool ? "#0066FF"
+                                 : "#00AA00");
 }
 
 SideBar::Action LevelPlay::bar_input(const PointerInput& p) {
@@ -440,8 +479,8 @@ SideBar::Action LevelPlay::bar_input(const PointerInput& p) {
     if (!bar_) return SideBar::Action::None;
     // Gedrückt auf der Minimap: Ausschnitt dorthin (mittig), auch beim Ziehen.
     MinimapRect m;
-    if (p.left && minimap_rect(m) && p.x >= m.x && p.y >= m.y && p.x < m.x + m.w && p.y < m.y + m.h && bar_->dragging() < 0 &&
-        !grab_dragging_)
+    if (p.left && minimap_rect(m) && p.x >= m.x && p.y >= m.y && p.x < m.x + m.w && p.y < m.y + m.h &&
+        bar_->dragging() < 0 && !grab_dragging_)
         set_camera(int((p.x - m.x) / m.scale * 32) - play_w() / 2, int((p.y - m.y) / m.scale * 32) - view_h_ / 2);
     const SideBar::Action a = bar_->update(p, play_w(), game_);
     static const char* const kNames[] = {"", "Pause", "Quit", "Save", "Load", "Optionz", "Help"};
@@ -449,7 +488,8 @@ SideBar::Action LevelPlay::bar_input(const PointerInput& p) {
     // Chip aus der Maschine auf einen eigenen, ruhenden Grunt gezogen (Dizgruntled InputController.pickupChip).
     int32_t center = 0;
     if (bar_->take_center(center)) {
-        // Statz- und Battlez-Seite: Linksklick auf die Zeile zentriert den Hauptschirm auf den Grunt (Hilfe "The Interface").
+        // Statz- und Battlez-Seite: Linksklick auf die Zeile zentriert den Hauptschirm auf den Grunt (Hilfe "The
+        // Interface").
         for (const GruntPose& gp : poses_)
             if (gp.id == center) set_camera(gp.x - play_w() / 2, gp.y - view_h_ / 2);
     }
@@ -460,7 +500,8 @@ SideBar::Action LevelPlay::bar_input(const PointerInput& p) {
             int wx = 0, wy = 0;
             surface_to_world(x, y, cam_x(), cam_y(), wx, wy);
             const int32_t id = game_.grunt_at(tile_at(wx, wy));
-            log_line("Seitenleiste: %s auf Grunt %d %s", item.c_str(), id, id && game_.give_slot(slot, id) ? "gegeben" : "nicht möglich");
+            log_line("Seitenleiste: %s auf Grunt %d %s", item.c_str(), id,
+                     id && game_.give_slot(slot, id) ? "gegeben" : "nicht möglich");
         } else if (bar_->shredder_at(x, y) && game_.discard_slot(slot)) {
             // Spielhilfe "The Shredderz": Chip anfassen und in den Schredder fallen lassen.
             log_line("Seitenleiste: %s geschreddert", item.c_str());
@@ -474,7 +515,8 @@ SideBar::Action LevelPlay::bar_input(const PointerInput& p) {
         if (p.x >= 0 && p.x < play_w()) {
             int wx = 0, wy = 0;
             surface_to_world(p.x, p.y, cam_x(), cam_y(), wx, wy);
-            if (help_text_.empty() && game_.creation_pad(tile_at(wx, wy))) game_.drop_cooked_grunt(tile_at(wx, wy), grab_oven_);
+            if (help_text_.empty() && game_.creation_pad(tile_at(wx, wy)))
+                game_.drop_cooked_grunt(tile_at(wx, wy), grab_oven_);
             grab_baked_ = false;
         }
     }
@@ -488,7 +530,6 @@ SideBar::Action LevelPlay::bar_input(const PointerInput& p) {
     }
     return a;
 }
-
 
 namespace {
 const char kActionBar[] = "GAME/IMAGEZ/ACTIONOPTIONZMENUBAR";
@@ -529,14 +570,18 @@ std::string LevelPlay::cursor_set() const {
     const int bx = last_pointer_.x - box_x_, by = last_pointer_.y - box_y_;
     if (action_grunt_ && bx >= 0 && bx < kActionW && by >= 0 && by < kActionH) return hand;
     std::string dir;
-    if (armed_ == Armed::Toy) dir = item_cursor(g.toy);
-    else if (armed_ == Armed::Tool || can_act_at(last_pointer_.x, last_pointer_.y, Game::Aim::Pointer)) dir = item_cursor(g.tool);
+    if (armed_ == Armed::Toy)
+        dir = item_cursor(g.toy);
+    else if (armed_ == Armed::Tool || can_act_at(last_pointer_.x, last_pointer_.y, Game::Aim::Pointer))
+        dir = item_cursor(g.tool);
     return dir.empty() ? hand : dir;
 }
 
 bool LevelPlay::cursor_animates() const {
     if (cursor_set() == "GAME/IMAGEZ/CURSORZ/POINTER") return false;
-    const Game::Aim aim = armed_ == Armed::Toy ? Game::Aim::Toy : armed_ == Armed::Tool ? Game::Aim::Tool : Game::Aim::Pointer;
+    const Game::Aim aim = armed_ == Armed::Toy    ? Game::Aim::Toy
+                          : armed_ == Armed::Tool ? Game::Aim::Tool
+                                                  : Game::Aim::Pointer;
     return can_act_at(last_pointer_.x, last_pointer_.y, aim);
 }
 
@@ -561,7 +606,9 @@ const std::vector<int32_t>& LevelPlay::group(int n) const {
     return it == groups_.end() ? none : it->second;
 }
 
-void LevelPlay::center_on(int wx, int wy) { set_camera(wx - play_w() / 2, wy - view_h_ / 2); }
+void LevelPlay::center_on(int wx, int wy) {
+    set_camera(wx - play_w() / 2, wy - view_h_ / 2);
+}
 
 // Strg+Ziffer: die Auswahl wird Gruppe n (ersetzt die alte); ein Grunt darf in mehreren Gruppen sein.
 void LevelPlay::assign_group(int n) {
@@ -621,8 +668,10 @@ bool LevelPlay::action_box_click(int x, int y) {
     if (!game_.grunt(id, g) || !g.alive) return true;
     const int lx = x - box_x_, ly = y - box_y_;
     if (ly < kSlotY || ly >= kSlotY + kSlotSize) return lx >= 0 && lx < kActionW && ly >= 0 && ly < kActionH;
-    if (lx >= kToolSlotX && lx < kToolSlotX + kSlotSize && !g.tool.empty()) use_slot(Armed::Tool, g);
-    else if (lx >= kToySlotX && lx < kToySlotX + kSlotSize && !g.toy.empty()) use_slot(Armed::Toy, g);
+    if (lx >= kToolSlotX && lx < kToolSlotX + kSlotSize && !g.tool.empty())
+        use_slot(Armed::Tool, g);
+    else if (lx >= kToySlotX && lx < kToySlotX + kSlotSize && !g.toy.empty())
+        use_slot(Armed::Toy, g);
     return true;
 }
 
@@ -666,8 +715,10 @@ void LevelPlay::handle_pointer(const LevelInput& in) {
         if (sel.size() == 1 && game_.grunt(sel.front(), g)) {
             const Armed want = tool_press ? Armed::Tool : Armed::Toy;
             const bool has = tool_press ? !g.tool.empty() : !g.toy.empty();
-            if (has && armed_ != want) use_slot(want, g);
-            else armed_ = Armed::None;
+            if (has && armed_ != want)
+                use_slot(want, g);
+            else
+                armed_ = Armed::None;
         }
     }
     if (armed_ != Armed::None) {
@@ -682,86 +733,98 @@ void LevelPlay::handle_pointer(const LevelInput& in) {
         surface_to_world(a.x0, a.y0, cam_x(), cam_y(), wx0, wy0);
         surface_to_world(a.x1, a.y1, cam_x(), cam_y(), wx1, wy1);
         switch (a.kind) {
-        case PointerAction::Kind::Click:
-            if (action_grunt_ && action_box_click(a.x0, a.y0)) break;
-            if (grab_slot_ >= 0 || grab_baked_) {
-                // Per Ziffernblock gegriffen: der nächste Klick gibt den Gegenstand dem Grunt bzw. setzt den gebackenen Grunt ab.
-                const int32_t id = game_.grunt_at(tile_at(wx0, wy0));
-                if (grab_slot_ >= 0 && id && game_.give_slot(grab_slot_, id)) grab_slot_ = -1;
-                else if (grab_baked_ && game_.drop_cooked_grunt(tile_at(wx0, wy0), grab_oven_)) grab_baked_ = false;
-                break;
-            }
-            if (a.ctrl) {
-                // Strg+Linksklick: Grunt an- oder abwählen.
-                const int32_t id = game_.grunt_at(tile_at(wx0, wy0));
-                if (id) {
-                    const std::vector<int32_t> sel = game_.selection();
-                    if (std::find(sel.begin(), sel.end(), id) != sel.end()) game_.deselect(id);
-                    else game_.select(id, true);
+            case PointerAction::Kind::Click:
+                if (action_grunt_ && action_box_click(a.x0, a.y0)) break;
+                if (grab_slot_ >= 0 || grab_baked_) {
+                    // Per Ziffernblock gegriffen: der nächste Klick gibt den Gegenstand dem Grunt bzw. setzt den
+                    // gebackenen Grunt ab.
+                    const int32_t id = game_.grunt_at(tile_at(wx0, wy0));
+                    if (grab_slot_ >= 0 && id && game_.give_slot(grab_slot_, id))
+                        grab_slot_ = -1;
+                    else if (grab_baked_ && game_.drop_cooked_grunt(tile_at(wx0, wy0), grab_oven_))
+                        grab_baked_ = false;
+                    break;
                 }
-                break;
-            }
-            if (armed_ != Armed::None) {
-                // Spielhilfe "Dynamic Mouse Pointer": klicken lässt sich, wenn sich das Symbol bewegt. Sonst bleibt die
-                // Vormerkung (Rechtsklick oder Esc hebt sie auf), ein anderer eigener Grunt wird gewählt (vermutet).
-                const bool toy = armed_ == Armed::Toy;
-                if (can_act_at(a.x0, a.y0, toy ? Game::Aim::Toy : Game::Aim::Tool)) {
-                    armed_ = Armed::None;
-                    if (toy) game_.command_toy(wx0, wy0);
-                    else game_.command_use(wx0, wy0);
-                    show_target(wx0, wy0, true);
-                } else if (game_.select_at(wx0, wy0, a.shift)) {
-                    armed_ = Armed::None;
-                }
-                break;
-            }
-            // Linksklick wählt einen eigenen Grunt. Sonst benutzt er das Werkzeug nur, wenn der Zeiger es zeigt; ohne
-            // Werkzeugsymbol laufen die gewählten Gruntz hin (die Hilfe nennt dafür die rechte Taste).
-            if (!game_.select_at(wx0, wy0, a.shift)) {
-                const bool use = can_act_at(a.x0, a.y0, Game::Aim::Pointer);
-                const TilePos t = tile_at(wx0, wy0);
-                if (!use && game_.cooked_grunts() > 0 && game_.creation_pad(t)) {
-                    // Spielhilfe "Hot Keyz": Doppelklick auf einen blinkenden Erschaffungspunkt setzt dort einen Grunt
-                    // ab. Der erste Klick schickt deshalb niemanden hin (vermutet), sonst träfe der Abwurf ihn.
-                    if (t == pad_tile_ && ui_ms_ - pad_click_ms_ <= kDoubleClickMs) {
-                        game_.drop_cooked_grunt(t);
-                        pad_click_ms_ = -1000000;
-                    } else {
-                        pad_tile_ = t;
-                        pad_click_ms_ = ui_ms_;
+                if (a.ctrl) {
+                    // Strg+Linksklick: Grunt an- oder abwählen.
+                    const int32_t id = game_.grunt_at(tile_at(wx0, wy0));
+                    if (id) {
+                        const std::vector<int32_t> sel = game_.selection();
+                        if (std::find(sel.begin(), sel.end(), id) != sel.end())
+                            game_.deselect(id);
+                        else
+                            game_.select(id, true);
                     }
                     break;
                 }
-                if (use) game_.command_use(wx0, wy0);
-                else game_.command_move(wx0, wy0);
-                show_target(wx0, wy0, use);
-            }
-            break;
-        case PointerAction::Kind::Box:
-            game_.select_rect(wx0, wy0, wx1, wy1, a.shift);
-            break;
-        case PointerAction::Kind::RightClick: {
-            if (action_grunt_ || armed_ != Armed::None || grab_slot_ >= 0 || grab_baked_) {
-                action_grunt_ = 0;
-                armed_ = Armed::None;
-                grab_slot_ = -1;
-                grab_baked_ = false;
+                if (armed_ != Armed::None) {
+                    // Spielhilfe "Dynamic Mouse Pointer": klicken lässt sich, wenn sich das Symbol bewegt. Sonst bleibt
+                    // die Vormerkung (Rechtsklick oder Esc hebt sie auf), ein anderer eigener Grunt wird gewählt
+                    // (vermutet).
+                    const bool toy = armed_ == Armed::Toy;
+                    if (can_act_at(a.x0, a.y0, toy ? Game::Aim::Toy : Game::Aim::Tool)) {
+                        armed_ = Armed::None;
+                        if (toy)
+                            game_.command_toy(wx0, wy0);
+                        else
+                            game_.command_use(wx0, wy0);
+                        show_target(wx0, wy0, true);
+                    } else if (game_.select_at(wx0, wy0, a.shift)) {
+                        armed_ = Armed::None;
+                    }
+                    break;
+                }
+                // Linksklick wählt einen eigenen Grunt. Sonst benutzt er das Werkzeug nur, wenn der Zeiger es zeigt;
+                // ohne Werkzeugsymbol laufen die gewählten Gruntz hin (die Hilfe nennt dafür die rechte Taste).
+                if (!game_.select_at(wx0, wy0, a.shift)) {
+                    const bool use = can_act_at(a.x0, a.y0, Game::Aim::Pointer);
+                    const TilePos t = tile_at(wx0, wy0);
+                    if (!use && game_.cooked_grunts() > 0 && game_.creation_pad(t)) {
+                        // Spielhilfe "Hot Keyz": Doppelklick auf einen blinkenden Erschaffungspunkt setzt dort einen
+                        // Grunt ab. Der erste Klick schickt deshalb niemanden hin (vermutet), sonst träfe der Abwurf
+                        // ihn.
+                        if (t == pad_tile_ && ui_ms_ - pad_click_ms_ <= kDoubleClickMs) {
+                            game_.drop_cooked_grunt(t);
+                            pad_click_ms_ = -1000000;
+                        } else {
+                            pad_tile_ = t;
+                            pad_click_ms_ = ui_ms_;
+                        }
+                        break;
+                    }
+                    if (use)
+                        game_.command_use(wx0, wy0);
+                    else
+                        game_.command_move(wx0, wy0);
+                    show_target(wx0, wy0, use);
+                }
+                break;
+            case PointerAction::Kind::Box:
+                game_.select_rect(wx0, wy0, wx1, wy1, a.shift);
+                break;
+            case PointerAction::Kind::RightClick: {
+                if (action_grunt_ || armed_ != Armed::None || grab_slot_ >= 0 || grab_baked_) {
+                    action_grunt_ = 0;
+                    armed_ = Armed::None;
+                    grab_slot_ = -1;
+                    grab_baked_ = false;
+                    break;
+                }
+                // Rechtsklick auf einen eigenen Grunt: Action Optionz über ihm (nur mit Seitenleiste, also im echten
+                // Spiel).
+                GruntInfo g;
+                const int32_t id = bar_ ? game_.grunt_at(tile_at(wx0, wy0)) : 0;
+                if (id && game_.grunt(id, g) && g.team == 0 && g.alive) {
+                    game_.select(id);
+                    action_grunt_ = id;
+                    box_x_ = (std::max)(0, (std::min)(play_w() - kActionW, a.x0 - kActionW / 2));
+                    box_y_ = (std::max)(0, (std::min)(view_h_ - kActionH, a.y0 - kActionH - 24));
+                    break;
+                }
+                game_.command_move(wx0, wy0);
+                show_target(wx0, wy0, false);
                 break;
             }
-            // Rechtsklick auf einen eigenen Grunt: Action Optionz über ihm (nur mit Seitenleiste, also im echten Spiel).
-            GruntInfo g;
-            const int32_t id = bar_ ? game_.grunt_at(tile_at(wx0, wy0)) : 0;
-            if (id && game_.grunt(id, g) && g.team == 0 && g.alive) {
-                game_.select(id);
-                action_grunt_ = id;
-                box_x_ = (std::max)(0, (std::min)(play_w() - kActionW, a.x0 - kActionW / 2));
-                box_y_ = (std::max)(0, (std::min)(view_h_ - kActionH, a.y0 - kActionH - 24));
-                break;
-            }
-            game_.command_move(wx0, wy0);
-            show_target(wx0, wy0, false);
-            break;
-        }
         }
     }
 }
@@ -786,8 +849,8 @@ void LevelPlay::apply_changes() {
 
 void LevelPlay::play_at(const std::string& path, int x, int y, float gain) {
     if (!sink_ || path.empty()) return;
-    // Derselbe Ton nur einmal je Bild: die Logik meldet z. B. GAUNTLETZGRUNT/USEGAUNTLETSWING selbst, und ITEM.ANI trägt
-    // ihn im ersten Bild als Ereignis (belegt im Log); beides käme im selben Schritt.
+    // Derselbe Ton nur einmal je Bild: die Logik meldet z. B. GAUNTLETZGRUNT/USEGAUNTLETSWING selbst, und ITEM.ANI
+    // trägt ihn im ersten Bild als Ereignis (belegt im Log); beides käme im selben Schritt.
     std::string key = normalize_rez_path(path);
     if (key.size() < 4 || key.compare(key.size() - 4, 4, ".WAV") != 0) key += ".WAV";
     if (!frame_sounds_.insert(key).second) return;
@@ -801,57 +864,58 @@ void LevelPlay::play_at(const std::string& path, int x, int y, float gain) {
 void LevelPlay::handle_events() {
     for (const GameEvent& e : game_.take_events()) {
         switch (e.kind) {
-        case GameEventKind::Sound:
-            play_at(e.sound, e.x, e.y);
-            break;
-        case GameEventKind::Voice: {
-            if (!sink_ || e.sound.empty()) break;
-            // Höchstens eine Stimme je Grunt: die neue ersetzt die alte (Dizgruntled speak).
-            GruntSound& gs = grunt_sounds_[e.grunt_id];
-            if (gs.voice) sink_->stop(gs.voice);
-            float volume = 0, pan = 0;
-            sound_position(e.x, e.y, cam_x(), cam_y(), view_w_, view_h_, volume, pan);
-            GruntInfo info;
-            if (game_.grunt(e.grunt_id, info) && info.team == 0) volume = (std::max)(volume, kVoiceMinVolume);
-            gs.voice = volume >= 0.01f ? sink_->play(e.sound, volume, pan, false) : 0;
-            break;
-        }
-        case GameEventKind::Animation:
-            if (!view_->add_effect(e.animation, e.images, e.x, e.y, int32_t(e.time_ms)))
-                log_line("Effekt nicht ladbar: %s (%s)", e.animation.c_str(), e.images.c_str());
-            break;
-        case GameEventKind::Conquered: {
-            // detail "<Verlierer> <Sieger>": Platzname wie im Setup (FUN_00415dc0), Meldung FUN_0043f510.
-            static const char* const kNames[4] = {"Player", "Zed", "Serra", "Jebediah"};
-            const int loser = e.detail.size() >= 1 ? e.detail[0] - '0' : 0;
-            const int winner = e.detail.size() >= 3 ? e.detail[2] - '0' : 0;
-            if (loser >= 0 && loser < 4 && winner >= 0 && winner < 4) {
-                notice_ = std::string(kNames[loser]) + " was conquered by " + kNames[winner] + "!";
-                notice_until_ms_ = int64_t(e.time_ms) + 5000;
+            case GameEventKind::Sound:
+                play_at(e.sound, e.x, e.y);
+                break;
+            case GameEventKind::Voice: {
+                if (!sink_ || e.sound.empty()) break;
+                // Höchstens eine Stimme je Grunt: die neue ersetzt die alte (Dizgruntled speak).
+                GruntSound& gs = grunt_sounds_[e.grunt_id];
+                if (gs.voice) sink_->stop(gs.voice);
+                float volume = 0, pan = 0;
+                sound_position(e.x, e.y, cam_x(), cam_y(), view_w_, view_h_, volume, pan);
+                GruntInfo info;
+                if (game_.grunt(e.grunt_id, info) && info.team == 0) volume = (std::max)(volume, kVoiceMinVolume);
+                gs.voice = volume >= 0.01f ? sink_->play(e.sound, volume, pan, false) : 0;
+                break;
             }
-            break;
-        }
-        case GameEventKind::Help:
-            help_pending_ = help_string(uint32_t(std::strtoul(e.detail.c_str(), nullptr, 10)));
-            if (!help_pending_.empty()) help_due_ms_ = int64_t(e.time_ms) + kHelpDelayMs;
-            // fall through: Aufhebe-Animation wie bei Pickup
-        case GameEventKind::Pickup:
-            // Aufhebe-Animation GRUNTZ/ANIZ/PICKUPS/<NAME> steht im Ereignis, nicht in der Pose (siehe update_poses).
-            if (!e.animation.empty()) pickup_anim_[e.grunt_id] = last_component(e.animation);
-            break;
-        case GameEventKind::Death: {
-            GruntInfo info;
-            if (game_.grunt(e.grunt_id, info) && info.team == 0) ++deaths_;
-            break;
-        }
-        case GameEventKind::SecretLevel:
-            secret_level_ = e.detail;
-            break;
-        case GameEventKind::Checkpoint:
-            checkpoint_pending_ = true;  // gesichert am Ende des Schritts, wenn auch die Ansicht nachgezogen ist
-            break;
-        default:
-            break;
+            case GameEventKind::Animation:
+                if (!view_->add_effect(e.animation, e.images, e.x, e.y, int32_t(e.time_ms)))
+                    log_line("Effekt nicht ladbar: %s (%s)", e.animation.c_str(), e.images.c_str());
+                break;
+            case GameEventKind::Conquered: {
+                // detail "<Verlierer> <Sieger>": Platzname wie im Setup (FUN_00415dc0), Meldung FUN_0043f510.
+                static const char* const kNames[4] = {"Player", "Zed", "Serra", "Jebediah"};
+                const int loser = e.detail.size() >= 1 ? e.detail[0] - '0' : 0;
+                const int winner = e.detail.size() >= 3 ? e.detail[2] - '0' : 0;
+                if (loser >= 0 && loser < 4 && winner >= 0 && winner < 4) {
+                    notice_ = std::string(kNames[loser]) + " was conquered by " + kNames[winner] + "!";
+                    notice_until_ms_ = int64_t(e.time_ms) + 5000;
+                }
+                break;
+            }
+            case GameEventKind::Help:
+                help_pending_ = help_string(uint32_t(std::strtoul(e.detail.c_str(), nullptr, 10)));
+                if (!help_pending_.empty()) help_due_ms_ = int64_t(e.time_ms) + kHelpDelayMs;
+                // fall through: Aufhebe-Animation wie bei Pickup
+            case GameEventKind::Pickup:
+                // Aufhebe-Animation GRUNTZ/ANIZ/PICKUPS/<NAME> steht im Ereignis, nicht in der Pose (siehe
+                // update_poses).
+                if (!e.animation.empty()) pickup_anim_[e.grunt_id] = last_component(e.animation);
+                break;
+            case GameEventKind::Death: {
+                GruntInfo info;
+                if (game_.grunt(e.grunt_id, info) && info.team == 0) ++deaths_;
+                break;
+            }
+            case GameEventKind::SecretLevel:
+                secret_level_ = e.detail;
+                break;
+            case GameEventKind::Checkpoint:
+                checkpoint_pending_ = true;  // gesichert am Ende des Schritts, wenn auch die Ansicht nachgezogen ist
+                break;
+            default:
+                break;
         }
     }
 }
@@ -889,8 +953,8 @@ const LevelPlay::AniInfo& LevelPlay::ani_info(const std::string& path) {
 }
 
 void LevelPlay::grunt_animation_sounds() {
-    // Töne aus den ANI-Ereignissen (Schritte, Werkzeug, Augenzwinkern), belegt in docs/module-audio.md: beim Wechsel auf
-    // ein Bild mit Ereignis einen der genannten Töne abspielen (mehrere Namen: zufällig einer, vermutet).
+    // Töne aus den ANI-Ereignissen (Schritte, Werkzeug, Augenzwinkern), belegt in docs/module-audio.md: beim Wechsel
+    // auf ein Bild mit Ereignis einen der genannten Töne abspielen (mehrere Namen: zufällig einer, vermutet).
     for (const GruntPose& p : poses_) {
         const GruntRenderer::Resolved& r = view_->grunts().resolve(p);
         if (!r.clip) continue;
@@ -920,8 +984,8 @@ void LevelPlay::object_animation_sounds() {
     // Wie bei den Grunts: Ereignis im Bild der ANI eines Levelobjekts oder Effekts (Fackeln, Fallen, Felsbruch ...)
     // spielt seinen Ton; nur für Objekte im Bild und eine Kachel darum (play_at dämpft nach Abstand).
     const int m = 2 * Game::kTileSize;
-    for (const LevelView::AnimatedObject& o :
-         view_->animated_in(cam_x() - m, cam_y() - m, cam_x() + view_w_ + m, cam_y() + view_h_ + m, int32_t(game_.time_ms()))) {
+    for (const LevelView::AnimatedObject& o : view_->animated_in(cam_x() - m, cam_y() - m, cam_x() + view_w_ + m,
+                                                                 cam_y() + view_h_ + m, int32_t(game_.time_ms()))) {
         const AniInfo& info = ani_info(o.ani);
         if (!info.ok) continue;
         const int frame = frame_at_time(info.timing, o.local_ms, o.mode);
@@ -971,7 +1035,8 @@ void LevelPlay::draw(Surface& target) {
     target.clear(rgb(0, 0, 0));
     int shake_x = 0, shake_y = 0;
     if (game_.curse_remaining(0, Game::ScreenShake) > 0) {
-        // Zufälliger Versatz bis 6 Pixel, alle 45 ms neu (FUN_004ec2f0(30000, 6, 6, 0, 45)); aus der Levelzeit abgeleitet.
+        // Zufälliger Versatz bis 6 Pixel, alle 45 ms neu (FUN_004ec2f0(30000, 6, 6, 0, 45)); aus der Levelzeit
+        // abgeleitet.
         const uint32_t n = (game_.time_ms() / 45u) * 2654435761u;
         shake_x = int((n >> 8) % 13u) - 6;
         shake_y = int((n >> 16) % 13u) - 6;
@@ -1022,14 +1087,17 @@ void LevelPlay::draw_cursor(Surface& target) {
     if (bar_->dragging() >= 0 || grab_slot_ >= 0) {
         // Gezogener (oder per Ziffernblock gegriffener) Chip hängt mittig am Zeiger.
         const std::string item = game_.machine_slots()[size_t(bar_->dragging() >= 0 ? bar_->dragging() : grab_slot_)];
-        if (const Sprite* s = sprites_.frame(SideBar::chip_set(item), 1)) target.blit_anchored(*s, last_pointer_.x, last_pointer_.y);
+        if (const Sprite* s = sprites_.frame(SideBar::chip_set(item), 1))
+            target.blit_anchored(*s, last_pointer_.x, last_pointer_.y);
     } else if (grab_baked_) {
         // Der gegriffene Grunt zappelt am Zeiger (Dizgruntled dragGrunt: CURSORZ/FLAILINGGRUNT).
         const std::string dir = "GAME/IMAGEZ/CURSORZ/FLAILINGGRUNT";
-        if (const Sprite* s = sprites_.frame(dir, frame_of(dir), "ORANGE")) target.blit_anchored(*s, last_pointer_.x, last_pointer_.y);
+        if (const Sprite* s = sprites_.frame(dir, frame_of(dir), "ORANGE"))
+            target.blit_anchored(*s, last_pointer_.x, last_pointer_.y);
     } else {
         const std::string dir = cursor_set();
-        if (const Sprite* s = sprites_.frame(dir, cursor_animates() ? frame_of(dir) : 1)) target.blit(*s, last_pointer_.x, last_pointer_.y);
+        if (const Sprite* s = sprites_.frame(dir, cursor_animates() ? frame_of(dir) : 1))
+            target.blit(*s, last_pointer_.x, last_pointer_.y);
     }
 }
 
@@ -1090,7 +1158,9 @@ bool LevelPlay::restore_checkpoint() {
     return true;
 }
 
-void LevelPlay::ensure_notice_font() { load_texts(); }
+void LevelPlay::ensure_notice_font() {
+    load_texts();
+}
 
 void LevelPlay::draw_notice(Surface& target) {
     if (notice_.empty()) return;
@@ -1209,7 +1279,8 @@ void LevelPlay::draw_help(Surface& target) {
     const int w = play_w(), h = target.height();
     uint32_t* px = target.pixels();
     for (int y = 0; y < h; ++y)
-        for (int x = 0; x < w && x < target.width(); ++x) px[y * target.width() + x] = (px[y * target.width() + x] >> 1) & 0x7F7F7F;
+        for (int x = 0; x < w && x < target.width(); ++x)
+            px[y * target.width() + x] = (px[y * target.width() + x] >> 1) & 0x7F7F7F;
     if (!help_font_) return;
     const std::vector<std::string> lines = wrap_text(*help_font_, help_text_, (std::max)(100, w - 60));
     const int lh = help_font_->height();
@@ -1250,7 +1321,8 @@ void LevelPlay::draw_minimap(Surface& target) {
     if (!minimap_palette_) {
         load_texts();  // liest auch die Exe
         minimap_palette_ = exe_minimap_colors(exe_, area_);
-        if (minimap_palette_->empty()) log_line("Übersichtskarte: Farben nicht aus Gruntz.exe lesbar, mittlere Kachelfarbe");
+        if (minimap_palette_->empty())
+            log_line("Übersichtskarte: Farben nicht aus Gruntz.exe lesbar, mittlere Kachelfarbe");
     }
     const std::vector<uint32_t>& palette = *minimap_palette_;
     for (int y = 0; y < mh; ++y) {
@@ -1259,13 +1331,15 @@ void LevelPlay::draw_minimap(Surface& target) {
             const int sx = ox + x, sy = oy + y;
             if (sx < 0 || sy < 0 || sx >= W || sy >= H) continue;
             const int32_t t = view_->tile(int(x / s), ty);
-            px[sy * W + sx] = palette.empty() ? view_->tile_color(t)
-                              : t >= 0 && size_t(t) < palette.size() ? palette[size_t(t)] : 0;
+            px[sy * W + sx] = palette.empty()                        ? view_->tile_color(t)
+                              : t >= 0 && size_t(t) < palette.size() ? palette[size_t(t)]
+                                                                     : 0;
         }
     }
     const int cell = (std::max)(1, int(s));
     auto tile_box = [&](int tx, int ty, uint32_t c) {
-        if (tx >= 0 && ty >= 0 && tx < tw && ty < th) target.fill_rect(ox + int(tx * s), oy + int(ty * s), cell, cell, c);
+        if (tx >= 0 && ty >= 0 && tx < tw && ty < th)
+            target.fill_rect(ox + int(tx * s), oy + int(ty * s), cell, cell, c);
     };
     // Die Fläche 3 x 3 unter dem Fort bleibt im Original schwarz (an Level 1 gesehen).
     for (const TilePos& f : forts_)
@@ -1275,14 +1349,16 @@ void LevelPlay::draw_minimap(Surface& target) {
     for (const GruntPose& p : poses_) {
         GruntInfo g;
         if (game_.grunt(p.id, g) && g.alive)
-            tile_box(g.tile.x, g.tile.y, minimap_grunt_color(p.color, std::find(sel.begin(), sel.end(), p.id) != sel.end()));
+            tile_box(g.tile.x, g.tile.y,
+                     minimap_grunt_color(p.color, std::find(sel.begin(), sel.end(), p.id) != sel.end()));
     }
     // Rahmen um alle angeschnittenen Kacheln, auf die Karte begrenzt.
     const int left_tile = (std::max)(0, cam_x() / Game::kTileSize), top_tile = (std::max)(0, cam_y() / Game::kTileSize);
     const int right_tile = (std::min)(tw - 1, (cam_x() + play_w() - 1) / Game::kTileSize);
     const int bottom_tile = (std::min)(th - 1, (cam_y() + view_h_ - 1) / Game::kTileSize);
     const int rx = ox + int(left_tile * s), ry = oy + int(top_tile * s);
-    const int rw = (std::max)(2, ox + int(right_tile * s) + cell - rx), rh = (std::max)(2, oy + int(bottom_tile * s) + cell - ry);
+    const int rw = (std::max)(2, ox + int(right_tile * s) + cell - rx),
+              rh = (std::max)(2, oy + int(bottom_tile * s) + cell - ry);
     const uint32_t white = rgb(255, 255, 255);
     target.fill_rect(rx, ry, rw, 1, white);
     target.fill_rect(rx, ry + rh - 1, rw, 1, white);

@@ -41,14 +41,15 @@ public:
     bool object_hidden(int wwd_index) const;
     // Neuer Gegenstand am Boden (freigelegt unter Fels oder Ziegel): alle Bilder des Bildersatzes je 100 ms wie ein
     // InGameIcon, Bodenreihenfolge der Pickups. remove_item blendet ihn über dieselbe Nummer wieder aus.
-    // ani und color (Teamfarbe): Grunt-Pfütze (Bodenreihenfolge kPuddle, Dizgruntled GruntPuddleView), sonst Gegenstand.
+    // ani und color (Teamfarbe): Grunt-Pfütze (Bodenreihenfolge kPuddle, Dizgruntled GruntPuddleView), sonst
+    // Gegenstand.
     void add_item(int32_t item_id, const std::string& image_set, int x, int y, const std::string& ani = std::string(),
                   const std::string& color = std::string(), int layer = 0);
     void move_item(int32_t item_id, int x, int y);
     void remove_item(int32_t item_id);
-    // Effekt einmal abspielen (Felsbruch, Erde, Brücke, Pyramide): ani ohne Endung, Bilder images, ab Levelzeit start_ms.
-    // Liegt auf dem Boden über den BehindCandy-Objekten und verschwindet nach seiner Dauer. false, wenn nicht ladbar.
-    // light ("#RRGGBB"): Lichtbilder in dieser Farbe, ganz oben (Zielmarke, Dizgruntled zIndex 300300).
+    // Effekt einmal abspielen (Felsbruch, Erde, Brücke, Pyramide): ani ohne Endung, Bilder images, ab Levelzeit
+    // start_ms. Liegt auf dem Boden über den BehindCandy-Objekten und verschwindet nach seiner Dauer. false, wenn nicht
+    // ladbar. light ("#RRGGBB"): Lichtbilder in dieser Farbe, ganz oben (Zielmarke, Dizgruntled zIndex 300300).
     bool add_effect(const std::string& ani, const std::string& images, int x, int y, int32_t start_ms,
                     const std::string& light = std::string());
     size_t effect_count() const { return effects_.size(); }
@@ -95,10 +96,10 @@ private:
         int wwd_index = -1;   // Objekt der Hauptebene, -1 bei neuen Gegenständen und Effekten
         int32_t item_id = 0;  // neuer Gegenstand (add_item)
         bool hidden = false;
-        int32_t start_ms = 0;   // Effekt: Beginn in Levelzeit
-        int32_t end_ms = -1;    // Effekt: Ende in Levelzeit, -1 = bleibt
-        std::string ani;        // ANI-Pfad (für die Ereignistöne), leer bei Bildfolgen ohne ANI
-        std::string images;     // Bildersatz des Hauptbilds (für set_object_look)
+        int32_t start_ms = 0;  // Effekt: Beginn in Levelzeit
+        int32_t end_ms = -1;   // Effekt: Ende in Levelzeit, -1 = bleibt
+        std::string ani;       // ANI-Pfad (für die Ereignistöne), leer bei Bildfolgen ohne ANI
+        std::string images;    // Bildersatz des Hauptbilds (für set_object_look)
         bool animated = false;
     };
 

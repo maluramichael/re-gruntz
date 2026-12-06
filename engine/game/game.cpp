@@ -7,8 +7,8 @@
 #include "game/game.h"
 
 #include <algorithm>
-#include <cmath>
 #include <climits>
+#include <cmath>
 #include <cstdlib>
 #include <map>
 #include <queue>
@@ -36,11 +36,11 @@ constexpr int kConversionDamage = 1;
 // Blinktakt eigene Wahl.
 constexpr uint32_t kEntranceSafe = 7000;
 constexpr uint32_t kSafeBlink = 150;
-constexpr int kKnockBack = 150;                  // ATTRIBUTEZ [Grunt] KnockBackTimePerTile
+constexpr int kKnockBack = 150;  // ATTRIBUTEZ [Grunt] KnockBackTimePerTile
 // ATTRIBUTEZ [Spellz] FreezeRadius, HealthRadius; Auferstehen ebenso (Exe-Schlüssel RessurectionRadius).
 constexpr int kSpellRadius = 8;
-constexpr int kSpellBallRate = 300;              // ATTRIBUTEZ [Spellz] RollingBallzSpeed
-constexpr uint32_t kSpellBallTime = 5000;        // ATTRIBUTEZ [Spellz] RollingBallzTime
+constexpr int kSpellBallRate = 300;        // ATTRIBUTEZ [Spellz] RollingBallzSpeed
+constexpr uint32_t kSpellBallTime = 5000;  // ATTRIBUTEZ [Spellz] RollingBallzTime
 // ATTRIBUTEZ [Projectile] BoomerangProjectileTimePerTile 200: der ganze Kreis dauert 400 ms je Kachel Abstand.
 constexpr int kBoomerangMsPerTile = 400;
 // ATTRIBUTEZ [Projectile] WingzProjectileTimePerTile; dass der Wert hier wirklich je Kachel gilt, ist vermutet.
@@ -49,8 +49,8 @@ constexpr int kTornadoMsPerTile = 500;
 constexpr uint32_t kDropperDelay = 5000;
 constexpr int kDropHeight = 160;
 constexpr uint32_t kDropFall = kDropHeight / 32 * 200;
-constexpr int kSlimeRate = 2000;                 // ATTRIBUTEZ [Hazardz] KitchenSlimeTimePerTile, wenn das Level keine setzt
-constexpr uint32_t kGauntletzDelay = 1200;       // GAUNTLETZ_DELAY (ToolController)
+constexpr int kSlimeRate = 2000;            // ATTRIBUTEZ [Hazardz] KitchenSlimeTimePerTile, wenn das Level keine setzt
+constexpr uint32_t kGauntletzDelay = 1200;  // GAUNTLETZ_DELAY (ToolController)
 // Goober (ToolController): ansetzen, saugen, ausruhen; Kochen im Team (GOOBER_*_DELAY), Abwurf eines gekochten
 // Grunts (GruntController.init: drop 1840 ms).
 constexpr uint32_t kGooberStart = 800;
@@ -66,36 +66,38 @@ constexpr uint32_t kWormholeClose = 1000;
 constexpr uint32_t kWormholeEphemeral = 3370;
 constexpr uint32_t kWormholeGreenDelay = kWormholeEphemeral + kWormholeOpen + kWormholeClose;
 constexpr uint32_t kTeleportSquash = 4600;
-constexpr uint32_t kFinishDelay = 600;           // FINISH_DELAY (ToolController)
+constexpr uint32_t kFinishDelay = 600;                         // FINISH_DELAY (ToolController)
 constexpr uint32_t kShovelDelays[4] = {600, 1200, 1200, 800};  // SHOVEL_DIG1..3, SHOVEL_FINISH_DIG (ToolController)
-constexpr uint32_t kSpikesHurtDelay = 1000;      // SPIKES_HURT_DELAY (TileController)
-constexpr int kSpikesDamage = 2;                 // SPIKES_DAMAGE (TileController)
-constexpr uint32_t kCrumbleDelay = 1000;         // CRUMBLE_DELAY (TileController)
-constexpr uint32_t kTinkleDelay = 3200;          // TINKLE_DELAY (FortController)
-constexpr uint32_t kWinDelay = 4960;             // WIN_DELAY (FortController)
+constexpr uint32_t kSpikesHurtDelay = 1000;                    // SPIKES_HURT_DELAY (TileController)
+constexpr int kSpikesDamage = 2;                               // SPIKES_DAMAGE (TileController)
+constexpr uint32_t kCrumbleDelay = 1000;                       // CRUMBLE_DELAY (TileController)
+constexpr uint32_t kTinkleDelay = 3200;                        // TINKLE_DELAY (FortController)
+constexpr uint32_t kWinDelay = 4960;                           // WIN_DELAY (FortController)
 constexpr uint32_t kMegaphoneDelay = 1000;
-constexpr uint32_t kStartSwimming = 1400;         // START_SWIMMING_DELAY (MoveController)
-constexpr uint32_t kFinishSwimming = 1520;        // FINISH_SWIMMING_DELAY (MoveController)
-constexpr uint32_t kFlyRate = 500;                // FLY_RATE (MoveController), Flugzeit 20 Stufen        // MEGAPHONE_DELAY (PickupController)
-constexpr uint32_t kFreezeDuration = 10000;       // FREEZE_DURATION (DeathController)
-constexpr uint32_t kUnfreezeDuration = 2000;      // UNFREEZE_DURATION (DeathController)
-constexpr uint32_t kGooDeath = 3500;             // DEATH_TIMES.GOO (DeathController)
+constexpr uint32_t kStartSwimming = 1400;   // START_SWIMMING_DELAY (MoveController)
+constexpr uint32_t kFinishSwimming = 1520;  // FINISH_SWIMMING_DELAY (MoveController)
+constexpr uint32_t kFlyRate =
+    500;  // FLY_RATE (MoveController), Flugzeit 20 Stufen        // MEGAPHONE_DELAY (PickupController)
+constexpr uint32_t kFreezeDuration = 10000;   // FREEZE_DURATION (DeathController)
+constexpr uint32_t kUnfreezeDuration = 2000;  // UNFREEZE_DURATION (DeathController)
+constexpr uint32_t kGooDeath = 3500;          // DEATH_TIMES.GOO (DeathController)
 // Eigene Werte (nicht aus einer Quelle): Warten auf einen blockierenden Grunt, KI-Takt.
 constexpr uint32_t kWalkRetryDelay = 300;
 constexpr int kWalkRetries = 5;
 constexpr uint32_t kThinkDelay = 500;
 constexpr uint32_t kAttackRetryDelay = 100;
-constexpr uint32_t kSpyDelay = 1920;              // SPY_DELAY (ToolController)
-constexpr uint32_t kWandDelay = 1120;             // WAND_DELAY
-constexpr uint32_t kBrickDelay = 2400;            // BRICK_DELAY
-constexpr uint32_t kBombDelay = 400;              // BOMB_DELAY (ToolController): anzünden, dann loslaufen
-constexpr int kBombRunRate = 200;                 // MoveController.run
-constexpr uint32_t kTimeBombDelay = 800;          // TIMEBOMB_DELAY (ToolController)
-constexpr uint32_t kTimeBombSlowTick = 1000, kTimeBombSlow = 4000;  // SLOW_TICK, ATTRIBUTEZ [Projectile] TimeBombSlowTime
-constexpr uint32_t kTimeBombFastTick = 200, kTimeBombFast = 1000;   // FAST_TICK, FAST_DURATION
-constexpr uint32_t kTimeBombHidden = 2000;        // HIDDEN_DURATION: Zeitbombe unter einem Fels tickt gleich schnell
-constexpr uint32_t kHitTick = 50;                 // HIT_TICK (ProjectileController): Bumerang trifft unterwegs
-constexpr int32_t kHitDistance = 16;              // HIT_DISTANCE (ProjectileController), Pixel
+constexpr uint32_t kSpyDelay = 1920;      // SPY_DELAY (ToolController)
+constexpr uint32_t kWandDelay = 1120;     // WAND_DELAY
+constexpr uint32_t kBrickDelay = 2400;    // BRICK_DELAY
+constexpr uint32_t kBombDelay = 400;      // BOMB_DELAY (ToolController): anzünden, dann loslaufen
+constexpr int kBombRunRate = 200;         // MoveController.run
+constexpr uint32_t kTimeBombDelay = 800;  // TIMEBOMB_DELAY (ToolController)
+constexpr uint32_t kTimeBombSlowTick = 1000,
+                   kTimeBombSlow = 4000;  // SLOW_TICK, ATTRIBUTEZ [Projectile] TimeBombSlowTime
+constexpr uint32_t kTimeBombFastTick = 200, kTimeBombFast = 1000;  // FAST_TICK, FAST_DURATION
+constexpr uint32_t kTimeBombHidden = 2000;  // HIDDEN_DURATION: Zeitbombe unter einem Fels tickt gleich schnell
+constexpr uint32_t kHitTick = 50;           // HIT_TICK (ProjectileController): Bumerang trifft unterwegs
+constexpr int32_t kHitDistance = 16;        // HIT_DISTANCE (ProjectileController), Pixel
 
 // Fernwaffen (Dizgruntled GruntInfo.ts range, throwDuration, attackSounds; ProjectileController.getSoundName).
 // WINGZ: Tornado (Spielhilfe "Wingz"), Reichweite ATTRIBUTEZ [WINGZGRUNT] ToolAA (Dizgruntled nimmt 5), Flug
@@ -114,7 +116,8 @@ const RangedInfo kRanged[] = {
     {"GUNHAT", 6, 1500, "GRUNTZ/SOUNDZ/GUNHATGRUNT/GUNHATGRUNTA1", "GRUNTZ/SOUNDZ/GUNHATGRUNT/GUNHATGRUNTPROJIMPACT"},
     {"NERFGUN", 5, 1500, "", ""},
     {"ROCK", 4, 1000, "GRUNTZ/SOUNDZ/ROCKGRUNT/ROCKZGRUNTI2", "GRUNTZ/SOUNDZ/ROCKGRUNT/ROCKZGRUNTPROJECTILE"},
-    {"WELDER", 4, 1500, "GRUNTZ/SOUNDZ/WELDERGRUNT/WELDERZGRUNTA1S2", "GRUNTZ/SOUNDZ/WELDERGRUNT/WELDERGRUNTPROJIMPACT"},
+    {"WELDER", 4, 1500, "GRUNTZ/SOUNDZ/WELDERGRUNT/WELDERZGRUNTA1S2",
+     "GRUNTZ/SOUNDZ/WELDERGRUNT/WELDERGRUNTPROJIMPACT"},
     {"WINGZ", 4, 0, "", ""},
 };
 const RangedInfo* ranged_info(const std::string& tool) {
@@ -126,8 +129,8 @@ const RangedInfo* ranged_info(const std::string& tool) {
 // Dauer der Todesanimationen (DeathController DEATH_TIMES).
 uint32_t death_time(const std::string& kind) {
     static const std::map<std::string, uint32_t> t = {
-        {"BURN", 2260}, {"EXPLODE", 480}, {"ELECTROCUTE", 3250}, {"MELT", 600}, {"FALL", 7680}, {"GOO", kGooDeath},
-        {"HOLE", 1300}, {"KAROKE", 13650}, {"SINK", 1850}, {"SQUASH", 600}, {"SHATTER", 2000}};
+        {"BURN", 2260}, {"EXPLODE", 480},  {"ELECTROCUTE", 3250}, {"MELT", 600},   {"FALL", 7680},   {"GOO", kGooDeath},
+        {"HOLE", 1300}, {"KAROKE", 13650}, {"SINK", 1850},        {"SQUASH", 600}, {"SHATTER", 2000}};
     const auto it = t.find(kind);
     return it == t.end() ? 2000 : it->second;
 }
@@ -155,9 +158,13 @@ void facing_delta(Facing f, int& dx, int& dy) {
     dy = d[static_cast<int>(f)][1];
 }
 
-int chebyshev(TilePos a, TilePos b) { return std::max(std::abs(a.x - b.x), std::abs(a.y - b.y)); }
+int chebyshev(TilePos a, TilePos b) {
+    return std::max(std::abs(a.x - b.x), std::abs(a.y - b.y));
+}
 
-bool starts_with(const std::string& s, const char* p) { return s.compare(0, std::char_traits<char>::length(p), p) == 0; }
+bool starts_with(const std::string& s, const char* p) {
+    return s.compare(0, std::char_traits<char>::length(p), p) == 0;
+}
 
 // Verknüpfung von Schaltern mit WWD-Rechtecken: jeder Wert ungleich 0 in move/hit/attack_rect ist
 // x * 256 + y einer Kachel (Dizgruntled buildLogic.ts getLinks).
@@ -170,16 +177,81 @@ std::vector<TilePos> read_links(const WwdObject& o) {
 }
 
 enum class TaskKind : uint8_t {
-    FinishMove, FinishEntrance, FinishPickup, ToolBreak, ToolDig, FinishTool, Charge, Hurt, DeathDone,
-    WalkRetry, Think, AttackHit, FinishAttack, FinishStruck, EndPowerup,
-    ToyTick, ToyTravel, ToyBreak, FinishToy, Unfreeze, FinishUnfreeze, ConversionHurt, KnockBackDone, Megaphone, EnterWater, ExitWater, Fly,
-    SpawnProjectile, FinishRanged, ProjectileImpact, ProjectileTick,
-    LightFuse, StartRun, PlaceTimeBomb, TimeBombTick, TimeBombFast, TimeBombExplode, FinishSpy, FinishWand, FinishBrick,
-    StartSuck, FinishSuck, CookGrunt,
-    WormholeOpened, WormholeClose, WormholeGone, WormholeReopen, FinishTeleport,
-    HazardEmit, HazardKill, HazardIdle, SpotCheck, SpotResume, MoverTick, UfoRotate, SlimeTick, BallMove, BallTick, BallGone, BallExplode, Resurrect, DropperTick, PoopSplat, PoopGone,
-    TriggerDown, TriggerUp, TriggerLoop, SwitchEnable, Crumble, Tinkle, WinDone,
-    BattleTick, BattleExit, BattleEnd, TimeUp,
+    FinishMove,
+    FinishEntrance,
+    FinishPickup,
+    ToolBreak,
+    ToolDig,
+    FinishTool,
+    Charge,
+    Hurt,
+    DeathDone,
+    WalkRetry,
+    Think,
+    AttackHit,
+    FinishAttack,
+    FinishStruck,
+    EndPowerup,
+    ToyTick,
+    ToyTravel,
+    ToyBreak,
+    FinishToy,
+    Unfreeze,
+    FinishUnfreeze,
+    ConversionHurt,
+    KnockBackDone,
+    Megaphone,
+    EnterWater,
+    ExitWater,
+    Fly,
+    SpawnProjectile,
+    FinishRanged,
+    ProjectileImpact,
+    ProjectileTick,
+    LightFuse,
+    StartRun,
+    PlaceTimeBomb,
+    TimeBombTick,
+    TimeBombFast,
+    TimeBombExplode,
+    FinishSpy,
+    FinishWand,
+    FinishBrick,
+    StartSuck,
+    FinishSuck,
+    CookGrunt,
+    WormholeOpened,
+    WormholeClose,
+    WormholeGone,
+    WormholeReopen,
+    FinishTeleport,
+    HazardEmit,
+    HazardKill,
+    HazardIdle,
+    SpotCheck,
+    SpotResume,
+    MoverTick,
+    UfoRotate,
+    SlimeTick,
+    BallMove,
+    BallTick,
+    BallGone,
+    BallExplode,
+    Resurrect,
+    DropperTick,
+    PoopSplat,
+    PoopGone,
+    TriggerDown,
+    TriggerUp,
+    TriggerLoop,
+    SwitchEnable,
+    Crumble,
+    Tinkle,
+    WinDone,
+    BattleTick,
+    BattleExit,
+    BattleEnd,
+    TimeUp,
 };
 
 struct Task {
@@ -195,7 +267,7 @@ struct Grunt {
     int team = 0;
     int wwd_index = -1;
     std::string tool, toy, powerup, ai, color;
-    TilePos tile;                 // Kachel, auf der der Grunt steht (beim Laufen die Startkachel)
+    TilePos tile;  // Kachel, auf der der Grunt steht (beim Laufen die Startkachel)
     TilePos move_to;
     bool moving = false;
     uint32_t move_start = 0;
@@ -209,13 +281,13 @@ struct Grunt {
     int health = 20, stamina = 20;
     bool dying = false, removed = false, exiting = false;
     int32_t death_x = 0, death_y = 0;
-    uint32_t gen = 0;          // Hauptaufgabe (Schritt, Werkzeug, Aufheben ...)
+    uint32_t gen = 0;  // Hauptaufgabe (Schritt, Werkzeug, Aufheben ...)
     uint32_t hurt_gen = 0;
     bool hurting = false;
     uint32_t charge_gen = 0;
     int charge_step = 0;
     uint32_t powerup_gen = 0;
-    uint32_t safe_until = 0;    // Schutz nach dem Abwurf (kEntranceSafe)
+    uint32_t safe_until = 0;  // Schutz nach dem Abwurf (kEntranceSafe)
     int attack_count = 0;
     // Laufauftrag
     bool walking = false;
@@ -227,25 +299,25 @@ struct Grunt {
     bool walk_use_toy = false;
     bool cast_wand = false;  // Zauberstab-Befehl: zaubert, sobald der laufende Schritt zu Ende ist
     // KI (Dizgruntled Grunt.guardPoint, FollowTask, FleeTask)
-    TilePos guard;              // Startkachel, beim ObjectGuard das bewachte Objekt (minX, maxX)
-    int32_t follow_id = 0;      // hat mich getroffen: zurückschlagen (Move.follow)
-    int32_t provoked_id = 0;    // hat mich angegriffen: ein SmartChaser wehrt sich auch gegen ein stärkeres Werkzeug
-    int32_t flee_id = 0;        // HitAndRun flieht vor diesem Grunt, bis die Ausdauer voll ist
-    bool running = false;       // Bombe gezündet: rennt von run_from nach run_to und sprengt sich (MoveController.run)
+    TilePos guard;            // Startkachel, beim ObjectGuard das bewachte Objekt (minX, maxX)
+    int32_t follow_id = 0;    // hat mich getroffen: zurückschlagen (Move.follow)
+    int32_t provoked_id = 0;  // hat mich angegriffen: ein SmartChaser wehrt sich auch gegen ein stärkeres Werkzeug
+    int32_t flee_id = 0;      // HitAndRun flieht vor diesem Grunt, bis die Ausdauer voll ist
+    bool running = false;     // Bombe gezündet: rennt von run_from nach run_to und sprengt sich (MoveController.run)
     TilePos run_from, run_to;
     // Spielzeug (ToyController)
-    int spell = 0;              // Zauber der Schriftrolle: 1 Frost, 2 Heilung (3 Auferstehen, 6 Rollkugeln fehlen)
-    std::string play_toy;       // spielt gerade damit (Aktion Play)
+    int spell = 0;         // Zauber der Schriftrolle: 1 Frost, 2 Heilung (3 Auferstehen, 6 Rollkugeln fehlen)
+    std::string play_toy;  // spielt gerade damit (Aktion Play)
     bool play_own = false, play_break = false;
     int play_distance = 0, toy_time = 0;
-    uint32_t toy_gen = 0;       // Ticks und Fahrt des Spielzeugs
-    bool frozen = false;        // Frostzauber (DeathController.freeze), kein Tod
+    uint32_t toy_gen = 0;  // Ticks und Fahrt des Spielzeugs
+    bool frozen = false;   // Frostzauber (DeathController.freeze), kein Tod
     // Flügel (MoveController.startFlying): Flugzeit 20 Stufen zu 500 ms, nur über fly-Kacheln verbraucht
     int flight = 20;
     bool flying = false;
     uint32_t fly_gen = 0;
-    int32_t suck_puddle = 0;    // Goober saugt diese Pfütze (ToolController.startSuck), 0 = keine
-    int battle_target = -1;     // Battlez: Angreifer der KI marschieren zum Fort dieses Teams
+    int32_t suck_puddle = 0;  // Goober saugt diese Pfütze (ToolController.startSuck), 0 = keine
+    int battle_target = -1;   // Battlez: Angreifer der KI marschieren zum Fort dieses Teams
 
     TilePos occupied() const { return moving ? move_to : tile; }
     bool alive() const { return !removed && !dying; }
@@ -256,15 +328,15 @@ struct ItemObj {
     int wwd_index = -1;
     TilePos tile;
     std::string item;
-    bool hidden = false;    // CoveredPowerup: liegt unter einer Kachel
+    bool hidden = false;  // CoveredPowerup: liegt unter einer Kachel
     bool present = true;
     int32_t reveal_tile = 0;  // Kachel nach dem Aufdecken (smarts), 0 = umschalten
     bool help = false;        // InGameText (Hilfebuch)
     int32_t help_text = 0;
-    std::string toy;          // TOYBOX: Spielzeug darin
-    int spell = 0;            // Schriftrolle: Zauber
-    uint32_t effect_ms = 0;   // Powerup: Dauer aus dem Level, 0 = Vorgabe
-    int team = 0;             // TOYBOX: wem die Kiste gehört (ein anderes Team spielt sofort damit)
+    std::string toy;         // TOYBOX: Spielzeug darin
+    int spell = 0;           // Schriftrolle: Zauber
+    uint32_t effect_ms = 0;  // Powerup: Dauer aus dem Level, 0 = Vorgabe
+    int team = 0;            // TOYBOX: wem die Kiste gehört (ein anderes Team spielt sofort damit)
 };
 
 struct TriggerObj {
@@ -302,9 +374,9 @@ struct BrickzObj {
 
 struct FortObj {
     TilePos center;
-    int team = 0;       // Team laut Level (smarts)
-    int owner = 0;      // Battlez: wem das Fort gerade gehört (nach der Eroberung der Sieger)
-    bool active = true; // Battlez: kann noch erobert werden
+    int team = 0;        // Team laut Level (smarts)
+    int owner = 0;       // Battlez: wem das Fort gerade gehört (nach der Eroberung der Sieger)
+    bool active = true;  // Battlez: kann noch erobert werden
 };
 
 struct LinkRef {
@@ -319,7 +391,7 @@ struct Game::Impl {
     int32_t w = 0, h = 0;
     std::vector<int32_t> tiles;
     std::shared_ptr<const TileRules> rules;  // geteilt: Schnappschüsse (Kontrollpunkt) kopieren Impl
-    std::vector<int32_t> occ;  // Grunt-Nummer je Kachel, 0 = frei
+    std::vector<int32_t> occ;                // Grunt-Nummer je Kachel, 0 = frei
     // Objekte
     std::vector<Grunt> grunts;
     // Geschosse der Fernwaffen (Dizgruntled Projectile): fliegen von from nach target, treffen beim Einschlag
@@ -358,14 +430,14 @@ struct Game::Impl {
     std::vector<CreationPointObj> creation_points;
     struct WormholeObj {
         int32_t id = 0;
-        int wwd_index = -1;    // aus dem Level (Teleporter), sonst neu
-        int32_t visual = 0;    // Nummer des gezeichneten Bilds (ObjectChange), 0 = WWD-Objekt
+        int wwd_index = -1;  // aus dem Level (Teleporter), sonst neu
+        int32_t visual = 0;  // Nummer des gezeichneten Bilds (ObjectChange), 0 = WWD-Objekt
         TilePos tile, target, exit;
         bool has_exit = false;
-        std::string type;      // Blue, Green, Red
-        int state = 1;         // 0 öffnet, 1 offen, 2 schließt
+        std::string type;  // Blue, Green, Red
+        int state = 1;     // 0 öffnet, 1 offen, 2 schließt
         bool ephemeral = false;
-        uint32_t duration = 0; // offen nur so lange (0 = immer)
+        uint32_t duration = 0;  // offen nur so lange (0 = immer)
     };
     std::vector<WormholeObj> wormholes;
     int32_t next_wormhole = 1;
@@ -478,7 +550,8 @@ struct Game::Impl {
     std::set<int32_t> crumbling;
     std::vector<int32_t> selection;
     std::vector<GameCommand> commands;  // Befehle des Spielers (Speichern, Karte 3262)
-    void log_command(GameCommand::Kind k, int32_t a = 0, int32_t b = 0, int32_t c = 0, int32_t d = 0, bool add = false) {
+    void log_command(GameCommand::Kind k, int32_t a = 0, int32_t b = 0, int32_t c = 0, int32_t d = 0,
+                     bool add = false) {
         GameCommand g;
         g.time_ms = now;
         g.kind = k;
@@ -673,7 +746,8 @@ struct Game::Impl {
         const int dx = to.x - from.x, dy = to.y - from.y;
         if (dx != 0 && dy != 0) {
             // Diagonale nur, wenn beide Nachbarn keine Wand (solid) sind; nogo (Hügelrand, Wasserkante) erlaubt.
-            if (has(TilePos{from.x, from.y + dy}, kTraitSolid) || has(TilePos{from.x + dx, from.y}, kTraitSolid)) return false;
+            if (has(TilePos{from.x, from.y + dy}, kTraitSolid) || has(TilePos{from.x + dx, from.y}, kTraitSolid))
+                return false;
         }
         return true;
     }
@@ -763,7 +837,8 @@ struct Game::Impl {
     // für den Spieler mit Aufschlag von 20 Kacheln, für die KI gesperrt (Flood.ts getFloodAllow).
     // Stehende Gegner ohne Auftrag sperren (Flood.isValidPoint), mit block_grunts jeder andere Grunt.
     // through: Brechbares zählt als Weg, mit Aufschlag (nur für breaker).
-    bool passable(const Grunt& g, TilePos p, bool is_goal, bool block_grunts, int32_t& extra, bool through = false) const {
+    bool passable(const Grunt& g, TilePos p, bool is_goal, bool block_grunts, int32_t& extra,
+                  bool through = false) const {
         extra = 0;
         if (!valid(p)) return false;
         const uint64_t tr = traits_at(p);
@@ -805,8 +880,8 @@ struct Game::Impl {
         return use_tool || !passable(g, target, true, false, extra);
     }
     // Weg ab der nächsten Kachel. found = false, wenn es keinen gibt. Ist from schon Ziel, ist der Weg leer.
-    std::vector<TilePos> plan(const Grunt& g, TilePos from, TilePos target, bool use_tool, bool block_grunts, bool& found,
-                              bool through = false) const {
+    std::vector<TilePos> plan(const Grunt& g, TilePos from, TilePos target, bool use_tool, bool block_grunts,
+                              bool& found, bool through = false) const {
         found = false;
         std::vector<TilePos> path;
         if (!valid(from) || !valid(target)) return path;
@@ -823,8 +898,10 @@ struct Game::Impl {
             const int dx = std::abs(p.x - target.x), dy = std::abs(p.y - target.y);
             int d = std::min(dx, dy), s = std::max(dx, dy) - d;
             if (adjacent && d + s > 0) {  // Ziel ist eine Nachbarkachel: einen Schritt weniger
-                if (s > 0) --s;
-                else --d;
+                if (s > 0)
+                    --s;
+                else
+                    --d;
             }
             return d * 1001 + s * 1000;
         };
@@ -920,8 +997,8 @@ struct Game::Impl {
         check_idle(g);
     }
 
-    // Spielhilfe "Bombz" und "Bomberz": der eigene Bomben-Grunt zündet auf den Befehl hin, ein Bomber sobald er jemanden
-    // spürt, beide dort, wo sie stehen. Andere Gegnertypen mit Bombe zünden erst neben dem Ziel.
+    // Spielhilfe "Bombz" und "Bomberz": der eigene Bomben-Grunt zündet auf den Befehl hin, ein Bomber sobald er
+    // jemanden spürt, beide dort, wo sie stehen. Andere Gegnertypen mit Bombe zünden erst neben dem Ziel.
     static bool lights_at_once(const Grunt& g) {
         return g.tool == "BOMB" && (g.ai == "Bomber" || (g.team == 0 && g.ai.empty()));
     }
@@ -944,9 +1021,9 @@ struct Game::Impl {
                 g.enemy_id = 0;
                 return g.ai == "Defender" ? walk_to(g, g.guard) : guard_object(g);
             }
-            // Spielhilfe "Enemy Gruntz": Dumb Chaser, Smart Chaser und Hit & Runner lassen ab, wenn sie den Gegner nicht
-            // mehr spüren. Ein Smart Chaser jagt kein stärkeres Werkzeug, wehrt sich aber aus seiner Reichweite, wenn er
-            // angegriffen wurde. Ein Post Guard verlässt seinen Platz unter keinen Umständen.
+            // Spielhilfe "Enemy Gruntz": Dumb Chaser, Smart Chaser und Hit & Runner lassen ab, wenn sie den Gegner
+            // nicht mehr spüren. Ein Smart Chaser jagt kein stärkeres Werkzeug, wehrt sich aber aus seiner Reichweite,
+            // wenn er angegriffen wurde. Ein Post Guard verlässt seinen Platz unter keinen Umständen.
             const bool reach = chebyshev(g.tile, target) == 1 || can_use_ranged(g, target);
             const bool chaser = g.ai == "DumbChaser" || g.ai == "SmartChaser" || g.ai == "HitAndRun";
             if ((chaser && !poses_threat(g, *e)) || (g.ai == "PostGuard" && !reach) ||
@@ -1028,8 +1105,8 @@ struct Game::Impl {
         return false;
     }
 
-    // Kein freier Weg zum Gegner: dem Weg durch das Brechbare folgen. Steht es vor ihm, bricht der Handschuh es auf; der
-    // Zeitbomber legt die Bombe zu seinen Füßen und geht zurück (wo er sie legt, ist vermutet).
+    // Kein freier Weg zum Gegner: dem Weg durch das Brechbare folgen. Steht es vor ihm, bricht der Handschuh es auf;
+    // der Zeitbomber legt die Bombe zu seinen Füßen und geht zurück (wo er sie legt, ist vermutet).
     bool break_through(Grunt& g, TilePos target) {
         bool found = false;
         const std::vector<TilePos> path = plan(g, g.tile, target, true, false, found, true);
@@ -1066,8 +1143,10 @@ struct Game::Impl {
             // dass er darüber läuft, ist vermutet).
             if (it.help && g.team != 0) continue;
             if (starts_with(g.tool, "WARPSTONE") && item_type(it.item) == ItemType::Tool) continue;
-            if (it.help) pickup_help(g, it);
-            else pickup(g, it);
+            if (it.help)
+                pickup_help(g, it);
+            else
+                pickup(g, it);
             return true;
         }
         for (SwitchObj& s : switches)
@@ -1077,7 +1156,8 @@ struct Game::Impl {
         if (g.team == 0)
             for (VoiceTriggerObj& v : voice_triggers) {
                 const int dx = p.x - v.tile.x, dy = p.y - v.tile.y;
-                if (v.spoken || (dx == 0 && dy == 0) || dx < -v.left || dx > v.right || dy < -v.top || dy > v.bottom) continue;
+                if (v.spoken || (dx == 0 && dy == 0) || dx < -v.left || dx > v.right || dy < -v.top || dy > v.bottom)
+                    continue;
                 v.spoken = true;
                 voice(g, v.voice, {});
             }
@@ -1129,8 +1209,10 @@ struct Game::Impl {
         }
         if (g.tool == "WINGZ" && g.flight > 0) {
             // TileController: Flügel über fly-Kacheln fliegen statt zu sterben, sonst landen.
-            if (tr & kTraitFly) start_flying(g);
-            else stop_flying(g);
+            if (tr & kTraitFly)
+                start_flying(g);
+            else
+                stop_flying(g);
             if (g.flying) return false;
         }
         int32_t x, y;
@@ -1164,8 +1246,10 @@ struct Game::Impl {
             const std::string kind = rules->area_info().death;
             set_death(g, kind);
             // Dizgruntled spielt hier immer DEATHZSINK1; der Ton zur Todesart ist vermutet.
-            if (kind == "SINK") sound("GRUNTZ/SOUNDZ/DEATHZ/DEATHZSINK1", x, y, {"A", "B", "C"});
-            else sound("GRUNTZ/SOUNDZ/DEATHZ/DEATHZ" + kind + "1A", x, y);
+            if (kind == "SINK")
+                sound("GRUNTZ/SOUNDZ/DEATHZ/DEATHZSINK1", x, y, {"A", "B", "C"});
+            else
+                sound("GRUNTZ/SOUNDZ/DEATHZ/DEATHZ" + kind + "1A", x, y);
             return true;
         }
         return false;
@@ -1224,7 +1308,8 @@ struct Game::Impl {
     // Freie Kachel für eine Kiste. Verdeckte Gegenstände zählen hier nicht, sonst verriete sie der Mauszeiger.
     bool box_fits(const Grunt& g, TilePos p) const {
         int32_t extra;
-        if (!passable(g, p, true, true, extra) || (traits_at(p) & (kTraitDeath | kTraitHole | kTraitWater))) return false;
+        if (!passable(g, p, true, true, extra) || (traits_at(p) & (kTraitDeath | kTraitHole | kTraitWater)))
+            return false;
         for (const ItemObj& it : items)
             if (it.present && !it.hidden && it.tile == p) return false;
         return true;
@@ -1338,13 +1423,18 @@ struct Game::Impl {
     // ToyController.castSpell: Quadrat von kSpellRadius Kacheln um den Grunt, Blitz GAME/ANIZ/FLASH.
     void cast_spell(Grunt& caster, int spell) {
         animate("GAME/ANIZ/FLASH", "GAME/IMAGEZ/LIGHTING/FLASH", caster.tile);
-        if (spell == 3) resurrect(caster);
-        else if (spell == 6) spell_balls(caster.tile);
+        if (spell == 3)
+            resurrect(caster);
+        else if (spell == 6)
+            spell_balls(caster.tile);
         for (Grunt& o : grunts) {
             if (o.id == caster.id || !o.alive() || chebyshev(o.tile, caster.tile) > kSpellRadius) continue;
-            if (spell == 1) freeze(o);
-            else if (spell == 2) o.health = 20;
-            else continue;
+            if (spell == 1)
+                freeze(o);
+            else if (spell == 2)
+                o.health = 20;
+            else
+                continue;
             animate("GAME/ANIZ/FLASH", "GAME/IMAGEZ/LIGHTING/FLASH", o.tile);
         }
     }
@@ -1372,10 +1462,13 @@ struct Game::Impl {
         grunts.push_back(g);
         set_idle(grunts.back());
     }
-    // ToyController.castRollingBalls: vier Kugeln vom Zaubernden weg, kSpellBallRate je Kachel, nach kSpellBallTime platzen sie.
+    // ToyController.castRollingBalls: vier Kugeln vom Zaubernden weg, kSpellBallRate je Kachel, nach kSpellBallTime
+    // platzen sie.
     void spell_balls(TilePos from) {
-        static const struct { int dx, dy; const char* dir; } kWays[] = {
-            {0, -1, "NORTH"}, {1, 0, "EAST"}, {0, 1, "SOUTH"}, {-1, 0, "WEST"}};
+        static const struct {
+            int dx, dy;
+            const char* dir;
+        } kWays[] = {{0, -1, "NORTH"}, {1, 0, "EAST"}, {0, 1, "SOUTH"}, {-1, 0, "WEST"}};
         for (const auto& way : kWays) {
             BallObj b;
             b.at = TilePos{from.x + way.dx, from.y + way.dy};
@@ -1522,10 +1615,14 @@ struct Game::Impl {
         }
         const ItemType type = item_type(it.item);
         if (battle && g.team >= 0 && g.team < 4) {
-            if (type == ItemType::Tool) ++bt[g.team].tools;
-            else if (type == ItemType::Toy) ++bt[g.team].toys;
-            else if (type == ItemType::Powerup) ++bt[g.team].powerups;
-            else if (type == ItemType::Curse) apply_curse(g, it.item);
+            if (type == ItemType::Tool)
+                ++bt[g.team].tools;
+            else if (type == ItemType::Toy)
+                ++bt[g.team].toys;
+            else if (type == ItemType::Powerup)
+                ++bt[g.team].powerups;
+            else if (type == ItemType::Curse)
+                apply_curse(g, it.item);
         }
         switch (type) {
             case ItemType::Tool:
@@ -1551,7 +1648,8 @@ struct Game::Impl {
                     schedule(kConversionTick, Task{TaskKind::ConversionHurt, g.id, g.powerup_gen, {}, 0});
                 }
                 if (!conversion || it.effect_ms)
-                    schedule(it.effect_ms ? it.effect_ms : kPowerupDuration, Task{TaskKind::EndPowerup, g.id, g.powerup_gen, {}, 0});
+                    schedule(it.effect_ms ? it.effect_ms : kPowerupDuration,
+                             Task{TaskKind::EndPowerup, g.id, g.powerup_gen, {}, 0});
                 break;
             }
             case ItemType::Utility:
@@ -1562,14 +1660,19 @@ struct Game::Impl {
                     add_time(kStopwatchMs);
                 } else if (it.item == "MEGAPHONEZ" && g.team == 0) {
                     schedule(kMegaphoneDelay, Task{TaskKind::Megaphone, 0, 0, {}, 0});
-                } else if (it.item == "HEALTH1") g.health = std::min(20, g.health + 5);
-                else if (it.item == "HEALTH2") g.health = std::min(20, g.health + 10);
-                else if (it.item == "HEALTH3") g.health = 20;
+                } else if (it.item == "HEALTH1")
+                    g.health = std::min(20, g.health + 5);
+                else if (it.item == "HEALTH2")
+                    g.health = std::min(20, g.health + 10);
+                else if (it.item == "HEALTH3")
+                    g.health = 20;
                 break;
             case ItemType::Reward:
                 if (g.team == 0) {
-                    if (it.item == "COIN") ++coins;
-                    else if (starts_with(it.item, "SECRET")) letters += it.item.substr(6);
+                    if (it.item == "COIN")
+                        ++coins;
+                    else if (starts_with(it.item, "SECRET"))
+                        letters += it.item.substr(6);
                 }
                 break;
             default:
@@ -1581,7 +1684,9 @@ struct Game::Impl {
         e.detail = it.item;
         e.animation = "GRUNTZ/ANIZ/PICKUPS/" + pickup_animation_name(it.item);
         e.images = "GRUNTZ/IMAGEZ/PICKUPS";
-        sound(type == ItemType::Powerup || starts_with(it.item, "SECRET") ? "GAME/SOUNDZ/POWERUP" : "GAME/SOUNDZ/TREASURE", x, y);
+        sound(type == ItemType::Powerup || starts_with(it.item, "SECRET") ? "GAME/SOUNDZ/POWERUP"
+                                                                          : "GAME/SOUNDZ/TREASURE",
+              x, y);
         if (it.item == "MEGAPHONEZ") {
             const std::string next = next_megaphone_item();
             if (!next.empty()) voice(g, "VOICES/MEGAPHONEZ/" + pickup_voice_name(next) + "PHONEZ", {"A", "B"});
@@ -1591,7 +1696,9 @@ struct Game::Impl {
         schedule_grunt(g, kPickupDelay, TaskKind::FinishPickup);
     }
     // TeamController.megaphone: nächster Gegenstand der Liste kommt in die erste freie Zeile seiner Art.
-    std::string next_megaphone_item() const { return megaphone_items.empty() ? std::string() : megaphone_items.begin()->second; }
+    std::string next_megaphone_item() const {
+        return megaphone_items.empty() ? std::string() : megaphone_items.begin()->second;
+    }
     void megaphone() {
         if (megaphone_items.empty()) return;
         const std::string item = megaphone_items.begin()->second;
@@ -1633,7 +1740,8 @@ struct Game::Impl {
         show_item(it);
         return items.back();
     }
-    // Die Spielzeugkiste hat eigene Bilder außerhalb der Symbole und trägt die Farbe ihres Teams (Spielhilfe "Toy Boxez").
+    // Die Spielzeugkiste hat eigene Bilder außerhalb der Symbole und trägt die Farbe ihres Teams (Spielhilfe "Toy
+    // Boxez").
     void show_item(const ItemObj& it) {
         ObjectChange c;
         c.kind = ObjectChange::Kind::Added;
@@ -1657,7 +1765,8 @@ struct Game::Impl {
         if (!it.hidden || !it.present) return;
         it.present = false;
         const TilePos p = it.tile;
-        const std::string item = it.item == "WARPSTONE" ? "WARPSTONEZ1" : it.item;  // ohne Levelnummer: Stufe 1 (vermutet)
+        const std::string item =
+            it.item == "WARPSTONE" ? "WARPSTONEZ1" : it.item;  // ohne Levelnummer: Stufe 1 (vermutet)
         const int32_t next = it.reveal_tile;
         if (item == "TIMEBOMB") spawn_time_bomb(p, true);
         if (!item.empty() && item != "TIMEBOMB") {
@@ -1737,7 +1846,8 @@ struct Game::Impl {
         if (aim == Game::Aim::Tool) {
             // Fernwaffe: nur in Reichweite (Spielhilfe "Weapon Range Line"), Tornados nur auf Gegner ("Wingz").
             if (ranged_info(tool)) return can_use_ranged(g, p) && (enemy || tool != "WINGZ");
-            if (enemy || g.tool == "BOMB" || g.tool == "SPY") return true;  // Spion überall: er leuchtet ringsum (vermutet)
+            if (enemy || g.tool == "BOMB" || g.tool == "SPY")
+                return true;  // Spion überall: er leuchtet ringsum (vermutet)
             if (g.tool == "SPRING") {
                 int32_t extra;
                 return passable(g, p, true, false, extra);
@@ -1763,8 +1873,8 @@ struct Game::Impl {
             if (!tool_fits(g, target)) return false;
             set_action(g, GruntAction::UseItem);
             item_voice(g, voices_gauntletz());
-            // Schwungton USEGAUNTLETSWING kommt aus dem ANI-Ereignis von GAUNTLETZGRUNT/ITEM.ANI (Integration, engine/flow),
-            // sonst klänge er doppelt.
+            // Schwungton USEGAUNTLETSWING kommt aus dem ANI-Ereignis von GAUNTLETZGRUNT/ITEM.ANI (Integration,
+            // engine/flow), sonst klänge er doppelt.
             schedule_grunt(g, kGauntletzDelay, TaskKind::ToolBreak, target);
         } else if (g.tool == "SHOVEL") {
             if (!tool_fits(g, target)) return false;
@@ -1787,7 +1897,8 @@ struct Game::Impl {
             schedule_grunt(g, kTimeBombDelay, TaskKind::PlaceTimeBomb, target);
         } else if (g.tool == "SPY") {
             set_action(g, GruntAction::UseItem);
-            item_voice(g, "VOICES/GRUNTZ/SPYGRUNT/ITEM", {"L", "M", "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K"});
+            item_voice(g, "VOICES/GRUNTZ/SPYGRUNT/ITEM",
+                       {"L", "M", "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K"});
             int32_t x, y;
             position(g, x, y);
             sound("GRUNTZ/SOUNDZ/SPYGRUNT/SPYZGRUNTUI1", x, y);
@@ -1795,14 +1906,14 @@ struct Game::Impl {
         } else if (g.tool == "WAND") {
             set_action(g, GruntAction::UseItem, 1);
             item_voice(g, "VOICES/GRUNTZ/WANDGRUNT/ITEM",
-                  {"1D", "1D1", "1E", "1E1", "1F", "1F1", "2A", "2A2", "2A3", "2B", "2B1", "2C", "2C1",
-                   "1A", "2D", "1A2", "2D1", "1A3", "2E", "1B", "2E1", "1B1", "2F", "1C", "2F2", "1C1"});
+                       {"1D", "1D1", "1E",  "1E1", "1F",  "1F1", "2A", "2A2", "2A3", "2B", "2B1", "2C",  "2C1",
+                        "1A", "2D",  "1A2", "2D1", "1A3", "2E",  "1B", "2E1", "1B1", "2F", "1C",  "2F2", "1C1"});
             schedule_grunt(g, kWandDelay, TaskKind::FinishWand);
         } else if (g.tool == "BRICK") {
             if (!tool_fits(g, target)) return false;
             set_action(g, GruntAction::UseItem);
             item_voice(g, "VOICES/GRUNTZ/BRICKGRUNT/ITEM",
-                  {"J", "K", "L", "M", "N", "O", "P", "Q", "R", "A", "B", "C", "D", "E", "F", "G", "H", "I"});
+                       {"J", "K", "L", "M", "N", "O", "P", "Q", "R", "A", "B", "C", "D", "E", "F", "G", "H", "I"});
             int32_t x, y;
             position(g, x, y);
             sound("GRUNTZ/SOUNDZ/BRICKGRUNT/BRICKZGRUNTUI1B", x, y);
@@ -1811,8 +1922,9 @@ struct Game::Impl {
             if (!tool_fits(g, target)) return false;
             const PuddleObj* d = puddle_at(target);
             set_action(g, GruntAction::UseItem);
-            item_voice(g, "VOICES/GRUNTZ/GOOBERGRUNT/ITEM",
-                  {"N1", "N3", "O2", "O3", "P1", "P2", "P3", "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "M"});
+            item_voice(
+                g, "VOICES/GRUNTZ/GOOBERGRUNT/ITEM",
+                {"N1", "N3", "O2", "O3", "P1", "P2", "P3", "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "M"});
             schedule_grunt(g, kGooberStart, TaskKind::StartSuck, target, d->id);
         } else {
             return false;
@@ -1851,7 +1963,11 @@ struct Game::Impl {
         c.y = tile_center(wh.tile.y);
         c.item = "WORMHOLE";
         c.image_set = "GAME/IMAGEZ/WORMHOLE";
-        c.ani = std::string("GAME/ANIZ/") + (wh.state == 0 ? "TELEPORTEROPEN" : wh.state == 2 ? "TELEPORTERCLOSE" : "TELEPORTER") + ".ANI";
+        c.ani = std::string("GAME/ANIZ/") +
+                (wh.state == 0   ? "TELEPORTEROPEN"
+                 : wh.state == 2 ? "TELEPORTERCLOSE"
+                                 : "TELEPORTER") +
+                ".ANI";
         c.color = wormhole_color(wh.type);
         object_changes.push_back(c);
         wh.visual = c.item_id;
@@ -1935,7 +2051,9 @@ struct Game::Impl {
     bool check_wormholes(Grunt& g, TilePos p) {
         for (size_t i = 0; i < secret_levels.size(); ++i) {
             const SecretLevelObj& s = secret_levels[i];
-            if (!(s.tile == p) || g.team != 0 || (!s.tool.empty() && g.tool != s.tool) || (!s.toy.empty() && g.toy != s.toy)) continue;
+            if (!(s.tile == p) || g.team != 0 || (!s.tool.empty() && g.tool != s.tool) ||
+                (!s.toy.empty() && g.toy != s.toy))
+                continue;
             const int area = rules->area();
             GameEvent& e = push_event(GameEventKind::SecretLevel, tile_center(p.x), tile_center(p.y), g.id);
             e.detail = "AREA" + std::to_string(area) + "/WORLDZ/LEVEL" + std::to_string(100 + area) + ".WWD";
@@ -1963,8 +2081,8 @@ struct Game::Impl {
     }
 
     // Bild eines Objekts ersetzen: das WWD-Bild bzw. das zuletzt gezeigte verschwindet, ein neues erscheint.
-    void replace_visual(int& wwd_index, int32_t& visual, int x, int y, const std::string& images, const std::string& ani,
-                        const std::string& color, int layer) {
+    void replace_visual(int& wwd_index, int32_t& visual, int x, int y, const std::string& images,
+                        const std::string& ani, const std::string& color, int layer) {
         if (visual || wwd_index >= 0) {
             ObjectChange r;
             r.kind = ObjectChange::Kind::Removed;
@@ -1988,7 +2106,8 @@ struct Game::Impl {
 
     // ---- Fallen (StaticHazardController): ausbrechen, in Abständen töten, ruhen ----
     void show_hazard(HazardObj& hz) {
-        replace_visual(hz.wwd_index, hz.visual, tile_center(hz.tile.x), tile_center(hz.tile.y), area_dir() + "/IMAGEZ/STATICHAZARD",
+        replace_visual(hz.wwd_index, hz.visual, tile_center(hz.tile.x), tile_center(hz.tile.y),
+                       area_dir() + "/IMAGEZ/STATICHAZARD",
                        area_dir() + "/ANIZ/STATICHAZARD" + (hz.idle ? "IDLE" : "GO") + ".ANI", "", 1);
     }
     void hazard_emit(size_t i) {
@@ -1998,7 +2117,8 @@ struct Game::Impl {
         const AreaInfo& a = rules->area_info();
         const int kill = a.static_hazard_kill_time ? a.static_hazard_kill_time : 250;
         const int time = a.static_hazard_time ? a.static_hazard_time : 1000;
-        for (int t = kill; t < time - 250; t += 100) schedule(uint32_t(t), Task{TaskKind::HazardKill, int32_t(i), 0, {}, 0});
+        for (int t = kill; t < time - 250; t += 100)
+            schedule(uint32_t(t), Task{TaskKind::HazardKill, int32_t(i), 0, {}, 0});
         schedule(uint32_t(time), Task{TaskKind::HazardIdle, int32_t(i), 0, {}, 0});
         if (*a.static_hazard_sound)
             sound(area_dir() + "/SOUNDZ/" + a.static_hazard_sound, tile_center(hz.tile.x), tile_center(hz.tile.y));
@@ -2016,7 +2136,8 @@ struct Game::Impl {
             if (!g.alive() || chebyshev(g.occupied(), hz.tile) > 1) continue;
             int32_t x, y;
             position(g, x, y);
-            if (std::hypot(double(x - tile_center(hz.tile.x)), double(y - tile_center(hz.tile.y))) < 14) set_death(g, death);
+            if (std::hypot(double(x - tile_center(hz.tile.x)), double(y - tile_center(hz.tile.y))) < 14)
+                set_death(g, death);
         }
     }
 
@@ -2070,7 +2191,8 @@ struct Game::Impl {
     void ufo_light(const MoverObj& m, int parity, double& x, double& y) const {
         mover_position(m, now, x, y);
         const double turn = std::min(1.0, std::max(0.0, double(now - m.rotate_start) / (m.rotate_rate * 2.0)));
-        const double angle = (parity > 0 ? 0.0 : 3.14159265358979) + turn * 2 * 3.14159265358979 * (m.clockwise ? 1 : -1);
+        const double angle =
+            (parity > 0 ? 0.0 : 3.14159265358979) + turn * 2 * 3.14159265358979 * (m.clockwise ? 1 : -1);
         x += std::cos(angle) * 64;
         y += std::sin(angle) * 64;
     }
@@ -2098,7 +2220,8 @@ struct Game::Impl {
             // move: am Ziel delay ms warten, dann weiter zum nächsten Punkt.
             for (;;) {
                 const TilePos a = m.points[m.at], b = m.points[(m.at + 1) % m.points.size()];
-                const uint32_t seg = uint32_t(m.rate * std::hypot(double(b.x - a.x), double(b.y - a.y))) + uint32_t(m.delay);
+                const uint32_t seg =
+                    uint32_t(m.rate * std::hypot(double(b.x - a.x), double(b.y - a.y))) + uint32_t(m.delay);
                 if (seg == 0 || now - m.start < seg) break;
                 m.start += seg;
                 m.at = (m.at + 1) % m.points.size();
@@ -2130,21 +2253,28 @@ struct Game::Impl {
         const TilePos c = s.at;
         int dx = -1, dy = 0;  // WEST
         if (s.clockwise) {
-            if (c.x == s.lo.x && c.y != s.lo.y) dx = 0, dy = -1;
-            else if (c.y == s.lo.y && c.x != s.hi.x) dx = 1, dy = 0;
-            else if (c.x == s.hi.x && c.y != s.hi.y) dx = 0, dy = 1;
+            if (c.x == s.lo.x && c.y != s.lo.y)
+                dx = 0, dy = -1;
+            else if (c.y == s.lo.y && c.x != s.hi.x)
+                dx = 1, dy = 0;
+            else if (c.x == s.hi.x && c.y != s.hi.y)
+                dx = 0, dy = 1;
         } else {
-            if (c.x == s.lo.x && c.y != s.hi.y) dx = 0, dy = 1;
-            else if (c.y == s.lo.y && c.x != s.lo.x) dx = -1, dy = 0;
-            else if (c.x == s.hi.x && c.y != s.lo.y) dx = 0, dy = -1;
-            else dx = 1, dy = 0;
+            if (c.x == s.lo.x && c.y != s.hi.y)
+                dx = 0, dy = 1;
+            else if (c.y == s.lo.y && c.x != s.lo.x)
+                dx = -1, dy = 0;
+            else if (c.x == s.hi.x && c.y != s.lo.y)
+                dx = 0, dy = -1;
+            else
+                dx = 1, dy = 0;
         }
         s.next = TilePos{c.x + dx, c.y + dy};
         const char* dir = dy < 0 ? "NORTH" : dy > 0 ? "SOUTH" : dx > 0 ? "EAST" : "WEST";
         if (s.dir != dir) {
             s.dir = dir;
-            replace_visual(s.wwd_index, s.visual, tile_center(c.x), tile_center(c.y), "AREA6/IMAGEZ/KITCHENSLIME/" + s.dir,
-                           "", "", 1);
+            replace_visual(s.wwd_index, s.visual, tile_center(c.x), tile_center(c.y),
+                           "AREA6/IMAGEZ/KITCHENSLIME/" + s.dir, "", "", 1);
         }
     }
     void slime_tick(size_t i) {
@@ -2176,12 +2306,15 @@ struct Game::Impl {
         BallObj& b = balls[i];
         const uint64_t tr = valid(p) ? traits_at(p) : kTraitSolid;
         std::string death, snd;
-        if (tr & (kTraitSolid | kTraitNogo)) death = "EXPLOSION", snd = "ROLLINGBALLEXPLOSION";
-        else if (tr & kTraitHole) death = "SINKHOLE", snd = "ROLLINGBALLWATER";
+        if (tr & (kTraitSolid | kTraitNogo))
+            death = "EXPLOSION", snd = "ROLLINGBALLEXPLOSION";
+        else if (tr & kTraitHole)
+            death = "SINKHOLE", snd = "ROLLINGBALLWATER";
         else if (tr & kTraitDeath) {
             death = "SINKDEATH", snd = "ROLLINGBALLDEATH";
             animate(area_dir() + "/ANIZ/DEATHSPLASH", area_dir() + "/IMAGEZ/DEATHSPLASH", p);
-        } else if (tr & kTraitWater) death = "SINKWATER", snd = "ROLLINGBALLWATER";
+        } else if (tr & kTraitWater)
+            death = "SINKWATER", snd = "ROLLINGBALLWATER";
         if (death.empty()) {
             for (SwitchObj& s : switches)
                 if (s.tile == p) {
@@ -2238,7 +2371,9 @@ struct Game::Impl {
         const double x = d.x0 + (d.x1 - d.x0) * f, y = d.y0 + (d.y1 - d.y0) * f;
         move_visual(d.visual, x, y);
         for (PoopObj& p : poops)
-            if (!p.hit) move_visual(p.visual, p.x, p.y - kDropHeight * (1.0 - std::min(1.0, double(now - p.start) / kDropFall)));
+            if (!p.hit)
+                move_visual(p.visual, p.x,
+                            p.y - kDropHeight * (1.0 - std::min(1.0, double(now - p.start) / kDropFall)));
         if (d.cooldown > now) return;
         for (Grunt& g : grunts) {
             if (!g.alive() || g.team != 0) continue;
@@ -2352,7 +2487,8 @@ struct Game::Impl {
                         claim_box(it, g.team);
                         box = true;
                     }
-                if (box || brickz_at(p) || hidden_item_at(p)) animate("GAME/ANIZ/HIDDENITEM", "GAME/IMAGEZ/LIGHTING/HIDDENITEM", p);
+                if (box || brickz_at(p) || hidden_item_at(p))
+                    animate("GAME/ANIZ/HIDDENITEM", "GAME/IMAGEZ/LIGHTING/HIDDENITEM", p);
             }
         set_idle(g);
         check_idle(g);
@@ -2389,9 +2525,9 @@ struct Game::Impl {
         set_idle(g);
         check_idle(g);
     }
-    // MoveController.run mit 200 ms je Kachel, aber mit Ziel (Spielhilfe): der eigene Grunt rennt zum befohlenen Ort und
-    // sprengt sich dort, ein Bomber rennt in gerader Linie zu der Stelle, an der der Gegner beim Loslaufen stand. Dass
-    // der eigene Grunt dabei um Hindernisse herumläuft und ein Hindernis zur Explosion führt, ist vermutet.
+    // MoveController.run mit 200 ms je Kachel, aber mit Ziel (Spielhilfe): der eigene Grunt rennt zum befohlenen Ort
+    // und sprengt sich dort, ein Bomber rennt in gerader Linie zu der Stelle, an der der Gegner beim Loslaufen stand.
+    // Dass der eigene Grunt dabei um Hindernisse herumläuft und ein Hindernis zur Explosion führt, ist vermutet.
     void run_step(Grunt& g) {
         g.rate = kBombRunRate;
         if (g.tile != g.run_to) {
@@ -2444,7 +2580,8 @@ struct Game::Impl {
             return;
         }
         sound("GAME/SOUNDZ/TIMEBOMB1", tile_center(p.x), tile_center(p.y));
-        for (uint32_t i = 1; i < kTimeBombSlow / kTimeBombSlowTick; ++i) schedule(i * kTimeBombSlowTick, Task{TaskKind::TimeBombTick, b.id, 0, p, 0});
+        for (uint32_t i = 1; i < kTimeBombSlow / kTimeBombSlowTick; ++i)
+            schedule(i * kTimeBombSlowTick, Task{TaskKind::TimeBombTick, b.id, 0, p, 0});
         schedule(kTimeBombSlow, Task{TaskKind::TimeBombFast, b.id, 0, p, int32_t(kTimeBombFast)});
     }
     void time_bomb_fast(int32_t id, uint32_t duration) {
@@ -2524,7 +2661,8 @@ struct Game::Impl {
     }
     // BrickzController.break: schwarzer Ziegel sprengt die Nachbarn, Gold widersteht dem Handschuh, Rot kostet ihn.
     void break_brick(BrickzObj& b, Grunt* by, bool explosion = false) {
-        static const std::map<char, std::string> colors = {{'N', ""}, {'Y', "GOLD"}, {'R', "RED"}, {'B', "BLUE"}, {'K', "BLACK"}};
+        static const std::map<char, std::string> colors = {
+            {'N', ""}, {'Y', "GOLD"}, {'R', "RED"}, {'B', "BLUE"}, {'K', "BLACK"}};
         const char c = b.value.back();
         if (!explosion && c == 'K') explode_tile(b.tile, false);  // schwarzer Ziegel: Sprengsatz
         if (by && by->tool == "GAUNTLETZ") {
@@ -2535,7 +2673,8 @@ struct Game::Impl {
             if (c == 'R') by->tool.clear();  // roter Ziegel kostet den Handschuh
         }
         const auto col = colors.find(c);
-        animate("GAME/ANIZ/BRICKBREAK", "GAME/IMAGEZ/" + (col == colors.end() ? std::string() : col->second) + "BRICKBREAK", b.tile,
+        animate("GAME/ANIZ/BRICKBREAK",
+                "GAME/IMAGEZ/" + (col == colors.end() ? std::string() : col->second) + "BRICKBREAK", b.tile,
                 "GAME/SOUNDZ/BRICKBREAK");
         b.value.pop_back();
         const int32_t t = rules->first_tile_of(b.value.empty() ? "METAL_TILE" : "BRICKZ_" + b.value);
@@ -2567,11 +2706,14 @@ struct Game::Impl {
         int32_t x, y;
         position(g, x, y);
         if (*r->sound) {
-            if (tool == "BOOMERANG") sound(r->sound, x, y, {"1", "2"});
-            else sound(r->sound, x, y);
+            if (tool == "BOOMERANG")
+                sound(r->sound, x, y, {"1", "2"});
+            else
+                sound(r->sound, x, y);
         }
         set_action(g, GruntAction::Attack, 1);
-        schedule_grunt(g, uint32_t(tool_info(tool).attack_delay), TaskKind::SpawnProjectile, target, enemy ? enemy->id : 0);
+        schedule_grunt(g, uint32_t(tool_info(tool).attack_delay), TaskKind::SpawnProjectile, target,
+                       enemy ? enemy->id : 0);
         return true;
     }
     void spawn_projectile(Grunt& g, TilePos target, int32_t enemy) {
@@ -2591,9 +2733,11 @@ struct Game::Impl {
         p.dy = (target.y > g.tile.y) - (target.y < g.tile.y);
         p.duration = r->throw_ms;
         if (tool == "BOOMERANG")
-            p.duration = uint32_t(kBoomerangMsPerTile * std::hypot(double(target.x - g.tile.x), double(target.y - g.tile.y)));
+            p.duration =
+                uint32_t(kBoomerangMsPerTile * std::hypot(double(target.x - g.tile.x), double(target.y - g.tile.y)));
         if (tool == "WINGZ")
-            p.duration = uint32_t(kTornadoMsPerTile * std::hypot(double(target.x - g.tile.x), double(target.y - g.tile.y)));
+            p.duration =
+                uint32_t(kTornadoMsPerTile * std::hypot(double(target.x - g.tile.x), double(target.y - g.tile.y)));
         projectiles.push_back(p);
         schedule(p.duration, Task{TaskKind::ProjectileImpact, p.id, 0, {}, 0});
         if (tool == "BOOMERANG" || tool == "WINGZ") schedule(kHitTick, Task{TaskKind::ProjectileTick, p.id, 0, {}, 0});
@@ -2615,8 +2759,9 @@ struct Game::Impl {
         return nullptr;
     }
     void remove_projectile(int32_t id) {
-        projectiles.erase(std::remove_if(projectiles.begin(), projectiles.end(), [&](const Projectile& p) { return p.id == id; }),
-                          projectiles.end());
+        projectiles.erase(
+            std::remove_if(projectiles.begin(), projectiles.end(), [&](const Projectile& p) { return p.id == id; }),
+            projectiles.end());
     }
     // Bumerang: Kreis durch Start und Ziel, gegen den Uhrzeigersinn (getBoomerangPosition, getRadialPosition).
     void boomerang_position(const Projectile& p, double t, int32_t& x, int32_t& y) const {
@@ -2676,7 +2821,8 @@ struct Game::Impl {
         if (p->type == "BOOMERANG") {
             // returnBoomerang: der Werfer bekommt ihn zurück, wenn er noch dort steht und nichts in der Hand hat.
             Grunt* g = find_grunt(p->owner);
-            if (g && g->alive() && !g->exiting && g->occupied() == p->from && g->tool.empty() && g->action != GruntAction::Play) {
+            if (g && g->alive() && !g->exiting && g->occupied() == p->from && g->tool.empty() &&
+                g->action != GruntAction::Play) {
                 g->tool = "BOOMERANG";
                 g->rate = tool_info(g->tool).rate;
             }
@@ -2755,7 +2901,8 @@ struct Game::Impl {
         e.battle_target = -1;
         // Laufende Schritte und Werkzeuge enden normal (ihre Aufgaben hängen an gen); nur Angriffe brechen ab.
         if (!e.moving && !e.frozen &&
-            (stopped || e.action == GruntAction::Idle || e.action == GruntAction::Attack || e.action == GruntAction::AttackIdle)) {
+            (stopped || e.action == GruntAction::Idle || e.action == GruntAction::Attack ||
+             e.action == GruntAction::AttackIdle)) {
             ++e.gen;
             set_idle(e);
             if (!e.ai.empty()) schedule_grunt(e, kThinkDelay, TaskKind::Think);
@@ -2811,8 +2958,8 @@ struct Game::Impl {
             }
         }
     }
-    // Spielhilfe "Toyz": ein Treffer beendet das Spielen. Ein bekommenes Spielzeug ist damit weg, die eigene, noch nicht
-    // gelesene Schriftrolle bleibt in der Hand (vermutet). Beim Zerbrechen ist nichts mehr zu beenden.
+    // Spielhilfe "Toyz": ein Treffer beendet das Spielen. Ein bekommenes Spielzeug ist damit weg, die eigene, noch
+    // nicht gelesene Schriftrolle bleibt in der Hand (vermutet). Beim Zerbrechen ist nichts mehr zu beenden.
     bool stop_hit_toy(Grunt& e) {
         if (e.action != GruntAction::Play || e.play_break) return false;
         stop_toy(e);
@@ -2874,7 +3021,8 @@ struct Game::Impl {
         return d;
     }
     bool poses_threat(const Grunt& g, const Grunt& e) const {
-        if (e.team == g.team || (!battle && g.team > 0 && e.team > 0)) return false;  // Questz: Computer-Teams lassen sich in Ruhe
+        if (e.team == g.team || (!battle && g.team > 0 && e.team > 0))
+            return false;  // Questz: Computer-Teams lassen sich in Ruhe
         if (!e.alive() || e.exiting || e.health == 0 || e.powerup == "GHOST") return false;
         if (untouchable(e)) return false;  // IGNORE_ACTIONS und Schutz nach dem Abwurf
         return chebyshev(e.occupied(), g.tile) <= alert_distance(g) + 2;
@@ -2885,7 +3033,8 @@ struct Game::Impl {
     bool chase(Grunt& g, Grunt& e) {
         if (!poses_threat(g, e)) return false;
         const TilePos target = e.occupied();
-        // AIController.onChase: ein PostGuard verfolgt nicht, er wehrt sich nur von seinem Platz aus (Fernwaffe inklusive)
+        // AIController.onChase: ein PostGuard verfolgt nicht, er wehrt sich nur von seinem Platz aus (Fernwaffe
+        // inklusive)
         if (g.ai == "PostGuard" && chebyshev(g.tile, target) > 1 && !can_use_ranged(g, target)) return false;
         bool found = false;
         plan(g, g.tile, target, true, false, found);
@@ -2919,7 +3068,9 @@ struct Game::Impl {
             // greift er jeden an (vermutet).
             if (g.ai == "ToolThief" && g.tool.empty() && e->tool.empty()) continue;
             // Leine (onWalk): Defender und ObjectGuard jagen niemanden, der zu weit vom bewachten Punkt steht
-            if ((g.ai == "Defender" || g.ai == "ObjectGuard") && chebyshev(g.guard, e->occupied()) > alert_distance(g) + 2) continue;
+            if ((g.ai == "Defender" || g.ai == "ObjectGuard") &&
+                chebyshev(g.guard, e->occupied()) > alert_distance(g) + 2)
+                continue;
             if (chase(g, *e)) return true;
         }
         return false;
@@ -2975,7 +3126,8 @@ struct Game::Impl {
         for (size_t i = 0; i < ring.size(); ++i)
             if (ring[i] == g.tile) return walk_to(g, ring[(i + 1) % ring.size()]);
         std::stable_sort(ring.begin(), ring.end(), [&](TilePos a, TilePos b) {
-            return std::hypot(double(a.x - g.tile.x), double(a.y - g.tile.y)) < std::hypot(double(b.x - g.tile.x), double(b.y - g.tile.y));
+            return std::hypot(double(a.x - g.tile.x), double(a.y - g.tile.y)) <
+                   std::hypot(double(b.x - g.tile.x), double(b.y - g.tile.y));
         });
         for (const TilePos& p : ring)
             if (walk_to(g, p)) return true;
@@ -3003,7 +3155,8 @@ struct Game::Impl {
         auto dist = [&](TilePos p) { return std::hypot(double(p.x - from.x), double(p.y - from.y)); };
         std::stable_sort(adj.begin(), adj.end(), [&](TilePos a, TilePos b) { return dist(a) > dist(b); });
         for (const TilePos& p : adj)
-            if (valid(p) && !has(p, kTraitHole | kTraitPain | kTraitDeath) && can_move_to(g, g.tile, p) && move(g, p)) return true;
+            if (valid(p) && !has(p, kTraitHole | kTraitPain | kTraitDeath) && can_move_to(g, g.tile, p) && move(g, p))
+                return true;
         return false;
     }
     // AIController.think (TimeBomb): weg von der Zeitbombe, am liebsten genau in die Gegenrichtung. Liegt sie unter ihm
@@ -3034,7 +3187,8 @@ struct Game::Impl {
     }
     bool ai_think(Grunt& g) {
         if (g.ai != "PostGuard" && g.stamina == 20 && find_enemy(g)) return true;
-        // Gauntletz-Gegner warten, bis sie jemanden spüren (Spielhilfe); Dizgruntled lässt sie ungefragt Felsen brechen.
+        // Gauntletz-Gegner warten, bis sie jemanden spüren (Spielhilfe); Dizgruntled lässt sie ungefragt Felsen
+        // brechen.
         if (g.ai == "Shovel" && work_tiles(g, kTraitMound)) return true;
         if (g.ai == "Brick" && work_tiles(g, kTraitLay)) return true;
         if (g.ai == "Goober" && suck_goo(g)) return true;
@@ -3055,19 +3209,25 @@ struct Game::Impl {
     void trigger_toggle(size_t ti) {
         TriggerObj& t = triggers[ti];
         const int32_t current = tile_at(t.tile);
-        if (t.delay) schedule(uint32_t(t.delay), Task{TaskKind::TriggerDown, int32_t(ti), ++t.gen_down, {}, 0});
-        else trigger_down(t);
+        if (t.delay)
+            schedule(uint32_t(t.delay), Task{TaskKind::TriggerDown, int32_t(ti), ++t.gen_down, {}, 0});
+        else
+            trigger_down(t);
         if (t.duration)
             schedule(uint32_t(t.duration + t.delay), Task{TaskKind::TriggerUp, int32_t(ti), ++t.gen_up, {}, current});
     }
     void trigger_down(TriggerObj& t) {
-        if (t.set_tile) set_tile(t.tile, t.set_tile);
-        else toggle_tile(t.tile);
+        if (t.set_tile)
+            set_tile(t.tile, t.set_tile);
+        else
+            toggle_tile(t.tile);
         update_tile(t.tile);
     }
     void trigger_up(TriggerObj& t, int32_t previous) {
-        if (t.set_tile) set_tile(t.tile, previous);
-        else toggle_tile(t.tile);
+        if (t.set_tile)
+            set_tile(t.tile, previous);
+        else
+            toggle_tile(t.tile);
         update_tile(t.tile);
     }
     void trigger_loop(size_t ti) {
@@ -3076,7 +3236,9 @@ struct Game::Impl {
         update_tile(t.tile);
         if (t.duration) {
             schedule(uint32_t(t.duration), Task{TaskKind::TriggerDown, int32_t(ti), ++t.gen_down, {}, 0});
-            if (t.release) schedule(uint32_t(t.duration + t.release), Task{TaskKind::TriggerLoop, int32_t(ti), ++t.gen_loop, {}, 0});
+            if (t.release)
+                schedule(uint32_t(t.duration + t.release),
+                         Task{TaskKind::TriggerLoop, int32_t(ti), ++t.gen_loop, {}, 0});
         }
     }
     // Rote Pyramiden wechseln alle gemeinsam (SwitchController.toggleRedPyramids).
@@ -3107,7 +3269,8 @@ struct Game::Impl {
         // Kontrollpunkt-Schalter verlangen ein bestimmtes Werkzeug oder Spielzeug (item = Pickup-Nummer).
         if ((tr & kTraitCheckpointSwitch) && s.item) {
             const std::string need = pickup_item(s.item);
-            const bool ok = g && (starts_with(need, "WARPSTONE") ? starts_with(g->tool, "WARPSTONEZ") : g->tool == need || g->toy == need);
+            const bool ok = g && (starts_with(need, "WARPSTONE") ? starts_with(g->tool, "WARPSTONEZ")
+                                                                 : g->tool == need || g->toy == need);
             if (!need.empty() && !ok) return;
         }
         const int32_t sx = tile_center(s.tile.x), sy = tile_center(s.tile.y);
@@ -3126,8 +3289,10 @@ struct Game::Impl {
         if (tr & kTraitManySwitch) {
             if (others_pressed(refs, s.tile)) {
                 for (const LinkRef& r : refs) {
-                    if (r.checkpoint) reach_checkpoint(checkpoints[r.index]);
-                    else trigger_toggle(r.index);
+                    if (r.checkpoint)
+                        reach_checkpoint(checkpoints[r.index]);
+                    else
+                        trigger_toggle(r.index);
                 }
                 if (tr & kTraitCheckpointSwitch)
                     for (const LinkRef& r : refs)
@@ -3186,7 +3351,8 @@ struct Game::Impl {
                 for (const LinkRef& r : refs)
                     if (!r.checkpoint) trigger_toggle(r.index);
         } else if (tr & kTraitHoldSwitch) {
-            if (tr & kTraitRedSwitch) toggle_red_pyramids();
+            if (tr & kTraitRedSwitch)
+                toggle_red_pyramids();
             else
                 for (const LinkRef& r : refs)
                     if (!r.checkpoint) trigger_toggle(r.index);
@@ -3217,14 +3383,30 @@ struct Game::Impl {
             case TaskKind::CookGrunt:
                 cook_grunt(t.owner, t.pos);
                 return;
-            case TaskKind::WormholeOpened: wormhole_opened(t.owner); return;
-            case TaskKind::HazardEmit: hazard_emit(size_t(t.owner)); return;
-            case TaskKind::HazardKill: hazard_kill(size_t(t.owner)); return;
-            case TaskKind::HazardIdle: hazard_idle(size_t(t.owner)); return;
-            case TaskKind::SpotCheck: spot_check(size_t(t.owner)); return;
-            case TaskKind::MoverTick: mover_tick(size_t(t.owner)); return;
-            case TaskKind::SlimeTick: slime_tick(size_t(t.owner)); return;
-            case TaskKind::BallMove: ball_move(size_t(t.owner)); return;
+            case TaskKind::WormholeOpened:
+                wormhole_opened(t.owner);
+                return;
+            case TaskKind::HazardEmit:
+                hazard_emit(size_t(t.owner));
+                return;
+            case TaskKind::HazardKill:
+                hazard_kill(size_t(t.owner));
+                return;
+            case TaskKind::HazardIdle:
+                hazard_idle(size_t(t.owner));
+                return;
+            case TaskKind::SpotCheck:
+                spot_check(size_t(t.owner));
+                return;
+            case TaskKind::MoverTick:
+                mover_tick(size_t(t.owner));
+                return;
+            case TaskKind::SlimeTick:
+                slime_tick(size_t(t.owner));
+                return;
+            case TaskKind::BallMove:
+                ball_move(size_t(t.owner));
+                return;
             case TaskKind::BallTick:
                 if (t.gen == 1) {  // Schalter wieder loslassen
                     for (SwitchObj& s : switches)
@@ -3233,19 +3415,28 @@ struct Game::Impl {
                     ball_tick(size_t(t.owner));
                 }
                 return;
-            case TaskKind::BallGone: remove_visual(balls[size_t(t.owner)].visual); return;
+            case TaskKind::BallGone:
+                remove_visual(balls[size_t(t.owner)].visual);
+                return;
             case TaskKind::BallExplode: {
                 BallObj& b = balls[size_t(t.owner)];
                 if (b.dead) return;
                 b.dead = true;
                 sound(area_dir() + "/SOUNDZ/ROLLINGBALLEXPLOSION", tile_center(b.at.x), tile_center(b.at.y));
-                ball_visual(b, area_dir() + "/ANIZ/ROLLINGBALLEXPLOSION.ANI", area_dir() + "/IMAGEZ/ROLLINGBALL/EXPLOSION");
+                ball_visual(b, area_dir() + "/ANIZ/ROLLINGBALLEXPLOSION.ANI",
+                            area_dir() + "/IMAGEZ/ROLLINGBALL/EXPLOSION");
                 schedule(1000, Task{TaskKind::BallGone, t.owner, 0, {}, 0});
                 return;
             }
-            case TaskKind::Resurrect: spawn_resurrected(t.owner, t.pos); return;
-            case TaskKind::DropperTick: dropper_tick(size_t(t.owner)); return;
-            case TaskKind::PoopSplat: poop_splat(t.owner); return;
+            case TaskKind::Resurrect:
+                spawn_resurrected(t.owner, t.pos);
+                return;
+            case TaskKind::DropperTick:
+                dropper_tick(size_t(t.owner));
+                return;
+            case TaskKind::PoopSplat:
+                poop_splat(t.owner);
+                return;
             case TaskKind::PoopGone:
                 for (size_t k = 0; k < poops.size(); ++k)
                     if (poops[k].id == t.owner) {
@@ -3265,8 +3456,12 @@ struct Game::Impl {
                 s.paused = false;
                 return;
             }
-            case TaskKind::WormholeClose: close_wormhole(t.owner); return;
-            case TaskKind::WormholeGone: wormhole_gone(t.owner); return;
+            case TaskKind::WormholeClose:
+                close_wormhole(t.owner);
+                return;
+            case TaskKind::WormholeGone:
+                wormhole_gone(t.owner);
+                return;
             case TaskKind::WormholeReopen:
                 spawn_wormhole(t.pos, TilePos{t.value % w, t.value / w}, "Green", false, 0);
                 return;
@@ -3309,10 +3504,18 @@ struct Game::Impl {
             case TaskKind::TimeBombExplode:
                 time_bomb_explode(t.owner);
                 return;
-            case TaskKind::BattleTick: battle_tick(); return;
-            case TaskKind::BattleExit: battle_exit(t.owner); return;
-            case TaskKind::BattleEnd: battle_end(t.value); return;
-            case TaskKind::TimeUp: time_up(); return;
+            case TaskKind::BattleTick:
+                battle_tick();
+                return;
+            case TaskKind::BattleExit:
+                battle_exit(t.owner);
+                return;
+            case TaskKind::BattleEnd:
+                battle_end(t.value);
+                return;
+            case TaskKind::TimeUp:
+                time_up();
+                return;
             case TaskKind::WinDone:
                 for (Grunt& g : grunts)
                     if (g.exiting) g.removed = true;
@@ -3331,7 +3534,8 @@ struct Game::Impl {
             case TaskKind::Charge:
                 if (g->charge_gen != t.gen || g->removed) return;
                 if (g->stamina < 20) ++g->stamina;
-                if (g->stamina < 20) schedule(uint32_t(g->charge_step), Task{TaskKind::Charge, g->id, g->charge_gen, {}, 0});
+                if (g->stamina < 20)
+                    schedule(uint32_t(g->charge_step), Task{TaskKind::Charge, g->id, g->charge_gen, {}, 0});
                 else if (g->flee_id) {
                     g->follow_id = g->flee_id;
                     g->flee_id = 0;
@@ -3370,8 +3574,10 @@ struct Game::Impl {
                 // Alle kConversionTick Leben abziehen, solange der Grunt das Powerup trägt.
                 if (g->powerup_gen == t.gen && g->powerup == "CONVERSION" && g->alive()) {
                     g->health = std::max(0, g->health - kConversionDamage);
-                    if (g->health == 0) goo(*g);
-                    else schedule(kConversionTick, Task{TaskKind::ConversionHurt, g->id, g->powerup_gen, {}, 0});
+                    if (g->health == 0)
+                        goo(*g);
+                    else
+                        schedule(kConversionTick, Task{TaskKind::ConversionHurt, g->id, g->powerup_gen, {}, 0});
                 }
                 return;
             case TaskKind::KnockBackDone:
@@ -3379,9 +3585,10 @@ struct Game::Impl {
                 if (g->alive() && g->moving && g->move_to == t.pos && g->move_start + kKnockBack == now) {
                     g->tile = g->move_to;
                     g->moving = false;
-                    // Nur Tod, Loch und tödliches Wasser sofort. Stacheln und das Einsteigen mit dem Schwimmreifen prüft
-                    // das Ende des Zuckens, sonst begänne das Ein- und Aussteigen zweimal.
-                    if (has(g->tile, kTraitDeath | kTraitHole) || (has(g->tile, kTraitWater) && !is_water_tool(g->tool)))
+                    // Nur Tod, Loch und tödliches Wasser sofort. Stacheln und das Einsteigen mit dem Schwimmreifen
+                    // prüft das Ende des Zuckens, sonst begänne das Ein- und Aussteigen zweimal.
+                    if (has(g->tile, kTraitDeath | kTraitHole) ||
+                        (has(g->tile, kTraitWater) && !is_water_tool(g->tool)))
                         check_tile_death(*g);
                 }
                 return;
@@ -3401,7 +3608,9 @@ struct Game::Impl {
         }
         if (!g->alive() || g->exiting) return;
         switch (t.kind) {
-            case TaskKind::FinishMove: finish_move(*g); break;
+            case TaskKind::FinishMove:
+                finish_move(*g);
+                break;
             case TaskKind::FinishStruck:
                 if (g->stamina < 20) flee(*g, g->follow_id);  // AIController.onStruck
                 if (g->moving) {  // Rutschen nach dem Handschuh (AttackController.finishStruck)
@@ -3416,7 +3625,9 @@ struct Game::Impl {
                 set_idle(*g);
                 check_idle(*g);
                 break;
-            case TaskKind::FinishPickup: finish_pickup(*g); break;
+            case TaskKind::FinishPickup:
+                finish_pickup(*g);
+                break;
             case TaskKind::EnterWater:
                 g->tool = "TOOBWATER";
                 g->rate = tool_info(g->tool).rate;
@@ -3440,13 +3651,25 @@ struct Game::Impl {
                 set_idle(*g);
                 check_idle(*g);
                 break;
-            case TaskKind::ToolBreak: tool_break(*g, t.pos); break;
-            case TaskKind::ToolDig: tool_dig(*g, t.pos, t.value); break;
+            case TaskKind::ToolBreak:
+                tool_break(*g, t.pos);
+                break;
+            case TaskKind::ToolDig:
+                tool_dig(*g, t.pos, t.value);
+                break;
             case TaskKind::WalkRetry:
-            case TaskKind::Think: check_idle(*g); break;
-            case TaskKind::AttackHit: attack_hit(*g, t.value); break;
-            case TaskKind::SpawnProjectile: spawn_projectile(*g, t.pos, t.value); break;
-            case TaskKind::FinishRanged: finish_ranged(*g, t.value); break;
+            case TaskKind::Think:
+                check_idle(*g);
+                break;
+            case TaskKind::AttackHit:
+                attack_hit(*g, t.value);
+                break;
+            case TaskKind::SpawnProjectile:
+                spawn_projectile(*g, t.pos, t.value);
+                break;
+            case TaskKind::FinishRanged:
+                finish_ranged(*g, t.value);
+                break;
             case TaskKind::LightFuse: {
                 int32_t x, y;
                 position(*g, x, y);
@@ -3464,12 +3687,24 @@ struct Game::Impl {
                         if (e->alive()) g->run_to = e->occupied();
                 run_step(*g);
                 break;
-            case TaskKind::FinishSpy: finish_spy(*g); break;
-            case TaskKind::FinishWand: finish_wand(*g); break;
-            case TaskKind::StartSuck: start_suck(*g, t.value); break;
-            case TaskKind::FinishTeleport: finish_teleport(*g, t.pos); break;
-            case TaskKind::FinishSuck: finish_suck(*g, t.value); break;
-            case TaskKind::FinishBrick: finish_brick(*g, t.pos); break;
+            case TaskKind::FinishSpy:
+                finish_spy(*g);
+                break;
+            case TaskKind::FinishWand:
+                finish_wand(*g);
+                break;
+            case TaskKind::StartSuck:
+                start_suck(*g, t.value);
+                break;
+            case TaskKind::FinishTeleport:
+                finish_teleport(*g, t.pos);
+                break;
+            case TaskKind::FinishSuck:
+                finish_suck(*g, t.value);
+                break;
+            case TaskKind::FinishBrick:
+                finish_brick(*g, t.pos);
+                break;
             case TaskKind::PlaceTimeBomb:
                 charge_stamina(*g, false);
                 spawn_time_bomb(t.pos, false);
@@ -3481,7 +3716,8 @@ struct Game::Impl {
                 flee(*g, t.value);
                 check_idle(*g);
                 break;
-            default: break;
+            default:
+                break;
         }
     }
 
@@ -3494,7 +3730,7 @@ struct Game::Impl {
         }
     }
 
-    #include "game/game_battle.inc"
+#include "game/game_battle.inc"
 
     // ---- Aufbau ----
     void build_asset_index(const GameData& data) {
@@ -3583,9 +3819,10 @@ struct Game::Impl {
                 }
                 if (it.item == "SCROLL" || it.item == "WAND") it.spell = o.face_dir;
                 if (item_type(it.item) == ItemType::Powerup) it.effect_ms = uint32_t(std::max(0, o.face_dir));
-                // Megaphon: Gegenstand (points) und Reihenfolge (score) stehen am Megaphon selbst. Andere Chips tragen in
-                // einigen Leveln Reste davon (Level 4, 21, 26: Health, Coin mit points), die zählen nicht.
-                if (it.item == "MEGAPHONEZ" && !pickup_item(o.points).empty()) megaphone_items.emplace(o.score, pickup_item(o.points));
+                // Megaphon: Gegenstand (points) und Reihenfolge (score) stehen am Megaphon selbst. Andere Chips tragen
+                // in einigen Leveln Reste davon (Level 4, 21, 26: Health, Coin mit points), die zählen nicht.
+                if (it.item == "MEGAPHONEZ" && !pickup_item(o.points).empty())
+                    megaphone_items.emplace(o.score, pickup_item(o.points));
                 items.push_back(it);
             } else if (logic == "CoveredPowerup") {
                 ItemObj it;
@@ -3624,7 +3861,8 @@ struct Game::Impl {
                 hz.idle = o.points > 0;
                 hazards.push_back(hz);
             } else if (logic == "SpotLight") {
-                // buildLogic.ts SpotLight: Radius smarts (Kacheln), Umlauf damage * 2 ms, direction 1 = im Uhrzeigersinn.
+                // buildLogic.ts SpotLight: Radius smarts (Kacheln), Umlauf damage * 2 ms, direction 1 = im
+                // Uhrzeigersinn.
                 SpotObj sp;
                 sp.wwd_index = int(i);
                 sp.tile = p;
@@ -3638,10 +3876,14 @@ struct Game::Impl {
                 const size_t us = o.image_set.rfind('_');
                 const std::string dir = us == std::string::npos ? std::string() : o.image_set.substr(us + 1);
                 int dx = 0, dy = 0;
-                if (dir == "NORTH") dy = -1;
-                else if (dir == "SOUTH") dy = 1;
-                else if (dir == "WEST") dx = -1;
-                else dx = 1;
+                if (dir == "NORTH")
+                    dy = -1;
+                else if (dir == "SOUTH")
+                    dy = 1;
+                else if (dir == "WEST")
+                    dx = -1;
+                else
+                    dx = 1;
                 if (logic == "RollingBall") {
                     BallObj b;
                     b.wwd_index = int(i);
@@ -3667,7 +3909,8 @@ struct Game::Impl {
                     const int count = dy ? h : w;
                     dd.duration = uint32_t(rate * (count + 6));
                     // Startet dort, wo das Objekt im Level steht (init: progress).
-                    const double along = dy ? (dy > 0 ? py + env : h * kTileSize + env - py) : (dx > 0 ? px + env : w * kTileSize + env - px);
+                    const double along = dy ? (dy > 0 ? py + env : h * kTileSize + env - py)
+                                            : (dx > 0 ? px + env : w * kTileSize + env - px);
                     dd.start = 0 - uint32_t(along / ((count + 6) * double(kTileSize)) * dd.duration);
                 }
             } else if (logic == "KitchenSlime") {
@@ -3682,7 +3925,8 @@ struct Game::Impl {
                 sl.clockwise = o.direction == 0;
                 slimes.push_back(sl);
             } else if (logic == "VoiceTrigger") {
-                // buildLogic.ts VoiceTrigger: Rechteck move_rect (Ausdehnung je Seite), Gruppe smarts - 811, Variante health.
+                // buildLogic.ts VoiceTrigger: Rechteck move_rect (Ausdehnung je Seite), Gruppe smarts - 811, Variante
+                // health.
                 static const char* const kGroups[] = {"CONFUSED", "SCARED", "TIMING"};
                 const int group = o.smarts - 811;
                 if (group >= 0 && group < 3) {
@@ -3722,9 +3966,11 @@ struct Game::Impl {
                 wh.type = o.smarts == 1 ? "Blue" : "Green";
                 wormholes.push_back(wh);
             } else if (logic == "SecretLevelTrigger") {
-                secret_levels.push_back(SecretLevelObj{p, tool_from_index(o.powerup), o.damage ? pickup_item(o.damage) : ""});
+                secret_levels.push_back(
+                    SecretLevelObj{p, tool_from_index(o.powerup), o.damage ? pickup_item(o.damage) : ""});
             } else if (logic == "SecretTeleporterTrigger") {
-                // buildLogic.ts: Eingang (score, points), Ausgang (powerup, damage), Ziel (speedX, speedY), Dauer speed.
+                // buildLogic.ts: Eingang (score, points), Ausgang (powerup, damage), Ziel (speedX, speedY), Dauer
+                // speed.
                 WormholeTriggerObj t;
                 t.tile = p;
                 t.enter = TilePos{o.score, o.points};
@@ -3733,7 +3979,8 @@ struct Game::Impl {
                 t.duration = uint32_t(o.speed);
                 wormhole_triggers.push_back(t);
             } else if (logic == "GruntCreationPoint") {
-                creation_points.push_back(CreationPointObj{p, battle ? o.smarts : o.points, int(i)});  // buildLogic.ts: team = points; Battlez: smarts
+                creation_points.push_back(CreationPointObj{p, battle ? o.smarts : o.points,
+                                                           int(i)});  // buildLogic.ts: team = points; Battlez: smarts
             } else if (logic == "WayPoint") {
                 waypoints.push_back(BattlePointObj{p, o.smarts});
             } else if (logic == "GuardPoint") {
@@ -3756,8 +4003,10 @@ struct Game::Impl {
                 t.tile = p;
                 t.delay = o.points;
                 t.duration = o.damage;
-                if (logic == "TileTrigger") t.release = o.health > 0 ? o.health : o.damage;
-                else t.set_tile = o.smarts;
+                if (logic == "TileTrigger")
+                    t.release = o.health > 0 ? o.health : o.damage;
+                else
+                    t.set_tile = o.smarts;
                 t.links = read_links(o);
                 for (const TilePos& l : t.links) links[index(l)].push_back(LinkRef{false, triggers.size()});
                 triggers.push_back(t);
@@ -3816,8 +4065,10 @@ struct Game::Impl {
         for (size_t i = 0; i < triggers.size(); ++i) {
             TriggerObj& t = triggers[i];
             if (!has(t.tile, kTraitAuto)) continue;
-            if (t.delay) schedule(uint32_t(t.delay), Task{TaskKind::TriggerLoop, int32_t(i), ++t.gen_loop, {}, 0});
-            else trigger_loop(i);
+            if (t.delay)
+                schedule(uint32_t(t.delay), Task{TaskKind::TriggerLoop, int32_t(i), ++t.gen_loop, {}, 0});
+            else
+                trigger_loop(i);
         }
         // Fallen und Scheinwerfer starten (StaticHazardController.init, SpotLightController.init).
         for (size_t i = 0; i < hazards.size(); ++i) {
@@ -3855,7 +4106,8 @@ struct Game::Impl {
             const int32_t x = tile_center(m.points[0].x), y = tile_center(m.points[0].y);
             const std::string& images = plane.objects[size_t(m.wwd_index)].image_set;
             if (m.ufo) {
-                replace_visual(m.wwd_index, m.visual, x, y, level.resolve_image_set(images), area_dir() + "/ANIZ/UFO.ANI", "@60", 2);
+                replace_visual(m.wwd_index, m.visual, x, y, level.resolve_image_set(images),
+                               area_dir() + "/ANIZ/UFO.ANI", "@60", 2);
                 for (int32_t& l : m.light) {
                     int none = -1;
                     replace_visual(none, l, x, y, "AREA8/IMAGEZ/SPOTLIGHT", "", "#FFFFFF@40", 2);
@@ -3979,7 +4231,9 @@ void Game::clear_selection() {
     impl_->log_command(GameCommand::Kind::ClearSelection);
     impl_->selection.clear();
 }
-std::vector<int32_t> Game::selection() const { return impl_->selection; }
+std::vector<int32_t> Game::selection() const {
+    return impl_->selection;
+}
 
 namespace {
 bool issue(Game::Impl& m, int32_t x, int32_t y, bool use_tool, bool use_toy = false) {
@@ -4012,7 +4266,8 @@ bool issue(Game::Impl& m, int32_t x, int32_t y, bool use_tool, bool use_toy = fa
         if (g->action == GruntAction::Play && g->play_own) m.stop_toy(*g);
         if (!m.busy(*g)) m.restart(*g);
     }
-    if (first) m.voice(*first, enemy ? voices_attack_command() : voices_good_command());
+    if (first)
+        m.voice(*first, enemy ? voices_attack_command() : voices_good_command());
     else if (!m.selection.empty())
         if (const Grunt* g = m.find_grunt(m.selection.front())) m.voice(*g, voices_bad_command());
     return first != nullptr;
@@ -4028,22 +4283,48 @@ bool Game::command_use(int32_t x, int32_t y) {
     return issue(*impl_, x, y, true);
 }
 
-const std::vector<GameCommand>& Game::commands() const { return impl_->commands; }
+const std::vector<GameCommand>& Game::commands() const {
+    return impl_->commands;
+}
 
 void Game::apply(const GameCommand& c) {
     switch (c.kind) {
-    case GameCommand::Kind::Select: select(c.a, c.add); break;
-    case GameCommand::Kind::SelectRect: select_rect(c.a, c.b, c.c, c.d, c.add); break;
-    case GameCommand::Kind::ClearSelection: clear_selection(); break;
-    case GameCommand::Kind::Move: command_move(c.a, c.b); break;
-    case GameCommand::Kind::Use: command_use(c.a, c.b); break;
-    case GameCommand::Kind::Toy: command_toy(c.a, c.b); break;
-    case GameCommand::Kind::GiveSlot: give_slot(c.a, c.b); break;
-    case GameCommand::Kind::DropGrunt: drop_cooked_grunt(TilePos{c.a, c.b}, c.c - 1); break;
-    case GameCommand::Kind::Cast: command_cast(); break;
-    case GameCommand::Kind::Deselect: deselect(c.a); break;
-    case GameCommand::Kind::Stop: stop_selection(); break;
-    case GameCommand::Kind::Shred: discard_slot(c.a); break;
+        case GameCommand::Kind::Select:
+            select(c.a, c.add);
+            break;
+        case GameCommand::Kind::SelectRect:
+            select_rect(c.a, c.b, c.c, c.d, c.add);
+            break;
+        case GameCommand::Kind::ClearSelection:
+            clear_selection();
+            break;
+        case GameCommand::Kind::Move:
+            command_move(c.a, c.b);
+            break;
+        case GameCommand::Kind::Use:
+            command_use(c.a, c.b);
+            break;
+        case GameCommand::Kind::Toy:
+            command_toy(c.a, c.b);
+            break;
+        case GameCommand::Kind::GiveSlot:
+            give_slot(c.a, c.b);
+            break;
+        case GameCommand::Kind::DropGrunt:
+            drop_cooked_grunt(TilePos{c.a, c.b}, c.c - 1);
+            break;
+        case GameCommand::Kind::Cast:
+            command_cast();
+            break;
+        case GameCommand::Kind::Deselect:
+            deselect(c.a);
+            break;
+        case GameCommand::Kind::Stop:
+            stop_selection();
+            break;
+        case GameCommand::Kind::Shred:
+            discard_slot(c.a);
+            break;
     }
 }
 
@@ -4105,17 +4386,26 @@ std::vector<std::string> Game::machine_slots() const {
     return std::vector<std::string>(std::begin(impl_->slots), std::end(impl_->slots));
 }
 
-uint32_t Game::machine_slot_time(int slot) const { return slot >= 0 && slot < 12 ? impl_->slot_time[slot] : 0; }
-std::string Game::next_megaphone_item() const { return impl_->next_megaphone_item(); }
-int Game::goo(int team) const { return impl_->goo_count[team & 3]; }
-bool Game::oven(int index, int team) const { return impl_->ovens[team & 3][index & 3]; }
+uint32_t Game::machine_slot_time(int slot) const {
+    return slot >= 0 && slot < 12 ? impl_->slot_time[slot] : 0;
+}
+std::string Game::next_megaphone_item() const {
+    return impl_->next_megaphone_item();
+}
+int Game::goo(int team) const {
+    return impl_->goo_count[team & 3];
+}
+bool Game::oven(int index, int team) const {
+    return impl_->ovens[team & 3][index & 3];
+}
 
 bool Game::give_slot(int slot, int32_t grunt_id) {
     Impl& m = *impl_;
     m.log_command(GameCommand::Kind::GiveSlot, slot, grunt_id);
     if (slot < 0 || slot >= 12 || m.slots[slot].empty()) return false;
     Grunt* g = m.find_grunt(grunt_id);
-    if (!g || !g->alive() || g->team != 0 || m.busy(*g)) return false;  // InputController.pickupChip: nur ruhende Grunts
+    if (!g || !g->alive() || g->team != 0 || m.busy(*g))
+        return false;  // InputController.pickupChip: nur ruhende Grunts
     if (g->tool.compare(0, 9, "WARPSTONE") == 0 && item_type(m.slots[slot]) == ItemType::Tool) return false;
     ItemObj it;
     it.item = m.slots[slot];
@@ -4153,15 +4443,21 @@ std::vector<GruntPose> Game::poses() const {
         p.facing = g.facing;
         p.action = g.action;
         p.variant = g.variant;
-        if (g.powerup == "DEATHTOUCH") p.tool = "REAPER";
-        else if (g.powerup == "CONVERSION") p.tool = "HAREKRISHNA";
-        else if (g.tool.empty()) p.tool = "NORMAL";
-        else if (starts_with(g.tool, "WARPSTONE")) p.tool = "WARPSTONE";
-        else p.tool = g.tool;
+        if (g.powerup == "DEATHTOUCH")
+            p.tool = "REAPER";
+        else if (g.powerup == "CONVERSION")
+            p.tool = "HAREKRISHNA";
+        else if (g.tool.empty())
+            p.tool = "NORMAL";
+        else if (starts_with(g.tool, "WARPSTONE"))
+            p.tool = "WARPSTONE";
+        else
+            p.tool = g.tool;
         if (g.action == GruntAction::Play && !g.play_toy.empty()) p.tool = g.play_toy;
         p.color = g.color;
         // Fluch RANDOMCOLORZ (Team 0 verflucht): die Gruntz der anderen Teams tragen zufällige Farben (nur Anzeige).
-        if (m.battle && g.team != 0 && m.bt[0].curse_until[2] > m.now) p.color = color_name(int32_t(((uint32_t(g.id) * 2654435761u) >> 12) % 15u));
+        if (m.battle && g.team != 0 && m.bt[0].curse_until[2] > m.now)
+            p.color = color_name(int32_t(((uint32_t(g.id) * 2654435761u) >> 12) % 15u));
         p.death_kind = g.action == GruntAction::Death ? g.death_kind : "";
         p.entrance_kind = g.action == GruntAction::Entrance ? g.entrance_kind : "";
         p.action_time_ms = int32_t(m.now - g.action_start);
@@ -4175,20 +4471,38 @@ std::vector<GruntPose> Game::poses() const {
     return out;
 }
 
-std::vector<TileChange> Game::take_tile_changes() { return std::move(impl_->tile_changes); }
-std::vector<ObjectChange> Game::take_object_changes() { return std::move(impl_->object_changes); }
-std::vector<GameEvent> Game::take_events() { return std::move(impl_->events); }
-GameState Game::state() const { return impl_->state; }
-uint32_t Game::time_ms() const { return impl_->now; }
+std::vector<TileChange> Game::take_tile_changes() {
+    return std::move(impl_->tile_changes);
+}
+std::vector<ObjectChange> Game::take_object_changes() {
+    return std::move(impl_->object_changes);
+}
+std::vector<GameEvent> Game::take_events() {
+    return std::move(impl_->events);
+}
+GameState Game::state() const {
+    return impl_->state;
+}
+uint32_t Game::time_ms() const {
+    return impl_->now;
+}
 
 const TileRules& Game::rules() const {
     if (!impl_->rules) throw std::logic_error("Spiellogik: kein Level geladen");
     return *impl_->rules;
 }
-int32_t Game::tiles_x() const { return impl_->w; }
-int32_t Game::tiles_y() const { return impl_->h; }
-int32_t Game::tile(TilePos p) const { return impl_->tile_at(p); }
-uint64_t Game::traits(TilePos p) const { return impl_->traits_at(p); }
+int32_t Game::tiles_x() const {
+    return impl_->w;
+}
+int32_t Game::tiles_y() const {
+    return impl_->h;
+}
+int32_t Game::tile(TilePos p) const {
+    return impl_->tile_at(p);
+}
+uint64_t Game::traits(TilePos p) const {
+    return impl_->traits_at(p);
+}
 
 namespace {
 GruntInfo info_of(const Game::Impl& m, const Grunt& g) {
@@ -4242,9 +4556,15 @@ int Game::hidden_items() const {
     return n;
 }
 
-int Game::coins() const { return impl_->coins; }
-std::string Game::secret_letters() const { return impl_->letters; }
-size_t Game::missing_assets() const { return impl_->missing; }
+int Game::coins() const {
+    return impl_->coins;
+}
+std::string Game::secret_letters() const {
+    return impl_->letters;
+}
+size_t Game::missing_assets() const {
+    return impl_->missing;
+}
 
 std::vector<TilePos> Game::find_path(int32_t grunt_id, TilePos to, bool use_tool) const {
     const Impl& m = *impl_;
@@ -4269,8 +4589,12 @@ bool Game::give_tool(int32_t grunt_id, const std::string& tool) {
     return true;
 }
 
-void Game::set_time_limit(uint32_t ms) { impl_->set_time_limit(ms); }
-uint32_t Game::time_left_ms() const { return impl_->time_limit_end > impl_->now ? impl_->time_limit_end - impl_->now : 0; }
+void Game::set_time_limit(uint32_t ms) {
+    impl_->set_time_limit(ms);
+}
+uint32_t Game::time_left_ms() const {
+    return impl_->time_limit_end > impl_->now ? impl_->time_limit_end - impl_->now : 0;
+}
 bool Game::drop_item(TilePos p, const std::string& item) {
     if (!impl_->valid(p)) return false;
     impl_->add_item(p, item);
@@ -4282,8 +4606,12 @@ bool Game::set_health(int32_t grunt_id, int health) {
     g->health = std::max(1, std::min(20, health));
     return true;
 }
-bool Game::is_battle() const { return impl_->battle; }
-void Game::start_battle(const BattleSetup& setup) { impl_->start_battle(setup); }
+bool Game::is_battle() const {
+    return impl_->battle;
+}
+void Game::start_battle(const BattleSetup& setup) {
+    impl_->start_battle(setup);
+}
 Game::BattleTeamInfo Game::battle_team(int team) const {
     BattleTeamInfo r;
     if (team < 0 || team > 3) return r;

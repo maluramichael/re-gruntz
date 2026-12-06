@@ -56,7 +56,8 @@ GRUNTZ_TEST_DATA(tool_nerfgun) {
     check(t >= 1840 && t <= 1870, "Treffer nach 350 + 1500 ms (" + num(t) + ")");
     r.m.run(1000);
     check(r.m.info(r.foe).health == 19 && r.m.info(r.foe).tile == (TilePos{8, 4}),
-          "1 Schaden und eine Kachel weggerutscht (" + num(r.m.info(r.foe).tile.x) + "," + num(r.m.info(r.foe).tile.y) + ")");
+          "1 Schaden und eine Kachel weggerutscht (" + num(r.m.info(r.foe).tile.x) + "," + num(r.m.info(r.foe).tile.y) +
+              ")");
 }
 
 // Tools | Gun hat: Reichweite 6, Flugzeit 1500 ms, Schaden 10; ein Gun-Hat-Träger nimmt nur die Hälfte.

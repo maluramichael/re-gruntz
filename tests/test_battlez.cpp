@@ -2,15 +2,15 @@
 #include <cstdlib>
 #include <string>
 
+#include <cstring>
 #include "assets/rez_archive.h"
+#include "assets/world.h"
 #include "check.h"
+#include "flow/level_play.h"
 #include "flow/session.h"
 #include "frontend/frontend.h"
-#include "assets/world.h"
 #include "game/game.h"
-#include "flow/level_play.h"
 #include "gfx/surface.h"
-#include <cstring>
 
 using namespace gruntz;
 using gruntz::test::check;
@@ -39,34 +39,43 @@ GRUNTZ_TEST_DATA(feature_menu_battlez) {
     s.jump_to("single");
     SessionInput idle;
     s.update(16, idle);
-    check(press_button(s, "BATTLEZ") && s.frontend().page() == Frontend::Page::Battlez, "Einzelspieler BATTLEZ öffnet die Seite");
+    check(press_button(s, "BATTLEZ") && s.frontend().page() == Frontend::Page::Battlez,
+          "Einzelspieler BATTLEZ öffnet die Seite");
     if (const char* dir = std::getenv("GRUNTZ_SHOT_DIR")) {
         Surface shot(640, 480);
         s.draw(shot);
         shot.save_bmp(std::string(dir) + "/battlez-menue.bmp");
     }
     const std::vector<std::string>& list = s.frontend().battlez_levels();
-    check(list.size() == 9 && list[0] == "GAME/BATTLEZ/TRAINING.WWD", "9 Karten, Übung zuerst (" + std::to_string(list.size()) + ")");
-    check(list.size() == 9 && list[1] == "GAME/BATTLEZ/RUMBLE IN THE ROCKZ.WWD" && list[8] == "GAME/BATTLEZ/STAR WARZ.WWD",
+    check(list.size() == 9 && list[0] == "GAME/BATTLEZ/TRAINING.WWD",
+          "9 Karten, Übung zuerst (" + std::to_string(list.size()) + ")");
+    check(list.size() == 9 && list[1] == "GAME/BATTLEZ/RUMBLE IN THE ROCKZ.WWD" &&
+              list[8] == "GAME/BATTLEZ/STAR WARZ.WWD",
           "danach nach der Zahl im Kopf (Battlez 1 bis 29)");
-    check(press_button(s, "BATTLE1") && s.frontend().page() == Frontend::Page::BattleSetup, "Eintrag öffnet Battlez Setup");
-    check(s.frontend().options().battle_opponent[0] == 2 && s.frontend().options().battle_max_gruntz == 8, "Vorgabe: drei Gegner normal, MaxGruntz 8");
+    check(press_button(s, "BATTLE1") && s.frontend().page() == Frontend::Page::BattleSetup,
+          "Eintrag öffnet Battlez Setup");
+    check(s.frontend().options().battle_opponent[0] == 2 && s.frontend().options().battle_max_gruntz == 8,
+          "Vorgabe: drei Gegner normal, MaxGruntz 8");
     if (const char* dir = std::getenv("GRUNTZ_SHOT_DIR")) {
         Surface shot(640, 480);
         s.draw(shot);
         shot.save_bmp(std::string(dir) + "/battlez-setup.bmp");
     }
     check(press_button(s, "OPPONENT1") && s.frontend().options().battle_opponent[0] == 3, "Gegner 1: difficult");
-    check(press_button(s, "OPPONENT1") && s.frontend().options().battle_opponent[0] == 0, "Gegner 1: none (nach difficult)");
+    check(press_button(s, "OPPONENT1") && s.frontend().options().battle_opponent[0] == 0,
+          "Gegner 1: none (nach difficult)");
     check(press_button(s, "MAXGRUNTZ") && s.frontend().options().battle_max_gruntz == 9, "MaxGruntz 9");
-    check(press_button(s, "OPPONENT2") && press_button(s, "OPPONENT2") && press_button(s, "OPPONENT2") && s.frontend().options().battle_opponent[1] == 1, "Gegner 2 easy");
+    check(press_button(s, "OPPONENT2") && press_button(s, "OPPONENT2") && press_button(s, "OPPONENT2") &&
+              s.frontend().options().battle_opponent[1] == 1,
+          "Gegner 2 easy");
     s.frontend().set_loading_auto_ms(0);
     check(press_button(s, "START"), "START");
     for (int t = 0; t < 4000 && !s.level(); t += 20) s.update(20, idle);
     check(s.level() && s.level()->path() == "GAME/BATTLEZ/TRAINING.WWD", "Karte aus dem Archiv gestartet");
     if (s.level()) {
         const Game& g = s.level()->game();
-        check(!g.battle_team(1).in_game && g.battle_team(2).in_game && g.battle_team(2).difficulty == 0 && g.battle_team(3).difficulty == 1,
+        check(!g.battle_team(1).in_game && g.battle_team(2).in_game && g.battle_team(2).difficulty == 0 &&
+                  g.battle_team(3).difficulty == 1,
               "Setup: Gegner 1 none, 2 easy, 3 normal");
         check(g.battle_team(2).max_gruntz == 9, "MaxGruntz 9 gilt");
     }
@@ -109,17 +118,19 @@ void run_ms(Game& g, uint32_t ms) {
 }
 }  // namespace
 
-// Rules | Battlez: Start. Vier Teams, je ein Grunt auf jedem eigenen Erschaffungspunkt (Rumble in the Rockz: 5 je Team),
-// Brunnen leer, Öfen leer; der Mensch ist Team 0 (Belege docs/module-battlez.md, FUN_004d2b50).
+// Rules | Battlez: Start. Vier Teams, je ein Grunt auf jedem eigenen Erschaffungspunkt (Rumble in the Rockz: 5 je
+// Team), Brunnen leer, Öfen leer; der Mensch ist Team 0 (Belege docs/module-battlez.md, FUN_004d2b50).
 GRUNTZ_TEST_DATA(rules_battlez_start) {
     const GameData data(game_dir);
     Battle b(data);
     check(b.game.is_battle(), "Karte gilt als Battlez");
     for (int t = 0; t < 4; ++t) {
         const Game::BattleTeamInfo i = b.game.battle_team(t);
-        check(i.in_game && !i.defeated && i.grunts == 5, "Team " + std::to_string(t) + ": 5 Gruntz (" + std::to_string(i.grunts) + ")");
+        check(i.in_game && !i.defeated && i.grunts == 5,
+              "Team " + std::to_string(t) + ": 5 Gruntz (" + std::to_string(i.grunts) + ")");
     }
-    check(b.game.battle_team(0).difficulty == -1 && b.game.battle_team(1).difficulty == 1, "Platz 0 Mensch, die anderen Computer (normal)");
+    check(b.game.battle_team(0).difficulty == -1 && b.game.battle_team(1).difficulty == 1,
+          "Platz 0 Mensch, die anderen Computer (normal)");
     check(b.game.goo(0) == 0 && !b.game.oven(0, 0) && b.game.battle_team(0).well == 0, "Brunnen und Öfen leer");
     Battle none(data, kRumble, false);
     check(none.game.battle_team(0).grunts == 0, "ohne start_battle bleibt die Karte leer");
@@ -129,8 +140,10 @@ GRUNTZ_TEST_DATA(rules_battlez_start) {
     s.active[3] = false;
     s.max_gruntz[1] = 3;
     two.game.start_battle(s);
-    check(!two.game.battle_team(3).in_game && two.game.battle_team(3).grunts == 0, "Platz 3 nicht im Spiel: keine Gruntz");
-    check(two.game.battle_team(1).grunts == 3, "MaxGruntz 3 begrenzt die Startgruntz (" + std::to_string(two.game.battle_team(1).grunts) + ")");
+    check(!two.game.battle_team(3).in_game && two.game.battle_team(3).grunts == 0,
+          "Platz 3 nicht im Spiel: keine Gruntz");
+    check(two.game.battle_team(1).grunts == 3,
+          "MaxGruntz 3 begrenzt die Startgruntz (" + std::to_string(two.game.battle_team(1).grunts) + ")");
 }
 
 // Rules | Battlez: Goo-Brunnen. +1 alle 600 ms, bei 100 backt ein Grunt in 5 s im ersten freien Ofen.
@@ -141,19 +154,22 @@ GRUNTZ_TEST_DATA(rules_battlez_goo_well) {
     const int w = b.game.battle_team(0).well;
     check(w >= 9 && w <= 10, "nach 6 s rund 10 Goo (" + std::to_string(w) + ")");
     run_ms(b.game, 54000);
-    check(b.game.battle_team(0).well == 0 && !b.game.oven(0, 0), "nach 60 s voll: der Grunt backt, Brunnen wieder leer");
+    check(b.game.battle_team(0).well == 0 && !b.game.oven(0, 0),
+          "nach 60 s voll: der Grunt backt, Brunnen wieder leer");
     run_ms(b.game, 5200);
     check(b.game.oven(0, 0), "nach 5 s Backzeit ist der Grunt im Ofen fertig");
 }
 
-// Rules | Battlez: Fort einnehmen. Ein Grunt eines anderen Teams im 3x3-Feld erobert das Fort: der Besitzer scheidet aus,
-// seine Gruntz sprengen sich, Erschaffungspunkte gehen an den Eroberer, der Eroberer verschwindet; 3 s später Niederlage.
+// Rules | Battlez: Fort einnehmen. Ein Grunt eines anderen Teams im 3x3-Feld erobert das Fort: der Besitzer scheidet
+// aus, seine Gruntz sprengen sich, Erschaffungspunkte gehen an den Eroberer, der Eroberer verschwindet; 3 s später
+// Niederlage.
 GRUNTZ_TEST_DATA(rules_battlez_conquer_fort) {
     const GameData data(game_dir);
     Battle b(data);
     const TilePos f = b.fort(0);
     const int32_t raider = b.any_grunt(1);
-    check(raider != 0 && b.game.place_grunt(raider, TilePos{f.x + 1, f.y + 1}, true), "Grunt von Team 1 neben Fort 0 gesetzt");
+    check(raider != 0 && b.game.place_grunt(raider, TilePos{f.x + 1, f.y + 1}, true),
+          "Grunt von Team 1 neben Fort 0 gesetzt");
     check(b.game.battle_team(0).defeated, "Team 0 ausgeschieden");
     check(b.game.fort_owner(0) == 1 && b.game.battle_team(1).forts == 1, "Fort 0 gehört Team 1 (Fortz 1)");
     run_ms(b.game, 500);
@@ -162,7 +178,8 @@ GRUNTZ_TEST_DATA(rules_battlez_conquer_fort) {
     run_ms(b.game, 3000);
     check(b.game.state() == GameState::Lost, "Niederlage");
     bool conquered = false;
-    for (const GameEvent& e : b.game.take_events()) conquered |= e.kind == GameEventKind::Conquered && e.detail == "0 1";
+    for (const GameEvent& e : b.game.take_events())
+        conquered |= e.kind == GameEventKind::Conquered && e.detail == "0 1";
     check(conquered, "Ereignis Conquered 0 1");
 }
 
@@ -173,7 +190,8 @@ GRUNTZ_TEST_DATA(rules_battlez_win) {
     for (int t = 1; t <= 3; ++t) {
         const TilePos f = b.fort(t);
         const int32_t raider = b.any_grunt(0);
-        check(raider != 0 && b.game.place_grunt(raider, TilePos{f.x - 1, f.y - 1}, true), "Grunt von Team 0 neben Fort " + std::to_string(t));
+        check(raider != 0 && b.game.place_grunt(raider, TilePos{f.x - 1, f.y - 1}, true),
+              "Grunt von Team 0 neben Fort " + std::to_string(t));
         run_ms(b.game, 2500);  // der Eroberer geht ab, bevor der nächste kommt
     }
     check(b.game.battle_team(0).forts == 3, "drei Forts erobert");
@@ -181,14 +199,17 @@ GRUNTZ_TEST_DATA(rules_battlez_win) {
     check(b.game.state() == GameState::Won, "Sieg");
 }
 
-// Rules | Battlez: Computergegner. Nach 40 s sind Nachschub und Marsch zu sehen, und zwei Läufe gleichen sich (deterministisch).
+// Rules | Battlez: Computergegner. Nach 40 s sind Nachschub und Marsch zu sehen, und zwei Läufe gleichen sich
+// (deterministisch).
 GRUNTZ_TEST_DATA(rules_battlez_ai) {
     const GameData data(game_dir);
     auto run = [&](std::string& key) {
         Battle b(data);
         run_ms(b.game, 40000);
         const Game::BattleTeamInfo i = b.game.battle_team(1);
-        for (const GruntInfo& g : b.game.grunts()) key += std::to_string(g.id) + ":" + std::to_string(g.team) + "," + std::to_string(g.tile.x) + "," + std::to_string(g.tile.y) + ";";
+        for (const GruntInfo& g : b.game.grunts())
+            key += std::to_string(g.id) + ":" + std::to_string(g.team) + "," + std::to_string(g.tile.x) + "," +
+                   std::to_string(g.tile.y) + ";";
         return i;
     };
     std::string k1, k2;
@@ -203,7 +224,8 @@ GRUNTZ_TEST_DATA(rules_battlez_curse_timer) {
     const GameData data(game_dir);
     Battle b(data);
     b.game.give_curse(0, Game::ScreenShake);
-    check(b.game.curse_remaining(0, Game::ScreenShake) == 30000 && b.game.curse_remaining(0, Game::MiniCam) == 0, "Fluch 30 s, die anderen aus");
+    check(b.game.curse_remaining(0, Game::ScreenShake) == 30000 && b.game.curse_remaining(0, Game::MiniCam) == 0,
+          "Fluch 30 s, die anderen aus");
     run_ms(b.game, 10000);
     const int left = b.game.curse_remaining(0, Game::ScreenShake);
     check(left > 19000 && left <= 20000, "nach 10 s noch 20 s (" + std::to_string(left) + ")");
@@ -222,7 +244,8 @@ GRUNTZ_TEST_DATA(display_battlez_curses) {
     auto black_share = [](const Surface& s, int x0, int y0, int x1, int y1) {
         int black = 0, total = 0;
         for (int y = y0; y < y1; ++y)
-            for (int x = x0; x < x1; ++x, ++total) black += (s.pixels()[size_t(y) * size_t(s.width()) + size_t(x)] & 0xFFFFFF) == 0;
+            for (int x = x0; x < x1; ++x, ++total)
+                black += (s.pixels()[size_t(y) * size_t(s.width()) + size_t(x)] & 0xFFFFFF) == 0;
         return total ? black * 100 / total : 0;
     };
     check(black_share(base, 0, 0, 480, 480) < 10, "ohne Fluch kaum Schwarz auf dem Spielfeld");
@@ -230,14 +253,16 @@ GRUNTZ_TEST_DATA(display_battlez_curses) {
     lp.update(16, idle);
     Surface mini(640, 480);
     lp.draw(mini);
-    check(black_share(mini, 0, 0, 480, 60) == 100 && black_share(mini, 0, 0, 40, 480) == 100, "Minikamera: Rand schwarz");
+    check(black_share(mini, 0, 0, 480, 60) == 100 && black_share(mini, 0, 0, 40, 480) == 100,
+          "Minikamera: Rand schwarz");
     check(black_share(mini, 240 - 80, 240 - 80, 240 + 80, 240 + 80) < 10, "Minikamera: Mitte (192 x 192) sichtbar");
     lp.game().give_curse(0, Game::MiniCam, 1);
     lp.game().give_curse(0, Game::BlackScreen);
     lp.update(16, idle);
     Surface dark(640, 480);
     lp.draw(dark);
-    check(black_share(dark, 0, 0, 480, 480) > 85, "Schwarzbild: fast alles schwarz (" + std::to_string(black_share(dark, 0, 0, 480, 480)) + " %)");
+    check(black_share(dark, 0, 0, 480, 480) > 85,
+          "Schwarzbild: fast alles schwarz (" + std::to_string(black_share(dark, 0, 0, 480, 480)) + " %)");
     lp.game().give_curse(0, Game::BlackScreen, 1);
     lp.game().give_curse(0, Game::ScreenShake);
     Surface a(640, 480), b(640, 480);
@@ -245,7 +270,8 @@ GRUNTZ_TEST_DATA(display_battlez_curses) {
     lp.draw(a);
     for (int i = 0; i < 4; ++i) lp.update(16, idle);
     lp.draw(b);
-    check(a.pixels()[240 * 640 + 200] != 0 && std::memcmp(a.pixels(), b.pixels(), size_t(640) * 480 * 4) != 0, "Wackeln: das Bild ändert sich von selbst");
+    check(a.pixels()[240 * 640 + 200] != 0 && std::memcmp(a.pixels(), b.pixels(), size_t(640) * 480 * 4) != 0,
+          "Wackeln: das Bild ändert sich von selbst");
 }
 
 // Rules | Curses: Ein Computergrunt auf einem Fluch-Symbol legt den Fluch 30 s auf den Menschen, nicht auf sich; die
@@ -263,12 +289,15 @@ GRUNTZ_TEST_DATA(rules_battlez_curse_pickup) {
         }
     check(!kind.empty(), "ein Fluch-Symbol auf der Karte");
     b.game.place_grunt(b.any_grunt(1), TilePos{at.x, at.y}, true);
-    check(b.game.curse_remaining(0, Game::ScreenShake) > 29000, "Mensch verflucht (" + std::to_string(b.game.curse_remaining(0, Game::ScreenShake)) + " ms)");
-    check(b.game.curse_remaining(1, Game::ScreenShake) == 0 && b.game.curse_remaining(2, Game::ScreenShake) == 0, "der Aufheber und die anderen Computer nicht");
+    check(b.game.curse_remaining(0, Game::ScreenShake) > 29000,
+          "Mensch verflucht (" + std::to_string(b.game.curse_remaining(0, Game::ScreenShake)) + " ms)");
+    check(b.game.curse_remaining(1, Game::ScreenShake) == 0 && b.game.curse_remaining(2, Game::ScreenShake) == 0,
+          "der Aufheber und die anderen Computer nicht");
     check(b.game.battle_team(1).curses == 1, "Statistik Cursez 1");
 }
 
-// Rules | Items: Stoppuhr. Mit Zeitlimit addiert sie eine Minute, bei Ablauf sterben die eigenen Gruntz; ohne Limit nichts.
+// Rules | Items: Stoppuhr. Mit Zeitlimit addiert sie eine Minute, bei Ablauf sterben die eigenen Gruntz; ohne Limit
+// nichts.
 GRUNTZ_TEST_DATA(rules_stopwatch) {
     const GameData data(game_dir);
     Battle b(data);
@@ -280,15 +309,18 @@ GRUNTZ_TEST_DATA(rules_stopwatch) {
     check(b.game.time_left_ms() == 0, "ohne Limit ändert die Stoppuhr nichts");
     b.game.set_time_limit(10000);
     run_ms(b.game, 3000);
-    check(b.game.time_left_ms() > 6900 && b.game.time_left_ms() <= 7000, "Zeitlimit läuft (" + std::to_string(b.game.time_left_ms()) + " ms)");
+    check(b.game.time_left_ms() > 6900 && b.game.time_left_ms() <= 7000,
+          "Zeitlimit läuft (" + std::to_string(b.game.time_left_ms()) + " ms)");
     b.game.drop_item(TilePos{gi.tile.x + 2, gi.tile.y}, "STOPWATCH");
     b.game.place_grunt(id, TilePos{gi.tile.x + 2, gi.tile.y}, true);
     check(b.game.time_left_ms() > 66900, "Stoppuhr addiert 60 s (" + std::to_string(b.game.time_left_ms()) + " ms)");
     run_ms(b.game, 68000);
-    check(b.game.time_left_ms() == 0 && b.game.battle_team(0).grunts == 0, "Zeit abgelaufen: die eigenen Gruntz sind tot");
+    check(b.game.time_left_ms() == 0 && b.game.battle_team(0).grunts == 0,
+          "Zeit abgelaufen: die eigenen Gruntz sind tot");
 }
 
-// Flow | Battlez: Sieg im Spiel führt auf die Battle-Statz-Seite (MULTI.PCX, eine Spalte je Team), Klick zurück zur Kartenliste.
+// Flow | Battlez: Sieg im Spiel führt auf die Battle-Statz-Seite (MULTI.PCX, eine Spalte je Team), Klick zurück zur
+// Kartenliste.
 GRUNTZ_TEST_DATA(flow_battlez_booty) {
     const GameData data(game_dir);
     Session s(data, 640, 480, nullptr);
@@ -322,8 +354,8 @@ GRUNTZ_TEST_DATA(flow_battlez_booty) {
     if (const char* dir = std::getenv("GRUNTZ_SHOT_DIR")) shot.save_bmp(std::string(dir) + "/battlez-statz.bmp");
 }
 
-// Display | Battlez: Mit dem Fort wechseln Pads und Fahnen des Verlierers die Farbe (Recolor, Teamfarbe des Siegers, Fahnen
-// dazu das Bild des Siegers). Rumble in the Rockz: Team 0 hat 5 Pads und 5 Fahnen.
+// Display | Battlez: Mit dem Fort wechseln Pads und Fahnen des Verlierers die Farbe (Recolor, Teamfarbe des Siegers,
+// Fahnen dazu das Bild des Siegers). Rumble in the Rockz: Team 0 hat 5 Pads und 5 Fahnen.
 GRUNTZ_TEST_DATA(display_battlez_conquer_recolor) {
     const GameData data(game_dir);
     Battle b(data);
@@ -334,16 +366,19 @@ GRUNTZ_TEST_DATA(display_battlez_conquer_recolor) {
     for (const ObjectChange& c : b.game.take_object_changes()) {
         if (c.kind != ObjectChange::Kind::Recolor) continue;
         check(c.color == "BLUE", "Teamfarbe des Siegers (Team 2: BLUE)");
-        if (c.image_set.empty()) ++pads;
+        if (c.image_set.empty())
+            ++pads;
         else {
             ++flags;
             check(c.image_set == "GAME/IMAGEZ/FORTRESSFLAGZ/PATTON", "Fahne mit dem Bild von PATTON");
         }
     }
-    check(pads == 5 && flags == 5, "5 Pads und 5 Fahnen umgefärbt (" + std::to_string(pads) + " / " + std::to_string(flags) + ")");
+    check(pads == 5 && flags == 5,
+          "5 Pads und 5 Fahnen umgefärbt (" + std::to_string(pads) + " / " + std::to_string(flags) + ")");
 }
 
-// Display | Battlez: Die Meldung "<Verlierer> was conquered by <Sieger>!" erscheint oben im Spielfeld und verschwindet nach 5 s.
+// Display | Battlez: Die Meldung "<Verlierer> was conquered by <Sieger>!" erscheint oben im Spielfeld und verschwindet
+// nach 5 s.
 GRUNTZ_TEST_DATA(display_battlez_conquer_notice) {
     const GameData data(game_dir);
     LevelPlay lp(data, kRumble, 640, 480, nullptr, true);
@@ -369,13 +404,14 @@ GRUNTZ_TEST_DATA(display_battlez_conquer_notice) {
         if (g.team == 1) raider = g.id;
     lp.game().place_grunt(raider, TilePos{f.x + 1, f.y + 1}, true);
     lp.update(16, idle);
-    check(yellow_top() > before + 80, "Meldung zeichnet gelbe Schrift oben (" + std::to_string(before) + " -> " + std::to_string(yellow_top()) + ")");
+    check(yellow_top() > before + 80, "Meldung zeichnet gelbe Schrift oben (" + std::to_string(before) + " -> " +
+                                          std::to_string(yellow_top()) + ")");
     for (int t = 0; t < 5200; t += 100) lp.update(100, idle);
     check(yellow_top() <= before + 20, "Meldung nach 5 s weg");
 }
 
-// Interface | Battlez-Seite (Karte 3441): in Battlez ist der Mehrspieler-Reiter aktiv; die Warlord-Köpfe wählen das Team,
-// dessen Gruntz darunter stehen (die Zeilenzahl folgt dem Team).
+// Interface | Battlez-Seite (Karte 3441): in Battlez ist der Mehrspieler-Reiter aktiv; die Warlord-Köpfe wählen das
+// Team, dessen Gruntz darunter stehen (die Zeilenzahl folgt dem Team).
 GRUNTZ_TEST_DATA(ui_battlez_page) {
     const GameData data(game_dir);
     Session s(data, 640, 480, nullptr);
@@ -383,7 +419,8 @@ GRUNTZ_TEST_DATA(ui_battlez_page) {
     SessionInput idle;
     for (int t = 0; t < 2000; t += 20) s.update(20, idle);
     LevelPlay& lp = *s.level();
-    check(press_button(s, "TAB:MULTIPLAYERTAB") && lp.side_bar()->tab() == SideBar::Tab::Multiplayer, "Battlez-Reiter wählbar");
+    check(press_button(s, "TAB:MULTIPLAYERTAB") && lp.side_bar()->tab() == SideBar::Tab::Multiplayer,
+          "Battlez-Reiter wählbar");
     check(lp.side_bar()->view_team() == 0, "zuerst das eigene Team");
     check(press_button(s, "HEAD:2") && lp.side_bar()->view_team() == 2, "Klick auf den Kopf von Team 2");
     lp.set_camera(0, 0);
@@ -395,8 +432,10 @@ GRUNTZ_TEST_DATA(ui_battlez_page) {
             t2 = g.tile;
             break;
         }
-    check(std::abs(lp.cam_x() + lp.play_w() / 2 - t2.x * 32) <= 64 || std::abs(lp.cam_x() - (lp.level().main_plane().tiles_x * 32 - lp.play_w())) <= 4,
-          "Hauptschirm auf einen Grunt von Team 2 (Kamera " + std::to_string(lp.cam_x()) + ", Grunt " + std::to_string(t2.x * 32) + ")");
+    check(std::abs(lp.cam_x() + lp.play_w() / 2 - t2.x * 32) <= 64 ||
+              std::abs(lp.cam_x() - (lp.level().main_plane().tiles_x * 32 - lp.play_w())) <= 4,
+          "Hauptschirm auf einen Grunt von Team 2 (Kamera " + std::to_string(lp.cam_x()) + ", Grunt " +
+              std::to_string(t2.x * 32) + ")");
     if (const char* dir = std::getenv("GRUNTZ_SHOT_DIR")) {
         Surface sh(640, 480);
         s.draw(sh);

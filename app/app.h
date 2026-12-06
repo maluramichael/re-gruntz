@@ -12,11 +12,11 @@ struct Options {
     std::string data_dir;
     std::string level;  // leer: Menü; sonst "-level N" oder Archivpfad
     int width = 640, height = 480, scale = 1;
-    std::string mode = "window";  // -mode window|borderless|fullscreen
+    std::string mode = "window";                 // -mode window|borderless|fullscreen
     std::string fullscreen_mode = "borderless";  // Ziel von Alt+Enter: borderless oder fullscreen (ini: fullscreen)
-    bool integer_scale = true;    // -integer 0|1: ganzzahlige Skalierung (flow/pointer.h fit_view)
-    bool blur_borders = true;     // -borders blur|black: Ränder ums 640x480-Menü
-    std::string ini_path;         // gruntz.ini neben der Exe, Werte daraus gelten, wo die Kommandozeile nichts sagt
+    bool integer_scale = true;                   // -integer 0|1: ganzzahlige Skalierung (flow/pointer.h fit_view)
+    bool blur_borders = true;                    // -borders blur|black: Ränder ums 640x480-Menü
+    std::string ini_path;  // gruntz.ini neben der Exe, Werte daraus gelten, wo die Kommandozeile nichts sagt
     bool cam_set = false;
     int cam_x = 0, cam_y = 0;
     double quit_after = 0;  // 0 = nie
@@ -24,9 +24,9 @@ struct Options {
     double shot_at = 3;
     std::string script;  // -script, siehe flow/script.h
     // Speed-Modus zum Prüfen (Karte 3447), im normalen Spiel alles aus.
-    int speed = 1;          // -speed N: N Logikschritte je Bild
-    bool headless = false;  // -headless: ohne Bildbremse, gezeichnet wird nur für Aufnahmen
-    bool solve = false;     // -solve: Autopilot treibt das Startlevel bis zum Sieg (flow/autopilot.h)
+    int speed = 1;               // -speed N: N Logikschritte je Bild
+    bool headless = false;       // -headless: ohne Bildbremse, gezeichnet wird nur für Aufnahmen
+    bool solve = false;          // -solve: Autopilot treibt das Startlevel bis zum Sieg (flow/autopilot.h)
     std::string record, replay;  // -record/-replay <datei>: Befehlsstand schreiben bzw. nachspielen
     bool preview_grunts = false;
     bool grunt_gallery = false;

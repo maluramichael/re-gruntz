@@ -9,19 +9,18 @@
 #include "assets/rez_archive.h"
 #include "assets/world.h"
 #include "check.h"
-#include "mini_level.h"
+#include "flow/level_play.h"
+#include "flow/level_totals.h"
 #include "game/game.h"
 #include "game/items.h"
 #include "game/tile_rules.h"
-#include "flow/level_play.h"
-#include "flow/level_totals.h"
 #include "gfx/surface.h"
+#include "mini_level.h"
 #include "scene/sprite_cache.h"
 
 using namespace gruntz;
 using gruntz::test::check;
 using namespace gruntz::test;
-
 
 // Rules | Pick up tools, toys and items (Dizgruntled PickupController: PICKUP_DELAY 1240 ms, Werkzeug ersetzt das alte)
 GRUNTZ_TEST_DATA(feature_pickup) {
@@ -33,7 +32,8 @@ GRUNTZ_TEST_DATA(feature_pickup) {
     m.order(g, 6, 2);
     const long long arrive = m.run_until(10000, [&] { return m.info(g).tile == (TilePos{6, 2}); });
     const long long done = m.run_until(5000, [&] { return m.idle(g); });
-    check(arrive >= 0 && m.info(g).tool == "GAUNTLETZ", "Aufheben: Gauntletz ersetzt die Schaufel (" + m.info(g).tool + ")");
+    check(arrive >= 0 && m.info(g).tool == "GAUNTLETZ",
+          "Aufheben: Gauntletz ersetzt die Schaufel (" + m.info(g).tool + ")");
     check(done >= 1200 && done <= 1300, "Aufheben dauert 1240 ms (" + num(done) + " ms nach der Ankunft)");
     check(m.game.items().empty(), "Gegenstand ist vom Boden verschwunden");
 }
@@ -49,9 +49,9 @@ GRUNTZ_TEST_DATA(feature_crumble) {
     m.order(g, 6, 2);
     const long long on = m.run_until(5000, [&] { return m.info(g).tile == (TilePos{4, 2}); });
     const long long crumbled = m.run_until(3000, [&] { return m.tile(4, 2) != before; });
-    check(on >= 0 && crumbled >= 990 && crumbled <= 1010,
-          "Bröckelbrücke wechselt rund 1000 ms nach dem Betreten (" + num(crumbled) + " ms nach der Ankunft, " +
-              m.type(4, 2) + ")");
+    check(on >= 0 && crumbled >= 990 && crumbled <= 1010, "Bröckelbrücke wechselt rund 1000 ms nach dem Betreten (" +
+                                                              num(crumbled) + " ms nach der Ankunft, " + m.type(4, 2) +
+                                                              ")");
     check(m.rules.toggled(before) == m.tile(4, 2), "Bröckelbrücke wird zu ihrer Gegenkachel");
 }
 
@@ -68,7 +68,8 @@ GRUNTZ_TEST_DATA(feature_step_switch) {
     m.walk(g, 4, 2);
     check(m.type(4, 2) == "SWITCH_BSTEP_LO" && m.type(8, 6) == "BRIDGE", "Trittschalter gedrückt: Brücke hoch");
     m.walk(g, 5, 3);
-    check(m.type(4, 2) == "SWITCH_BSTEP" && m.type(8, 6) == "BRIDGE", "Schalter verlassen: springt hoch, Brücke bleibt");
+    check(m.type(4, 2) == "SWITCH_BSTEP" && m.type(8, 6) == "BRIDGE",
+          "Schalter verlassen: springt hoch, Brücke bleibt");
     m.walk(g, 4, 2);
     check(m.type(8, 6) == "BRIDGE_LO", "zweiter Druck: Brücke wieder unten");
 }
@@ -86,7 +87,8 @@ GRUNTZ_TEST_DATA(feature_hold_switch) {
     m.walk(g, 4, 2);
     check(m.type(8, 6) == "BRIDGE", "Halteschalter gedrückt: Brücke hoch");
     m.walk(g, 5, 3);
-    check(m.type(4, 2) == "SWITCH_GHOLD" && m.type(8, 6) == "BRIDGE_LO", "Halteschalter verlassen: Brücke wieder unten");
+    check(m.type(4, 2) == "SWITCH_GHOLD" && m.type(8, 6) == "BRIDGE_LO",
+          "Halteschalter verlassen: Brücke wieder unten");
 }
 
 // Rules | One-time and multi switches (SwitchController: SWITCH_ONE bleibt gedrückt; SWITCH_MANY schaltet erst,
@@ -110,7 +112,8 @@ GRUNTZ_TEST_DATA(feature_one_multi_switch) {
     m.walk(a, 4, 2);
     m.walk(a, 5, 2);
     m.walk(a, 4, 2);
-    check(m.type(4, 2) == "SWITCH_ONE_LO" && m.type(10, 2) == "BRIDGE", "Einmalschalter: bleibt unten, Brücke nur einmal hoch");
+    check(m.type(4, 2) == "SWITCH_ONE_LO" && m.type(10, 2) == "BRIDGE",
+          "Einmalschalter: bleibt unten, Brücke nur einmal hoch");
     m.walk(b, 4, 5);
     check(m.type(10, 6) == "BRIDGE_LO", "Mehrfachschalter: einer allein schaltet nichts");
     m.walk(a, 4, 7, 30000);
@@ -163,7 +166,8 @@ GRUNTZ_TEST_DATA(feature_orange_red_switch) {
     m.start();
     const int32_t g = m.ready(2, 2);
     m.walk(g, 4, 2);
-    check(m.type(9, 1) == "PYRAMID_RED_LO" && m.type(11, 8) == "PYRAMID_RED_LO", "roter Schalter: alle roten Pyramiden unten");
+    check(m.type(9, 1) == "PYRAMID_RED_LO" && m.type(11, 8) == "PYRAMID_RED_LO",
+          "roter Schalter: alle roten Pyramiden unten");
     m.walk(g, 4, 6);
     check(m.type(8, 8) == "SWITCH_ORANGE" && m.type(12, 4) == "BRIDGE",
           "oranger Schalter: gesperrter oranger Schalter frei, seine Brücke hoch (" + m.type(8, 8) + ")");
@@ -330,9 +334,9 @@ GRUNTZ_TEST_DATA(feature_stamina) {
     const long long full = m.run_until(uint32_t(recharge + 2000), [&] { return m.info(g).stamina == 20; });
     check(after < 20, "nach dem Werkzeug ist die Ausdauer verbraucht (" + num(after) + ")");
     const long long expect = (20 - after) * recharge / 20;  // je Stufe itemRecharge / 20
-    check(full >= expect - 20 && full <= expect + 20,
-          "Ausdauer erholt sich in Stufen zu itemRecharge/20 (" + num(recharge) + " ms für 20): erwartet " + num(expect) +
-              ", gemessen " + num(full));
+    check(full >= expect - 20 && full <= expect + 20, "Ausdauer erholt sich in Stufen zu itemRecharge/20 (" +
+                                                          num(recharge) + " ms für 20): erwartet " + num(expect) +
+                                                          ", gemessen " + num(full));
 }
 
 // Karte 3381: Ein Linksklick auf den nächsten Fels, solange der Handschuh nachlädt, tut nichts (Dizgruntled
@@ -390,7 +394,8 @@ GRUNTZ_TEST_DATA(feature_death_kinds) {
             return !m.game.grunt(g, i);
         });
         check(kind == c.kind, std::string(c.tile) + ": Todesart " + c.kind + " (" + kind + ")");
-        check(gone >= c.ms - 20 && gone <= c.ms + 20, std::string(c.kind) + " dauert " + num(c.ms) + " ms (" + num(gone) + ")");
+        check(gone >= c.ms - 20 && gone <= c.ms + 20,
+              std::string(c.kind) + " dauert " + num(c.ms) + " ms (" + num(gone) + ")");
     }
 }
 
@@ -407,8 +412,9 @@ GRUNTZ_TEST(feature_light_images) {
     s.blit(light, 0, 0);
     check(s.pixels()[0] == rgb(0, 200, 0), "Index 255: volle Lichtfarbe");
     const uint32_t mid = s.pixels()[1];
-    check(((mid >> 16) & 0xff) > 45 && ((mid >> 16) & 0xff) < 55 && ((mid >> 8) & 0xff) > 95 && ((mid >> 8) & 0xff) < 105,
-          "Index 128: halb Licht, halb Grund");
+    check(
+        ((mid >> 16) & 0xff) > 45 && ((mid >> 16) & 0xff) < 55 && ((mid >> 8) & 0xff) > 95 && ((mid >> 8) & 0xff) < 105,
+        "Index 128: halb Licht, halb Grund");
 }
 
 // Items | Coins (PickupController: Münze zählt für den Bootybildschirm; LevelTotals zählt sichtbare und verdeckte)
@@ -476,7 +482,8 @@ GRUNTZ_TEST_DATA(feature_voices) {
         collect();
         return heard("VOICES/PICKUPZ/");
     });
-    check(heard("VOICES/PICKUPZ/SHOVELZPICKUP"), "Aufheben: VOICES/PICKUPZ/SHOVELZPICKUP (PickupController.getSoundName)");
+    check(heard("VOICES/PICKUPZ/SHOVELZPICKUP"),
+          "Aufheben: VOICES/PICKUPZ/SHOVELZPICKUP (PickupController.getSoundName)");
     m.run_until(3000, [&] { return m.idle(g); });
     m.game.command_move(tile_center(10), tile_center(6));
     collect();
@@ -506,8 +513,8 @@ GRUNTZ_TEST_DATA(feature_scroll) {
     keys.scroll_right = true;
     keys.scroll_down = true;
     for (int t = 0; t < 500; t += 10) play.update(10, keys);
-    check(play.cam_x() == 300 && play.cam_y() == 300, "Pfeiltasten: 500 ms nach rechts unten = 200 Pixel (" +
-                                                           num(play.cam_x()) + ", " + num(play.cam_y()) + ")");
+    check(play.cam_x() == 300 && play.cam_y() == 300,
+          "Pfeiltasten: 500 ms nach rechts unten = 200 Pixel (" + num(play.cam_x()) + ", " + num(play.cam_y()) + ")");
     LevelInput edge;
     edge.pointer.x = 3;
     edge.pointer.y = 240;

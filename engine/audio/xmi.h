@@ -28,15 +28,15 @@
 namespace gruntz {
 
 struct XmiStats {
-    size_t sequences = 0;     // Stücke in der Datei (INFO)
-    size_t notes = 0;         // Note On mit Dauer
-    size_t events = 0;        // Ereignisse im EVNT-Block (ohne Pausen)
-    size_t loop_starts = 0;   // Controller 116 (FOR)
-    size_t loop_ends = 0;     // Controller 117 (NEXT/BREAK)
-    uint32_t ticks = 0;       // Länge in XMI-Takten (bis zur Endmarke oder letzten Note Off)
-    uint32_t xmi_tempo = 0;   // erstes Tempo-Ereignis der Datei in µs je Viertel (0 = keins)
-    bool has_timbres = false; // TIMB-Block vorhanden
-    bool has_branches = false;// RBRN-Block vorhanden
+    size_t sequences = 0;       // Stücke in der Datei (INFO)
+    size_t notes = 0;           // Note On mit Dauer
+    size_t events = 0;          // Ereignisse im EVNT-Block (ohne Pausen)
+    size_t loop_starts = 0;     // Controller 116 (FOR)
+    size_t loop_ends = 0;       // Controller 117 (NEXT/BREAK)
+    uint32_t ticks = 0;         // Länge in XMI-Takten (bis zur Endmarke oder letzten Note Off)
+    uint32_t xmi_tempo = 0;     // erstes Tempo-Ereignis der Datei in µs je Viertel (0 = keins)
+    bool has_timbres = false;   // TIMB-Block vorhanden
+    bool has_branches = false;  // RBRN-Block vorhanden
 };
 
 // Zahl der Stücke in einer XMI-Datei.
@@ -46,8 +46,8 @@ size_t xmi_sequence_count(ByteView xmi);
 // mit Grund bei kaputten Dateien.
 std::vector<uint8_t> xmi_to_smf(ByteView xmi, size_t sequence = 0, XmiStats* stats = nullptr);
 
-constexpr uint16_t kXmiSmfDivision = 60;     // Takte je Viertel im Ergebnis
-constexpr uint32_t kXmiSmfTempo = 500000;    // µs je Viertel im Ergebnis
+constexpr uint16_t kXmiSmfDivision = 60;   // Takte je Viertel im Ergebnis
+constexpr uint32_t kXmiSmfTempo = 500000;  // µs je Viertel im Ergebnis
 constexpr uint32_t kXmiTicksPerSecond = 120;
 
 }  // namespace gruntz

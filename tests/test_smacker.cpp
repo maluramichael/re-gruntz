@@ -17,7 +17,9 @@ using namespace gruntz;
 using gruntz::test::check;
 
 namespace {
-std::string num(long long v) { return std::to_string(v); }
+std::string num(long long v) {
+    return std::to_string(v);
+}
 }  // namespace
 
 GRUNTZ_TEST_DATA(movie_smacker_decode) {
@@ -53,8 +55,9 @@ GRUNTZ_TEST_DATA(movie_smacker_decode) {
                 for (int i = 0; i < 256; ++i) best_palette[i] = v.palette()[i];
             }
         }
-        check(v.width() == 640 && v.height() == 480 && colors > 20,
-              "Film " + num(static_cast<long long>(m)) + ": " + num(v.frames()) + " Bilder, Bild " + num(best) + " mit " + num(colors) + " Farben");
+        check(v.width() == 640 && v.height() == 480 && colors > 20, "Film " + num(static_cast<long long>(m)) + ": " +
+                                                                        num(v.frames()) + " Bilder, Bild " + num(best) +
+                                                                        " mit " + num(colors) + " Farben");
         if (shot_dir) {
             Surface s(v.width(), v.height());
             for (size_t i = 0; i < best_pixels.size(); ++i) s.pixels()[i] = best_palette[best_pixels[i]];
@@ -97,7 +100,8 @@ GRUNTZ_TEST_DATA(feature_menu_moviez) {
     s.update(16, in);
     check(s.movie() != nullptr && s.movie()->frames() == 2017, "Intro läuft (2017 Bilder)");
     for (int t = 0; t < 2000; t += 20) s.update(20, idle);
-    check(s.movie() && s.movie()->frame() >= 28 && s.movie()->frame() <= 31, "nach 2 s bei Bild " + num(s.movie() ? s.movie()->frame() : -1));
+    check(s.movie() && s.movie()->frame() >= 28 && s.movie()->frame() <= 31,
+          "nach 2 s bei Bild " + num(s.movie() ? s.movie()->frame() : -1));
     Surface shot(640, 480);
     s.draw(shot);
     SessionInput esc;
@@ -161,8 +165,8 @@ GRUNTZ_TEST_DATA(movie_audio_matches_reference) {
         }
         const uint32_t whole = crc32_bytes(bytes, pcm.size() * 2);
         check(pcm.size() == count && whole == total && first_bad < 0,
-              "Film " + num(static_cast<long long>(m)) + ": " + num(static_cast<long long>(pcm.size())) + " Proben (Referenz " +
-                  num(count) + "), CRC " + (whole == total ? "gleich" : "anders") +
+              "Film " + num(static_cast<long long>(m)) + ": " + num(static_cast<long long>(pcm.size())) +
+                  " Proben (Referenz " + num(count) + "), CRC " + (whole == total ? "gleich" : "anders") +
                   (first_bad >= 0 ? ", erste abweichende Sekunde " + num(first_bad) : std::string()));
     }
 }

@@ -36,10 +36,13 @@ void load_ini(Options& o) {
 
 void save_display_settings(const Options& o) {
     if (background_mode()) return;
-    if (!write_display_ini(o.ini_path, display_of(o))) log_line("Einstellungen nicht schreibbar: %s", o.ini_path.c_str());
+    if (!write_display_ini(o.ini_path, display_of(o)))
+        log_line("Einstellungen nicht schreibbar: %s", o.ini_path.c_str());
 }
 
-Options parse_options() { return parse_options(__argc, __argv); }
+Options parse_options() {
+    return parse_options(__argc, __argv);
+}
 
 Options parse_options(int argc, char** argv) {
     Options o;
@@ -49,38 +52,61 @@ Options parse_options(int argc, char** argv) {
     // Einstellungen ab (core/background.h).
     for (int i = 1; i < argc; ++i) {
         const std::string a = argv[i];
-        if (a == "-shot" || a == "-script" || a == "-quit" || a == "-background" || a == "-headless") set_background_mode();
+        if (a == "-shot" || a == "-script" || a == "-quit" || a == "-background" || a == "-headless")
+            set_background_mode();
     }
     if (!background_mode()) load_ini(o);
     for (int i = 1; i < argc; ++i) {
         const std::string a = argv[i];
         const bool has1 = i + 1 < argc, has2 = i + 2 < argc;
-        if (a == "-data" && has1) o.data_dir = argv[++i];
-        else if (a == "-level" && has1) o.level = argv[++i];
-        else if (a == "-res" && has1) std::sscanf(argv[++i], "%dx%d", &o.width, &o.height);
-        else if (a == "-mode" && has1) o.mode = argv[++i];
-        else if (a == "-integer" && has1) o.integer_scale = std::atoi(argv[++i]) != 0;
-        else if (a == "-borders" && has1) o.blur_borders = std::string(argv[++i]) != "black";
-        else if (a == "-scale" && has1) o.scale = (std::max)(1, std::atoi(argv[++i]));
+        if (a == "-data" && has1)
+            o.data_dir = argv[++i];
+        else if (a == "-level" && has1)
+            o.level = argv[++i];
+        else if (a == "-res" && has1)
+            std::sscanf(argv[++i], "%dx%d", &o.width, &o.height);
+        else if (a == "-mode" && has1)
+            o.mode = argv[++i];
+        else if (a == "-integer" && has1)
+            o.integer_scale = std::atoi(argv[++i]) != 0;
+        else if (a == "-borders" && has1)
+            o.blur_borders = std::string(argv[++i]) != "black";
+        else if (a == "-scale" && has1)
+            o.scale = (std::max)(1, std::atoi(argv[++i]));
         else if (a == "-cam" && has2) {
             o.cam_set = true;
             o.cam_x = std::atoi(argv[++i]);
             o.cam_y = std::atoi(argv[++i]);
-        } else if (a == "-quit" && has1) o.quit_after = std::atof(argv[++i]);
-        else if (a == "-shot" && has1) o.shot_path = argv[++i];
-        else if (a == "-shot-at" && has1) o.shot_at = std::atof(argv[++i]);
-        else if (a == "-script" && has1) o.script = argv[++i];
-        else if (a == "-speed" && has1) o.speed = (std::max)(1, (std::min)(1000, std::atoi(argv[++i])));
-        else if (a == "-headless") o.headless = true;
-        else if (a == "-solve") o.solve = true;
-        else if (a == "-record" && has1) o.record = argv[++i];
-        else if (a == "-replay" && has1) o.replay = argv[++i];
-        else if (a == "-skipintro") o.skip_intro = 1;
-        else if (a == "-intro") o.skip_intro = 0;
-        else if (a == "-grunts") o.preview_grunts = true;
-        else if (a == "-grunt-gallery") o.grunt_gallery = true;
-        else if (a == "-music" && has1) o.music = argv[++i];
-        else if (a == "-sound" && has1) o.sound = argv[++i];
+        } else if (a == "-quit" && has1)
+            o.quit_after = std::atof(argv[++i]);
+        else if (a == "-shot" && has1)
+            o.shot_path = argv[++i];
+        else if (a == "-shot-at" && has1)
+            o.shot_at = std::atof(argv[++i]);
+        else if (a == "-script" && has1)
+            o.script = argv[++i];
+        else if (a == "-speed" && has1)
+            o.speed = (std::max)(1, (std::min)(1000, std::atoi(argv[++i])));
+        else if (a == "-headless")
+            o.headless = true;
+        else if (a == "-solve")
+            o.solve = true;
+        else if (a == "-record" && has1)
+            o.record = argv[++i];
+        else if (a == "-replay" && has1)
+            o.replay = argv[++i];
+        else if (a == "-skipintro")
+            o.skip_intro = 1;
+        else if (a == "-intro")
+            o.skip_intro = 0;
+        else if (a == "-grunts")
+            o.preview_grunts = true;
+        else if (a == "-grunt-gallery")
+            o.grunt_gallery = true;
+        else if (a == "-music" && has1)
+            o.music = argv[++i];
+        else if (a == "-sound" && has1)
+            o.sound = argv[++i];
         else if (a == "-menu") {
             o.menu = true;
             if (has1 && argv[i + 1][0] != '-') o.menu_target = argv[++i];

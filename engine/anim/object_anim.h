@@ -1,13 +1,14 @@
 #pragma once
 // Wie ein Levelobjekt (WWD) aussieht: Standbild oder Animation, Ebene der Zeichenreihenfolge, Teamfarbe.
 //
-// Zuordnung Logik -> Darstellung nach Dizgruntled (MIT, nachgebaut): client/src/logic/buildLogic.ts (welche Logik welche
-// Felder nutzt) und client/src/views/*View.ts (was gezeichnet wird). Belegt am Archiv (alle 61 Level):
+// Zuordnung Logik -> Darstellung nach Dizgruntled (MIT, nachgebaut): client/src/logic/buildLogic.ts (welche Logik
+// welche Felder nutzt) und client/src/views/*View.ts (was gezeichnet wird). Belegt am Archiv (alle 61 Level):
 //   - Das 4. Zeichenkettenfeld eines Objekts ("sound") ist bei EyeCandyAni/BehindCandyAni ein ANI-Verweis wie die
-//     Bildverweise: LEVEL_WATER1 -> AREAn/ANIZ/WATER1.ANI, GAME_WATER1 -> GAME/ANIZ/WATER1.ANI (2.945 von 3.411 Objekten
-//     dieser Logiken haben ihn, die übrigen spielen alle Bilder des Ordners, Dizgruntled: je 100 ms).
+//     Bildverweise: LEVEL_WATER1 -> AREAn/ANIZ/WATER1.ANI, GAME_WATER1 -> GAME/ANIZ/WATER1.ANI (2.945 von 3.411
+//     Objekten dieser Logiken haben ihn, die übrigen spielen alle Bilder des Ordners, Dizgruntled: je 100 ms).
 //   - Bei GlobalAmbientSound ist dasselbe Feld ein Tonverweis (LEVEL_AMBIENT_AMBIENT1A), hier nicht verwendet.
-//   - Logiken mit Bild aus GAME/IMAGEZ/WAPWORLDONLY sind Editor-Marken und werden nicht gezeichnet (vermutet, wie bisher).
+//   - Logiken mit Bild aus GAME/IMAGEZ/WAPWORLDONLY sind Editor-Marken und werden nicht gezeichnet (vermutet, wie
+//   bisher).
 #include <string>
 #include <vector>
 
@@ -22,7 +23,8 @@ struct WwdObject;
 // z und Unterkante y (Bäume, Grunts), zuletzt Anzeigen (Lebensbalken).
 enum class DrawLayer : uint8_t { Floor = 0, Sorted = 1, Overlay = 2 };
 
-// Bodenreihenfolge nach Dizgruntled-zIndex: BehindCandy 10, GruntCreationPoint 50, GruntPuddle 75, Auswahl 100, Pickups 150.
+// Bodenreihenfolge nach Dizgruntled-zIndex: BehindCandy 10, GruntCreationPoint 50, GruntPuddle 75, Auswahl 100, Pickups
+// 150.
 namespace floor_order {
 constexpr int kBehindCandy = 10;
 constexpr int kCreationPoint = 50;
@@ -33,15 +35,15 @@ constexpr int kPickup = 150;
 }  // namespace floor_order
 
 struct ObjectVisual {
-    std::string images;        // Archivpfad des Bildordners (oder eines Einzelbilds ohne .PID, wie SpriteCache::frame)
-    std::string ani;           // ANI mit .ANI; leer und animated: alle Bilder des Ordners je 100 ms
-    bool animated = false;     // false: Standbild still_frame
-    int still_frame = 1;       // FRAMEnnn (Objektfeld i, -1 -> 1)
+    std::string images;     // Archivpfad des Bildordners (oder eines Einzelbilds ohne .PID, wie SpriteCache::frame)
+    std::string ani;        // ANI mit .ANI; leer und animated: alle Bilder des Ordners je 100 ms
+    bool animated = false;  // false: Standbild still_frame
+    int still_frame = 1;    // FRAMEnnn (Objektfeld i, -1 -> 1)
     PlayMode mode = PlayMode::Loop;
     DrawLayer layer = DrawLayer::Sorted;
     int floor_order = 0;
-    std::string color;         // Teamfarbe (Palettenpräfix), "#RRGGBB" Lichtbild, "@NN" Deckkraft (SpriteCache::image)
-    int dx = 0;                // waagrechter Versatz zum Objekt (Scheinwerfer links und rechts am UFO)
+    std::string color;  // Teamfarbe (Palettenpräfix), "#RRGGBB" Lichtbild, "@NN" Deckkraft (SpriteCache::image)
+    int dx = 0;         // waagrechter Versatz zum Objekt (Scheinwerfer links und rechts am UFO)
     // Sortiert nach dem Ankerpunkt statt nach der Unterkante des Bilds. Nur das Fort: sein Bild reicht bis unter die
     // untere Fortreihe, ein Grunt in der mittleren Reihe läge sonst darunter (Karte 3385).
     bool sort_at_anchor = false;

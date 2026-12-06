@@ -54,7 +54,8 @@ GRUNTZ_TEST_DATA(feature_grunt_puddles) {
     m.order(me, 5, 4, true);
     const long long t = m.run_until(10000, [&] { return has_puddle(m.game, TilePos{5, 4}); });
     GruntInfo dead;
-    check(t >= 0 && (!m.game.grunt(foe, dead) || !dead.alive),"Gegner stirbt am Todesgriff, auf (5,4) liegt eine Pfütze (" + num(t) + ")");
+    check(t >= 0 && (!m.game.grunt(foe, dead) || !dead.alive),
+          "Gegner stirbt am Todesgriff, auf (5,4) liegt eine Pfütze (" + num(t) + ")");
     m.game.set_tile(TilePos{5, 4}, m.tile_id("HOLE"));
     check(!has_puddle(m.game, TilePos{5, 4}), "Kachel wird Loch: Pfütze weg");
 }
@@ -70,7 +71,8 @@ GRUNTZ_TEST_DATA(tool_goober) {
     check(m.game.puddles().empty(), "alle vier aufgesaugt");
     check(m.game.cooked_grunts() == 0, "gleich danach ist noch nichts gekocht");
     const long long cooked = m.run_until(6000, [&] { return m.game.cooked_grunts() == 1; });
-    check(cooked >= 0 && m.event(GameEventKind::Sound, "COOKINGCOMPLETE"), "nach dem Kochen: ein Grunt im Ofen (" + num(cooked) + ")");
+    check(cooked >= 0 && m.event(GameEventKind::Sound, "COOKINGCOMPLETE"),
+          "nach dem Kochen: ein Grunt im Ofen (" + num(cooked) + ")");
 }
 
 // Objects | Grunt creation point: ein gekochter Grunt fällt auf den eigenen Erschaffungspunkt (Eintritt DROP,

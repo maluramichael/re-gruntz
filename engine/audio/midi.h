@@ -16,21 +16,21 @@ namespace gruntz {
 
 // Eine Kanalnachricht zu ihrer Zeit. SysEx und Meta-Ereignisse außer Tempo werden nicht gespielt.
 struct MidiEvent {
-    double time = 0;     // Sekunden ab Stückbeginn (Tempo eingerechnet)
-    uint32_t tick = 0;   // Takt ab Stückbeginn
+    double time = 0;       // Sekunden ab Stückbeginn (Tempo eingerechnet)
+    uint32_t tick = 0;     // Takt ab Stückbeginn
     uint32_t message = 0;  // gepackt wie midiOutShortMsg: Status | Daten1 << 8 | Daten2 << 16
 };
 
 struct MidiSong {
     uint16_t format = 0;
-    uint16_t division = 0;     // Takte je Viertel (SMPTE-Zeitbasis wird in Sekunden umgerechnet)
+    uint16_t division = 0;  // Takte je Viertel (SMPTE-Zeitbasis wird in Sekunden umgerechnet)
     size_t tracks = 0;
     size_t meta_events = 0;
     size_t sysex_events = 0;
     size_t tempo_changes = 0;
-    bool end_marker = false;   // jede Spur endet mit FF 2F
+    bool end_marker = false;  // jede Spur endet mit FF 2F
     uint32_t length_ticks = 0;
-    double length_seconds = 0;  // bis zur spätesten Endmarke
+    double length_seconds = 0;      // bis zur spätesten Endmarke
     std::vector<MidiEvent> events;  // nach Zeit geordnet
 
     // Wirft std::runtime_error mit Grund bei kaputten Dateien.

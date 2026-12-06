@@ -50,12 +50,15 @@ Surface::Surface(int width, int height) : width_(width), height_(height), pixels
     if (width <= 0 || height <= 0) throw std::invalid_argument("Surface: Größe muss positiv sein");
 }
 
-void Surface::clear(uint32_t color) { std::fill(pixels_.begin(), pixels_.end(), color); }
+void Surface::clear(uint32_t color) {
+    std::fill(pixels_.begin(), pixels_.end(), color);
+}
 
 void Surface::fill_rect(int x, int y, int w, int h, uint32_t color) {
     const int x0 = (std::max)(x, 0), y0 = (std::max)(y, 0);
     const int x1 = (std::min)(x + w, width_), y1 = (std::min)(y + h, height_);
-    for (int yy = y0; yy < y1; ++yy) std::fill(&pixels_[size_t(yy) * width_ + x0], &pixels_[size_t(yy) * width_ + x1], color);
+    for (int yy = y0; yy < y1; ++yy)
+        std::fill(&pixels_[size_t(yy) * width_ + x0], &pixels_[size_t(yy) * width_ + x1], color);
 }
 
 void Surface::blit(const Sprite& s, int x, int y, bool mirror) {

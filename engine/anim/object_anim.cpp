@@ -9,7 +9,8 @@ namespace {
 const char* const kTeams[] = {"KING", "NAPOLEAN", "PATTON", "VIKING"};
 const char* const kColors[] = {"ORANGE", "GREEN", "DKGREEN", "YELLOW", "PURPLE", "PINK",  "HOTPINK", "RED",
                                "DKBLUE", "BLUE",  "CYAN",    "TURQ",   "DKRED",  "BLACK", "WHITE"};
-const char* const kPowerups[] = {"GHOST", "SUPERSPEED", "INVULNERABILITY", "CONVERSION", "DEATHTOUCH", "ROIDZ", "REACTIVEARMOR"};
+const char* const kPowerups[] = {"GHOST",      "SUPERSPEED", "INVULNERABILITY", "CONVERSION",
+                                 "DEATHTOUCH", "ROIDZ",      "REACTIVEARMOR"};
 const char* const kCurses[] = {"BLACKSCREEN", "MINICAM", "RANDOMCOLORZ", "SCREENSHAKE"};
 
 template <size_t N>
@@ -24,7 +25,9 @@ const char* pick(const char* const (&table)[N], int index) {
     return index >= 0 && size_t(index) < N ? table[index] : nullptr;
 }
 
-bool starts_with(const std::string& s, const std::string& prefix) { return s.compare(0, prefix.size(), prefix) == 0; }
+bool starts_with(const std::string& s, const std::string& prefix) {
+    return s.compare(0, prefix.size(), prefix) == 0;
+}
 
 std::string last_component(const std::string& path) {
     const size_t slash = path.rfind('/');
@@ -54,7 +57,8 @@ ObjectVisual cycle(const std::string& images, const std::string& ani = std::stri
     return v;
 }
 
-// Glitzern über Pickups nach Dizgruntled views/PickupView.ts (getSparkle): Fluch grün, Powerup rot, Belohnung gold, Münze ohne.
+// Glitzern über Pickups nach Dizgruntled views/PickupView.ts (getSparkle): Fluch grün, Powerup rot, Belohnung gold,
+// Münze ohne.
 std::string pickup_sparkle(const std::string& images) {
     const std::string item = last_component(images);
     if (images.find("/INGAMEICONZ/POWERUPZ/") != std::string::npos) {
@@ -69,7 +73,8 @@ std::string pickup_sparkle(const std::string& images) {
 }  // namespace
 
 bool is_editor_only_image(const std::string& image_set_path) {
-    return image_set_path.compare(0, 25, "GAME/IMAGEZ/WAPWORLDONLY/") == 0 || image_set_path == "GAME/IMAGEZ/WAPWORLDONLY";
+    return image_set_path.compare(0, 25, "GAME/IMAGEZ/WAPWORLDONLY/") == 0 ||
+           image_set_path == "GAME/IMAGEZ/WAPWORLDONLY";
 }
 
 std::string resolve_animation_ref(const WwdLevel& level, const std::string& ref) {
@@ -169,7 +174,8 @@ std::vector<ObjectVisual> describe_object(const WwdLevel& level, const WwdObject
     } else if (logic == "StaticHazard") {
         // Dizgruntled views/StaticHazardView.ts: <GEBIET>/ANIZ/STATICHAZARDIDLE (Verzögerung in points > 0) oder ...GO.
         const std::string area = level_area(level);
-        out.push_back(cycle(area + "/IMAGEZ/STATICHAZARD", area + "/ANIZ/STATICHAZARD" + (o.points > 0 ? "IDLE" : "GO") + ".ANI"));
+        out.push_back(cycle(area + "/IMAGEZ/STATICHAZARD",
+                            area + "/ANIZ/STATICHAZARD" + (o.points > 0 ? "IDLE" : "GO") + ".ANI"));
     } else if (logic == "UFO") {
         // Dizgruntled views/UFOView.ts: UFO mit Deckkraft 0,6, zwei weiße Scheinwerfer (Lichtbild, 0,4) 64 Pixel links
         // und rechts. ponytail: die Scheinwerfer kreisen dort um das UFO, hier stehen sie still (Bewegung: Karte 3260).

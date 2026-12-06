@@ -23,7 +23,9 @@ struct Registry {
 };
 
 struct Registrar {
-    Registrar(const char* name, TestFn fn, bool needs_data = false) { Registry::all().push_back({name, fn, needs_data}); }
+    Registrar(const char* name, TestFn fn, bool needs_data = false) {
+        Registry::all().push_back({name, fn, needs_data});
+    }
 };
 
 void check(bool ok, const std::string& what);
@@ -35,12 +37,12 @@ void progress(const std::string& key, long long done, long long total);
 
 }  // namespace gruntz::test
 
-#define GRUNTZ_TEST(name)                                                         \
-    static void name(const std::string& game_dir);                               \
-    static ::gruntz::test::Registrar name##_registrar(#name, &name);             \
+#define GRUNTZ_TEST(name)                                            \
+    static void name(const std::string& game_dir);                   \
+    static ::gruntz::test::Registrar name##_registrar(#name, &name); \
     static void name([[maybe_unused]] const std::string& game_dir)
 
-#define GRUNTZ_TEST_DATA(name)                                                    \
-    static void name(const std::string& game_dir);                               \
-    static ::gruntz::test::Registrar name##_registrar(#name, &name, true);       \
+#define GRUNTZ_TEST_DATA(name)                                             \
+    static void name(const std::string& game_dir);                         \
+    static ::gruntz::test::Registrar name##_registrar(#name, &name, true); \
     static void name([[maybe_unused]] const std::string& game_dir)

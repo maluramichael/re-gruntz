@@ -159,7 +159,8 @@ bool MiniX86::alu(int op, uint32_t a, uint32_t b, uint32_t& result) {
             result = op == kOr ? a | b : op == kAnd ? a & b : a ^ b;
             cf_ = of_ = false;
             break;
-        default: return false;
+        default:
+            return false;
     }
     zf_ = result == 0;
     sf_ = (result >> 31) != 0;
@@ -188,14 +189,29 @@ bool MiniX86::shift(int op, uint32_t& value, uint32_t count) {
 
 bool MiniX86::condition(int cc, bool& taken) const {
     switch (cc >> 1) {
-        case 0: taken = of_; break;
-        case 1: taken = cf_; break;
-        case 2: taken = zf_; break;
-        case 3: taken = cf_ || zf_; break;
-        case 4: taken = sf_; break;
-        case 6: taken = sf_ != of_; break;
-        case 7: taken = zf_ || sf_ != of_; break;
-        default: return false;  // Parität wird nicht mitgeführt
+        case 0:
+            taken = of_;
+            break;
+        case 1:
+            taken = cf_;
+            break;
+        case 2:
+            taken = zf_;
+            break;
+        case 3:
+            taken = cf_ || zf_;
+            break;
+        case 4:
+            taken = sf_;
+            break;
+        case 6:
+            taken = sf_ != of_;
+            break;
+        case 7:
+            taken = zf_ || sf_ != of_;
+            break;
+        default:
+            return false;  // Parität wird nicht mitgeführt
     }
     if (cc & 1) taken = !taken;
     return true;
@@ -265,16 +281,20 @@ bool MiniX86::step() {
             if (taken) eip_ += imm;
             return true;
         }
-        case 0x68: return fetch(4, imm) && push(imm);
-        case 0x6A: return fetch(1, imm) && push(uint32_t(int32_t(int8_t(imm))));
+        case 0x68:
+            return fetch(4, imm) && push(imm);
+        case 0x6A:
+            return fetch(1, imm) && push(uint32_t(int32_t(int8_t(imm))));
         case 0x81:
         case 0x83:
             if (!modrm(rm, r) || !fetch(op == 0x81 ? 4 : 1, imm) || !load(rm, 4, a)) return false;
             if (op == 0x83) imm = uint32_t(int32_t(int8_t(imm)));
             if (!alu(r, a, imm, result)) return false;
             return r == kCmp || store(rm, 4, result);
-        case 0x85: return modrm(rm, r) && load(rm, 4, a) && alu(kAnd, a, reg[r], result);
-        case 0x89: return modrm(rm, r) && store(rm, bytes, reg[r]);
+        case 0x85:
+            return modrm(rm, r) && load(rm, 4, a) && alu(kAnd, a, reg[r], result);
+        case 0x89:
+            return modrm(rm, r) && store(rm, bytes, reg[r]);
         case 0x8B:
             if (!modrm(rm, r) || !load(rm, bytes, a)) return false;
             b = bytes == 2 ? (reg[r] & 0xFFFF0000u) | a : a;
@@ -284,7 +304,8 @@ bool MiniX86::step() {
             if (!modrm(rm, r) || rm.is_reg) return false;
             reg[r] = rm.addr;
             return true;
-        case 0x90: return true;
+        case 0x90:
+            return true;
         case 0xA1: {
             if (!fetch(4, imm)) return false;
             Operand abs;
@@ -341,7 +362,8 @@ bool MiniX86::step() {
             if (!modrm(rm, r) || r != 4 || !load(rm, 4, a)) return false;
             eip_ = a;
             return true;
-        default: return false;
+        default:
+            return false;
     }
 }
 

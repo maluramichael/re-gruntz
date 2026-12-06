@@ -16,7 +16,9 @@ using gruntz::test::check;
 
 namespace {
 
-std::string num(long long v) { return std::to_string(v); }
+std::string num(long long v) {
+    return std::to_string(v);
+}
 
 // Ein Klick auf einen Knopf der aktuellen Seite: hinfahren, drücken, loslassen (je 16 ms).
 FrontendResult click(Frontend& f, const std::string& id, bool* found = nullptr) {
@@ -49,15 +51,18 @@ GRUNTZ_TEST_DATA(frontend_pcx_all) {
             // Plausibel: 640x480 und nicht einfarbig.
             bool varied = false;
             for (size_t i = 1; i < img.pixels.size() && !varied; i += 97) varied = img.pixels[i] != img.pixels[0];
-            if (img.width == 640 && img.height == 480 && varied) ++ok;
-            else if (first_error.empty()) first_error = e.path + ": " + num(img.width) + "x" + num(img.height);
+            if (img.width == 640 && img.height == 480 && varied)
+                ++ok;
+            else if (first_error.empty())
+                first_error = e.path + ": " + num(img.width) + "x" + num(img.height);
             (img.planes == 3 ? rgb_planes : paletted) += 1;
         } catch (const std::exception& ex) {
             if (first_error.empty()) first_error = e.path + ": " + ex.what();
         }
     }
     check(count == 35, "35 PCX in GRUNTZ.REZ (gefunden " + num(count) + ")");
-    check(ok == 35, "alle PCX lesbar, 640x480, nicht einfarbig (" + num(ok) + ")" + (first_error.empty() ? "" : " erster Fehler: " + first_error));
+    check(ok == 35, "alle PCX lesbar, 640x480, nicht einfarbig (" + num(ok) + ")" +
+                        (first_error.empty() ? "" : " erster Fehler: " + first_error));
     check(rgb_planes == 34 && paletted == 1, "34 PCX mit 3 Ebenen, 1 mit Palette (CREDITS.PCX)");
     // Stichprobe: TITLE1.PCX oben links schwarzer Rand, Mitte nicht schwarz.
     const PcxImage t1 = PcxImage::decode(data.load("STATEZ/ATTRACT/SCREENZ/TITLE1.PCX"));
@@ -70,12 +75,14 @@ GRUNTZ_TEST_DATA(frontend_fonts) {
         int height;
         int present;
     };
-    const Expect fonts[] = {{"LARGE.FNT", 64, 106}, {"MEDIUM.FNT", 42, 106}, {"SMALL.FNT", 32, 106}, {"TINY.FNT", 16, 256}};
+    const Expect fonts[] = {
+        {"LARGE.FNT", 64, 106}, {"MEDIUM.FNT", 42, 106}, {"SMALL.FNT", 32, 106}, {"TINY.FNT", 16, 256}};
     for (const Expect& e : fonts) {
         const BitmapFont f = BitmapFont::load(path_join(game_dir, e.name));
         check(f.glyph_count() == 256 && f.present_glyphs() == e.present && f.height() == e.height,
               std::string(e.name) + ": 256 Einträge, " + num(f.present_glyphs()) + " Zeichen, Höhe " + num(f.height()));
-        check(f.glyph('A') && f.glyph('z') && f.glyph('0') && f.text_width("Gruntz") > 0, std::string(e.name) + ": A, z, 0 vorhanden");
+        check(f.glyph('A') && f.glyph('z') && f.glyph('0') && f.text_width("Gruntz") > 0,
+              std::string(e.name) + ": A, z, 0 vorhanden");
     }
     // Text auf einen Surface: es müssen Pixel in der Schriftfarbe entstehen.
     const BitmapFont large = BitmapFont::load(path_join(game_dir, "LARGE.FNT"));
@@ -102,7 +109,8 @@ GRUNTZ_TEST_DATA(frontend_menu_flow) {
     press.mouse_y = 240;
     press.mouse_left = true;
     f.update(16, press);
-    check(f.state() == Frontend::State::Menu && f.page() == Frontend::Page::Main, "Klick auf Titelbild führt ins Hauptmenü");
+    check(f.state() == Frontend::State::Menu && f.page() == Frontend::Page::Main,
+          "Klick auf Titelbild führt ins Hauptmenü");
     FrontendInput up = press;
     up.mouse_left = false;
     f.update(16, up);
@@ -157,7 +165,8 @@ GRUNTZ_TEST_DATA(frontend_menu_flow) {
     stats.coins = 5;
     stats.coins_total = 10;
     f.show_booty(stats);
-    check(f.state() == Frontend::State::Booty && f.music() == "STATEZ/BOOTY/SOUNDZ/LOOP.WAV", "Bootybildschirm mit eigener Musik");
+    check(f.state() == Frontend::State::Booty && f.music() == "STATEZ/BOOTY/SOUNDZ/LOOP.WAV",
+          "Bootybildschirm mit eigener Musik");
     f.draw(screen);
     for (int i = 0; i < 40; ++i) f.update(16, idle);
     click(f, "keiner");
@@ -173,8 +182,9 @@ GRUNTZ_TEST_DATA(frontend_menu_flow) {
     check(r.action == FrontendResult::Action::Quit, "Quit meldet Beenden");
 
     // Alle Sprungziele zeichnen ohne Fehler.
-    const char* targets[] = {"attract", "main", "single", "questz", "training", "area1", "area2", "area3", "area4", "area5",
-                             "area6", "area7", "area8", "multi", "moviez", "help", "credits", "loading", "booty"};
+    const char* targets[] = {"attract", "main",  "single",  "questz",  "training", "area1", "area2",
+                             "area3",   "area4", "area5",   "area6",   "area7",    "area8", "multi",
+                             "moviez",  "help",  "credits", "loading", "booty"};
     int drawn = 0;
     for (const char* t : targets) {
         if (!f.jump_to(t)) continue;

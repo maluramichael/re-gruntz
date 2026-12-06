@@ -10,8 +10,8 @@ namespace gruntz {
 
 const GruntRenderer::Resolved& GruntRenderer::resolve(const GruntPose& pose) {
     const std::string key = grunt_tool_name(pose.tool) + "|" + std::to_string(int(pose.action)) + "|" +
-                            std::to_string(pose.variant) + "|" + facing_name(pose.facing) + "|" + pose.death_kind + "|" +
-                            pose.entrance_kind + "|" + pose.color;
+                            std::to_string(pose.variant) + "|" + facing_name(pose.facing) + "|" + pose.death_kind +
+                            "|" + pose.entrance_kind + "|" + pose.color;
     auto it = resolved_.find(key);
     if (it != resolved_.end()) return it->second;
 

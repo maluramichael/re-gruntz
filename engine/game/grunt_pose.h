@@ -15,7 +15,8 @@ namespace gruntz {
 enum class Facing : uint8_t { North, NorthEast, East, SouthEast, South, SouthWest, West, NorthWest };
 
 inline const char* facing_name(Facing f) {
-    static const char* const names[] = {"NORTH", "NORTHEAST", "EAST", "SOUTHEAST", "SOUTH", "SOUTHWEST", "WEST", "NORTHWEST"};
+    static const char* const names[] = {"NORTH", "NORTHEAST", "EAST", "SOUTHEAST",
+                                        "SOUTH", "SOUTHWEST", "WEST", "NORTHWEST"};
     return names[static_cast<int>(f)];
 }
 
@@ -38,20 +39,20 @@ enum class GruntAction : uint8_t {
 // Farbe für Farbe gegen <FARBE>TOOL. Welche Farbe der Spieler in der Kampagne hat, ist offen.
 struct GruntPose {
     int32_t id = 0;
-    int32_t x = 0, y = 0;            // Weltpixel der Hauptebene (Fußpunkt/Mitte der Kachel wie WWD-Objekte)
+    int32_t x = 0, y = 0;  // Weltpixel der Hauptebene (Fußpunkt/Mitte der Kachel wie WWD-Objekte)
     Facing facing = Facing::South;
     GruntAction action = GruntAction::Idle;
-    int variant = 1;                 // IDLE1.., ATTACK1.., STRUCK1..
-    std::string tool = "NORMAL";     // Werkzeug oder Spielzeug als Ordnerpräfix: NORMAL, SHOVEL, GAUNTLETZ, BABYWALKER ...
-    std::string color;               // Teamfarbe als Palettenpräfix (BLUE, RED ...), leer = Grundfarbe der Bilder
-    std::string death_kind;          // nur bei Death, leer = DEATH.ANI des Werkzeugs
-    std::string entrance_kind;       // nur bei Entrance
-    int32_t action_time_ms = 0;      // Zeit seit Beginn der Aktion, für die Bildwahl in der Animation
+    int variant = 1;              // IDLE1.., ATTACK1.., STRUCK1..
+    std::string tool = "NORMAL";  // Werkzeug oder Spielzeug als Ordnerpräfix: NORMAL, SHOVEL, GAUNTLETZ, BABYWALKER ...
+    std::string color;            // Teamfarbe als Palettenpräfix (BLUE, RED ...), leer = Grundfarbe der Bilder
+    std::string death_kind;       // nur bei Death, leer = DEATH.ANI des Werkzeugs
+    std::string entrance_kind;    // nur bei Entrance
+    int32_t action_time_ms = 0;   // Zeit seit Beginn der Aktion, für die Bildwahl in der Animation
     bool selected = false;
-    bool blink_off = false;           // Schutz nach dem Abwurf: Grunt in diesem Takt nicht zeichnen
-    int health = 20;                 // 0..20, Anzeige GAME/IMAGEZ/GRUNTHEALTHSPRITE (21 Bilder, vermutet)
-    int stamina = 20;                // 0..20, unter 20 blauer Balken GAME/IMAGEZ/GRUNTSTAMINASPRITE (Werkzeug lädt nach)
-    std::string held_toy;            // getragenes Spielzeug (BEACHBALL ...), Symbol über dem Kopf; leer = keins
+    bool blink_off = false;  // Schutz nach dem Abwurf: Grunt in diesem Takt nicht zeichnen
+    int health = 20;         // 0..20, Anzeige GAME/IMAGEZ/GRUNTHEALTHSPRITE (21 Bilder, vermutet)
+    int stamina = 20;        // 0..20, unter 20 blauer Balken GAME/IMAGEZ/GRUNTSTAMINASPRITE (Werkzeug lädt nach)
+    std::string held_toy;    // getragenes Spielzeug (BEACHBALL ...), Symbol über dem Kopf; leer = keins
 };
 
 }  // namespace gruntz

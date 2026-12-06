@@ -18,8 +18,8 @@ class SpriteCache;
 struct FrontendInput {
     int mouse_x = -1;  // -1: Maus unbekannt
     int mouse_y = -1;
-    bool mouse_left = false;  // Taste gedrückt (Zustand, keine Flanke)
-    bool escape = false;      // Esc gedrückt (Zustand, keine Flanke)
+    bool mouse_left = false;   // Taste gedrückt (Zustand, keine Flanke)
+    bool escape = false;       // Esc gedrückt (Zustand, keine Flanke)
     bool mouse_right = false;  // Zustand; zählt nur beim Warten nach dem Laden
     bool key = false;          // in diesem Schritt eine Taste neu gedrückt (Flanke), ebenso
 };
@@ -28,7 +28,8 @@ struct FrontendInput {
 struct FrontendResult {
     enum class Action { None, StartLevel, Quit, LoadGame, PlayMovie };
     Action action = Action::None;
-    std::string level_path;  // bei StartLevel: Archivpfad mit Endung, z. B. "AREA1/WORLDZ/LEVEL1.WWD"; bei PlayMovie der Film
+    std::string
+        level_path;  // bei StartLevel: Archivpfad mit Endung, z. B. "AREA1/WORLDZ/LEVEL1.WWD"; bei PlayMovie der Film
 };
 
 // Werte für den Bootybildschirm nach einem Level (liefert die Spiellogik).
@@ -39,9 +40,9 @@ struct BootyStats {
     int coins = 0, coins_total = 0;
     int secrets = 0, secrets_total = 0;
     int deaths = 0;
-    std::string letters;     // gefundene Geheimbuchstaben, z. B. "WA"
-    // Battlez (Karte 3406): Battle Statz je Team (Hilfe "Completing a Battlez Game"): Fortz, Killz, Gruntz, Toolz, Toyz,
-    // Powerupz, Cursez; winner = als einziges nicht besiegt.
+    std::string letters;  // gefundene Geheimbuchstaben, z. B. "WA"
+    // Battlez (Karte 3406): Battle Statz je Team (Hilfe "Completing a Battlez Game"): Fortz, Killz, Gruntz, Toolz,
+    // Toyz, Powerupz, Cursez; winner = als einziges nicht besiegt.
     bool battle = false;
     struct TeamStats {
         bool in_game = false, winner = false;
@@ -79,8 +80,8 @@ public:
     bool loading_waits() const { return state_ == State::Loading && time_ms_ >= kLoadingMs; }
     static constexpr int kLoadingMs = 1500;  // Dauer des Balkens (vermutet, das Original lädt so lange es dauert)
 
-    // Optionz bzw. Hilfe aus dem laufenden Level (Reiter Game, F1): zeigt die Seite des Menüs; "Back", Esc bzw. ein Klick
-    // schließt sie, danach ist over_level() wieder false.
+    // Optionz bzw. Hilfe aus dem laufenden Level (Reiter Game, F1): zeigt die Seite des Menüs; "Back", Esc bzw. ein
+    // Klick schließt sie, danach ist over_level() wieder false.
     void open_over_level(bool help);
     bool over_level() const { return over_level_; }
 
@@ -130,8 +131,8 @@ public:
     // Battlez (Einzelspieler BATTLEZ, Karte 3406): die Schlachtfelder aus GAME/BATTLEZ im Archiv, nach der Zahl im Kopf
     // ("Gruntz - Battlez n") geordnet, die Übungskarte zuerst. Klick auf einen Eintrag meldet den Archivpfad zum Laden.
     const std::vector<std::string>& battlez_levels() const { return battlez_paths_; }
-    // Nach der Kartenwahl folgt die Seite "Battlez Setup" (Dialog des Originals, FUN_00414d10): Gegner 1 bis 3 (None, easy,
-    // normal, difficult), MaxGruntz; START lädt die Karte, die Werte stehen in options().
+    // Nach der Kartenwahl folgt die Seite "Battlez Setup" (Dialog des Originals, FUN_00414d10): Gegner 1 bis 3 (None,
+    // easy, normal, difficult), MaxGruntz; START lädt die Karte, die Werte stehen in options().
     const std::vector<std::string>& custom_levels() const { return custom_paths_; }
 
     State state() const { return state_; }
@@ -212,8 +213,8 @@ private:
     State state_ = State::Attract;
     Page page_ = Page::Main;
     int area_ = 1;
-    int time_ms_ = 0;    // seit Eintritt in den Zustand
-    int clock_ms_ = 0;   // seit Start (Animationen)
+    int time_ms_ = 0;   // seit Eintritt in den Zustand
+    int clock_ms_ = 0;  // seit Start (Animationen)
     int title_index_ = 0;
     std::vector<Button> buttons_;
     Rect title_rect_;
@@ -242,7 +243,7 @@ private:
     std::string battle_pending_;  // gewählte Karte auf der Seite Battlez Setup
     int battle_pending_area_ = 1;
     bool can_load_ = false;
-    bool movies_ = false;            // laufendes bzw. letztes Level kam von der Seite Custom
+    bool movies_ = false;  // laufendes bzw. letztes Level kam von der Seite Custom
     std::vector<std::string> sounds_;
 };
 

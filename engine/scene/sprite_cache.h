@@ -48,7 +48,8 @@ public:
     // (Bildnummer nnn ohne Versatz, belegt an allen Grunt-ANIs); ohne ani_path alle PIDs des Ordners nach Namen,
     // je 100 ms (Dizgruntled rez/getAnimationRez.ts). nullptr, wenn die ANI fehlt oder unlesbar ist oder der Ordner
     // kein Bild hat.
-    const SpriteClip* clip(const std::string& images_dir, const std::string& ani_path, const std::string& color = std::string());
+    const SpriteClip* clip(const std::string& images_dir, const std::string& ani_path,
+                           const std::string& color = std::string());
 
     const GameData& data() const { return data_; }
     size_t size() const { return sprites_.size(); }

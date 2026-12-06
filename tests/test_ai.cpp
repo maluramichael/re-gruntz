@@ -14,10 +14,22 @@ using namespace gruntz::test;
 
 namespace {
 
-enum Ai { DumbChaser = 1, SmartChaser, HitAndRun, Defender, PostGuard, ObjectGuard, Gauntletz = 9, Shovel = 11,
-          ToolThief = 13, Toyer };
+enum Ai {
+    DumbChaser = 1,
+    SmartChaser,
+    HitAndRun,
+    Defender,
+    PostGuard,
+    ObjectGuard,
+    Gauntletz = 9,
+    Shovel = 11,
+    ToolThief = 13,
+    Toyer
+};
 
-int dist(TilePos a, TilePos b) { return std::max(std::abs(a.x - b.x), std::abs(a.y - b.y)); }
+int dist(TilePos a, TilePos b) {
+    return std::max(std::abs(a.x - b.x), std::abs(a.y - b.y));
+}
 
 int32_t toy_index(const std::string& toy) {
     for (int32_t i = 1; i < 60; ++i)
@@ -108,7 +120,8 @@ GRUNTZ_TEST_DATA(ai_defender) {
     check(left >= 0, "Gegner in Reichweite: verlässt den Posten");
     a.put_me(2, 8);
     a.m.run(1000);
-    const long long back = a.m.run_until(8000, [&] { return a.m.info(a.foe).tile == (TilePos{10, 4}) && a.m.idle(a.foe); });
+    const long long back =
+        a.m.run_until(8000, [&] { return a.m.info(a.foe).tile == (TilePos{10, 4}) && a.m.idle(a.foe); });
     check(back >= 0, "Gegner weg: zurück auf den Posten (10,4)");
 }
 
@@ -135,8 +148,10 @@ GRUNTZ_TEST_DATA(ai_objectguard) {
     bool strayed = false;
     a.m.run_until(12000, [&] {
         const TilePos p = a.m.info(a.foe).tile;
-        if (dist(p, TilePos{10, 6}) == 1) ring.insert(p.y * 100 + p.x);
-        else if (!ring.empty()) strayed = true;
+        if (dist(p, TilePos{10, 6}) == 1)
+            ring.insert(p.y * 100 + p.x);
+        else if (!ring.empty())
+            strayed = true;
         return false;
     });
     check(ring.size() >= 6 && !strayed, "umrundet (10,6) auf " + num(long long(ring.size())) + " Nachbarkacheln");
@@ -254,7 +269,8 @@ GRUNTZ_TEST_DATA(ai_wand) {
         attacked |= a.m.info(a.foe).action == GruntAction::Attack;
         return attacked;
     });
-    check(t >= 0 && dist(a.m.info(a.foe).tile, a.m.info(a.me).tile) == 1, "kommt heran und schlägt zu (" + num(t) + ")");
+    check(t >= 0 && dist(a.m.info(a.foe).tile, a.m.info(a.me).tile) == 1,
+          "kommt heran und schlägt zu (" + num(t) + ")");
     check(a.m.info(a.me).health == 20, "Zauberstab macht im Nahkampf keinen Schaden");
 }
 

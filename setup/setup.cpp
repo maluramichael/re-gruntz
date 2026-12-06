@@ -1,7 +1,7 @@
 // re-gruntz-setup.exe: installiert re-gruntz für Tester ohne Build-Umgebung (docs/installer.md, Karte 3353).
 // Nach re-sacredgold setup/setup.cpp. Bringt Engine und Launcher (launcher/, docs/launcher.md) als RCDATA mit.
-//   re-gruntz-setup.exe                                        Fenster: Gruntz-Ordner wählen, Installieren, Deinstallieren
-//   re-gruntz-setup.exe /S /game <ordner> [/desktop] [/force] [/movies <ordner>]
+//   re-gruntz-setup.exe                                        Fenster: Gruntz-Ordner wählen, Installieren,
+//   Deinstallieren re-gruntz-setup.exe /S /game <ordner> [/desktop] [/force] [/movies <ordner>]
 //                                                              still installieren (/force: auch unbekannte Fassung,
 //                                                              /movies: Ordner mit MOVIEZ\GRUNTZ.FEC statt der CD)
 //   re-gruntz-setup.exe /S /uninstall                          still deinstallieren
@@ -62,9 +62,15 @@ std::wstring folder(int csidl) {
     return buf;
 }
 
-std::wstring install_dir() { return folder(CSIDL_LOCAL_APPDATA) + L"\\Programs\\re-gruntz"; }
-std::wstring start_menu_dir() { return folder(CSIDL_PROGRAMS) + L"\\re-gruntz"; }
-std::wstring desktop_link() { return folder(CSIDL_DESKTOPDIRECTORY) + L"\\" + kLinkName; }
+std::wstring install_dir() {
+    return folder(CSIDL_LOCAL_APPDATA) + L"\\Programs\\re-gruntz";
+}
+std::wstring start_menu_dir() {
+    return folder(CSIDL_PROGRAMS) + L"\\re-gruntz";
+}
+std::wstring desktop_link() {
+    return folder(CSIDL_DESKTOPDIRECTORY) + L"\\" + kLinkName;
+}
 
 std::wstring self_path() {
     wchar_t buf[MAX_PATH] = {};
@@ -72,7 +78,9 @@ std::wstring self_path() {
     return buf;
 }
 
-bool exists(const std::wstring& p) { return GetFileAttributesW(p.c_str()) != INVALID_FILE_ATTRIBUTES; }
+bool exists(const std::wstring& p) {
+    return GetFileAttributesW(p.c_str()) != INVALID_FILE_ATTRIBUTES;
+}
 
 // Ordner für -data "<ordner>": ein Backslash vor dem schließenden Anführungszeichen würde es maskieren.
 std::wstring data_arg(std::wstring dir) {
@@ -156,7 +164,8 @@ void copy_movies(const std::wstring& game, const std::wstring& dir) {
     CreateDirectoryW(movies.c_str(), nullptr);
     const std::wstring dest = movies + src.substr(src.find_last_of(L'\\'));
     note(L"Filme: " + src + L" -> " + dest);
-    if (!CopyFileW(src.c_str(), dest.c_str(), FALSE)) note(L"Filme nicht kopiert, Fehler " + std::to_wstring(GetLastError()));
+    if (!CopyFileW(src.c_str(), dest.c_str(), FALSE))
+        note(L"Filme nicht kopiert, Fehler " + std::to_wstring(GetLastError()));
 }
 
 // Installiert re-gruntz für den Spielordner game. Fehlertext in err.
@@ -263,16 +272,17 @@ bool uninstall(std::wstring& err) {
 std::wstring status_text(const FolderCheck& c, const std::wstring& dir) {
     if (dir.empty()) return L"Choose the folder where Gruntz is installed.";
     switch (c.state) {
-    case FolderState::Missing:
-        return L"No Gruntz installation in this folder (" + c.missing +
-               L" is missing). Choose the folder that contains GRUNTZ.REZ and GRUNTZ.VRZ.";
-    case FolderState::Known:
-        return L"Found Gruntz " + c.version + L". Ready to install.";
-    case FolderState::Unknown:
-        return L"Gruntz found, but this version is unknown. re-gruntz is tested with the English CD release 1.00 and "
-               L"patch 1.01 and may not work with it. If you try it, please report these values:\r\nGruntz.exe " +
-               widen(c.exe_sha256.empty() ? "missing or not readable" : c.exe_sha256.c_str()) + L"\r\nGRUNTZ.REZ " +
-               widen(c.rez_sha256.c_str());
+        case FolderState::Missing:
+            return L"No Gruntz installation in this folder (" + c.missing +
+                   L" is missing). Choose the folder that contains GRUNTZ.REZ and GRUNTZ.VRZ.";
+        case FolderState::Known:
+            return L"Found Gruntz " + c.version + L". Ready to install.";
+        case FolderState::Unknown:
+            return L"Gruntz found, but this version is unknown. re-gruntz is tested with the English CD release 1.00 "
+                   L"and "
+                   L"patch 1.01 and may not work with it. If you try it, please report these values:\r\nGruntz.exe " +
+                   widen(c.exe_sha256.empty() ? "missing or not readable" : c.exe_sha256.c_str()) + L"\r\nGRUNTZ.REZ " +
+                   widen(c.rez_sha256.c_str());
     }
     return L"";
 }
@@ -310,8 +320,8 @@ void on_install(HWND dlg) {
          widen(c.rez_sha256.c_str()));
     if (c.state == FolderState::Missing) return;
     if (c.state == FolderState::Unknown &&
-        MessageBoxW(dlg, L"This version of Gruntz is unknown to re-gruntz. It may not start.\n\nInstall anyway?", kTitle,
-                    MB_YESNO | MB_ICONWARNING | MB_DEFBUTTON2) != IDYES)
+        MessageBoxW(dlg, L"This version of Gruntz is unknown to re-gruntz. It may not start.\n\nInstall anyway?",
+                    kTitle, MB_YESNO | MB_ICONWARNING | MB_DEFBUTTON2) != IDYES)
         return;
     std::wstring err;
     if (!install(game, IsDlgButtonChecked(dlg, IDC_DESKTOP) == BST_CHECKED, err)) {
@@ -334,8 +344,10 @@ void on_install(HWND dlg) {
 
 void on_uninstall(HWND dlg) {
     if (MessageBoxW(dlg,
-                    (L"Remove re-gruntz from " + install_dir() + L"? Your settings (gruntz.ini, launcher.ini) are kept.\n\n"
-                     L"Gruntz itself is not touched.").c_str(),
+                    (L"Remove re-gruntz from " + install_dir() +
+                     L"? Your settings (gruntz.ini, launcher.ini) are kept.\n\n"
+                     L"Gruntz itself is not touched.")
+                        .c_str(),
                     kTitle, MB_YESNO | MB_ICONQUESTION) != IDYES)
         return;
     std::wstring err;
@@ -349,34 +361,35 @@ void on_uninstall(HWND dlg) {
 
 INT_PTR CALLBACK dialog_proc(HWND dlg, UINT msg, WPARAM wp, LPARAM) {
     switch (msg) {
-    case WM_INITDIALOG:
-        SetWindowTextW(dlg, (L"re-gruntz " + widen(REGRUNTZ_VERSION) + L" Setup").c_str());
-        SendMessageW(dlg, WM_SETICON, ICON_BIG,
-                     reinterpret_cast<LPARAM>(LoadIconW(GetModuleHandleW(nullptr), MAKEINTRESOURCEW(1))));
-        SetDlgItemTextW(dlg, IDC_GAME, reg_get(L"GruntzDir").c_str());
-        SetDlgItemTextW(dlg, IDC_TARGET, (L"re-gruntz will be installed for you only, to " + install_dir()).c_str());
-        CheckDlgButton(dlg, IDC_DESKTOP, BST_CHECKED);
-        refresh(dlg);
-        return TRUE;
-    case WM_COMMAND:
-        switch (LOWORD(wp)) {
-        case IDC_GAME:
-            if (HIWORD(wp) == EN_CHANGE) refresh(dlg);
+        case WM_INITDIALOG:
+            SetWindowTextW(dlg, (L"re-gruntz " + widen(REGRUNTZ_VERSION) + L" Setup").c_str());
+            SendMessageW(dlg, WM_SETICON, ICON_BIG,
+                         reinterpret_cast<LPARAM>(LoadIconW(GetModuleHandleW(nullptr), MAKEINTRESOURCEW(1))));
+            SetDlgItemTextW(dlg, IDC_GAME, reg_get(L"GruntzDir").c_str());
+            SetDlgItemTextW(dlg, IDC_TARGET,
+                            (L"re-gruntz will be installed for you only, to " + install_dir()).c_str());
+            CheckDlgButton(dlg, IDC_DESKTOP, BST_CHECKED);
+            refresh(dlg);
             return TRUE;
-        case IDC_BROWSE:
-            browse(dlg);
-            return TRUE;
-        case IDOK:
-            on_install(dlg);
-            return TRUE;
-        case IDC_UNINSTALL:
-            on_uninstall(dlg);
-            return TRUE;
-        case IDCANCEL:
-            EndDialog(dlg, 0);
-            return TRUE;
-        }
-        break;
+        case WM_COMMAND:
+            switch (LOWORD(wp)) {
+                case IDC_GAME:
+                    if (HIWORD(wp) == EN_CHANGE) refresh(dlg);
+                    return TRUE;
+                case IDC_BROWSE:
+                    browse(dlg);
+                    return TRUE;
+                case IDOK:
+                    on_install(dlg);
+                    return TRUE;
+                case IDC_UNINSTALL:
+                    on_uninstall(dlg);
+                    return TRUE;
+                case IDCANCEL:
+                    EndDialog(dlg, 0);
+                    return TRUE;
+            }
+            break;
     }
     return FALSE;
 }
@@ -402,19 +415,28 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, LPWSTR, int) {
     bool quiet = false, desktop = false, force = false, remove = false;
     for (int i = 1; i < argc; ++i) {
         const std::wstring a = argv[i];
-        if (lstrcmpiW(a.c_str(), L"/S") == 0) quiet = true;
-        else if (lstrcmpiW(a.c_str(), L"/uninstall") == 0) remove = true;
-        else if (lstrcmpiW(a.c_str(), L"/desktop") == 0) desktop = true;
-        else if (lstrcmpiW(a.c_str(), L"/force") == 0) force = true;
-        else if (lstrcmpiW(a.c_str(), L"/game") == 0 && i + 1 < argc) game = trimmed(argv[++i]);
-        else if (lstrcmpiW(a.c_str(), L"/movies") == 0 && i + 1 < argc) g_movies = trimmed(argv[++i]);
+        if (lstrcmpiW(a.c_str(), L"/S") == 0)
+            quiet = true;
+        else if (lstrcmpiW(a.c_str(), L"/uninstall") == 0)
+            remove = true;
+        else if (lstrcmpiW(a.c_str(), L"/desktop") == 0)
+            desktop = true;
+        else if (lstrcmpiW(a.c_str(), L"/force") == 0)
+            force = true;
+        else if (lstrcmpiW(a.c_str(), L"/game") == 0 && i + 1 < argc)
+            game = trimmed(argv[++i]);
+        else if (lstrcmpiW(a.c_str(), L"/movies") == 0 && i + 1 < argc)
+            g_movies = trimmed(argv[++i]);
     }
     LocalFree(argv);
     note(L"re-gruntz-setup " + widen(REGRUNTZ_VERSION) + L" gestartet");
     int rc = 0;
-    if (quiet) rc = run_quiet(game, desktop, force, remove);
-    else if (remove) on_uninstall(nullptr);
-    else DialogBoxW(inst, MAKEINTRESOURCEW(IDD_SETUP), nullptr, dialog_proc);
+    if (quiet)
+        rc = run_quiet(game, desktop, force, remove);
+    else if (remove)
+        on_uninstall(nullptr);
+    else
+        DialogBoxW(inst, MAKEINTRESOURCEW(IDD_SETUP), nullptr, dialog_proc);
     note(L"Ende, Code " + std::to_wstring(rc));
     CoUninitialize();
     return rc;

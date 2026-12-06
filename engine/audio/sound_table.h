@@ -27,47 +27,47 @@ LevelMusic level_music_for_path(const std::string& wwd_path);
 
 // Musik außerhalb der Level. Zuordnung nach Dateinamen und Ordnern, vermutet.
 namespace music {
-constexpr const char* kMenuChord = "STATEZ/MENU/MIDIZ/CHORD.XMI";       // 2,2 s, kurzer Akkord im Menü
-constexpr const char* kCredits = "STATEZ/CREDITZ/MIDIZ/PLAY.XMI";       // gleich AREA1/MIDIZ/AMBIENT0.XMI
+constexpr const char* kMenuChord = "STATEZ/MENU/MIDIZ/CHORD.XMI";  // 2,2 s, kurzer Akkord im Menü
+constexpr const char* kCredits = "STATEZ/CREDITZ/MIDIZ/PLAY.XMI";  // gleich AREA1/MIDIZ/AMBIENT0.XMI
 constexpr const char* kCreditsLogo = "STATEZ/CREDITZ/MIDIZ/MONOLITH.XMI";
-constexpr const char* kMonolith = "GAME/MIDIZ/MONOLITH.XMI";            // Monolith-Logo
-constexpr const char* kCurse = "GAME/MIDIZ/CURSE.XMI";                  // 31 s, Zweck unbekannt
+constexpr const char* kMonolith = "GAME/MIDIZ/MONOLITH.XMI";  // Monolith-Logo
+constexpr const char* kCurse = "GAME/MIDIZ/CURSE.XMI";        // 31 s, Zweck unbekannt
 }  // namespace music
 
 // ---- Stimmen (GRUNTZ.VRZ) -------------------------------------------------------------------------
 
 enum class Voice {
-    SelectGrunt,     // Grunt angeklickt (CommandController.speakSelect)
-    SelectAngry,     // derselbe Grunt mehr als 2-mal hintereinander
-    SelectFuming,    // mehr als 4-mal
-    GoodCommand,     // Laufbefehl angenommen (speakCommand)
-    AttackCommand,   // Angriffsbefehl auf einen Gegner
-    BadCommand,      // kein Weg zum Ziel
-    Entrance,        // Grunt erscheint (GruntController, Level.ts)
-    Exit,            // Grunt erreicht den Ausgang (FortController)
-    EnemySees,       // Gegner-KI entdeckt einen Grunt (AIController)
-    SecretSwitch,    // geheimer Schalter (SwitchController)
-    SecretSpot,      // Wurmloch-Auslöser (WormholeTriggerController)
-    DamageTile,      // Stachelkachel (TileController)
-    DeathExplode,    // DeathController
-    DeathHole,       // TileController
-    DeathGoo,        // DeathController (Tod ohne eigene Stimme)
-    DeathKaraoke,    // DeathController (Tanz-Tod)
-    BombItem,        // Werkzeugstimmen (ToolController), ITEM = Werkzeug benutzt
+    SelectGrunt,    // Grunt angeklickt (CommandController.speakSelect)
+    SelectAngry,    // derselbe Grunt mehr als 2-mal hintereinander
+    SelectFuming,   // mehr als 4-mal
+    GoodCommand,    // Laufbefehl angenommen (speakCommand)
+    AttackCommand,  // Angriffsbefehl auf einen Gegner
+    BadCommand,     // kein Weg zum Ziel
+    Entrance,       // Grunt erscheint (GruntController, Level.ts)
+    Exit,           // Grunt erreicht den Ausgang (FortController)
+    EnemySees,      // Gegner-KI entdeckt einen Grunt (AIController)
+    SecretSwitch,   // geheimer Schalter (SwitchController)
+    SecretSpot,     // Wurmloch-Auslöser (WormholeTriggerController)
+    DamageTile,     // Stachelkachel (TileController)
+    DeathExplode,   // DeathController
+    DeathHole,      // TileController
+    DeathGoo,       // DeathController (Tod ohne eigene Stimme)
+    DeathKaraoke,   // DeathController (Tanz-Tod)
+    BombItem,       // Werkzeugstimmen (ToolController), ITEM = Werkzeug benutzt
     BrickItem,
     GauntletzItem,
     GooberItem,
     ShovelItem,
     SpyItem,
     WandItem,
-    ToobSplash,      // Schwimmring ins Wasser (MoveController)
-    KingJoy,         // König tanzt am Levelende (FortController)
+    ToobSplash,  // Schwimmring ins Wasser (MoveController)
+    KingJoy,     // König tanzt am Levelende (FortController)
     Count
 };
 
 struct VoiceSet {
-    const char* prefix;                  // Archivpfad ohne Variante und ohne ".WAV"
-    std::vector<const char*> variants;   // Endungen, eine wird gewählt
+    const char* prefix;                 // Archivpfad ohne Variante und ohne ".WAV"
+    std::vector<const char*> variants;  // Endungen, eine wird gewählt
 };
 
 const VoiceSet& voice_set(Voice v);
@@ -85,25 +85,25 @@ std::string area_trigger_voice_path(int group, int variant);
 
 namespace sound {
 // Gemeinsame Geräusche, Ereignis laut Dizgruntled-Controller in Klammern.
-constexpr const char* kFlagRise = "GAME/SOUNDZ/FLAGRISE";              // Kontrollpunkt erreicht
-constexpr const char* kBrickBreak = "GAME/SOUNDZ/BRICKBREAK";          // Mauerstein zerbricht
-constexpr const char* kFinishLevel = "GAME/SOUNDZ/FINISHLEVEL";        // Ausgang
-constexpr const char* kPowerup = "GAME/SOUNDZ/POWERUP";                // Powerup oder Geheimbuchstabe
-constexpr const char* kTreasure = "GAME/SOUNDZ/TREASURE";              // Münze, Werkzeug, Spielzeug
+constexpr const char* kFlagRise = "GAME/SOUNDZ/FLAGRISE";        // Kontrollpunkt erreicht
+constexpr const char* kBrickBreak = "GAME/SOUNDZ/BRICKBREAK";    // Mauerstein zerbricht
+constexpr const char* kFinishLevel = "GAME/SOUNDZ/FINISHLEVEL";  // Ausgang
+constexpr const char* kPowerup = "GAME/SOUNDZ/POWERUP";          // Powerup oder Geheimbuchstabe
+constexpr const char* kTreasure = "GAME/SOUNDZ/TREASURE";        // Münze, Werkzeug, Spielzeug
 constexpr const char* kWarpstoneFly = "GAME/SOUNDZ/WARPSTONEFLY";
 constexpr const char* kSwitchDown = "GAME/SOUNDZ/SWITCHDOWN";
 constexpr const char* kSwitchUp = "GAME/SOUNDZ/SWITCHUP";
 constexpr const char* kSecretSwitch = "GAME/SOUNDZ/SECRETSWITCH";
 constexpr const char* kTimeBomb = "GAME/SOUNDZ/TIMEBOMB1";
 constexpr const char* kTeleporterOpen = "GAME/SOUNDZ/TELEPORTEROPEN";
-constexpr const char* kTeleportLoop = "GAME/SOUNDZ/TELEPORTLOOP";      // Schleife
+constexpr const char* kTeleportLoop = "GAME/SOUNDZ/TELEPORTLOOP";  // Schleife
 constexpr const char* kTeleporterClose = "GAME/SOUNDZ/TELEPORTERCLOSE";
 constexpr const char* kGooCooking = "GAME/SOUNDZ/GOOCOOKING1";
 constexpr const char* kCookingComplete = "GAME/SOUNDZ/COOKINGCOMPLETE";
-constexpr const char* kSelect = "GAME/SOUNDZ/SELECT";                  // Name passt zur Auswahl, vermutet
-constexpr const char* kBadSelect = "GAME/SOUNDZ/BADSELECT";            // vermutet
-constexpr const char* kBootyLoop = "STATEZ/BOOTY/SOUNDZ/LOOP";         // Bootybildschirm, Schleife
-constexpr const char* kMenuLoop = "STATEZ/MENU/SOUNDZ/MENU";           // Menümusik als WAV (1,4 MB), vermutet
+constexpr const char* kSelect = "GAME/SOUNDZ/SELECT";           // Name passt zur Auswahl, vermutet
+constexpr const char* kBadSelect = "GAME/SOUNDZ/BADSELECT";     // vermutet
+constexpr const char* kBootyLoop = "STATEZ/BOOTY/SOUNDZ/LOOP";  // Bootybildschirm, Schleife
+constexpr const char* kMenuLoop = "STATEZ/MENU/SOUNDZ/MENU";    // Menümusik als WAV (1,4 MB), vermutet
 constexpr const char* kMenuSelect = "STATEZ/MENU/SOUNDZ/SELECT";
 constexpr const char* kMenuActivate = "STATEZ/MENU/SOUNDZ/ACTIVATE";
 // Grunt-Geräusche (AttackController, DeathController, TileController)

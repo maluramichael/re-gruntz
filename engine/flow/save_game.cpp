@@ -13,8 +13,8 @@ bool write_save_game(const std::string& path, const SaveGame& s) {
         << "time " << s.time_ms << "\n"
         << "camera " << s.cam_x << " " << s.cam_y << "\n";
     for (const GameCommand& c : s.commands)
-        out << c.time_ms << " " << char(c.kind) << " " << c.a << " " << c.b << " " << c.c << " " << c.d << " " << (c.add ? 1 : 0)
-            << "\n";
+        out << c.time_ms << " " << char(c.kind) << " " << c.a << " " << c.b << " " << c.c << " " << c.d << " "
+            << (c.add ? 1 : 0) << "\n";
     return bool(out);
 }
 
@@ -32,8 +32,10 @@ bool read_save_game(const std::string& path, SaveGame& s) {
         std::istringstream ls(line);
         std::string key;
         ls >> key;
-        if (key == "time") ls >> s.time_ms;
-        else if (key == "camera") ls >> s.cam_x >> s.cam_y;
+        if (key == "time")
+            ls >> s.time_ms;
+        else if (key == "camera")
+            ls >> s.cam_x >> s.cam_y;
         else if (!key.empty()) {
             GameCommand c;
             char kind = 0;

@@ -18,7 +18,9 @@ using namespace gruntz;
 using gruntz::test::check;
 
 namespace {
-std::string n(long long v) { return std::to_string(v); }
+std::string n(long long v) {
+    return std::to_string(v);
+}
 }  // namespace
 
 // 1. Skalierung (HANDBUCH.md Abschnitt 5 und 22): 10-%-Regel und 25-%-Grenze, Tabelle für 640x480.
@@ -82,8 +84,9 @@ GRUNTZ_TEST(display_window_modes) {
     RECT c = {};
     GetClientRect(h, &c);
     check((GetWindowLongA(h, GWL_STYLE) & WS_CAPTION) != 0, "Fenster: mit Titelleiste");
-    check(c.right == before.right && c.bottom == before.bottom,
-          "Fenster: alte Zeichenfläche " + n(before.right) + "x" + n(before.bottom) + " (" + n(c.right) + "x" + n(c.bottom) + ")");
+    check(c.right == before.right && c.bottom == before.bottom, "Fenster: alte Zeichenfläche " + n(before.right) + "x" +
+                                                                    n(before.bottom) + " (" + n(c.right) + "x" +
+                                                                    n(c.bottom) + ")");
 }
 
 // 4. Alt+Enter (Abschnitt 7): einmal umschalten, gehalten nicht nochmal, hin und her statt im Kreis, Enter keine
@@ -97,9 +100,11 @@ GRUNTZ_TEST(display_alt_enter) {
     check(window.mode() == Window::Mode::Borderless, "Fenster -> eingestellter Vollbildmodus (randlos)");
     check(!window.key_down(VK_RETURN), "Enter von Alt+Enter ist keine Taste");
     SendMessageA(h, WM_SYSKEYDOWN, VK_RETURN, alt | repeat);
-    check(!window.take_fullscreen_toggle() && window.mode() == Window::Mode::Borderless, "gehalten: kein zweites Umschalten");
+    check(!window.take_fullscreen_toggle() && window.mode() == Window::Mode::Borderless,
+          "gehalten: kein zweites Umschalten");
     SendMessageA(h, WM_SYSKEYDOWN, VK_RETURN, alt);
-    check(window.take_fullscreen_toggle() && window.mode() == Window::Mode::Windowed, "zweiter Druck: zurück ins Fenster");
+    check(window.take_fullscreen_toggle() && window.mode() == Window::Mode::Windowed,
+          "zweiter Druck: zurück ins Fenster");
     check(SendMessageA(h, WM_SYSCHAR, VK_RETURN, alt) == 0, "WM_SYSCHAR mit Enter verschluckt (kein Warnton)");
     SendMessageA(h, WM_KEYDOWN, VK_RETURN, 0);
     check(window.key_down(VK_RETURN), "Enter allein bleibt eine Taste");
@@ -141,7 +146,8 @@ GRUNTZ_TEST(display_mouse_capture) {
 //    Faktor 1,5), das Menü steht ab x = 106. Rand unscharf: getönt und dunkler als der Inhalt; schwarz: 0.
 GRUNTZ_TEST(display_borders) {
     const ViewFit f = fit_view(1280, 720, 640, 480, true);
-    check(f.view_w == 853 && f.view_h == 480 && f.dest_w == 1280 && f.dest_h == 720, "1280x720: Bild 853x480 auf das ganze Fenster");
+    check(f.view_w == 853 && f.view_h == 480 && f.dest_w == 1280 && f.dest_h == 720,
+          "1280x720: Bild 853x480 auf das ganze Fenster");
     const int x0 = (f.view_w - 640) / 2;
     const uint32_t red = rgb(192, 0, 0);
     for (bool blur : {true, false}) {
@@ -153,7 +159,8 @@ GRUNTZ_TEST(display_borders) {
         const uint32_t inside = s.pixels()[size_t(240) * size_t(f.view_w) + size_t(f.view_w / 2)];
         check(inside == red, std::string(blur ? "unscharf" : "schwarz") + ": Bildmitte unverändert");
         if (blur)
-            check(edge != 0 && ((edge >> 16) & 0xff) > 0 && ((edge >> 16) & 0xff) < 192, "unscharfer Rand: getönt und dunkler als der Inhalt");
+            check(edge != 0 && ((edge >> 16) & 0xff) > 0 && ((edge >> 16) & 0xff) < 192,
+                  "unscharfer Rand: getönt und dunkler als der Inhalt");
         else
             check(edge == 0, "schwarzer Rand: schwarz");
         check(s.pixels()[size_t(240) * size_t(f.view_w) + size_t(x0)] == red &&
@@ -208,10 +215,13 @@ GRUNTZ_TEST(test_memory_limit_active) {
         return;
     }
     JOBOBJECT_EXTENDED_LIMIT_INFORMATION info = {};
-    const bool ok = QueryInformationJobObject(nullptr, JobObjectExtendedLimitInformation, &info, sizeof(info), nullptr) != 0;
-    const unsigned long long want = (std::min)(mb * 1024 * 1024, static_cast<unsigned long long>(static_cast<SIZE_T>(-1)));
+    const bool ok =
+        QueryInformationJobObject(nullptr, JobObjectExtendedLimitInformation, &info, sizeof(info), nullptr) != 0;
+    const unsigned long long want =
+        (std::min)(mb * 1024 * 1024, static_cast<unsigned long long>(static_cast<SIZE_T>(-1)));
     // Windows rundet auf ganze Seiten ab (CI, 32 Bit: 0xFFFFFFFF wird 0xFFFFF000).
     const unsigned long long got = info.ProcessMemoryLimit;
-    check(ok && (info.BasicLimitInformation.LimitFlags & JOB_OBJECT_LIMIT_PROCESS_MEMORY) && got <= want && want - got < 4096,
+    check(ok && (info.BasicLimitInformation.LimitFlags & JOB_OBJECT_LIMIT_PROCESS_MEMORY) && got <= want &&
+              want - got < 4096,
           "Job Object begrenzt den Prozess auf " + std::to_string(info.ProcessMemoryLimit / (1024 * 1024)) + " MB");
 }

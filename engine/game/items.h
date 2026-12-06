@@ -16,10 +16,10 @@ enum class ItemType : uint8_t { None, Tool, Toy, Powerup, Curse, Reward, Utility
 struct ToolInfo {
     const char* name;
     int damage;
-    int rate;            // Zeit für einen Schritt von Kachel zu Kachel
-    int recharge;        // Ausdauer nach Angriff, 0 = keine Erholung nötig
-    int item_recharge;   // Ausdauer nach Werkzeuggebrauch (0 = wie recharge)
-    int attack_delay;    // Zeit bis zum Treffer
+    int rate;           // Zeit für einen Schritt von Kachel zu Kachel
+    int recharge;       // Ausdauer nach Angriff, 0 = keine Erholung nötig
+    int item_recharge;  // Ausdauer nach Werkzeuggebrauch (0 = wie recharge)
+    int attack_delay;   // Zeit bis zum Treffer
     int attack_idle_delay;
     int struck_delay;
     int death_duration;  // DEATH.ANI des Werkzeugs, 0 = 3500 (GOO)
@@ -63,22 +63,22 @@ bool is_water_tool(const std::string& tool);
 std::string pickup_voice_name(const std::string& item);
 
 // Teamfarben (Dizgruntled data.ts COLORS und buildLogic.ts TEAM_COLORS), KI-Namen (data.ts AI).
-const char* color_name(int32_t index);         // COLORS[index], "" außerhalb
-const char* team_color_name(int32_t team);     // TEAM_COLORS[team], "" außerhalb
-const char* ai_name(int32_t index);            // AI[index], "" für 0 oder außerhalb
+const char* color_name(int32_t index);      // COLORS[index], "" außerhalb
+const char* team_color_name(int32_t team);  // TEAM_COLORS[team], "" außerhalb
+const char* ai_name(int32_t index);         // AI[index], "" für 0 oder außerhalb
 // Werkzeug, das ein KI-Typ immer trägt (Dizgruntled buildLogic.ts AI_TOOLS), "" sonst.
 const char* ai_tool(const std::string& ai);
 
 // Sprachvarianten (Dizgruntled GruntVoices.ts). Pfad = Präfix + Variante + ".WAV", VoiceSet aus audio/sound_table.h.
-const VoiceSet& voices_select();         // VOICES/ACKNOWLEDGE/SELECTGRUNT
-const VoiceSet& voices_good_command();   // VOICES/ACKNOWLEDGE/GOODCOMMAND
-const VoiceSet& voices_bad_command();    // VOICES/ACKNOWLEDGE/BADCOMMAND
-const VoiceSet& voices_attack_command(); // VOICES/ACKNOWLEDGE/COMMANDATTACK
-const VoiceSet& voices_entry();          // VOICES/ENTRANCEZ/
-const VoiceSet& voices_exit();           // VOICES/EXITZ/
-const VoiceSet& voices_goo_death();      // VOICES/GRUNTZ/NORMALGRUNT/DEATH
-const VoiceSet& voices_spikez();         // VOICES/DAMAGETILE/DAMAGE
-const VoiceSet& voices_gauntletz();      // VOICES/GRUNTZ/GAUNTLETZGRUNT/ITEM
-const VoiceSet& voices_shovel();         // VOICES/GRUNTZ/SHOVELGRUNT/ITEM
+const VoiceSet& voices_select();          // VOICES/ACKNOWLEDGE/SELECTGRUNT
+const VoiceSet& voices_good_command();    // VOICES/ACKNOWLEDGE/GOODCOMMAND
+const VoiceSet& voices_bad_command();     // VOICES/ACKNOWLEDGE/BADCOMMAND
+const VoiceSet& voices_attack_command();  // VOICES/ACKNOWLEDGE/COMMANDATTACK
+const VoiceSet& voices_entry();           // VOICES/ENTRANCEZ/
+const VoiceSet& voices_exit();            // VOICES/EXITZ/
+const VoiceSet& voices_goo_death();       // VOICES/GRUNTZ/NORMALGRUNT/DEATH
+const VoiceSet& voices_spikez();          // VOICES/DAMAGETILE/DAMAGE
+const VoiceSet& voices_gauntletz();       // VOICES/GRUNTZ/GAUNTLETZGRUNT/ITEM
+const VoiceSet& voices_shovel();          // VOICES/GRUNTZ/SHOVELGRUNT/ITEM
 
 }  // namespace gruntz

@@ -16,7 +16,9 @@ using gruntz::test::check;
 
 namespace {
 
-std::string num(long long v) { return std::to_string(v); }
+std::string num(long long v) {
+    return std::to_string(v);
+}
 
 FrontendResult click(Frontend& f, const std::string& id, bool* found = nullptr) {
     int x = -1, y = -1;
@@ -86,7 +88,8 @@ GRUNTZ_TEST_DATA(feature_menu_title) {
     const Surface a = m.draw();
     for (int t = 0; t < 5000; t += 100) m.f.update(100, FrontendInput());
     const Surface b = m.draw();
-    check(lit(a) > 100000 && diff(a, b) > 50000, "nach 5000 ms das nächste Titelbild (" + num(diff(a, b)) + " Pixel anders)");
+    check(lit(a) > 100000 && diff(a, b) > 50000,
+          "nach 5000 ms das nächste Titelbild (" + num(diff(a, b)) + " Pixel anders)");
     click_at(m.f, 320, 240);
     check(m.f.state() == Frontend::State::Menu && m.f.page() == Frontend::Page::Main, "Klick: Hauptmenü");
 }
@@ -142,7 +145,8 @@ GRUNTZ_TEST_DATA(feature_menu_levels) {
     const Surface named = m.draw();
     long long name_px = 0;
     for (int yy = 400; yy < 480; ++yy)
-        for (int xx = 0; xx < 640; ++xx) name_px += plain.pixels()[size_t(yy * 640 + xx)] != named.pixels()[size_t(yy * 640 + xx)];
+        for (int xx = 0; xx < 640; ++xx)
+            name_px += plain.pixels()[size_t(yy * 640 + xx)] != named.pixels()[size_t(yy * 640 + xx)];
     check(name_px > 300, "Zeigen auf Level 2: Levelname unten eingeblendet (" + num(name_px) + " Pixel)");
     click(m.f, "STAGE2");
     check(m.f.state() == Frontend::State::Loading, "Klick: Ladebildschirm");
@@ -162,7 +166,8 @@ GRUNTZ_TEST_DATA(feature_menu_loading) {
     const Surface early = m.draw();
     m.f.update(1000, FrontendInput());
     const Surface late = m.draw();
-    check(m.f.state() == Frontend::State::Loading && diff(early, late) > 200, "Ladebalken wächst (" + num(diff(early, late)) + " Pixel)");
+    check(m.f.state() == Frontend::State::Loading && diff(early, late) > 200,
+          "Ladebalken wächst (" + num(diff(early, late)) + " Pixel)");
     int starts = 0;
     std::string path;
     auto step = [&](const FrontendInput& in) {
@@ -179,13 +184,15 @@ GRUNTZ_TEST_DATA(feature_menu_loading) {
     int yellow = 0;
     for (int y = 190; y < 290; ++y)
         for (int x = 0; x < 640; ++x) yellow += waiting.pixels()[size_t(y * 640 + x)] == rgb(255, 255, 0);
-    check(waiting.pixels()[size_t(60 * 640 + 40)] == 0x7F7F7F && late.pixels()[size_t(60 * 640 + 40)] == 0xFFFFFF && yellow > 1500,
+    check(waiting.pixels()[size_t(60 * 640 + 40)] == 0x7F7F7F && late.pixels()[size_t(60 * 640 + 40)] == 0xFFFFFF &&
+              yellow > 1500,
           "abgedunkelt mit gelber Aufforderung (" + num(yellow) + " Pixel)");
     FrontendInput key;
     key.key = true;
     step(key);
     for (int t = 0; t < 500; t += 16) step(FrontendInput());
-    check(starts == 1 && path == "AREA1/WORLDZ/LEVEL1.WWD", "Taste: StartLevel genau einmal mit Level 1 (" + num(starts) + ")");
+    check(starts == 1 && path == "AREA1/WORLDZ/LEVEL1.WWD",
+          "Taste: StartLevel genau einmal mit Level 1 (" + num(starts) + ")");
 
     FrontendInput right;
     right.mouse_right = true;
@@ -243,7 +250,8 @@ GRUNTZ_TEST_DATA(feature_menu_booty) {
     m2.f.show_booty(b);
     m2.f.update(16, FrontendInput());
     const Surface sb = m2.draw();
-    check(m.f.state() == Frontend::State::Booty && diff(sa, sb) > 200, "andere Werte, anderes Bild (" + num(diff(sa, sb)) + " Pixel)");
+    check(m.f.state() == Frontend::State::Booty && diff(sa, sb) > 200,
+          "andere Werte, anderes Bild (" + num(diff(sa, sb)) + " Pixel)");
     click_at(m.f, 320, 240);
     check(m.f.state() == Frontend::State::Booty, "Klick in den ersten 500 ms zählt nicht");
     m.f.update(500, FrontendInput());
@@ -282,7 +290,8 @@ GRUNTZ_TEST_DATA(feature_booty_letters) {
 GRUNTZ_TEST_DATA(feature_menu_help) {
     Menu m(game_dir);
     int pages = 0;
-    for (const RezEntry* e : m.data.list("STATEZ/HELP/SCREENZ")) pages += e->name.size() > 4 && e->name.substr(e->name.size() - 4) == ".PCX";
+    for (const RezEntry* e : m.data.list("STATEZ/HELP/SCREENZ"))
+        pages += e->name.size() > 4 && e->name.substr(e->name.size() - 4) == ".PCX";
     m.f.jump_to("main");
     click(m.f, "HELP");
     const Surface s = m.draw();

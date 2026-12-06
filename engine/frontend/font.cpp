@@ -90,8 +90,10 @@ void BitmapFont::draw(Surface& s, int x, int y, const std::string& text, uint32_
             uint32_t* dst = px + size_t(yy) * size_t(s.width());
             for (int xx = x0; xx < x1; ++xx) {
                 const unsigned a = src[xx - x];
-                if (a == 255) dst[xx] = color;
-                else if (a) dst[xx] = blend(dst[xx], color, a);
+                if (a == 255)
+                    dst[xx] = color;
+                else if (a)
+                    dst[xx] = blend(dst[xx], color, a);
             }
         }
         x += g->width;
@@ -139,8 +141,10 @@ std::vector<std::string> wrap_text(const BitmapFont& f, const std::string& text,
         word.clear();
     };
     for (char c : text) {
-        if (c == ' ') flush_word();
-        else word += c;
+        if (c == ' ')
+            flush_word();
+        else
+            word += c;
     }
     flush_word();
     if (!line.empty() || lines.empty()) lines.push_back(line);

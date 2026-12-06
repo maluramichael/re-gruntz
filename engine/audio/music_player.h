@@ -37,7 +37,7 @@ public:
     bool play_intro_then(const std::string& intro, const std::string& theme);
     void stop();
     bool playing();
-    double position();  // Sekunden im laufenden Stück
+    double position();         // Sekunden im laufenden Stück
     void set_volume(float v);  // 0..1, wirkt über Controller 7
 
     // Gewandeltes Stück aus dem Zwischenspeicher, nullptr wenn es fehlt.

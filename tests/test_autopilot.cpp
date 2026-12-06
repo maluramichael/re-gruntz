@@ -26,15 +26,20 @@ GRUNTZ_TEST_DATA(flow_autopilot_campaign) {
         try {
             LevelPlay lp(data, path, 640, 480, nullptr, true);
             const SolveResult r = solve_level(lp);
-            if (r.won) ++won;
-            else failed += "\n     " + path + ": " + r.detail;
-            if (r.has_warpstone) ++stones;
-            else std::printf("     ohne Warpstein im Level: %s\n", path.c_str());
+            if (r.won)
+                ++won;
+            else
+                failed += "\n     " + path + ": " + r.detail;
+            if (r.has_warpstone)
+                ++stones;
+            else
+                std::printf("     ohne Warpstein im Level: %s\n", path.c_str());
         } catch (const std::exception& ex) {
             failed += "\n     " + path + ": Ausnahme " + ex.what();
         }
     }
-    check(won == int(levels.size()), std::to_string(won) + " von " + std::to_string(levels.size()) + " Leveln bis zum Sieg" + failed);
+    check(won == int(levels.size()),
+          std::to_string(won) + " von " + std::to_string(levels.size()) + " Leveln bis zum Sieg" + failed);
     check(stones > 0, std::to_string(stones) + " Level mit Warpstein");
 }
 
@@ -43,8 +48,8 @@ GRUNTZ_TEST_DATA(flow_speed_script_and_replay) {
     const std::string script_file = "speed_test_script.txt", record_file = "speed_test_record.txt";
     std::ofstream(script_file) << "# Kommentar\nt=100:teleport,5,6\n+50:give GAUNTLETZ\n";
     const std::vector<ScriptStep> steps = parse_script(load_script_text("@" + script_file));
-    check(steps.size() == 2 && steps[0].kind == ScriptStep::Kind::Teleport && steps[0].v[1] == 6 && steps[1].time_ms == 150 &&
-              steps[1].text == "GAUNTLETZ",
+    check(steps.size() == 2 && steps[0].kind == ScriptStep::Kind::Teleport && steps[0].v[1] == 6 &&
+              steps[1].time_ms == 150 && steps[1].text == "GAUNTLETZ",
           "Skript aus Datei mit teleport und give");
     const GameData data(game_dir);
     uint32_t recorded_at = 0;

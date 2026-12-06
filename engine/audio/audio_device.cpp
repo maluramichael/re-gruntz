@@ -152,8 +152,10 @@ unsigned __stdcall AudioDevice::thread_main(void* self) {
 void AudioDevice::run() {
     while (WaitForSingleObject(stop_event_, kServiceMs) == WAIT_TIMEOUT) {
         try {
-            if (output_) service();
-            else service_silent();
+            if (output_)
+                service();
+            else
+                service_silent();
         } catch (const std::exception& e) {
             // Gerät weg: ab hier still weiter, damit Töne enden und das Spiel nichts merkt.
             log_line("Ton: Ausgabe beendet, läuft still weiter: %s", e.what());
@@ -168,8 +170,8 @@ void AudioDevice::run() {
 void AudioDevice::service_silent() {
     LARGE_INTEGER now;
     QueryPerformanceCounter(&now);
-    const uint64_t due = uint64_t(double(now.QuadPart - silent_start_.QuadPart) / double(qpc_freq_.QuadPart) *
-                                  mixer_.rate());
+    const uint64_t due =
+        uint64_t(double(now.QuadPart - silent_start_.QuadPart) / double(qpc_freq_.QuadPart) * mixer_.rate());
     if (due <= silent_frames_) return;
     // Nach langem Stillstand (Haltepunkt, Ruhezustand) nicht Minuten nachmischen.
     const size_t frames = size_t((std::min<uint64_t>)(due - silent_frames_, mixer_.rate()));

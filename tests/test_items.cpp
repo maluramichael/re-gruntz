@@ -73,14 +73,16 @@ GRUNTZ_TEST_DATA(item_megaphone) {
     });
     check(phone, "Stimme kündigt die Schaufel an (VOICES/MEGAPHONEZ/SHOVELZPHONEZ)");
     const long long in = m.run_until(3000, [&] { return !m.game.machine_slots()[0].empty(); });
-    check(in >= 900 && m.game.machine_slots()[0] == "SHOVEL", "Schaufel (score 0) zuerst in Reihe 0 der Grunt-Maschine");
+    check(in >= 900 && m.game.machine_slots()[0] == "SHOVEL",
+          "Schaufel (score 0) zuerst in Reihe 0 der Grunt-Maschine");
     m.run_until(3000, [&] { return m.idle(g); });
     check(m.game.give_slot(0, g) && m.game.machine_slots()[0].empty(), "Schaufel aus der Maschine an den Grunt");
     m.run_until(3000, [&] { return m.idle(g); });
     check(m.info(g).tool == "SHOVEL", "Grunt hat die Schaufel");
     m.walk(g, 7, 2);
     m.run(1500);
-    check(m.game.machine_slots()[4] == "BEACHBALL", "zweites Megaphon: Wasserball in Reihe 1 (" + m.game.machine_slots()[4] + ")");
+    check(m.game.machine_slots()[4] == "BEACHBALL",
+          "zweites Megaphon: Wasserball in Reihe 1 (" + m.game.machine_slots()[4] + ")");
 }
 
 // Items | Toy box: eigene Kiste gibt das Spielzeug zurück, ein Gegner spielt sofort damit (PickupController TOYBOX).
@@ -123,10 +125,12 @@ GRUNTZ_TEST_DATA(item_megaphone_levels) {
         ++levels;
         if (lp.game().next_megaphone_item() == pickup_item(first->points)) ++right;
     }
-    check(levels >= 25 && right == levels, num(right) + " von " + num(levels) + " Leveln mit Megaphon kennen den ersten Gegenstand");
+    check(levels >= 25 && right == levels,
+          num(right) + " von " + num(levels) + " Leveln mit Megaphon kennen den ersten Gegenstand");
 }
 
-// Rules | Warpstein: stirbt der Träger, ist das Level verloren; er tauscht den Stein nicht gegen ein Werkzeug (Karte 3453).
+// Rules | Warpstein: stirbt der Träger, ist das Level verloren; er tauscht den Stein nicht gegen ein Werkzeug (Karte
+// 3453).
 GRUNTZ_TEST_DATA(item_warpstone_lost) {
     Mini m(game_dir, 16, 10);
     m.grunt(2, 4);

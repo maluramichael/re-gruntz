@@ -1,15 +1,15 @@
 #include "flow/session.h"
 
 #include <algorithm>
-#include <fstream>
 #include <exception>
+#include <fstream>
 #include <stdexcept>
 
 #include "assets/rez_archive.h"
 #include "core/file.h"
+#include "core/log.h"
 #include "flow/autopilot.h"
 #include "flow/save_game.h"
-#include "core/log.h"
 #include "gfx/surface.h"
 #include "scene/sprite_cache.h"
 
@@ -24,7 +24,8 @@ std::string find_level_path(const GameData& data, const std::string& level) {
     if (!numeric) {
         std::string p = normalize_rez_path(level);
         if (p.size() < 4 || p.compare(p.size() - 4, 4, ".WWD") != 0) p += ".WWD";
-        // Battlez-Karten haben Leerzeichen im Namen; auf der Kommandozeile geht auch "_" (-level GAME/BATTLEZ/RUMBLE_IN_THE_ROCKZ).
+        // Battlez-Karten haben Leerzeichen im Namen; auf der Kommandozeile geht auch "_" (-level
+        // GAME/BATTLEZ/RUMBLE_IN_THE_ROCKZ).
         if (!data.find(p)) {
             std::string alt = p;
             std::replace(alt.begin(), alt.end(), '_', ' ');
@@ -100,7 +101,9 @@ bool Session::save_game() {
     return ok;
 }
 
-bool Session::load_game() { return !save_path_.empty() && load_game_from(save_path_); }
+bool Session::load_game() {
+    return !save_path_.empty() && load_game_from(save_path_);
+}
 
 bool Session::load_game_from(const std::string& path) {
     SaveGame s;
@@ -188,9 +191,13 @@ void Session::set_size(int width, int height) {
     if (level_) level_->set_view_size(width, height);
 }
 
-bool Session::jump_to(const std::string& target) { return frontend_.jump_to(target); }
+bool Session::jump_to(const std::string& target) {
+    return frontend_.jump_to(target);
+}
 
-void Session::start_level(const std::string& level_path) { enter_level(level_path); }
+void Session::start_level(const std::string& level_path) {
+    enter_level(level_path);
+}
 
 bool Session::restart_level() {
     if (!level_) return false;
@@ -263,9 +270,10 @@ void Session::leave_level(bool booty) {
     const bool final_level = level_->state() == GameState::Won && level_->path() == "AREA8/WORLDZ/LEVEL32.WWD";
     if (booty) {
         last_booty_ = level_->booty();
-        log_line("Level %s beendet (%s): %d ms, Münzen %d von %d, Geheimnisse %d von %d, %d Tode", level_->path().c_str(),
-                 level_->state() == GameState::Won ? "geschafft" : "verloren", last_booty_.time_ms, last_booty_.coins,
-                 last_booty_.coins_total, last_booty_.secrets, last_booty_.secrets_total, last_booty_.deaths);
+        log_line("Level %s beendet (%s): %d ms, Münzen %d von %d, Geheimnisse %d von %d, %d Tode",
+                 level_->path().c_str(), level_->state() == GameState::Won ? "geschafft" : "verloren",
+                 last_booty_.time_ms, last_booty_.coins, last_booty_.coins_total, last_booty_.secrets,
+                 last_booty_.secrets_total, last_booty_.deaths);
         frontend_.show_booty(last_booty_);
     } else {
         log_line("Level %s verlassen", level_->path().c_str());
@@ -282,7 +290,8 @@ int Session::screen_id() const {
     if (level_ || movie_) return -1;
     const int state = int(frontend_.state());
     if (frontend_.state() != Frontend::State::Menu) return state * 1000;
-    return state * 1000 + int(frontend_.page()) * 10 + (frontend_.page() == Frontend::Page::Area ? frontend_.area() : 0);
+    return state * 1000 + int(frontend_.page()) * 10 +
+           (frontend_.page() == Frontend::Page::Area ? frontend_.area() : 0);
 }
 
 void Session::update_music() {
@@ -370,7 +379,8 @@ void Session::update(int ms, const SessionInput& in) {
             set_paused(!paused_);
             log_line(paused_ ? "Pause" : "weiter");
         }
-        const bool restart_press = eff.restart && !restart_was_down_, checkpoint_press = eff.checkpoint && !checkpoint_was_down_;
+        const bool restart_press = eff.restart && !restart_was_down_,
+                   checkpoint_press = eff.checkpoint && !checkpoint_was_down_;
         restart_was_down_ = eff.restart;
         checkpoint_was_down_ = eff.checkpoint;
         if (restart_press && restart_level()) return;
@@ -389,11 +399,16 @@ void Session::update(int ms, const SessionInput& in) {
         li.ctrl = eff.ctrl;
         level_->update(ms, li);
         for (const std::string& r : level_->take_requests()) {
-            if (r == "save") save_game();
-            else if (r == "load" && load_game()) return;
-            else if (r == "music" || r == "sfx") toggle_sound(r == "music");
-            else if (r == "help") open_over_level(true);
-            else log_line("Taste: %s (nicht umgesetzt)", r.c_str());
+            if (r == "save")
+                save_game();
+            else if (r == "load" && load_game())
+                return;
+            else if (r == "music" || r == "sfx")
+                toggle_sound(r == "music");
+            else if (r == "help")
+                open_over_level(true);
+            else
+                log_line("Taste: %s (nicht umgesetzt)", r.c_str());
         }
         const std::string secret = level_->take_secret_level();
         if (!secret.empty()) {
@@ -439,31 +454,32 @@ void Session::draw(Surface& target) {
     }
     target.clear(rgb(0, 0, 0));
     frontend_.draw(target);
-    if (blur_borders_) target.fill_backdrop((width_ - kFrontendW) / 2, (height_ - kFrontendH) / 2, kFrontendW, kFrontendH);
+    if (blur_borders_)
+        target.fill_backdrop((width_ - kFrontendW) / 2, (height_ - kFrontendH) / 2, kFrontendW, kFrontendH);
 }
 
 bool Session::locate(const ScriptStep& step, int& x, int& y) {
     switch (step.kind) {
-    case ScriptStep::Kind::Button:
-        // Im Level: Knöpfe und Reiter der Seitenleiste ("PAUSE", "QUIT", "TAB:GAMETAB").
-        if (level_ && !frontend_.over_level()) {
-            if (level_->quit_dialog()) return level_->quit_dialog_button(step.text, x, y);
-            return level_->side_bar() && level_->side_bar()->button_center(step.text, level_->play_w(), x, y);
-        }
-        if (!frontend_.button_center(step.text, x, y)) return false;
-        // Knöpfe liegen in 640x480, das Frontend zeichnet diese Fläche mittig.
-        x += (width_ - kFrontendW) / 2;
-        y += (height_ - kFrontendH) / 2;
-        return true;
-    case ScriptStep::Kind::Grunt:
-        return level_ && level_->own_grunt_screen(step.v[0], x, y);
-    case ScriptStep::Kind::Tile:
-    case ScriptStep::Kind::RightTile:
-        if (!level_) return false;
-        level_->tile_screen(step.v[0], step.v[1], x, y);
-        return true;
-    default:
-        return false;
+        case ScriptStep::Kind::Button:
+            // Im Level: Knöpfe und Reiter der Seitenleiste ("PAUSE", "QUIT", "TAB:GAMETAB").
+            if (level_ && !frontend_.over_level()) {
+                if (level_->quit_dialog()) return level_->quit_dialog_button(step.text, x, y);
+                return level_->side_bar() && level_->side_bar()->button_center(step.text, level_->play_w(), x, y);
+            }
+            if (!frontend_.button_center(step.text, x, y)) return false;
+            // Knöpfe liegen in 640x480, das Frontend zeichnet diese Fläche mittig.
+            x += (width_ - kFrontendW) / 2;
+            y += (height_ - kFrontendH) / 2;
+            return true;
+        case ScriptStep::Kind::Grunt:
+            return level_ && level_->own_grunt_screen(step.v[0], x, y);
+        case ScriptStep::Kind::Tile:
+        case ScriptStep::Kind::RightTile:
+            if (!level_) return false;
+            level_->tile_screen(step.v[0], step.v[1], x, y);
+            return true;
+        default:
+            return false;
     }
 }
 

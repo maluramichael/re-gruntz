@@ -328,7 +328,8 @@ GRUNTZ_TEST_DATA(mouse_oven_and_shredder) {
     check(lp.game().cooked_grunts() > 0, "ein Grunt ist gebacken");
     TilePos pad{-1, -1};
     for (const WwdObject& o : lp.level().main_plane().objects)
-        if (o.logic == "GruntCreationPoint" && pad.x < 0 && lp.game().creation_pad(tile_at(o.x, o.y))) pad = tile_at(o.x, o.y);
+        if (o.logic == "GruntCreationPoint" && pad.x < 0 && lp.game().creation_pad(tile_at(o.x, o.y)))
+            pad = tile_at(o.x, o.y);
     check(pad.x >= 0, "eigener Erschaffungspunkt");
     if (pad.x < 0) return;
     // Den Grunt, der darauf steht, auf die nächste freie Kachel daneben setzen.
@@ -373,7 +374,8 @@ GRUNTZ_TEST_DATA(mouse_oven_and_shredder) {
     frame(ox, oven_y(oven), true);
     frame(px, py, true);
     frame(px, py, false);
-    check(own() == before + 1 && lp.game().grunt_at(pad) != 0 && lp.game().commands().back().kind == GameCommand::Kind::DropGrunt &&
+    check(own() == before + 1 && lp.game().grunt_at(pad) != 0 &&
+              lp.game().commands().back().kind == GameCommand::Kind::DropGrunt &&
               lp.game().commands().back().c == oven + 1,
           "auf den Erschaffungspunkt gezogen: neuer Grunt, Befehl mit Ofennummer");
 
@@ -420,6 +422,7 @@ GRUNTZ_TEST_DATA(mouse_oven_and_shredder) {
     check(lp.side_bar()->dragging() == slot, "Chip gegriffen");
     frame(560, 466, true);
     frame(560, 466, false);
-    check(lp.game().machine_slots()[size_t(slot)].empty() && lp.game().commands().back().kind == GameCommand::Kind::Shred,
-          "in den Schredder gezogen: weg, steht im Spielstand");
+    check(
+        lp.game().machine_slots()[size_t(slot)].empty() && lp.game().commands().back().kind == GameCommand::Kind::Shred,
+        "in den Schredder gezogen: weg, steht im Spielstand");
 }

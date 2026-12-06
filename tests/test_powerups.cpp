@@ -13,7 +13,9 @@ using namespace gruntz::test;
 
 namespace {
 
-int chebyshev_distance(TilePos a, TilePos b) { return std::max(std::abs(a.x - b.x), std::abs(a.y - b.y)); }
+int chebyshev_distance(TilePos a, TilePos b) {
+    return std::max(std::abs(a.x - b.x), std::abs(a.y - b.y));
+}
 
 // Spieler bei (2,4) hebt das Powerup auf (3,4) auf und steht danach dort.
 struct PowerupLevel {
@@ -130,14 +132,16 @@ GRUNTZ_TEST_DATA(powerup_reactivearmor) {
     p.start();
     const int32_t club = p.foe;
     p.m.run_until(15000, [&] { return p.m.info(p.me).health < 20; });
-    check(p.m.info(p.me).health == 18 && p.m.info(club).health == 14,
-          "Keule 8: Träger verliert 2, Angreifer 6 (" + num(p.m.info(p.me).health) + ", " + num(p.m.info(club).health) + ")");
+    check(p.m.info(p.me).health == 18 && p.m.info(club).health == 14, "Keule 8: Träger verliert 2, Angreifer 6 (" +
+                                                                          num(p.m.info(p.me).health) + ", " +
+                                                                          num(p.m.info(club).health) + ")");
 }
 
 // Attributes | Werte der Attributdatei (Karte 3269): Tempo, Ladezeit, Powerup-Dauer (Vorgabe und am Chip), Bekehrung
 // ohne Zeitende, Wegstoßen, Warpstein-Teil nach der Levelnummer, Schutz nach dem Abwurf.
 GRUNTZ_TEST_DATA(attribute_values) {
-    check(tool_info("SPRING").rate == 800 && tool_info("BOMB").recharge == 2000, "Feder 800 ms je Kachel, Bombe lädt 2000 ms");
+    check(tool_info("SPRING").rate == 800 && tool_info("BOMB").recharge == 2000,
+          "Feder 800 ms je Kachel, Bombe lädt 2000 ms");
 
     // Restzeit nach dem Aufheben; start() wartet die 1240 ms der Aufhebe-Animation schon ab.
     for (int chip : {0, 10000}) {
@@ -173,7 +177,8 @@ GRUNTZ_TEST_DATA(attribute_values) {
         redrawn |= o.kind == ObjectChange::Kind::Recolor && o.image_set.find("WARPSTONEZ3") != std::string::npos;
     const int32_t g = w.ready(2, 4);
     w.walk(g, 3, 4);
-    check(w.info(g).tool == "WARPSTONEZ3" && redrawn, "Level 23: Teil 3 statt des gezeichneten 4 (" + w.info(g).tool + ")");
+    check(w.info(g).tool == "WARPSTONEZ3" && redrawn,
+          "Level 23: Teil 3 statt des gezeichneten 4 (" + w.info(g).tool + ")");
 
     const GameData data(game_dir);
     const WwdLevel level = WwdLevel::decode(data.load("GAME/BATTLEZ/RUMBLE IN THE ROCKZ.WWD"));

@@ -42,7 +42,9 @@ struct TimedSink : SoundSink {
     int position_ms(Handle h) override { return h && h == clip ? heard : -1; }
 };
 
-bool at(const MoviePlay& m, int ms) { return std::abs(m.frame() - int(ms / m.frame_ms())) <= 1; }
+bool at(const MoviePlay& m, int ms) {
+    return std::abs(m.frame() - int(ms / m.frame_ms())) <= 1;
+}
 
 }  // namespace
 
@@ -92,7 +94,8 @@ GRUNTZ_TEST_DATA(sync_tick_rates) {
           "50 Hz, 60 Hz und Zeitraffer enden beim selben Filmbild (" + std::to_string(frame[0]) + ", " +
               std::to_string(frame[1]) + ", " + std::to_string(frame[2]) + ")");
     re::Timeline t(1000.0, 100);
-    check(t.due(0.02, 4) == 80 && t.due(5.0) == 100, "Zeitquelle: Zeitraffer vervielfacht, lange Pausen werden gekappt");
+    check(t.due(0.02, 4) == 80 && t.due(5.0) == 100,
+          "Zeitquelle: Zeitraffer vervielfacht, lange Pausen werden gekappt");
 }
 
 GRUNTZ_TEST_DATA(sync_jumps) {
@@ -106,7 +109,8 @@ GRUNTZ_TEST_DATA(sync_jumps) {
     for (int i = 0; i < 500; ++i) s.update(20, in);
     // (b) Laden: Kontrollpunkt und Spielstand.
     s.level()->save_checkpoint();
-    check(s.restart_from_checkpoint() && sink.loops.size() == loops, "nach dem Kontrollpunkt laufen die Dauergeräusche wieder");
+    check(s.restart_from_checkpoint() && sink.loops.size() == loops,
+          "nach dem Kontrollpunkt laufen die Dauergeräusche wieder");
     s.set_save_file("sync_test_save.txt");
     check(s.save_game() && s.load_game() && sink.loops.size() == loops, "nach dem Laden genau einmal");
     std::remove("sync_test_save.txt");

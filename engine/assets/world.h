@@ -14,7 +14,8 @@ struct WwdRect {
 // Objekt eines Levels (Logik wie "EyeCandy", "Brickz", "GruntStartingPoint" plus Bild und Werte).
 // Fester Teil 284 Byte, danach Name, Logik, Bild und Ton mit den Längen aus dem Kopf (ohne Nullbyte).
 // Feldnamen aus OpenClaw libwap/libwap.h (WwdObject), die Gruntz-Bedeutung einzelner Felder
-// (powerup = Werkzeug/Spielzeug, points = Team u. a.) steht in Dizgruntled client/src/logic und ist noch nicht übernommen.
+// (powerup = Werkzeug/Spielzeug, points = Team u. a.) steht in Dizgruntled client/src/logic und ist noch nicht
+// übernommen.
 struct WwdObject {
     int32_t id = 0;
     std::string name, logic, image_set, sound;
@@ -55,7 +56,8 @@ struct WwdPlane {
 };
 
 // Kachelbeschreibung (WapWorld-Attribute). Gruntz entscheidet das Verhalten über die Kachelnummer
-// (Dizgruntled data/TileTypes.ts); die Einträge hier sind in den Original-Leveln alle "einfach, 32x32, 0" (gesehen in LEVEL1).
+// (Dizgruntled data/TileTypes.ts); die Einträge hier sind in den Original-Leveln alle "einfach, 32x32, 0" (gesehen in
+// LEVEL1).
 struct WwdTileDescription {
     uint32_t type = 0;  // 1 einfach, 2 doppelt
     uint32_t width = 0, height = 0;

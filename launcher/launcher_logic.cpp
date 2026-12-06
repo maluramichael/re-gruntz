@@ -34,47 +34,47 @@ bool argument_value(const LauncherSwitch& s, const std::wstring& v, std::wstring
     if (v.find(L'"') != std::wstring::npos) return false;
     long a = 0, b = 0;
     switch (s.kind) {
-    case SwitchKind::Text: {
-        if (std::string(s.name) == "menu" && v[0] == L'-') return false;  // die Engine läse es als Schalter
-        // Backslashes vor dem schließenden Anführungszeichen verdoppeln (Regel von CommandLineToArgvW und der CRT).
-        const size_t last = v.find_last_not_of(L'\\');
-        const size_t slashes = v.size() - (last == std::wstring::npos ? 0 : last + 1);
-        out = L" \"" + v + std::wstring(slashes, L'\\') + L"\"";
-        return true;
-    }
-    case SwitchKind::Factor: {
-        std::wstring n = v;
-        if (n.back() == L'x') n.pop_back();
-        if (!integer(n, a) || a < 1 || a > 1000) return false;
-        if (a > 1) out = L" " + std::to_wstring(a);
-        return true;
-    }
-    case SwitchKind::Seconds: {
-        std::wstring n = v;
-        for (wchar_t& c : n)
-            if (c == L',') c = L'.';
-        wchar_t* end = nullptr;
-        const double t = std::wcstod(n.c_str(), &end);
-        if (*end || !(t > 0 && t < 1e6)) return false;
-        out = L" " + n;
-        return true;
-    }
-    case SwitchKind::Size: {
-        const size_t x = v.find(L'x');
-        if (x == std::wstring::npos || !integer(v.substr(0, x), a) || !integer(v.substr(x + 1), b) || a < 320 ||
-            a > 8192 || b < 240 || b > 8192)
-            return false;
-        out = L" " + v;
-        return true;
-    }
-    case SwitchKind::Pair: {
-        const std::vector<std::wstring> w = words(v);
-        if (w.size() != 2 || !integer(w[0], a) || !integer(w[1], b)) return false;
-        out = L" " + std::to_wstring(a) + L" " + std::to_wstring(b);
-        return true;
-    }
-    default:
-        return true;
+        case SwitchKind::Text: {
+            if (std::string(s.name) == "menu" && v[0] == L'-') return false;  // die Engine läse es als Schalter
+            // Backslashes vor dem schließenden Anführungszeichen verdoppeln (Regel von CommandLineToArgvW und der CRT).
+            const size_t last = v.find_last_not_of(L'\\');
+            const size_t slashes = v.size() - (last == std::wstring::npos ? 0 : last + 1);
+            out = L" \"" + v + std::wstring(slashes, L'\\') + L"\"";
+            return true;
+        }
+        case SwitchKind::Factor: {
+            std::wstring n = v;
+            if (n.back() == L'x') n.pop_back();
+            if (!integer(n, a) || a < 1 || a > 1000) return false;
+            if (a > 1) out = L" " + std::to_wstring(a);
+            return true;
+        }
+        case SwitchKind::Seconds: {
+            std::wstring n = v;
+            for (wchar_t& c : n)
+                if (c == L',') c = L'.';
+            wchar_t* end = nullptr;
+            const double t = std::wcstod(n.c_str(), &end);
+            if (*end || !(t > 0 && t < 1e6)) return false;
+            out = L" " + n;
+            return true;
+        }
+        case SwitchKind::Size: {
+            const size_t x = v.find(L'x');
+            if (x == std::wstring::npos || !integer(v.substr(0, x), a) || !integer(v.substr(x + 1), b) || a < 320 ||
+                a > 8192 || b < 240 || b > 8192)
+                return false;
+            out = L" " + v;
+            return true;
+        }
+        case SwitchKind::Pair: {
+            const std::vector<std::wstring> w = words(v);
+            if (w.size() != 2 || !integer(w[0], a) || !integer(w[1], b)) return false;
+            out = L" " + std::to_wstring(a) + L" " + std::to_wstring(b);
+            return true;
+        }
+        default:
+            return true;
     }
 }
 

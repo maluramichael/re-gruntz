@@ -186,8 +186,9 @@ GRUNTZ_TEST_DATA(feature_voice_trigger) {
     m.walk(g, 4, 4);
     m.walk(g, 6, 4);
     const int again = count();
-    check(outside == 0 && first == 1 && again == 0, "außerhalb still, im Rechteck einmal CONFUSEDA, danach nie wieder (" +
-                                                         num(outside) + "/" + num(first) + "/" + num(again) + ")");
+    check(outside == 0 && first == 1 && again == 0,
+          "außerhalb still, im Rechteck einmal CONFUSEDA, danach nie wieder (" + num(outside) + "/" + num(first) + "/" +
+              num(again) + ")");
 }
 
 // Objects | Kitchen slime (SlimeController): läuft am Rand des Rechtecks Start/Ende entlang (speed ms je Kachel),
@@ -231,7 +232,8 @@ GRUNTZ_TEST_DATA(feature_rolling_ball) {
         for (const WwdObject& o : lv.main_plane().objects)
             if (o.logic == "RollingBall") ++balls, bad += !valid_dir_suffix(o.image_set);
     }
-    check(balls > 0 && bad == 0, "Kugeln mit Richtung im Bildverweis: " + num(long long(balls)) + ", ohne " + num(long long(bad)));
+    check(balls > 0 && bad == 0,
+          "Kugeln mit Richtung im Bildverweis: " + num(long long(balls)) + ", ohne " + num(long long(bad)));
     Mini m(game_dir, 16, 10);
     m.grunt(12, 6);  // steht beim Laden auf der Bahn, die Kugel braucht 9 Kacheln zu 300 ms
     WwdObject& b = m.add("RollingBall", 3, 6);
@@ -241,7 +243,8 @@ GRUNTZ_TEST_DATA(feature_rolling_ball) {
     const int32_t g = m.game.grunt_at(TilePos{12, 6});
     long long at = 0;
     const std::string kind = death_of(m, g, 6000, at);
-    check(kind == "SQUASH" && at >= 2500 && at <= 2800, "Kugel rollt nach Osten und zerquetscht (" + kind + ", " + num(at) + " ms)");
+    check(kind == "SQUASH" && at >= 2500 && at <= 2800,
+          "Kugel rollt nach Osten und zerquetscht (" + kind + ", " + num(at) + " ms)");
 }
 
 // Objects | Object droppers (ObjectDropperController, PoopController): der Flieger zieht über die Karte; kommt er
@@ -279,7 +282,8 @@ GRUNTZ_TEST_DATA(flow_secret_level) {
         for (const WwdObject& o : s.level()->level().main_plane().objects)
             if (o.logic == "SecretLevelTrigger") trig = tile_at(o.x, o.y);
         const bool placed = trig.x >= 0 && (!yoyo || g.give_toy(id, "YOYO")) && g.place_grunt(id, trig, true);
-        for (int t = 0; t < 400 && s.level() && s.level()->path() == "AREA1/WORLDZ/LEVEL1.WWD"; t += 20) s.update(20, idle);
+        for (int t = 0; t < 400 && s.level() && s.level()->path() == "AREA1/WORLDZ/LEVEL1.WWD"; t += 20)
+            s.update(20, idle);
         return placed ? (s.level() ? s.level()->path() : std::string("kein Level")) : std::string("nicht gesetzt");
     };
     const std::string without = run(false), with = run(true);

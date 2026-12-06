@@ -20,6 +20,8 @@ inline bool background_mode() {
 }
 
 // Für diesen Prozess und seine Kinder einschalten.
-inline void set_background_mode() { _putenv_s("GRUNTZ_BACKGROUND", "1"); }
+inline void set_background_mode() {
+    _putenv_s("GRUNTZ_BACKGROUND", "1");
+}
 
 }  // namespace gruntz

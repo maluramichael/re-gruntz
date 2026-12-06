@@ -4,25 +4,26 @@
 
 // ---- Zahlen (ATTRIBUTEZ.TXT) ----
 static constexpr uint32_t kBattleTickMs = 100;
-static constexpr uint32_t kTimePerGoo = 600;           // [Multiplayer] TimePerGoo: Brunnen +1
-static constexpr int kWellFull = 100;                  // bei 100 backt ein Grunt
-static constexpr uint32_t kOvenBakeMs = 5000;          // GruntOvenDelay 200 ms mal 25 Schritte
-static constexpr uint32_t kTimePerResource = 15000;    // [Multiplayer] TimePerResource: Grunt-Maschine liefert einen Gegenstand
-static constexpr uint32_t kBattleEndDelay = 3000;      // Verzögerung bis Sieg/Niederlage (FUN_0047c2a0)
-static constexpr uint32_t kBattleExitMs = 2000;        // Ausgangs-Animation des erobernden Grunts (Dauer vermutet)
-static constexpr uint32_t kCurseMs = 30000;            // Fluchdauer (FUN_004d8a30 und Geschwister)
-static constexpr int kGruntRatio = 25;                 // [Battlez] GruntRatio
-static constexpr int kDefenderChance = 25;             // [Battlez] DefenderChance
-static constexpr uint32_t kAiGruntTimeMs = 15000;      // [Battlez] GruntCreationTime
-static constexpr uint32_t kAiResourceTimeMs = 1750;    // [Battlez] ResourceCreationTime
-static constexpr int kAiPercent[3] = {100, 50, 33};    // easy; normal (Schlüsselfehler der Exe: 50 statt 66); hard
+static constexpr uint32_t kTimePerGoo = 600;   // [Multiplayer] TimePerGoo: Brunnen +1
+static constexpr int kWellFull = 100;          // bei 100 backt ein Grunt
+static constexpr uint32_t kOvenBakeMs = 5000;  // GruntOvenDelay 200 ms mal 25 Schritte
+static constexpr uint32_t kTimePerResource =
+    15000;  // [Multiplayer] TimePerResource: Grunt-Maschine liefert einen Gegenstand
+static constexpr uint32_t kBattleEndDelay = 3000;    // Verzögerung bis Sieg/Niederlage (FUN_0047c2a0)
+static constexpr uint32_t kBattleExitMs = 2000;      // Ausgangs-Animation des erobernden Grunts (Dauer vermutet)
+static constexpr uint32_t kCurseMs = 30000;          // Fluchdauer (FUN_004d8a30 und Geschwister)
+static constexpr int kGruntRatio = 25;               // [Battlez] GruntRatio
+static constexpr int kDefenderChance = 25;           // [Battlez] DefenderChance
+static constexpr uint32_t kAiGruntTimeMs = 15000;    // [Battlez] GruntCreationTime
+static constexpr uint32_t kAiResourceTimeMs = 1750;  // [Battlez] ResourceCreationTime
+static constexpr int kAiPercent[3] = {100, 50, 33};  // easy; normal (Schlüsselfehler der Exe: 50 statt 66); hard
 
 struct BattleTeam {
     bool in_game = false;
     bool defeated = false;
-    int difficulty = -1;      // -1 Mensch, 0 easy, 1 normal, 2 hard
+    int difficulty = -1;  // -1 Mensch, 0 easy, 1 normal, 2 hard
     int max_gruntz = 8;
-    int well = 0;             // Goo im Brunnen 0 bis 100
+    int well = 0;  // Goo im Brunnen 0 bis 100
     uint32_t next_goo = 0, next_item = 0, next_grunt = 0, next_resource = 0;
     uint32_t oven_done[4] = {};  // Zeitpunkt, zu dem der backende Grunt fertig ist, 0 = keiner
     int forts = 0, kills = 0, made = 0, tools = 0, toys = 0, powerups = 0, curses = 0;
@@ -57,7 +58,9 @@ int oven_count(int team) const {
     for (int i = 0; i < 4; ++i) n += ovens[team][i] || bt[team].oven_done[i];
     return n;
 }
-static uint32_t ai_time(uint32_t base, int difficulty) { return uint32_t(base * 0.01 * kAiPercent[std::max(0, std::min(2, difficulty))]); }
+static uint32_t ai_time(uint32_t base, int difficulty) {
+    return uint32_t(base * 0.01 * kAiPercent[std::max(0, std::min(2, difficulty))]);
+}
 
 // Neuer Grunt auf einer Kachel (Erschaffungspunkt). nullptr, wenn sie belegt ist.
 Grunt* spawn_battle_grunt(int team, TilePos p, const char* entrance) {
@@ -73,7 +76,8 @@ Grunt* spawn_battle_grunt(int team, TilePos p, const char* entrance) {
         int defenders = 0;
         for (const Grunt& o : grunts)
             if (o.team == team && o.alive() && o.ai == "BattleDefender") ++defenders;
-        const bool defender = int(random(100)) < kDefenderChance && defenders < std::max(1, bt[team].max_gruntz * kGruntRatio / 100);
+        const bool defender =
+            int(random(100)) < kDefenderChance && defenders < std::max(1, bt[team].max_gruntz * kGruntRatio / 100);
         g.ai = defender ? "BattleDefender" : "BattleAttacker";
         g.alert_distance = defender ? 8 : 3;  // Verteidiger: 8 Kacheln (FUN_004334b0)
     }
@@ -129,12 +133,15 @@ void start_battle(const Game::BattleSetup& s) {
 // 10 %, Werkzeuge gewichtet) oder der Computer-KI nach [Battlez] (65/25/10, Werkzeuge gleich). Spielzeuge in beiden
 // gleich. Ziegel erscheinen hier als Werkzeug BRICK.
 std::string battle_random_item(bool human) {
-    static const char* const kTools[] = {"BOMB", "BOOMERANG", "BRICK", "CLUB",  "GAUNTLETZ", "GLOVEZ", "GOOBER", "GRAVITYBOOTZ", "GUNHAT", "NERFGUN", "ROCK",
-                                         "SHIELD", "SHOVEL", "SPRING", "SPY", "SWORD", "TIMEBOMB", "TOOB", "WAND", "WELDER", "WINGZ"};
-    static const char* const kToys[] = {"BABYWALKER", "BEACHBALL", "BIGWHEEL", "GOKART", "JACKINTHEBOX",
+    static const char* const kTools[] = {"BOMB",   "BOOMERANG",    "BRICK",  "CLUB",    "GAUNTLETZ", "GLOVEZ",
+                                         "GOOBER", "GRAVITYBOOTZ", "GUNHAT", "NERFGUN", "ROCK",      "SHIELD",
+                                         "SHOVEL", "SPRING",       "SPY",    "SWORD",   "TIMEBOMB",  "TOOB",
+                                         "WAND",   "WELDER",       "WINGZ"};
+    static const char* const kToys[] = {"BABYWALKER", "BEACHBALL", "BIGWHEEL", "GOKART",    "JACKINTHEBOX",
                                         "JUMPROPE",   "POGOSTICK", "SCROLL",   "SQUEAKTOY", "YOYO"};
     // [Multiplayer] Bombz bis Wingz, Reihenfolge wie kTools.
-    static const int kWeights[] = {125, 60, 100, 100, 200, 100, 200, 100, 60, 75, 60, 100, 200, 100, 100, 75, 100, 100, 60, 60, 60};
+    static const int kWeights[] = {125, 60,  100, 100, 200, 100, 200, 100, 60, 75, 60,
+                                   100, 200, 100, 100, 75,  100, 100, 60,  60, 60};
     const uint32_t r = random(100);
     if (r < (human ? 60u : 65u)) {
         if (!human) return kTools[random(21)];
@@ -175,7 +182,8 @@ void battle_ai_resource(int team) {
     std::vector<Grunt*> bare;
     for (Grunt* g : pool)
         if (g->tool.empty() && !busy(*g)) bare.push_back(g);
-    Grunt* target = !bare.empty() ? bare[random(uint32_t(bare.size()))] : (random(10) == 0 ? pool[random(uint32_t(pool.size()))] : nullptr);
+    Grunt* target = !bare.empty() ? bare[random(uint32_t(bare.size()))]
+                                  : (random(10) == 0 ? pool[random(uint32_t(pool.size()))] : nullptr);
     if (!target) return;
     const std::string item = battle_random_item(false);
     if (item_type(item) == ItemType::Toy) {
@@ -298,8 +306,10 @@ void battle_check_end() {
     int human = -1, others = 0;
     for (int t = 0; t < 4; ++t) {
         if (!bt[t].in_game || bt[t].defeated) continue;
-        if (bt[t].difficulty < 0) human = t;
-        else ++others;
+        if (bt[t].difficulty < 0)
+            human = t;
+        else
+            ++others;
     }
     if (human >= 0 && others > 0) return;
     battle_over = true;
@@ -331,7 +341,8 @@ bool battle_ai(Grunt& g) {
         return walk_to(g, mine[random(uint32_t(mine.size()))]);
     }
     if (g.ai == "BattleAttacker") {
-        if (g.battle_target < 0 || g.battle_target > 3 || bt[g.battle_target].defeated || !bt[g.battle_target].in_game) {
+        if (g.battle_target < 0 || g.battle_target > 3 || bt[g.battle_target].defeated ||
+            !bt[g.battle_target].in_game) {
             std::vector<int> cand;
             for (int t = 0; t < 4; ++t)
                 if (t != g.team && bt[t].in_game && !bt[t].defeated) cand.push_back(t);
@@ -357,7 +368,8 @@ void apply_curse(Grunt& g, const std::string& item) {
     if (k < 0 || !battle || g.team < 0 || g.team > 3) return;
     ++bt[g.team].curses;
     for (int t = 0; t < 4; ++t)
-        if (t != g.team && bt[t].in_game && !bt[t].defeated && bt[t].difficulty < 0) bt[t].curse_until[k] = now + kCurseMs;
+        if (t != g.team && bt[t].in_game && !bt[t].defeated && bt[t].difficulty < 0)
+            bt[t].curse_until[k] = now + kCurseMs;
 }
 
 // Zeitlimit und Stoppuhr (Karte 3406): FUN_0049bbc0 zeigt GAME_TIMER, bei 0 sterben die Gruntz des lokalen Teams

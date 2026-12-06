@@ -27,8 +27,10 @@ MusicPlayer::MusicPlayer(const GameData& data, UINT device) : data_(data) {
         log_line("Musik aus (läuft still weiter): midiOutOpen fehlgeschlagen (Fehler %u, %u Geräte)", unsigned(r),
                  unsigned(midiOutGetNumDevs()));
     } else {
-        if (device == MIDI_MAPPER) log_line("Musik: MIDI-Mapper geöffnet");
-        else log_line("Musik: MIDI-Ausgabe %u geöffnet", unsigned(device));
+        if (device == MIDI_MAPPER)
+            log_line("Musik: MIDI-Mapper geöffnet");
+        else
+            log_line("Musik: MIDI-Ausgabe %u geöffnet", unsigned(device));
     }
     period_set_ = timeBeginPeriod(1) == TIMERR_NOERROR;
     stop_event_ = CreateEventA(nullptr, TRUE, FALSE, nullptr);

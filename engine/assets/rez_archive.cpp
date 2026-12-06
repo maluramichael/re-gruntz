@@ -48,7 +48,8 @@ RezArchive::RezArchive(const std::string& path) : file_(path) {
     const uint32_t root_offset = v.read<uint32_t>(kHeaderTextSize + 4);
     const uint32_t root_size = v.read<uint32_t>(kHeaderTextSize + 8);
     // Belegt an allen drei Archiven: das Wurzelverzeichnis liegt ganz am Ende der Datei.
-    if (uint64_t(root_offset) + root_size != v.size) throw std::runtime_error("REZ-Wurzelverzeichnis nicht am Dateiende: " + path);
+    if (uint64_t(root_offset) + root_size != v.size)
+        throw std::runtime_error("REZ-Wurzelverzeichnis nicht am Dateiende: " + path);
     dirs_in_dir_[""];
     read_directory(root_offset, root_size, "", 0);
 }
@@ -74,7 +75,7 @@ void RezArchive::read_directory(uint32_t offset, uint32_t size, const std::strin
             const std::string ext = decode_extension(r.u32());
             r.u32();  // immer 0
             const std::string base = normalize_rez_path(r.cstring());
-            r.u8();   // immer 0
+            r.u8();  // immer 0
             e.name = ext.empty() ? base : base + "." + ext;
             e.path = prefix.empty() ? e.name : prefix + "/" + e.name;
             e.offset = child_offset;
@@ -113,7 +114,9 @@ std::vector<std::string> RezArchive::subdirectories(const std::string& directory
     return out;
 }
 
-ByteView RezArchive::data(const RezEntry& e) const { return file_.view().sub(e.offset, e.size); }
+ByteView RezArchive::data(const RezEntry& e) const {
+    return file_.view().sub(e.offset, e.size);
+}
 
 GameData::GameData(const std::string& game_dir) {
     rez_ = std::make_unique<RezArchive>(path_join(game_dir, "GRUNTZ.REZ"));
@@ -140,7 +143,9 @@ const RezArchive* GameData::owner(const RezEntry& e) const {
     throw std::logic_error("RezEntry gehört zu keinem Archiv");
 }
 
-ByteView GameData::data(const RezEntry& e) const { return owner(e)->data(e); }
+ByteView GameData::data(const RezEntry& e) const {
+    return owner(e)->data(e);
+}
 
 ByteView GameData::load(const std::string& path) const {
     const RezEntry* e = find(path);
@@ -153,8 +158,10 @@ std::vector<const RezEntry*> GameData::list(const std::string& directory) const 
     if (patch_) {
         for (const RezEntry* p : patch_->list(directory)) {
             auto it = std::find_if(out.begin(), out.end(), [&](const RezEntry* e) { return e->name == p->name; });
-            if (it != out.end()) *it = p;
-            else out.push_back(p);
+            if (it != out.end())
+                *it = p;
+            else
+                out.push_back(p);
         }
         std::sort(out.begin(), out.end(), [](const RezEntry* a, const RezEntry* b) { return a->name < b->name; });
     }
@@ -163,7 +170,8 @@ std::vector<const RezEntry*> GameData::list(const std::string& directory) const 
 }
 
 bool GameData::has_directory(const std::string& path) const {
-    return rez_->has_directory(path) || (patch_ && patch_->has_directory(path)) || (voices_ && voices_->has_directory(path));
+    return rez_->has_directory(path) || (patch_ && patch_->has_directory(path)) ||
+           (voices_ && voices_->has_directory(path));
 }
 
 }  // namespace gruntz

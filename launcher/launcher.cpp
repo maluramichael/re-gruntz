@@ -12,8 +12,8 @@
 #include <windows.h>
 
 #include <commctrl.h>
-#include <shlobj.h>
 #include <shellapi.h>
+#include <shlobj.h>
 
 #include <cwchar>
 #include <iterator>
@@ -47,10 +47,10 @@ const wchar_t* const kSpeedNames[] = {L"1x", L"2x", L"4x", L"8x", L"16x"};
 const wchar_t* const kScaleNames[] = {L"1x", L"2x", L"3x", L"4x"};
 const wchar_t* const kSizeNames[] = {L"800x600", L"1024x768", L"1280x720", L"1280x960"};
 // Ziele von -menu (engine/frontend Frontend::jump_to), Feld frei für "ziel:KNOPF".
-const wchar_t* const kMenuTargets[] = {L"",      L"attract", L"main",    L"single",      L"questz",  L"training",
-                                       L"area1", L"area2",   L"area3",   L"area4",       L"area5",   L"area6",
-                                       L"area7", L"area8",   L"multi",   L"moviez",      L"options", L"custom",
-                                       L"battlez", L"battlesetup", L"help", L"credits",  L"loading", L"booty"};
+const wchar_t* const kMenuTargets[] = {L"",        L"attract",     L"main",  L"single",  L"questz",  L"training",
+                                       L"area1",   L"area2",       L"area3", L"area4",   L"area5",   L"area6",
+                                       L"area7",   L"area8",       L"multi", L"moviez",  L"options", L"custom",
+                                       L"battlez", L"battlesetup", L"help",  L"credits", L"loading", L"booty"};
 
 // Reiter und ihre Felder: show_page blendet nur die des gewählten Reiters ein.
 struct PageItem {
@@ -59,17 +59,17 @@ struct PageItem {
 };
 const wchar_t* const kTabNames[] = {L"Game", L"Graphics", L"Developer"};
 const PageItem kPages[] = {
-    {IDC_SKIPINTRO, 0},    {IDC_L_SOUNDVOL, 0},  {IDC_SOUNDVOL, 0},     {IDC_L_MUSICVOL, 0},  {IDC_MUSICVOL, 0},
-    {IDC_L_SCROLL, 0},     {IDC_SCROLL, 0},      {IDC_L_BATTLEZ, 0},    {IDC_L_OPPONENT1, 0}, {IDC_OPPONENT1, 0},
-    {IDC_L_OPPONENT2, 0},  {IDC_OPPONENT2, 0},   {IDC_L_OPPONENT3, 0},  {IDC_OPPONENT3, 0},   {IDC_L_MAXGRUNTZ, 0},
-    {IDC_MAXGRUNTZ, 0},    {IDC_L_MODE, 1},      {IDC_MODE, 1},         {IDC_L_FULLSCREEN, 1}, {IDC_FULLSCREEN, 1},
-    {IDC_INTEGER, 1},      {IDC_BORDERS, 1},     {IDC_L_RES, 1},        {IDC_RES, 1},         {IDC_L_SCALE, 1},
-    {IDC_SCALE, 1},        {IDC_L_SPEED, 2},     {IDC_SPEED, 2},        {IDC_L_LEVEL, 2},     {IDC_LEVEL, 2},
-    {IDC_L_MENU, 2},       {IDC_MENU, 2},        {IDC_L_CAM, 2},        {IDC_CAM, 2},         {IDC_L_QUIT, 2},
-    {IDC_QUIT, 2},         {IDC_L_SHOT_AT, 2},   {IDC_SHOT_AT, 2},      {IDC_L_SHOT, 2},      {IDC_SHOT, 2},
-    {IDC_L_SCRIPT, 2},     {IDC_SCRIPT, 2},      {IDC_L_RECORD, 2},     {IDC_RECORD, 2},      {IDC_L_REPLAY, 2},
-    {IDC_REPLAY, 2},       {IDC_L_MUSIC, 2},     {IDC_MUSIC, 2},        {IDC_L_SOUND, 2},     {IDC_SOUND, 2},
-    {IDC_SOLVE, 2},        {IDC_HEADLESS, 2},    {IDC_BACKGROUND, 2},   {IDC_GRUNTS, 2},      {IDC_GALLERY, 2},
+    {IDC_SKIPINTRO, 0},   {IDC_L_SOUNDVOL, 0}, {IDC_SOUNDVOL, 0},    {IDC_L_MUSICVOL, 0},   {IDC_MUSICVOL, 0},
+    {IDC_L_SCROLL, 0},    {IDC_SCROLL, 0},     {IDC_L_BATTLEZ, 0},   {IDC_L_OPPONENT1, 0},  {IDC_OPPONENT1, 0},
+    {IDC_L_OPPONENT2, 0}, {IDC_OPPONENT2, 0},  {IDC_L_OPPONENT3, 0}, {IDC_OPPONENT3, 0},    {IDC_L_MAXGRUNTZ, 0},
+    {IDC_MAXGRUNTZ, 0},   {IDC_L_MODE, 1},     {IDC_MODE, 1},        {IDC_L_FULLSCREEN, 1}, {IDC_FULLSCREEN, 1},
+    {IDC_INTEGER, 1},     {IDC_BORDERS, 1},    {IDC_L_RES, 1},       {IDC_RES, 1},          {IDC_L_SCALE, 1},
+    {IDC_SCALE, 1},       {IDC_L_SPEED, 2},    {IDC_SPEED, 2},       {IDC_L_LEVEL, 2},      {IDC_LEVEL, 2},
+    {IDC_L_MENU, 2},      {IDC_MENU, 2},       {IDC_L_CAM, 2},       {IDC_CAM, 2},          {IDC_L_QUIT, 2},
+    {IDC_QUIT, 2},        {IDC_L_SHOT_AT, 2},  {IDC_SHOT_AT, 2},     {IDC_L_SHOT, 2},       {IDC_SHOT, 2},
+    {IDC_L_SCRIPT, 2},    {IDC_SCRIPT, 2},     {IDC_L_RECORD, 2},    {IDC_RECORD, 2},       {IDC_L_REPLAY, 2},
+    {IDC_REPLAY, 2},      {IDC_L_MUSIC, 2},    {IDC_MUSIC, 2},       {IDC_L_SOUND, 2},      {IDC_SOUND, 2},
+    {IDC_SOLVE, 2},       {IDC_HEADLESS, 2},   {IDC_BACKGROUND, 2},  {IDC_GRUNTS, 2},       {IDC_GALLERY, 2},
     {IDC_ASSWITCHES, 2},
 };
 
@@ -80,11 +80,13 @@ struct LauncherState {
     int speed = 1;           // -speed, -level, -solve: Developer-Felder
     std::wstring level;
     bool solve = false;
-    bool modeless = false;   // im Hintergrundmodus nicht-modal angelegt
+    bool modeless = false;  // im Hintergrundmodus nicht-modal angelegt
     int exit_code = 0;
 };
 
-LauncherState& state_of(HWND dlg) { return *reinterpret_cast<LauncherState*>(GetWindowLongPtrW(dlg, DWLP_USER)); }
+LauncherState& state_of(HWND dlg) {
+    return *reinterpret_cast<LauncherState*>(GetWindowLongPtrW(dlg, DWLP_USER));
+}
 
 void close_dialog(HWND dlg) {
     if (!state_of(dlg).modeless) {
@@ -117,10 +119,16 @@ std::wstring widen(const std::string& s) {
     return w;
 }
 
-std::wstring launcher_ini() { return exe_dir() + L"\\launcher.ini"; }
-std::string engine_ini() { return narrow(exe_dir() + L"\\gruntz.ini"); }
+std::wstring launcher_ini() {
+    return exe_dir() + L"\\launcher.ini";
+}
+std::string engine_ini() {
+    return narrow(exe_dir() + L"\\gruntz.ini");
+}
 // options.ini neben der Exe: Lautstärke, Scrollen, Battlez Setup und skip_intro (core/game_options.h).
-std::string options_ini() { return narrow(exe_dir() + L"\\options.ini"); }
+std::string options_ini() {
+    return narrow(exe_dir() + L"\\options.ini");
+}
 
 std::wstring engine_path() {
     for (const wchar_t* name : {L"gruntz.exe", L"re-gruntz.exe"}) {
@@ -143,9 +151,13 @@ std::wstring dialog_text(HWND dlg, int id) {
     return trimmed(buf.data());
 }
 
-bool checked(HWND dlg, int id) { return IsDlgButtonChecked(dlg, id) == BST_CHECKED; }
+bool checked(HWND dlg, int id) {
+    return IsDlgButtonChecked(dlg, id) == BST_CHECKED;
+}
 
-void check_box(HWND dlg, int id, bool on) { CheckDlgButton(dlg, id, on ? BST_CHECKED : BST_UNCHECKED); }
+void check_box(HWND dlg, int id, bool on) {
+    CheckDlgButton(dlg, id, on ? BST_CHECKED : BST_UNCHECKED);
+}
 
 template <size_t N>
 void fill_combo(HWND dlg, int id, const wchar_t* const (&items)[N]) {
@@ -219,10 +231,14 @@ void refresh(HWND dlg) {
     const std::wstring dir = dialog_text(dlg, IDC_GAME);
     const setup::FolderCheck c = setup::check_game_dir(dir);
     std::wstring text;
-    if (dir.empty()) text = L"Choose the folder where Gruntz is installed.";
-    else if (c.state == setup::FolderState::Missing) text = L"No Gruntz installation here (" + c.missing + L" is missing).";
-    else if (c.state == setup::FolderState::Known) text = L"Found Gruntz " + c.version + L".";
-    else text = L"Gruntz found, but this version is unknown to re-gruntz. It may not work.";
+    if (dir.empty())
+        text = L"Choose the folder where Gruntz is installed.";
+    else if (c.state == setup::FolderState::Missing)
+        text = L"No Gruntz installation here (" + c.missing + L" is missing).";
+    else if (c.state == setup::FolderState::Known)
+        text = L"Found Gruntz " + c.version + L".";
+    else
+        text = L"Gruntz found, but this version is unknown to re-gruntz. It may not work.";
     bool ok = c.state != setup::FolderState::Missing;
     if (engine_path().empty()) {
         text += L"\r\ngruntz.exe is missing next to the launcher.";
@@ -246,8 +262,9 @@ bool play(HWND dlg) {
     const bool as_switches = checked(dlg, IDC_ASSWITCHES);
     const DisplaySettings display = dialog_display(dlg);
     const GameOptions options = dialog_options(dlg);
-    std::wstring line = L"\"" + exe + L"\" " +
-                        engine_arguments(dir, values, as_switches ? &display : nullptr, as_switches ? &options : nullptr);
+    std::wstring line =
+        L"\"" + exe + L"\" " +
+        engine_arguments(dir, values, as_switches ? &display : nullptr, as_switches ? &options : nullptr);
     if (background_mode() && !values.count("quit")) line += L" -quit 2";  // Testlauf: Engine beendet sich selbst
     std::vector<wchar_t> buf(line.begin(), line.end());
     buf.push_back(0);
@@ -283,7 +300,7 @@ void fill_game(HWND dlg, GameOptions opts) {
         const std::string key = list.key;
         for (int i = 0; i < list.count; ++i) {
             const std::wstring item = key.compare(0, 15, "battle_opponent") == 0 ? std::wstring(kOpponentNames[i])
-                                                                                : std::to_wstring(list.first + i);
+                                                                                 : std::to_wstring(list.first + i);
             SendDlgItemMessageW(dlg, list.control, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(item.c_str()));
         }
         SendDlgItemMessageW(dlg, list.control, CB_SETCURSEL, WPARAM(list.value(opts) - list.first), 0);
@@ -363,48 +380,48 @@ INT_PTR init_dialog(HWND dlg, LauncherState& st) {
 
 INT_PTR CALLBACK dialog_proc(HWND dlg, UINT msg, WPARAM wp, LPARAM lp) {
     switch (msg) {
-    case WM_INITDIALOG:
-        return init_dialog(dlg, *reinterpret_cast<LauncherState*>(lp));
-    case WM_TIMER:
-        if (wp == kQuitTimer) close_dialog(dlg);
-        return TRUE;
-    case WM_CTLCOLORSTATIC:
-    case WM_CTLCOLORBTN: {
-        // Beschriftungen und Haken auf der hellen Reiterfläche sonst mit grauem Kasten: alles innerhalb des Reiters
-        // bekommt den Fensterhintergrund.
-        RECT tab, ctl;
-        GetWindowRect(GetDlgItem(dlg, IDC_TABS), &tab);
-        GetWindowRect(reinterpret_cast<HWND>(lp), &ctl);
-        const POINT mid = {(ctl.left + ctl.right) / 2, (ctl.top + ctl.bottom) / 2};
-        if (!PtInRect(&tab, mid)) break;
-        // ponytail: fester Ton der Reiterfläche unter Windows 11; auf XP (Verlauf) bliebe ein schwacher Kasten.
-        static const HBRUSH page = CreateSolidBrush(RGB(249, 249, 249));
-        SetBkColor(reinterpret_cast<HDC>(wp), RGB(249, 249, 249));
-        return reinterpret_cast<INT_PTR>(page);
-    }
-    case WM_NOTIFY:
-        if (reinterpret_cast<NMHDR*>(lp)->idFrom == IDC_TABS && reinterpret_cast<NMHDR*>(lp)->code == TCN_SELCHANGE)
-            show_page(dlg, int(SendDlgItemMessageW(dlg, IDC_TABS, TCM_GETCURSEL, 0, 0)));
-        return TRUE;
-    case WM_COMMAND:
-        switch (LOWORD(wp)) {
-        case IDC_GAME:
-            if (HIWORD(wp) == EN_CHANGE) refresh(dlg);
+        case WM_INITDIALOG:
+            return init_dialog(dlg, *reinterpret_cast<LauncherState*>(lp));
+        case WM_TIMER:
+            if (wp == kQuitTimer) close_dialog(dlg);
             return TRUE;
-        case IDC_BROWSE:
-            browse(dlg);
-            return TRUE;
-        case IDOK:
-            if (play(dlg)) close_dialog(dlg);
-            return TRUE;
-        case IDC_SAVE:
-            save_settings(dlg);
-            return TRUE;
-        case IDCANCEL:
-            close_dialog(dlg);
-            return TRUE;
+        case WM_CTLCOLORSTATIC:
+        case WM_CTLCOLORBTN: {
+            // Beschriftungen und Haken auf der hellen Reiterfläche sonst mit grauem Kasten: alles innerhalb des Reiters
+            // bekommt den Fensterhintergrund.
+            RECT tab, ctl;
+            GetWindowRect(GetDlgItem(dlg, IDC_TABS), &tab);
+            GetWindowRect(reinterpret_cast<HWND>(lp), &ctl);
+            const POINT mid = {(ctl.left + ctl.right) / 2, (ctl.top + ctl.bottom) / 2};
+            if (!PtInRect(&tab, mid)) break;
+            // ponytail: fester Ton der Reiterfläche unter Windows 11; auf XP (Verlauf) bliebe ein schwacher Kasten.
+            static const HBRUSH page = CreateSolidBrush(RGB(249, 249, 249));
+            SetBkColor(reinterpret_cast<HDC>(wp), RGB(249, 249, 249));
+            return reinterpret_cast<INT_PTR>(page);
         }
-        break;
+        case WM_NOTIFY:
+            if (reinterpret_cast<NMHDR*>(lp)->idFrom == IDC_TABS && reinterpret_cast<NMHDR*>(lp)->code == TCN_SELCHANGE)
+                show_page(dlg, int(SendDlgItemMessageW(dlg, IDC_TABS, TCM_GETCURSEL, 0, 0)));
+            return TRUE;
+        case WM_COMMAND:
+            switch (LOWORD(wp)) {
+                case IDC_GAME:
+                    if (HIWORD(wp) == EN_CHANGE) refresh(dlg);
+                    return TRUE;
+                case IDC_BROWSE:
+                    browse(dlg);
+                    return TRUE;
+                case IDOK:
+                    if (play(dlg)) close_dialog(dlg);
+                    return TRUE;
+                case IDC_SAVE:
+                    save_settings(dlg);
+                    return TRUE;
+                case IDCANCEL:
+                    close_dialog(dlg);
+                    return TRUE;
+            }
+            break;
     }
     return FALSE;
 }
@@ -416,12 +433,18 @@ LauncherState parse_args() {
     for (int i = 1; i < argc; ++i) {
         const std::wstring a = argv[i];
         const bool has_value = i + 1 < argc;
-        if (a == L"-data" && has_value) st.data_arg = trimmed(argv[++i]);
-        else if (a == L"-background") set_background_mode();
-        else if (a == L"-play") st.play_now = true;
-        else if (a == L"-speed" && has_value) st.speed = _wtoi(argv[++i]);
-        else if (a == L"-level" && has_value) st.level = trimmed(argv[++i]);
-        else if (a == L"-solve") st.solve = true;
+        if (a == L"-data" && has_value)
+            st.data_arg = trimmed(argv[++i]);
+        else if (a == L"-background")
+            set_background_mode();
+        else if (a == L"-play")
+            st.play_now = true;
+        else if (a == L"-speed" && has_value)
+            st.speed = _wtoi(argv[++i]);
+        else if (a == L"-level" && has_value)
+            st.level = trimmed(argv[++i]);
+        else if (a == L"-solve")
+            st.solve = true;
         else if (a == L"-quit" && has_value) {
             st.quit_after = std::wcstod(argv[++i], nullptr);
             set_background_mode();
@@ -444,7 +467,8 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, LPWSTR, int) {
         // Unsichtbar anlegen, dann hinten ohne Aktivierung zeigen (HANDBUCH.md Abschnitt 18).
         HWND dlg = CreateDialogParamW(inst, MAKEINTRESOURCEW(IDD_LAUNCHER), nullptr, dialog_proc, param);
         if (!dlg) return st.play_now ? st.exit_code : 1;
-        if (IsWindow(dlg)) SetWindowPos(dlg, HWND_BOTTOM, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW);
+        if (IsWindow(dlg))
+            SetWindowPos(dlg, HWND_BOTTOM, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW);
         MSG m;
         while (GetMessageW(&m, nullptr, 0, 0) > 0) {
             if (!IsDialogMessageW(dlg, &m)) {

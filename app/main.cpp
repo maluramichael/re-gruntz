@@ -1,7 +1,8 @@
 // gruntz.exe: eigenständige Engine für Gruntz (Monolith, 1999).
 // Liegt im Spielverzeichnis (neben GRUNTZ.REZ) oder bekommt es per -data <pfad>.
 //   gruntz.exe [-data <spielverzeichnis>] [-level 1 | -level AREA1/WORLDZ/LEVEL1] [-menu [ziel[:KNOPF]]]
-//              [-res 640x480] [-scale 1] [-mode window|borderless|fullscreen] [-integer 0|1] [-borders blur|black] [-cam <x> <y>] [-quit <sekunden>] [-shot <datei.bmp> [-shot-at <sekunden>]]
+//              [-res 640x480] [-scale 1] [-mode window|borderless|fullscreen] [-integer 0|1] [-borders blur|black]
+//              [-cam <x> <y>] [-quit <sekunden>] [-shot <datei.bmp> [-shot-at <sekunden>]]
 //              [-script "<schritte>"] [-grunts | -grunt-gallery] [-music <xmi>] [-sound <wav>]
 // -res ist die Mindestfläche in Bildpixeln: ein größeres oder anders geformtes Fenster zeigt mehr Welt, gleichmäßig
 // skaliert (flow/pointer.h fit_view), ganzzahlig (-integer 1, Vorgabe) oder gebrochen (-integer 0). Ränder ums
@@ -9,11 +10,12 @@
 // gruntz.ini neben der Exe hält window, integer_scale und borders; die Kommandozeile geht vor, Alt+Enter speichert.
 // -mode: Fenster (Vorgabe), randlos (Fenster in Bildschirmgröße) oder Vollbild (Bildschirm auf -res umgestellt);
 // Alt+Enter schaltet zwischen Fenster und dem Vollbildmodus aus gruntz.ini (fullscreen = borderless|exclusive).
-// -background (und -shot, -quit, -script): Hintergrundmodus, siehe core/background.h. Ein Klick fängt die Maus im Bild ein, Alt+Tab gibt sie frei (platform/window.h).
-// Ohne Optionen: Titelbilder -> Hauptmenü -> Levelwahl -> Ladebildschirm -> Level -> Bootybildschirm -> Levelwahl
-// (engine/flow/session.h). -level springt gleich ins Level, -menu an ein Ziel des Menüs (Frontend::jump_to, z. B.
-// "main", "area3", "booty"); mit ":KNOPF" steht die Maus bei Bildaufnahmen (-shot) auf diesem Knopf.
-// -script spielt Eingaben und Bildaufnahmen nach Zeit ab (Schreibweise in engine/flow/script.h), z. B.
+// -background (und -shot, -quit, -script): Hintergrundmodus, siehe core/background.h. Ein Klick fängt die Maus im Bild
+// ein, Alt+Tab gibt sie frei (platform/window.h). Ohne Optionen: Titelbilder -> Hauptmenü -> Levelwahl ->
+// Ladebildschirm -> Level -> Bootybildschirm -> Levelwahl (engine/flow/session.h). -level springt gleich ins Level,
+// -menu an ein Ziel des Menüs (Frontend::jump_to, z. B. "main", "area3", "booty"); mit ":KNOPF" steht die Maus bei
+// Bildaufnahmen (-shot) auf diesem Knopf. -script spielt Eingaben und Bildaufnahmen nach Zeit ab (Schreibweise in
+// engine/flow/script.h), z. B.
 //   -level 1 -script "t=7000:grunt 1; +300:rtile 20 13; +2500:shot lauf.bmp; +100:quit"
 // Prüfoptionen ohne Spiellogik (app/preview.cpp): -grunts (Vorschau-Grunts, Paket anim), -grunt-gallery (Prüfbild),
 // -music und -sound (Tonmodul, in Schleife).
@@ -23,8 +25,8 @@
 // Mit -headless oder -speed zählt -quit in Ablaufzeit statt in Uhrzeit.
 // Steuerung im Level: Linksklick wählt einen eigenen Grunt oder benutzt das Werkzeug, Ziehen wählt im Rahmen,
 // Umschalt fügt hinzu, Rechtsklick läuft. Pfeiltasten oder Maus am Bildrand scrollen, Esc fragt nach und führt mit
-// "Yes" zurück ins Menü. Nach dem Laden wartet der Ladebildschirm auf Klick oder Taste; unbeaufsichtigt (-script, -shot,
-// -headless, Hintergrundmodus) geht er nach 2 s von selbst weiter.
+// "Yes" zurück ins Menü. Nach dem Laden wartet der Ladebildschirm auf Klick oder Taste; unbeaufsichtigt (-script,
+// -shot, -headless, Hintergrundmodus) geht er nach 2 s von selbst weiter.
 #include <windows.h>
 
 #include <algorithm>
@@ -64,16 +66,22 @@ int run_session(const Options& opt, const GameData& data) {
     Window window("Gruntz (re-gruntz)", opt.width * opt.scale, opt.height * opt.scale);
     window.set_escape_closes(false);  // Esc: im Level Rückfrage zum Verlassen, im Menü eine Seite zurück
     window.set_fullscreen_size(opt.width, opt.height);
-    window.set_fullscreen_mode(opt.fullscreen_mode == "fullscreen" ? Window::Mode::Fullscreen : Window::Mode::Borderless);
-    if (opt.mode == "borderless" || opt.mode == "fullscreen") window.set_fullscreen_mode(opt.mode == "fullscreen" ? Window::Mode::Fullscreen : Window::Mode::Borderless);
+    window.set_fullscreen_mode(opt.fullscreen_mode == "fullscreen" ? Window::Mode::Fullscreen
+                                                                   : Window::Mode::Borderless);
+    if (opt.mode == "borderless" || opt.mode == "fullscreen")
+        window.set_fullscreen_mode(opt.mode == "fullscreen" ? Window::Mode::Fullscreen : Window::Mode::Borderless);
     if (opt.mode == "window" || opt.mode == "windowed") {
-    } else if (opt.mode == "borderless") window.set_mode(Window::Mode::Borderless);
-    else if (opt.mode == "fullscreen") window.set_mode(Window::Mode::Fullscreen);
-    else throw std::runtime_error("unbekannte Darstellung: -mode " + opt.mode);
+    } else if (opt.mode == "borderless")
+        window.set_mode(Window::Mode::Borderless);
+    else if (opt.mode == "fullscreen")
+        window.set_mode(Window::Mode::Fullscreen);
+    else
+        throw std::runtime_error("unbekannte Darstellung: -mode " + opt.mode);
     Window::Mode saved_mode = window.mode();
     // Hintergrundmodus: kein Ton (core/background.h).
     std::unique_ptr<DeviceSink> sink;
-    if (!background_mode() && opt.speed == 1) sink = std::make_unique<DeviceSink>(window.handle(), data);  // Zeitraffer stumm
+    if (!background_mode() && opt.speed == 1)
+        sink = std::make_unique<DeviceSink>(window.handle(), data);  // Zeitraffer stumm
     Session session(data, opt.width, opt.height, sink.get());
     session.set_blur_borders(opt.blur_borders);
     // Freigeschaltete Level in progress.ini neben der Exe; Prüfläufe (Hintergrundmodus) haben alles frei.
@@ -108,7 +116,8 @@ int run_session(const Options& opt, const GameData& data) {
     if (opt.solve) {
         if (!session.level()) throw std::runtime_error("-solve braucht -level oder -replay");
         const SolveResult r = solve_level(*session.level());
-        log_line("Autopilot: %s nach %u ms Spielzeit %s", r.won ? "gewonnen" : "NICHT gewonnen", r.game_ms, r.detail.c_str());
+        log_line("Autopilot: %s nach %u ms Spielzeit %s", r.won ? "gewonnen" : "NICHT gewonnen", r.game_ms,
+                 r.detail.c_str());
         exit_code = r.won ? 0 : 2;
         if (opt.headless && !script && opt.shot_path.empty() && opt.quit_after <= 0) return exit_code;
     }
@@ -208,14 +217,17 @@ int run_session(const Options& opt, const GameData& data) {
             run_ms += ms;
             ScriptFrame sf;
             if (script) {
-                sf = script->frame(run_ms, [&](const ScriptStep& s, int& x, int& y) { return session.locate(s, x, y); });
+                sf =
+                    script->frame(run_ms, [&](const ScriptStep& s, int& x, int& y) { return session.locate(s, x, y); });
                 in.pointer = sf.pointer;
                 in.escape = sf.escape;
                 for (const std::string& m : sf.messages) log_line("%s", m.c_str());
                 if (sf.camera && session.level()) session.level()->set_camera(sf.cam_x, sf.cam_y);
                 for (const ScriptStep& a : sf.actions)
-                    if (!session.script_action(a)) log_line(a.kind == ScriptStep::Kind::Teleport ? "Skript: teleport nicht möglich (Grunt läuft oder Kachel belegt)"
-                                                                : "Skript: give nicht möglich (kein Grunt oder unbekanntes Werkzeug)");
+                    if (!session.script_action(a))
+                        log_line(a.kind == ScriptStep::Kind::Teleport
+                                     ? "Skript: teleport nicht möglich (Grunt läuft oder Kachel belegt)"
+                                     : "Skript: give nicht möglich (kein Grunt oder unbekanntes Werkzeug)");
             }
             session.update(ms, in);
             // Tastendrücke gelten einmal, Scrollen nicht N-fach.
@@ -269,7 +281,8 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
         return gruntz::run();
     } catch (const std::exception& ex) {
         gruntz::log_line("Abbruch: %s", ex.what());
-        // Unbeaufsichtigte Läufe (-shot, -quit, -script auf dem XP-Testrechner) dürfen nicht an einem Dialog hängen bleiben.
+        // Unbeaufsichtigte Läufe (-shot, -quit, -script auf dem XP-Testrechner) dürfen nicht an einem Dialog hängen
+        // bleiben.
         if (!gruntz::background_mode()) MessageBoxA(nullptr, ex.what(), "gruntz", MB_ICONERROR | MB_OK);
         return 1;
     }

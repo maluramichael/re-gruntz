@@ -105,7 +105,8 @@ GRUNTZ_TEST_DATA(hilfe_conversion_drops_ai) {
     m.run_until(5000, [&] { return m.info(foe).team == 0; });
     check(m.info(foe).team == 0 && m.info(foe).ai.empty(), "eigenes Team, keine KI (" + m.info(foe).ai + ")");
     m.run(3000);
-    check(m.info(mate).health == 20 && m.info(mate).team == 1 && m.idle(foe), "greift den alten Kameraden nicht von selbst an");
+    check(m.info(mate).health == 20 && m.info(mate).team == 1 && m.idle(foe),
+          "greift den alten Kameraden nicht von selbst an");
     check(m.info(foe).health == 20, "der Bekehrer schlägt den neuen Kameraden nicht weiter");
 }
 
@@ -306,7 +307,8 @@ GRUNTZ_TEST_DATA(hilfe_postguard_stays) {
     check(m.info(me).health < 20, "schlägt zurück");
     m.order(me, 3, 8);
     m.run(6000);
-    check(m.info(foe).tile == (TilePos{10, 4}), "folgt nicht (" + num(m.info(foe).tile.x) + "," + num(m.info(foe).tile.y) + ")");
+    check(m.info(foe).tile == (TilePos{10, 4}),
+          "folgt nicht (" + num(m.info(foe).tile.x) + "," + num(m.info(foe).tile.y) + ")");
 }
 
 // Bombz: der Grunt rennt zum befohlenen Ort und explodiert dort, nicht darüber hinaus.
@@ -333,7 +335,8 @@ GRUNTZ_TEST_DATA(hilfe_bomber_can_be_dodged) {
     m.start();
     const int32_t foe = m.game.grunt_at(TilePos{12, 4}), me = m.ready(2, 8);
     m.game.place_grunt(me, TilePos{8, 4});  // 4 Kacheln
-    const long long run = m.run_until(4000, [&] { return m.info(foe).tile != (TilePos{12, 4}) || pose(m, foe).x != tile_center(12); });
+    const long long run =
+        m.run_until(4000, [&] { return m.info(foe).tile != (TilePos{12, 4}) || pose(m, foe).x != tile_center(12); });
     check(run >= 790 && run <= 1500, "zündet auf der Stelle und läuft dann los (" + num(run) + ")");
     m.game.place_grunt(me, TilePos{8, 8});
     const long long boom = m.run_until(4000, [&] { return !m.info(foe).alive; });

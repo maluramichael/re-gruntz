@@ -65,9 +65,10 @@ LevelView::LevelView(SpriteCache& sprites, const WwdLevel& level) : sprites_(spr
                         first = p.clip->first();
                         ++animated_;
                     } else {
-                        // Keine ANI oder kein sichtbares Bild: Standbild des Objekts. Fall im Archiv: STATICHAZARDIDLE.ANI
-                        // in AREA4/AREA8 besteht nur aus der Endmarke (Bild 0). Dizgruntled zeigt dann nichts, hier steht
-                        // die Falle sichtbar still (vermutet: WAP behält bei Bild 0 das bisherige Objektbild).
+                        // Keine ANI oder kein sichtbares Bild: Standbild des Objekts. Fall im Archiv:
+                        // STATICHAZARDIDLE.ANI in AREA4/AREA8 besteht nur aus der Endmarke (Bild 0). Dizgruntled zeigt
+                        // dann nichts, hier steht die Falle sichtbar still (vermutet: WAP behält bei Bild 0 das
+                        // bisherige Objektbild).
                         ++animation_fallbacks_;
                     }
                 }
@@ -122,7 +123,6 @@ void LevelView::set_tile(int tx, int ty, int32_t tile) {
     pv.tiles[size_t(ty) * size_t(p.tiles_x) + size_t(tx)] = tile;
     tile_sprite(pv, tile);
 }
-
 
 uint32_t LevelView::tile_color(int32_t t) {
     if (t < 0 || planes_.empty()) return 0;
@@ -234,7 +234,8 @@ void LevelView::remove_item(int32_t item_id) {
 bool LevelView::add_effect(const std::string& ani, const std::string& images, int x, int y, int32_t start_ms,
                            const std::string& light) {
     std::string ani_path = ani;
-    if (!ani_path.empty() && (ani_path.size() < 4 || ani_path.compare(ani_path.size() - 4, 4, ".ANI") != 0)) ani_path += ".ANI";
+    if (!ani_path.empty() && (ani_path.size() < 4 || ani_path.compare(ani_path.size() - 4, 4, ".ANI") != 0))
+        ani_path += ".ANI";
     const SpriteClip* clip = sprites_.clip(images, ani_path, light);
     if (!clip || !clip->first()) return false;
     Placed p;
@@ -255,7 +256,8 @@ bool LevelView::add_effect(const std::string& ani, const std::string& images, in
 
 void LevelView::draw_plane(Surface& target, const PlaneView& pv, int cam_x, int cam_y) const {
     const WwdPlane& p = *pv.plane;
-    if ((p.flags & WwdPlane::kNoDraw) || p.tile_width <= 0 || p.tile_height <= 0 || p.tiles_x <= 0 || p.tiles_y <= 0) return;
+    if ((p.flags & WwdPlane::kNoDraw) || p.tile_width <= 0 || p.tile_height <= 0 || p.tiles_x <= 0 || p.tiles_y <= 0)
+        return;
     // Parallaxe: die Ebene bewegt sich mit move_percent der Kamera (100 = wie die Hauptebene).
     const int px = cam_x * p.move_percent_x / 100;
     const int py = cam_y * p.move_percent_y / 100;
@@ -266,12 +268,16 @@ void LevelView::draw_plane(Surface& target, const PlaneView& pv, int cam_x, int 
     const int tx1 = floor_div(px + target.width() - 1, tw), ty1 = floor_div(py + target.height() - 1, th);
     for (int ty = ty0; ty <= ty1; ++ty) {
         int my = ty;
-        if (wrap_y) my = ((ty % p.tiles_y) + p.tiles_y) % p.tiles_y;
-        else if (ty < 0 || ty >= p.tiles_y) continue;
+        if (wrap_y)
+            my = ((ty % p.tiles_y) + p.tiles_y) % p.tiles_y;
+        else if (ty < 0 || ty >= p.tiles_y)
+            continue;
         for (int tx = tx0; tx <= tx1; ++tx) {
             int mx = tx;
-            if (wrap_x) mx = ((tx % p.tiles_x) + p.tiles_x) % p.tiles_x;
-            else if (tx < 0 || tx >= p.tiles_x) continue;
+            if (wrap_x)
+                mx = ((tx % p.tiles_x) + p.tiles_x) % p.tiles_x;
+            else if (tx < 0 || tx >= p.tiles_x)
+                continue;
             const int32_t t = pv.tiles[size_t(my) * size_t(p.tiles_x) + size_t(mx)];
             if (t < 0 || size_t(t) >= pv.tile_sprites.size() || !pv.tile_sprites[size_t(t)]) continue;
             target.blit(*pv.tile_sprites[size_t(t)], tx * tw - px, ty * th - py);
@@ -283,8 +289,9 @@ void LevelView::draw(Surface& target, int cam_x, int cam_y, int32_t time_ms, con
     for (const PlaneView& pv : planes_) draw_plane(target, pv, cam_x, cam_y);
 
     // Abgelaufene Effekte entfernen.
-    effects_.erase(std::remove_if(effects_.begin(), effects_.end(), [&](const Placed& e) { return time_ms >= e.end_ms; }),
-                   effects_.end());
+    effects_.erase(
+        std::remove_if(effects_.begin(), effects_.end(), [&](const Placed& e) { return time_ms >= e.end_ms; }),
+        effects_.end());
 
     items_.clear();
     for (const std::vector<Placed>* list : {&objects_, &effects_}) {

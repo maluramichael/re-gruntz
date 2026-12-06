@@ -102,8 +102,10 @@ std::vector<uint8_t> xmi_to_smf(ByteView xmi, size_t sequence, XmiStats* stats_o
     ByteView evnt;
     bool have_evnt = false;
     for (const Chunk& c : read_chunks(forms[sequence])) {
-        if (c.id == "TIMB") st.has_timbres = true;
-        else if (c.id == "RBRN") st.has_branches = true;
+        if (c.id == "TIMB")
+            st.has_timbres = true;
+        else if (c.id == "RBRN")
+            st.has_branches = true;
         else if (c.id == "EVNT") {
             evnt = c.body;
             have_evnt = true;
@@ -214,8 +216,13 @@ std::vector<uint8_t> xmi_to_smf(ByteView xmi, size_t sequence, XmiStats* stats_o
     std::vector<uint8_t> track;
     track.reserve(events.size() * 4 + 16);
     // Tempo 500.000 µs je Viertel bei 60 PPQN = 120 Takte je Sekunde.
-    const uint8_t tempo[] = {0x00, 0xff, 0x51, 0x03, uint8_t((kXmiSmfTempo >> 16) & 0xff),
-                             uint8_t((kXmiSmfTempo >> 8) & 0xff), uint8_t(kXmiSmfTempo & 0xff)};
+    const uint8_t tempo[] = {0x00,
+                             0xff,
+                             0x51,
+                             0x03,
+                             uint8_t((kXmiSmfTempo >> 16) & 0xff),
+                             uint8_t((kXmiSmfTempo >> 8) & 0xff),
+                             uint8_t(kXmiSmfTempo & 0xff)};
     track.insert(track.end(), tempo, tempo + sizeof(tempo));
     uint32_t last = 0;
     for (const Event& e : events) {
