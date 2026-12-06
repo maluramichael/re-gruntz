@@ -195,8 +195,8 @@ void Session::update(int ms, const SessionInput& in) {
     if (level_) {
         const bool esc_press = eff.escape && !escape_was_down_;
         escape_was_down_ = eff.escape;
-        if (esc_press && !level_->help_text().empty()) {
-            level_->close_help();  // Esc schließt erst den Hilfetext
+        if (esc_press && level_->close_overlay()) {
+            // Esc schließt erst Hilfetext, Action Optionz oder Vormerkung
         } else if (esc_press) {
             leave_level(false);
             return;
@@ -227,6 +227,8 @@ void Session::update(int ms, const SessionInput& in) {
         li.scroll_up = eff.scroll_up;
         li.scroll_down = eff.scroll_down;
         li.edge_scroll = eff.edge_scroll;
+        li.tool_key = eff.tool_key;
+        li.toy_key = eff.toy_key;
         level_->update(ms, li);
         const std::string secret = level_->take_secret_level();
         if (!secret.empty()) {

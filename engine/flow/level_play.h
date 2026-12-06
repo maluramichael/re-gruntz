@@ -33,6 +33,7 @@ struct LevelInput {
     PointerInput pointer;  // Bildpixel
     bool scroll_left = false, scroll_right = false, scroll_up = false, scroll_down = false;
     bool edge_scroll = false;  // Maus am Bildrand scrollt (nur mit echter Maus im Vordergrund)
+    bool tool_key = false, toy_key = false;  // T und Y: Werkzeug bzw. Spielzeug des gewählten Grunts vormerken
 };
 
 // Lautstärke und Balance eines Geräuschs an (x, y) bei der Kamera (cam_x, cam_y) und Bildgröße view_w x view_h.
@@ -106,6 +107,19 @@ public:
     SaveGame save_state() const;
     void restore_from(const SaveGame& s);
     void close_help();
+    // Action Optionz (Karte 3258, nach den Hilfetexten in Gruntz.exe): Rechtsklick auf einen eigenen Grunt öffnet
+    // über ihm GAME/IMAGEZ/ACTIONOPTIONZMENUBAR mit Werkzeug und Spielzeug als Chip; Linksklick auf den Chip merkt ihn
+    // vor (Zeiger wird CURSORZ/<NAME>Z), der nächste Linksklick ist das Ziel. Schriftrolle wirkt sofort. T und Y
+    // merken ohne Kasten vor. Kasten zu: Klick daneben, Rechtsklick oder Esc.
+    enum class Armed { None, Tool, Toy };
+    int32_t action_grunt() const { return action_grunt_; }
+    Armed armed() const { return armed_; }
+    void action_box(int& x, int& y) const {  // linke obere Ecke des Kastens in Bildpixeln
+        x = box_x_;
+        y = box_y_;
+    }
+    // Esc: schließt Hilfetext, Kasten oder Vormerkung; true, wenn etwas zu war.
+    bool close_overlay();
     // Geheimlevel ausgelöst (GameEventKind::SecretLevel): Pfad einmal, sonst leer.
     std::string take_secret_level() {
         std::string s;
@@ -147,6 +161,8 @@ private:
     std::string help_string(uint32_t id);
     void draw_help(Surface& target);
     void draw_minimap(Surface& target);
+    void draw_action_box(Surface& target);
+    bool action_box_click(int x, int y);  // true: Klick verbraucht
     void play_at(const std::string& path, int x, int y, float gain = 1.0f);
     const AniInfo& ani_info(const std::string& path);
     uint32_t random();
@@ -167,6 +183,10 @@ private:
     PointerInput last_pointer_;
     std::string help_text_, help_pending_;
     std::string secret_level_;
+    int32_t action_grunt_ = 0;
+    int box_x_ = 0, box_y_ = 0;
+    Armed armed_ = Armed::None;
+    bool tool_key_was_ = false, toy_key_was_ = false;
     int64_t help_due_ms_ = -1;
     bool help_armed_ = false;  // Taste seit dem Erscheinen losgelassen
     bool exe_read_ = false;

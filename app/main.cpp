@@ -162,6 +162,8 @@ int run_session(const Options& opt, const GameData& data) {
             in.pause = window.key_down('P');
             in.restart = window.key_down('R');
             in.checkpoint = window.key_down('C');
+            in.tool_key = window.key_down('T');
+            in.toy_key = window.key_down('Y');
             in.scroll_left = window.key_down(VK_LEFT) || window.key_down('A');
             in.scroll_right = window.key_down(VK_RIGHT) || window.key_down('D');
             in.scroll_up = window.key_down(VK_UP) || window.key_down('W');

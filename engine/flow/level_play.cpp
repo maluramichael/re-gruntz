@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
 #include <cstdlib>
 
 #include "assets/exe_strings.h"
@@ -9,6 +10,7 @@
 #include "audio/sound_table.h"
 #include "core/file.h"
 #include "core/log.h"
+#include "game/items.h"
 #include "gfx/surface.h"
 
 namespace gruntz {
@@ -275,6 +277,12 @@ SideBar::Action LevelPlay::bar_input(const PointerInput& p) {
 std::string LevelPlay::cursor_set() const {
     GruntInfo g;
     const std::vector<int32_t> sel = game_.selection();
+    // Vorgemerktes Spielzeug: CURSORZ/<SPIELZEUG>Z (Dizgruntled dragToy).
+    if (armed_ == Armed::Toy && !sel.empty() && game_.grunt(sel.front(), g) && !g.toy.empty()) {
+        const std::string dir = "GAME/IMAGEZ/CURSORZ/" + g.toy + "Z";
+        if (data_.has_directory(dir)) return dir;
+        if (data_.has_directory("GAME/IMAGEZ/CURSORZ/" + g.toy)) return "GAME/IMAGEZ/CURSORZ/" + g.toy;
+    }
     if (!sel.empty() && game_.grunt(sel.front(), g) && !g.tool.empty()) {
         const std::string dir = "GAME/IMAGEZ/CURSORZ/" + g.tool;
         if (data_.has_directory(dir)) return dir;
@@ -283,7 +291,81 @@ std::string LevelPlay::cursor_set() const {
     return "GAME/IMAGEZ/CURSORZ/POINTER";
 }
 
+namespace {
+const char kActionBar[] = "GAME/IMAGEZ/ACTIONOPTIONZMENUBAR";
+// Felder im Bild (72x47, ausgemessen): Werkzeug bei (12, 14), Spielzeug bei (40, 14), je 24x24 wie die Chips.
+constexpr int kActionW = 72, kActionH = 47, kSlotY = 14, kSlotSize = 24, kToolSlotX = 12, kToySlotX = 40;
+
+std::string chip_path(const char* set, const std::string& item) {
+    char name[16];
+    std::snprintf(name, sizeof(name), "/FRAME%03d", int(pickup_index(item)));
+    return std::string("GAME/IMAGEZ/INGAMEICONZ/") + set + name;
+}
+}  // namespace
+
+bool LevelPlay::close_overlay() {
+    if (!help_text_.empty()) {
+        close_help();
+        return true;
+    }
+    if (action_grunt_ || armed_ != Armed::None) {
+        action_grunt_ = 0;
+        armed_ = Armed::None;
+        return true;
+    }
+    return false;
+}
+
+bool LevelPlay::action_box_click(int x, int y) {
+    const int32_t id = action_grunt_;
+    action_grunt_ = 0;
+    GruntInfo g;
+    if (!game_.grunt(id, g) || !g.alive) return true;
+    const int lx = x - box_x_, ly = y - box_y_;
+    if (ly < kSlotY || ly >= kSlotY + kSlotSize) return lx >= 0 && lx < kActionW && ly >= 0 && ly < kActionH;
+    if (lx >= kToolSlotX && lx < kToolSlotX + kSlotSize && !g.tool.empty()) {
+        armed_ = Armed::Tool;
+    } else if (lx >= kToySlotX && lx < kToySlotX + kSlotSize && !g.toy.empty()) {
+        if (g.toy == "SCROLL") {
+            // "To cast a spell, use the action optionz and LEFT-CLICK on the scroll icon" (Hilfetext): sofort.
+            game_.command_toy(tile_center(g.tile.x), tile_center(g.tile.y));
+        } else {
+            armed_ = Armed::Toy;
+        }
+    }
+    return true;
+}
+
+void LevelPlay::draw_action_box(Surface& target) {
+    GruntInfo g;
+    if (!action_grunt_ || !game_.grunt(action_grunt_, g)) return;
+    if (const Sprite* s = sprites_.frame(kActionBar, 1)) target.blit(*s, box_x_, box_y_);
+    // Unter der Maus der helle Chip (HIGHCHIPZ), sonst NORMCHIPZ; ohne Gegenstand bleibt "NO TOOL" bzw. "NO TOY".
+    const int mx = last_pointer_.x - box_x_, my = last_pointer_.y - box_y_;
+    auto chip = [&](const std::string& item, int sx) {
+        if (item.empty()) return;
+        const bool hot = mx >= sx && mx < sx + kSlotSize && my >= kSlotY && my < kSlotY + kSlotSize;
+        if (const Sprite* s = sprites_.frame(chip_path(hot ? "HIGHCHIPZ" : "NORMCHIPZ", item), 1))
+            target.blit(*s, box_x_ + sx, box_y_ + kSlotY);
+    };
+    chip(g.tool, kToolSlotX);
+    chip(g.toy, kToySlotX);
+}
+
 void LevelPlay::handle_pointer(const LevelInput& in) {
+    // T und Y (Hilfetext: Abkürzung für Rechtsklick und Wahl von Werkzeug bzw. Spielzeug), nur bei genau einem Grunt.
+    const bool tool_press = in.tool_key && !tool_key_was_, toy_press = in.toy_key && !toy_key_was_;
+    tool_key_was_ = in.tool_key;
+    toy_key_was_ = in.toy_key;
+    if (tool_press || toy_press) {
+        GruntInfo g;
+        const std::vector<int32_t> sel = game_.selection();
+        if (sel.size() == 1 && game_.grunt(sel.front(), g)) {
+            const Armed want = tool_press ? Armed::Tool : Armed::Toy;
+            const bool has = tool_press ? !g.tool.empty() : !g.toy.empty();
+            armed_ = has && armed_ != want ? want : Armed::None;
+        }
+    }
     PointerInput p = in.pointer;
     // Über der Seitenleiste oder beim Ziehen eines Chips: kein Befehl ins Spielfeld.
     if (p.x >= play_w() || (bar_ && bar_->dragging() >= 0)) p.left = p.right = false;
@@ -293,6 +375,19 @@ void LevelPlay::handle_pointer(const LevelInput& in) {
         surface_to_world(a.x1, a.y1, cam_x(), cam_y(), wx1, wy1);
         switch (a.kind) {
         case PointerAction::Kind::Click:
+            if (action_grunt_ && action_box_click(a.x0, a.y0)) break;
+            if (armed_ == Armed::Toy) {
+                armed_ = Armed::None;
+                game_.command_toy(wx0, wy0);
+                show_target(wx0, wy0, true);
+                break;
+            }
+            if (armed_ == Armed::Tool) {
+                armed_ = Armed::None;
+                game_.command_use(wx0, wy0);
+                show_target(wx0, wy0, true);
+                break;
+            }
             // docs/module-game.md: Linksklick wählt einen eigenen Grunt, sonst Werkzeugbefehl (hingehen und benutzen).
             if (!game_.select_at(wx0, wy0, a.shift)) {
                 game_.command_use(wx0, wy0);
@@ -302,10 +397,26 @@ void LevelPlay::handle_pointer(const LevelInput& in) {
         case PointerAction::Kind::Box:
             game_.select_rect(wx0, wy0, wx1, wy1, a.shift);
             break;
-        case PointerAction::Kind::RightClick:
+        case PointerAction::Kind::RightClick: {
+            if (action_grunt_ || armed_ != Armed::None) {
+                action_grunt_ = 0;
+                armed_ = Armed::None;
+                break;
+            }
+            // Rechtsklick auf einen eigenen Grunt: Action Optionz über ihm (nur mit Seitenleiste, also im echten Spiel).
+            GruntInfo g;
+            const int32_t id = bar_ ? game_.grunt_at(tile_at(wx0, wy0)) : 0;
+            if (id && game_.grunt(id, g) && g.team == 0 && g.alive) {
+                game_.select(id);
+                action_grunt_ = id;
+                box_x_ = (std::max)(0, (std::min)(play_w() - kActionW, a.x0 - kActionW / 2));
+                box_y_ = (std::max)(0, (std::min)(view_h_ - kActionH, a.y0 - kActionH - 24));
+                break;
+            }
             game_.command_move(wx0, wy0);
             show_target(wx0, wy0, false);
             break;
+        }
         }
     }
 }
@@ -512,6 +623,7 @@ void LevelPlay::draw(Surface& target) {
         target.fill_rect(x0, y0, 1, y1 - y0 + 1, c);
         target.fill_rect(x1, y0, 1, y1 - y0 + 1, c);
     }
+    draw_action_box(target);
     if (!help_text_.empty()) draw_help(target);
     if (!bar_) return;
     // Warpsteine der Leiste: Stufe im Gebiet - 1 (vier Level je Gebiet; Dizgruntled zählt die im Level gefundenen

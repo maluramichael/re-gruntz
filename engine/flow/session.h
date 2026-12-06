@@ -27,6 +27,7 @@ struct SessionInput {
     bool checkpoint = false;
     bool scroll_left = false, scroll_right = false, scroll_up = false, scroll_down = false;
     bool edge_scroll = false;
+    bool tool_key = false, toy_key = false;  // T und Y (LevelInput)
 };
 
 // "-level 5" sucht LEVEL5.WWD in allen Gebieten (Patch zuerst, wie GameData::find), sonst gilt der Wert als

@@ -276,3 +276,54 @@ GRUNTZ_TEST_DATA(anim_held_toy_icon) {
                         std::to_string(pickup_index(held)) + ".PID") != nullptr,
           "Symbol SMALLICONZ/FRAME" + num(pickup_index(held)) + " vorhanden");
 }
+
+namespace {
+void level_click(LevelPlay& lp, int x, int y, bool right) {
+    LevelInput in;
+    in.pointer.x = x;
+    in.pointer.y = y;
+    lp.update(20, in);
+    (right ? in.pointer.right : in.pointer.left) = true;
+    lp.update(20, in);
+    in.pointer.right = in.pointer.left = false;
+    lp.update(20, in);
+}
+}  // namespace
+
+// Interface | Action Optionz und Spielzeug benutzen (Karte 3258, nach den Hilfetexten in Gruntz.exe): Rechtsklick auf
+// den eigenen Grunt öffnet den Kasten, Linksklick auf das Spielzeug merkt es vor (Spielzeugzeiger), der nächste
+// Linksklick gibt den Spielzeugbefehl. T merkt das Werkzeug vor und hebt es wieder auf.
+GRUNTZ_TEST_DATA(ui_action_optionz) {
+    const GameData data(game_dir);
+    LevelPlay lp(data, "AREA1/WORLDZ/LEVEL1.WWD", 640, 480, nullptr, true);
+    LevelInput idle;
+    for (int t = 0; t < 4000; t += 20) lp.update(20, idle);
+    int32_t id = 0;
+    for (const GruntInfo& g : lp.game().grunts())
+        if (g.team == 0 && !id) id = g.id;
+    check(lp.game().give_toy(id, "BEACHBALL") && lp.game().give_tool(id, "SHOVEL"), "Grunt hat Wasserball und Schaufel");
+    for (int t = 0; t < 1000; t += 20) lp.update(20, idle);
+    int gx = 0, gy = 0;
+    check(lp.own_grunt_screen(1, gx, gy), "Grunt im Bild");
+    level_click(lp, gx, gy, true);
+    check(lp.action_grunt() == id, "Rechtsklick auf den Grunt: Action Optionz offen");
+    Surface s(640, 480);
+    lp.draw(s);
+    int bx = 0, by = 0;
+    lp.action_box(bx, by);
+    level_click(lp, bx + 40 + 12, by + 14 + 12, false);
+    check(lp.action_grunt() == 0 && lp.armed() == LevelPlay::Armed::Toy, "Klick aufs Spielzeug: vorgemerkt, Kasten zu");
+    check(lp.cursor_set() == "GAME/IMAGEZ/CURSORZ/BEACHBALLZ", "Zeiger ist der Wasserball (" + lp.cursor_set() + ")");
+    const size_t before = lp.game().commands().size();
+    level_click(lp, gx + 64, gy, false);
+    const std::vector<GameCommand>& cmds = lp.game().commands();
+    check(lp.armed() == LevelPlay::Armed::None && cmds.size() > before && cmds.back().kind == GameCommand::Kind::Toy,
+          "nächster Linksklick: Spielzeugbefehl");
+    LevelInput t = idle;
+    t.tool_key = true;
+    lp.update(20, t);
+    check(lp.armed() == LevelPlay::Armed::Tool, "T: Werkzeug vorgemerkt");
+    lp.update(20, idle);
+    lp.update(20, t);
+    check(lp.armed() == LevelPlay::Armed::None, "nochmal T: aufgehoben");
+}
