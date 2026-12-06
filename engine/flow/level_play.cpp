@@ -204,7 +204,7 @@ void LevelPlay::apply_changes() {
     for (const TileChange& c : game_.take_tile_changes()) view_->set_tile(c.x, c.y, c.tile);
     for (const ObjectChange& c : game_.take_object_changes()) {
         if (c.kind == ObjectChange::Kind::Added) {
-            view_->add_item(c.item_id, c.image_set, c.x, c.y);
+            view_->add_item(c.item_id, c.image_set, c.x, c.y, c.ani, c.color);
         } else if (c.wwd_index >= 0) {
             view_->set_object_hidden(c.wwd_index, true);
         } else {

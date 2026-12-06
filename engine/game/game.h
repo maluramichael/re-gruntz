@@ -67,6 +67,7 @@ struct ObjectChange {
     int32_t x = 0, y = 0;     // Weltpixel (Kachelmitte)
     std::string item;         // z. B. "COIN", "GAUNTLETZ"
     std::string image_set;    // Archivpfad des Bildersatzes, nur bei Added (z. B. "GAME/IMAGEZ/INGAMEICONZ/POWERUPZ/COIN")
+    std::string ani, color;   // nur Grunt-Pfützen: Animation (mit .ANI) und Farbe des gestorbenen Grunts
 };
 
 // Lesbarer Zustand eines Grunts (für Anzeige, Tests und Seitenleiste).
@@ -165,6 +166,13 @@ public:
     // füllt den nächsten Gegenstand nach 1000 ms ein. give_slot gibt ihn einem ruhenden eigenen Grunt.
     std::vector<std::string> machine_slots() const;
     bool give_slot(int slot, int32_t grunt_id);
+    // Grunt-Pfützen am Boden (beim Glibber-Tod entstanden oder aus dem Level), Goober saugt sie auf; vier Pfützen
+    // kochen in 5 s einen Grunt (Dizgruntled ToolController.cookGrunt). cooked_grunts zählt die fertigen des Teams,
+    // drop_cooked_grunt setzt einen davon auf den eigenen Erschaffungspunkt p (Nummer des neuen Grunts, 0 = nicht
+    // möglich). In der Seitenleiste zieht der Spieler ihn dorthin (Karte 3263).
+    std::vector<TilePos> puddles() const;
+    int cooked_grunts(int team = 0) const;
+    int32_t drop_cooked_grunt(TilePos p);
     // Grunt auf eine freie Kachel setzen. arrive = false: ohne Prüfung der Kachel; true: wie angekommen
     // (Gegenstand aufheben, Schalter, Tod), etwa nach einem Teleporter.
     bool place_grunt(int32_t grunt_id, TilePos p, bool arrive = false);

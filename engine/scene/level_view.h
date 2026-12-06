@@ -36,7 +36,9 @@ public:
     bool object_hidden(int wwd_index) const;
     // Neuer Gegenstand am Boden (freigelegt unter Fels oder Ziegel): alle Bilder des Bildersatzes je 100 ms wie ein
     // InGameIcon, Bodenreihenfolge der Pickups. remove_item blendet ihn über dieselbe Nummer wieder aus.
-    void add_item(int32_t item_id, const std::string& image_set, int x, int y);
+    // ani und color (Teamfarbe): Grunt-Pfütze (Bodenreihenfolge kPuddle, Dizgruntled GruntPuddleView), sonst Gegenstand.
+    void add_item(int32_t item_id, const std::string& image_set, int x, int y, const std::string& ani = std::string(),
+                  const std::string& color = std::string());
     void remove_item(int32_t item_id);
     // Effekt einmal abspielen (Felsbruch, Erde, Brücke, Pyramide): ani ohne Endung, Bilder images, ab Levelzeit start_ms.
     // Liegt auf dem Boden über den BehindCandy-Objekten und verschwindet nach seiner Dauer. false, wenn nicht ladbar.

@@ -236,3 +236,32 @@ GRUNTZ_TEST_DATA(ai_bricklayer) {
     const long long t = a.m.run_until(8000, [&] { return a.m.type(11, 5) == "BRICKZ_N"; });
     check(t >= 0, "Ziegel auf (11,5) gelegt");
 }
+
+// AI | Wand user: trägt den Zauberstab (AI_TOOLS), sieht den Gegner in Alarmweite + 2 und greift ihn im Nahkampf an
+// (Dizgruntled AttackController.attack: WAND ist kein Fernwerkzeug, Schaden 0 laut GruntInfo.ts).
+GRUNTZ_TEST_DATA(ai_wand) {
+    AiLevel a(game_dir, 15, 2);
+    a.start();
+    check(a.m.info(a.foe).tool == "WAND", "KI Wand trägt den Zauberstab");
+    a.put_me(6, 4);
+    bool attacked = false;
+    const long long t = a.m.run_until(8000, [&] {
+        attacked |= a.m.info(a.foe).action == GruntAction::Attack;
+        return attacked;
+    });
+    check(t >= 0 && dist(a.m.info(a.foe).tile, a.m.info(a.me).tile) == 1, "kommt heran und schlägt zu (" + num(t) + ")");
+    check(a.m.info(a.me).health == 20, "Zauberstab macht im Nahkampf keinen Schaden");
+}
+
+// AI | Scroll user: ohne eigenes Werkzeug und ohne eigene Regel in Dizgruntled (AIController.think kennt nur die
+// gemeinsame Gegnersuche): jagt wie ein Jäger in Alarmweite + 2. Wie das Original die Rolle nutzt, ist nicht belegt.
+GRUNTZ_TEST_DATA(ai_scroll) {
+    AiLevel a(game_dir, 16, 2);
+    a.start();
+    a.put_me(5, 4);
+    a.m.run(2000);
+    check(a.m.info(a.foe).tile == (TilePos{10, 4}), "5 Kacheln weg: bleibt stehen");
+    a.put_me(6, 4);
+    const long long t = a.m.run_until(8000, [&] { return a.m.info(a.me).health < 20; });
+    check(t >= 0, "4 Kacheln: kommt und schlägt zu (" + num(t) + ")");
+}
