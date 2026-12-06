@@ -70,10 +70,12 @@
   "feature_scroll",
   "feature_secret_letters",
   "feature_secret_switch",
+  "feature_secret_teleporter",
   "feature_selection_marker",
   "feature_stamina",
   "feature_stamina_blocks_tool",
   "feature_step_switch",
+  "feature_teleporter",
   "feature_timer_switch",
   "feature_voices",
   "flow_pause",
@@ -154,7 +156,8 @@
   "toy_pogostick",
   "toy_scroll",
   "toy_squeaktoy",
-  "toy_yoyo"
+  "toy_yoyo",
+  "zz_probe_secret"
  ],
  "progress": {}
 }

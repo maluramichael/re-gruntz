@@ -35,6 +35,14 @@ constexpr uint32_t kGooberFinish = 3300;
 constexpr uint32_t kGooberIdle = 2000;
 constexpr uint32_t kGooberCook = 5000;
 constexpr uint32_t kDropEntrance = 1840;
+// Wurmlöcher (WormholeController, GruntController.teleport): öffnen und schließen je 1000 ms, das kurze Wurmloch am
+// Ziel steht 3370 ms, ein grünes öffnet sich danach neu (EPHEMERAL + OPEN + CLOSE); der Grunt landet nach 4600 ms
+// (TELEPORT_SQUASH_TIME) und ist nach weiteren 1770 ms bereit.
+constexpr uint32_t kWormholeOpen = 1000;
+constexpr uint32_t kWormholeClose = 1000;
+constexpr uint32_t kWormholeEphemeral = 3370;
+constexpr uint32_t kWormholeGreenDelay = kWormholeEphemeral + kWormholeOpen + kWormholeClose;
+constexpr uint32_t kTeleportSquash = 4600;
 constexpr uint32_t kFinishDelay = 600;           // FINISH_DELAY (ToolController)
 constexpr uint32_t kShovelDelays[4] = {600, 1200, 1200, 800};  // SHOVEL_DIG1..3, SHOVEL_FINISH_DIG (ToolController)
 constexpr uint32_t kSpikesHurtDelay = 1000;      // SPIKES_HURT_DELAY (TileController)
@@ -141,6 +149,7 @@ enum class TaskKind : uint8_t {
     SpawnProjectile, FinishRanged, ProjectileImpact, ProjectileTick,
     LightFuse, StartRun, PlaceTimeBomb, TimeBombTick, TimeBombFast, TimeBombExplode, FinishSpy, FinishWand, FinishBrick,
     StartSuck, FinishSuck, CookGrunt,
+    WormholeOpened, WormholeClose, WormholeGone, WormholeReopen, FinishTeleport,
     TriggerDown, TriggerUp, TriggerLoop, SwitchEnable, Crumble, Tinkle, WinDone,
 };
 
@@ -309,6 +318,24 @@ struct Game::Impl {
         int team = 0;
     };
     std::vector<CreationPointObj> creation_points;
+    struct WormholeObj {
+        int32_t id = 0;
+        int wwd_index = -1;    // aus dem Level (Teleporter), sonst neu
+        int32_t visual = 0;    // Nummer des gezeichneten Bilds (ObjectChange), 0 = WWD-Objekt
+        TilePos tile, target, exit;
+        bool has_exit = false;
+        std::string type;      // Blue, Green, Red
+        int state = 1;         // 0 öffnet, 1 offen, 2 schließt
+        bool ephemeral = false;
+        uint32_t duration = 0; // offen nur so lange (0 = immer)
+    };
+    std::vector<WormholeObj> wormholes;
+    int32_t next_wormhole = 1;
+    struct WormholeTriggerObj {
+        TilePos tile, enter, exit, target;
+        uint32_t duration = 0;
+    };
+    std::vector<WormholeTriggerObj> wormhole_triggers;
     int goo_count[4] = {0, 0, 0, 0};
     bool ovens[4][4] = {};
     std::vector<ItemObj> items;
@@ -813,6 +840,7 @@ struct Game::Impl {
         for (SwitchObj& s : switches)
             if (s.tile == p) press_switch(s, &g);
         if (!g.alive()) return true;
+        if (check_wormholes(g, p)) return true;
         for (const FortObj& f : forts)
             if (chebyshev(f.center, p) <= 1 && starts_with(g.tool, "WARPSTONE")) {
                 win(g);
@@ -1395,6 +1423,137 @@ struct Game::Impl {
         e.detail = g.tool;
         return true;
     }
+    // ---- Wurmlöcher (WormholeController, WormholeTriggerController, GruntController.teleport) ----
+    static const char* wormhole_color(const std::string& type) {
+        return type == "Blue" ? "#0088FF" : type == "Red" ? "#FF0000" : "#00FF00";  // WormholeView.ts COLORS
+    }
+    WormholeObj* wormhole(int32_t id) {
+        for (WormholeObj& wh : wormholes)
+            if (wh.id == id) return &wh;
+        return nullptr;
+    }
+    void hide_wormhole(WormholeObj& wh) {
+        if (!wh.visual && wh.wwd_index < 0) return;
+        ObjectChange c;
+        c.kind = ObjectChange::Kind::Removed;
+        c.wwd_index = wh.visual ? -1 : wh.wwd_index;
+        c.item_id = wh.visual;
+        c.item = "WORMHOLE";
+        object_changes.push_back(c);
+        wh.visual = 0;
+        wh.wwd_index = -1;
+    }
+    // Bild je Zustand: TELEPORTEROPEN, TELEPORTER, TELEPORTERCLOSE (WormholeView.ts ANI), Lichtfarbe nach Typ.
+    void show_wormhole(WormholeObj& wh) {
+        hide_wormhole(wh);
+        ObjectChange c;
+        c.kind = ObjectChange::Kind::Added;
+        c.item_id = next_item_id++;
+        c.x = tile_center(wh.tile.x);
+        c.y = tile_center(wh.tile.y);
+        c.item = "WORMHOLE";
+        c.image_set = "GAME/IMAGEZ/WORMHOLE";
+        c.ani = std::string("GAME/ANIZ/") + (wh.state == 0 ? "TELEPORTEROPEN" : wh.state == 2 ? "TELEPORTERCLOSE" : "TELEPORTER") + ".ANI";
+        c.color = wormhole_color(wh.type);
+        object_changes.push_back(c);
+        wh.visual = c.item_id;
+    }
+    void spawn_wormhole(TilePos tile, TilePos target, const std::string& type, bool ephemeral, uint32_t duration,
+                        const TilePos* exit = nullptr) {
+        WormholeObj wh;
+        wh.id = next_wormhole++;
+        wh.tile = tile;
+        wh.target = target;
+        if (exit) wh.exit = *exit, wh.has_exit = true;
+        wh.type = type;
+        wh.state = 0;
+        wh.ephemeral = ephemeral;
+        wh.duration = duration;
+        show_wormhole(wh);
+        wormholes.push_back(wh);
+        sound("GAME/SOUNDZ/TELEPORTEROPEN", tile_center(tile.x), tile_center(tile.y));
+        schedule(kWormholeOpen, Task{TaskKind::WormholeOpened, wh.id, 0, {}, 0});
+    }
+    void wormhole_opened(int32_t id) {
+        WormholeObj* wh = wormhole(id);
+        if (!wh) return;
+        wh->state = 1;
+        show_wormhole(*wh);
+        if (wh->duration) schedule(wh->duration, Task{TaskKind::WormholeClose, id, 0, {}, 0});
+        if (wh->ephemeral) return;
+        if (Grunt* g = grunt_on(wh->tile)) {
+            if (g->alive() && !g->moving) {
+                const TilePos target = wh->target;
+                use_wormhole(id);
+                teleport(*g, target);
+            }
+        }
+    }
+    // WormholeController.use: schließen, am Ziel ein kurzes Wurmloch, am Ausgang eines zurück, grüne öffnen neu.
+    void use_wormhole(int32_t id) {
+        WormholeObj* wh = wormhole(id);
+        if (!wh) return;
+        const WormholeObj copy = *wh;
+        close_wormhole(id);
+        spawn_wormhole(copy.target, copy.target, copy.type, true, kWormholeEphemeral);
+        if (copy.has_exit) spawn_wormhole(copy.exit, copy.tile, copy.type, false, 0);
+        if (copy.type == "Green")
+            schedule(kWormholeGreenDelay, Task{TaskKind::WormholeReopen, 0, 0, copy.tile, index(copy.target)});
+    }
+    void close_wormhole(int32_t id) {
+        WormholeObj* wh = wormhole(id);
+        if (!wh || wh->state == 2) return;
+        wh->state = 2;
+        show_wormhole(*wh);
+        sound("GAME/SOUNDZ/TELEPORTERCLOSE", tile_center(wh->tile.x), tile_center(wh->tile.y));
+        schedule(kWormholeClose, Task{TaskKind::WormholeGone, id, 0, {}, 0});
+    }
+    void wormhole_gone(int32_t id) {
+        for (size_t i = 0; i < wormholes.size(); ++i)
+            if (wormholes[i].id == id) {
+                hide_wormhole(wormholes[i]);
+                wormholes.erase(wormholes.begin() + std::ptrdiff_t(i));
+                return;
+            }
+    }
+    // GruntController.teleport: Grunt verschwindet, erscheint am Ziel (Eintritt), landet nach 4600 ms.
+    void teleport(Grunt& g, TilePos target) {
+        interrupt(g);
+        if (valid(g.tile) && occ[size_t(index(g.tile))] == g.id) occ[size_t(index(g.tile))] = 0;
+        g.walking = false;
+        g.tile = target;
+        set_action(g, GruntAction::Entrance);
+        g.entrance_kind = "ONE";
+        if (g.team == 0) voice(g, voices_entry());
+        schedule_grunt(g, kTeleportSquash, TaskKind::FinishTeleport, target);
+    }
+    void finish_teleport(Grunt& g, TilePos target) {
+        if (Grunt* there = grunt_on(target))
+            if (there->id != g.id) squash(*there);
+        occ[size_t(index(target))] = g.id;
+        schedule_grunt(g, kTeleportTime - kTeleportSquash, TaskKind::FinishEntrance);
+    }
+    // TileController.checkTile für Wurmloch und geheimen Auslöser. true, wenn der Grunt teleportiert wird.
+    bool check_wormholes(Grunt& g, TilePos p) {
+        for (size_t i = 0; i < wormhole_triggers.size(); ++i)
+            if (wormhole_triggers[i].tile == p) {
+                const WormholeTriggerObj t = wormhole_triggers[i];
+                wormhole_triggers.erase(wormhole_triggers.begin() + std::ptrdiff_t(i));
+                spawn_wormhole(t.enter, t.target, "Red", false, t.duration, &t.exit);
+                voice(g, "VOICES/SECRETSPOT/SECRETSPOT", {"A", "B", "C", "D", "E", "F", "G"});
+                break;
+            }
+        for (const WormholeObj& wh : wormholes)
+            if (wh.tile == p && !wh.ephemeral && wh.state == 1) {
+                const int32_t id = wh.id;
+                const TilePos target = wh.target;
+                use_wormhole(id);
+                teleport(g, target);
+                return true;
+            }
+        return false;
+    }
+
     // ToolController.startSuck, finishSuck, cookGrunt
     void start_suck(Grunt& g, int32_t puddle_id) {
         for (PuddleObj& d : puddles)
@@ -2174,6 +2333,12 @@ struct Game::Impl {
             case TaskKind::CookGrunt:
                 cook_grunt(t.owner, t.pos);
                 return;
+            case TaskKind::WormholeOpened: wormhole_opened(t.owner); return;
+            case TaskKind::WormholeClose: close_wormhole(t.owner); return;
+            case TaskKind::WormholeGone: wormhole_gone(t.owner); return;
+            case TaskKind::WormholeReopen:
+                spawn_wormhole(t.pos, TilePos{t.value % w, t.value / w}, "Green", false, 0);
+                return;
             case TaskKind::TriggerDown:
                 if (triggers[size_t(t.owner)].gen_down == t.gen) trigger_down(triggers[size_t(t.owner)]);
                 return;
@@ -2352,6 +2517,7 @@ struct Game::Impl {
             case TaskKind::FinishSpy: finish_spy(*g); break;
             case TaskKind::FinishWand: finish_wand(*g); break;
             case TaskKind::StartSuck: start_suck(*g, t.value); break;
+            case TaskKind::FinishTeleport: finish_teleport(*g, t.pos); break;
             case TaskKind::FinishSuck: finish_suck(*g, t.value); break;
             case TaskKind::FinishBrick: finish_brick(*g, t.pos); break;
             case TaskKind::PlaceTimeBomb:
@@ -2472,6 +2638,24 @@ struct Game::Impl {
                 d.tile = p;
                 d.color = color_name(o.points);
                 puddles.push_back(d);
+            } else if (logic == "Teleporter") {
+                // buildLogic.ts Teleporter: Ziel speedX/speedY, smarts 1 = blau, sonst grün; offen.
+                WormholeObj wh;
+                wh.id = next_wormhole++;
+                wh.wwd_index = int(i);
+                wh.tile = p;
+                wh.target = TilePos{o.speed_x, o.speed_y};
+                wh.type = o.smarts == 1 ? "Blue" : "Green";
+                wormholes.push_back(wh);
+            } else if (logic == "SecretTeleporterTrigger") {
+                // buildLogic.ts: Eingang (score, points), Ausgang (powerup, damage), Ziel (speedX, speedY), Dauer speed.
+                WormholeTriggerObj t;
+                t.tile = p;
+                t.enter = TilePos{o.score, o.points};
+                t.exit = TilePos{o.powerup, o.damage};
+                t.target = TilePos{o.speed_x, o.speed_y};
+                t.duration = uint32_t(o.speed);
+                wormhole_triggers.push_back(t);
             } else if (logic == "GruntCreationPoint") {
                 creation_points.push_back(CreationPointObj{p, o.points});  // buildLogic.ts: team = points
             } else if (logic == "InGameText") {

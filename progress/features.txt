@@ -84,7 +84,7 @@ Rules | Level lost when all grunts die | integration_lost_booty
 Objects | Giant rocks break as a whole | feature_giant_rock
 Objects | Brickz: break and lay, colours | objects_brickz,tool_brick
 Objects | Covered items revealed by tools | feature_covered_item
-Objects | Teleporters | -
+Objects | Teleporters | feature_teleporter
 Objects | Secret teleporters and secret levels | -
 Objects | Rolling balls | -
 Objects | Static hazards | -
