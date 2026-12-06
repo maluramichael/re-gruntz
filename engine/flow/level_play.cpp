@@ -450,6 +450,7 @@ BootyStats LevelPlay::booty() const {
     b.coins = game_.coins();
     b.coins_total = totals_.coins;
     b.secrets = int(game_.secret_letters().size());
+    b.letters = game_.secret_letters();
     b.secrets_total = totals_.secrets;
     b.deaths = deaths_;
     return b;

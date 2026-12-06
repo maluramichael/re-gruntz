@@ -201,6 +201,32 @@ GRUNTZ_TEST_DATA(feature_menu_booty) {
           "danach zurück zur Levelwahl von Gebiet 2");
 }
 
+// Booty mit vier Geheimbuchstaben (Karte 3264): gefundene drehen sich, verpasste tragen MISSED; andere Buchstaben,
+// anderes Bild in der Zeile Secretz, und ein gefundener Buchstabe ändert sich mit der Zeit.
+GRUNTZ_TEST_DATA(feature_booty_letters) {
+    auto shot = [&](const std::string& letters, int wait) {
+        BootyStats s;
+        s.level_path = "AREA1/WORLDZ/LEVEL1.WWD";
+        s.secrets_total = 4;
+        s.secrets = int(letters.size());
+        s.letters = letters;
+        Menu m(game_dir);
+        m.f.show_booty(s);
+        m.f.update(16 + wait, FrontendInput());
+        return m.draw();
+    };
+    const Surface none = shot("", 0), two = shot("WA", 0), two_later = shot("WA", 250);
+    long long row = 0, spin = 0;
+    for (int y = 300; y < 360; ++y)
+        for (int x = 300; x < 560; ++x) {
+            const size_t i = size_t(y * 640 + x);
+            row += none.pixels()[i] != two.pixels()[i];
+            spin += two.pixels()[i] != two_later.pixels()[i];
+        }
+    check(row > 50, "gefundene Buchstaben sehen anders aus als verpasste (" + num(row) + " Pixel)");
+    check(spin > 10, "gefundene Buchstaben drehen sich (" + num(spin) + " Pixel)");
+}
+
 // Menu | Help screens: alle Hilfeseiten aus STATEZ/HELP/SCREENZ erreichbar, Klick zurück ins Hauptmenü.
 GRUNTZ_TEST_DATA(feature_menu_help) {
     Menu m(game_dir);

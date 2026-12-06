@@ -36,6 +36,7 @@ struct BootyStats {
     int coins = 0, coins_total = 0;
     int secrets = 0, secrets_total = 0;
     int deaths = 0;
+    std::string letters;     // gefundene Geheimbuchstaben, z. B. "WA"
 };
 
 // Menüs und Zwischenbildschirme von Gruntz: Titelbilder, Hauptmenü mit Untermenüs, Levelwahl,
