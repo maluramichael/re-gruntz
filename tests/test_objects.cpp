@@ -210,3 +210,51 @@ GRUNTZ_TEST_DATA(feature_kitchen_slime) {
     GruntInfo inner;
     check(m.game.grunt(b, inner) && inner.alive, "innen: lebt nach einer Runde");
 }
+
+namespace {
+bool valid_dir_suffix(const std::string& image_set) {
+    const size_t us = image_set.rfind('_');
+    const std::string d = us == std::string::npos ? std::string() : image_set.substr(us + 1);
+    return d == "NORTH" || d == "SOUTH" || d == "EAST" || d == "WEST";
+}
+}  // namespace
+
+// Objects | Rolling balls (RollingBallController): rollt in der Richtung aus dem Bildverweis, speed ms je Kachel, und
+// zerquetscht einen Grunt bis 14 Pixel. In allen Leveln tragen die Kugeln eine Richtung im Bildverweis.
+GRUNTZ_TEST_DATA(feature_rolling_ball) {
+    size_t balls = 0, bad = 0;
+    const GameData data(game_dir);
+    for (const RezEntry& e : data.rez().entries()) {
+        if (e.name.size() < 4 || e.name.compare(e.name.size() - 4, 4, ".WWD") != 0) continue;
+        const WwdLevel lv = WwdLevel::decode(data.load(e.path));
+        for (const WwdObject& o : lv.main_plane().objects)
+            if (o.logic == "RollingBall") ++balls, bad += !valid_dir_suffix(o.image_set);
+    }
+    check(balls > 0 && bad == 0, "Kugeln mit Richtung im Bildverweis: " + num(long long(balls)) + ", ohne " + num(long long(bad)));
+    Mini m(game_dir, 16, 10);
+    m.grunt(12, 6);  // steht beim Laden auf der Bahn, die Kugel braucht 9 Kacheln zu 300 ms
+    WwdObject& b = m.add("RollingBall", 3, 6);
+    b.image_set = "LEVEL_ROLLINGBALL_EAST";
+    b.speed = 300;
+    m.start();
+    const int32_t g = m.game.grunt_at(TilePos{12, 6});
+    long long at = 0;
+    const std::string kind = death_of(m, g, 6000, at);
+    check(kind == "SQUASH" && at >= 2500 && at <= 2800, "Kugel rollt nach Osten und zerquetscht (" + kind + ", " + num(at) + " ms)");
+}
+
+// Objects | Object droppers (ObjectDropperController, PoopController): der Flieger zieht über die Karte; kommt er
+// einem eigenen Grunt auf 50 Pixel nahe, fällt 2000 ms später etwas auf dessen Stelle und zerquetscht ihn.
+GRUNTZ_TEST_DATA(feature_object_dropper) {
+    Mini m(game_dir, 16, 10);
+    m.grunt(2, 2);
+    WwdObject& d = m.add("ObjectDropper", 1, 6);
+    d.image_set = "LEVEL_OBJECTDROPPER_EAST";
+    d.speed = 200;
+    m.start();
+    const int32_t g = m.ready(2, 2);
+    m.game.place_grunt(g, TilePos{9, 6});
+    long long at = 0;
+    const std::string kind = death_of(m, g, 10000, at);
+    check(kind == "SQUASH", "Fracht trifft (" + kind + ", " + num(at) + " ms)");
+}

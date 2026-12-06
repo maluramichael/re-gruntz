@@ -12,7 +12,7 @@ You need your own copy of Gruntz. No game data is included.
 ## Status
 
 <!-- status:start -->
-**Features: 129 of 155 (83 %).** Data 3/3, Display 7/7, Interface 4/10, Menu 9/13, Rules 19/19, Objects 13/17, Tools 21/21, Toys 10/10, Powerups 7/7, Curses 0/4, Items 5/6, Combat 4/4, AI 16/16, Flow 5/8, Sound 4/5, Multiplayer 0/3, Extras 2/2. As of 2026-12-06 17:03, details in [docs/progress.md](docs/progress.md).
+**Features: 131 of 155 (85 %).** Data 3/3, Display 7/7, Interface 4/10, Menu 9/13, Rules 19/19, Objects 15/17, Tools 21/21, Toys 10/10, Powerups 7/7, Curses 0/4, Items 5/6, Combat 4/4, AI 16/16, Flow 5/8, Sound 4/5, Multiplayer 0/3, Extras 2/2. As of 2026-12-06 17:05, details in [docs/progress.md](docs/progress.md).
 
 ![Progress](docs/progress.svg)
 <!-- status:end -->
