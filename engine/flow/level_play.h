@@ -17,6 +17,7 @@
 #include "flow/pointer.h"
 #include "flow/side_bar.h"
 #include "flow/sound_sink.h"
+#include "frontend/font.h"
 #include "frontend/frontend.h"
 #include "game/game.h"
 #include "scene/level_view.h"
@@ -92,6 +93,12 @@ public:
     bool has_checkpoint() const { return checkpoint_.game != nullptr; }
     bool restore_checkpoint();  // ausgelöste ANI-Ereignistöne (Diagnose, Tests)
 
+    // Hilfebuch (InGameText): 1160 ms nach dem Aufheben steht der Text aus der Stringtabelle von Gruntz.exe im
+    // Spielordner (assets/exe_strings.h) über dem Spielfeld, das Spiel hält an, bis ein Klick (oder Esc über die
+    // Session) ihn schließt. Wie Dizgruntled PickupController.showHelp und Level.ts (Help pausiert).
+    const std::string& help_text() const { return help_text_; }
+    void close_help();
+
 private:
     struct AniInfo {
         bool ok = false;
@@ -122,6 +129,8 @@ private:
     void grunt_animation_sounds();
     void object_animation_sounds();
     void update_ambient();
+    std::string help_string(uint32_t id);
+    void draw_help(Surface& target);
     void play_at(const std::string& path, int x, int y, float gain = 1.0f);
     const AniInfo& ani_info(const std::string& path);
     uint32_t random();
@@ -139,6 +148,12 @@ private:
     PointerTracker pointer_;
     std::unique_ptr<SideBar> bar_;
     PointerInput last_pointer_;
+    std::string help_text_, help_pending_;
+    int64_t help_due_ms_ = -1;
+    bool help_armed_ = false;  // Taste seit dem Erscheinen losgelassen
+    bool exe_read_ = false;
+    std::vector<uint8_t> exe_;
+    std::unique_ptr<BitmapFont> help_font_;
     std::vector<GruntPose> poses_;
     std::map<int32_t, std::string> pickup_anim_;  // Grunt -> Name der Aufhebe-Animation (PICKUPS/<NAME>)
     std::map<int32_t, GruntSound> grunt_sounds_;

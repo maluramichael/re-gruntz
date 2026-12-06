@@ -25,8 +25,14 @@ public:
     explicit SideBar(SpriteCache& sprites) : sprites_(sprites) {}
 
     // Maus in Bildpixeln, left = linke Kante der Leiste. Ein Linksklick (beim Drücken) in der Leiste wechselt den
-    // Reiter oder löst einen Knopf aus. Läuft jedes Bild, auch in der Pause.
-    Action update(const PointerInput& p, int left);
+    // Reiter oder löst einen Knopf aus; Drücken auf einen Chip der Maschine (Reiter Resource) beginnt ihn zu ziehen.
+    // Läuft jedes Bild, auch in der Pause.
+    Action update(const PointerInput& p, int left, const Game& game);
+    // Gezogener Platz der Maschine (-1: keiner) und, nach dem Loslassen einmal, wo er abgelegt wurde.
+    int dragging() const { return drag_slot_; }
+    bool take_drop(int& slot, int& x, int& y);
+    // Chipbild eines Gegenstands (NORMCHIPZ, für den Zeiger beim Ziehen).
+    static std::string chip_set(const std::string& item);
     void draw(Surface& s, int left, const Game& game, int warpstones);
 
     Tab tab() const { return tab_; }
@@ -45,6 +51,8 @@ private:
     int left_ = 0;  // linke Kante beim letzten update/draw
     int mouse_x_ = -1, mouse_y_ = -1;
     bool was_left_ = true;  // erst nach dem Loslassen scharf
+    int drag_slot_ = -1;
+    int drop_slot_ = -1, drop_x_ = 0, drop_y_ = 0;
 };
 
 }  // namespace gruntz

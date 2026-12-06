@@ -166,6 +166,7 @@ public:
     // Grunt-Maschine (Dizgruntled TeamController): 12 Plätze, Reihe 0 Werkzeuge, 1 Spielzeuge, 2 Rest; ein Megaphon
     // füllt den nächsten Gegenstand nach 1000 ms ein. give_slot gibt ihn einem ruhenden eigenen Grunt.
     std::vector<std::string> machine_slots() const;
+    uint32_t machine_slot_time(int slot) const;  // Levelzeit, zu der der Platz gefüllt wurde
     std::string next_megaphone_item() const;  // kommt mit dem nächsten Megaphon, "" wenn keiner mehr
     int goo(int team = 0) const;              // aufgesaugte Pfützen im Brunnen (0 bis 3)
     bool oven(int index, int team = 0) const;  // Ofen 0 bis 3 hat einen gekochten Grunt

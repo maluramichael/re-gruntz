@@ -38,6 +38,16 @@ const ButtonInfo kButtons[] = {{"PAUSE", "TABZ/GAMETAB/PAUSE", -15},
                                {"LOAD", "TABZ/GAMETAB/LOAD", 65},
                                {"QUIT", "TABZ/GAMETAB/QUIT", 180}};
 
+// Platz i der Maschine: Spalte i / 4 (Werkzeuge, Spielzeuge, Rest), Zeile i % 4 von unten (Dizgruntled SLOT_COUNT).
+int slot_dx(int i) { return -39 + 42 * (i / 4); }
+int slot_dy(int i) { return 188 - 34 * (i % 4); }
+constexpr int kChipStartY = 38;     // Chips fallen von hier auf ihren Platz (Dizgruntled tween)
+constexpr uint32_t kChipFallMs = 1000;
+// Maschine (MACHINE): Bild 1 bis 42 Grunt am Rad (64x51), 43 bis 68 Glas mit Fächer (116x56). Dizgruntled zeichnet
+// nur Bild 1; Glas und Fächer setzen wir so, dass das Fenster im Glas (Pixel 30 bis 53 x 16 bis 39, ausgemessen)
+// auf dem nächsten Megaphon-Chip bei (4, -12) liegt: Mitte des Bilds 16 Pixel rechts davon.
+constexpr int kJarFrame = 43, kJarDx = 20, kJarDy = -12, kNextDx = 4, kNextDy = -12;
+
 std::string chip(const char* set, const std::string& item) {
     char name[16];
     std::snprintf(name, sizeof(name), "/FRAME%03d", int(pickup_index(item)));
@@ -78,18 +88,44 @@ bool SideBar::button_center(const std::string& name, int left, int& x, int& y) {
     return false;
 }
 
-SideBar::Action SideBar::update(const PointerInput& p, int left) {
+std::string SideBar::chip_set(const std::string& item) { return chip("NORMCHIPZ", item); }
+
+bool SideBar::take_drop(int& slot, int& x, int& y) {
+    if (drop_slot_ < 0) return false;
+    slot = drop_slot_;
+    x = drop_x_;
+    y = drop_y_;
+    drop_slot_ = -1;
+    return true;
+}
+
+SideBar::Action SideBar::update(const PointerInput& p, int left, const Game& game) {
     left_ = left;
     mouse_x_ = p.x;
     mouse_y_ = p.y;
-    const bool press = p.left && !was_left_;
+    const bool press = p.left && !was_left_, release = !p.left && was_left_;
     was_left_ = p.left;
+    if (release && drag_slot_ >= 0) {
+        drop_slot_ = drag_slot_;
+        drop_x_ = p.x;
+        drop_y_ = p.y;
+        drag_slot_ = -1;
+    }
     if (!press || p.x < left) return Action::None;
     for (const TabInfo& t : kTabs)
         if (hit(t.dir, t.dx, kTabY, p.x, p.y)) {
-            tab_ = t.tab;
+            if (t.tab != Tab::Multiplayer) tab_ = t.tab;  // im Einzelspiel grau
             return Action::None;
         }
+    if (tab_ == Tab::Resource) {
+        const std::vector<std::string> slots = game.machine_slots();
+        for (int i = 0; i < int(slots.size()); ++i)
+            if (!slots[size_t(i)].empty() && game.time_ms() - game.machine_slot_time(i) >= kChipFallMs &&
+                hit(chip("NORMCHIPZ", slots[size_t(i)]), slot_dx(i), slot_dy(i), p.x, p.y)) {
+                drag_slot_ = i;
+                return Action::None;
+            }
+    }
     if (tab_ != Tab::Game) return Action::None;
     if (hit(kButtons[0].dir, 0, kButtons[0].dy, p.x, p.y)) return Action::Pause;
     if (hit(kButtons[3].dir, 0, kButtons[3].dy, p.x, p.y)) return Action::Quit;
@@ -101,7 +137,9 @@ void SideBar::draw(Surface& s, int left, const Game& game, int warpstones) {
     // Unter dem Rahmen schwarz (Dizgruntled legt eine schwarze Fläche hinter die Reiter), unter 480 Pixeln auch.
     s.fill_rect(left, 0, kWidth, s.height(), rgb(0, 0, 0));
     put(s, "MAINBAR", 1, 0, 0);
-    for (const TabInfo& t : kTabs) put(s, t.dir, t.tab == tab_ ? 3 : 1, t.dx, kTabY);
+    // Bild 3 gewählt, 1 sonst; der Mehrspieler-Reiter ist im Einzelspiel grau (Bild 4, nach Michaels Aufnahme des
+    // Originals 06.12.2026).
+    for (const TabInfo& t : kTabs) put(s, t.dir, t.tab == Tab::Multiplayer ? 4 : t.tab == tab_ ? 3 : 1, t.dx, kTabY);
 
     switch (tab_) {
     case Tab::Gruntz: {
@@ -123,14 +161,18 @@ void SideBar::draw(Surface& s, int left, const Game& game, int warpstones) {
         put(s, "TABZ/RESOURCETAB/MACHINEBACKGROUND", 1, -56, -15);
         put(s, "TABZ/RESOURCETAB/TOPSHREDDER", 1, 0, 214);
         put(s, "TABZ/RESOURCETAB/TITLETEXT", 1, -20, -57);
-        put(s, "TABZ/RESOURCETAB/MACHINE", 1, -47, -15, kTeam);
+        put(s, "TABZ/RESOURCETAB/WINDOWBACKGROUND", 1, kNextDx, kNextDy);
         const std::string next = game.next_megaphone_item();
-        if (!next.empty()) put(s, chip("GREYCHIPZ", next), 1, 4, -12);
+        if (!next.empty()) put(s, chip("GREYCHIPZ", next), 1, kNextDx, kNextDy);
+        put(s, "TABZ/RESOURCETAB/MACHINE", kJarFrame, kJarDx, kJarDy, kTeam);
+        put(s, "TABZ/RESOURCETAB/MACHINE", 1, -47, -15, kTeam);
         const std::vector<std::string> slots = game.machine_slots();
-        for (size_t i = 0; i < slots.size(); ++i) {
-            if (slots[i].empty()) continue;
-            const int y = int(i) % 4, x = int(i) / 4;
-            put(s, chip("NORMCHIPZ", slots[i]), 1, -39 + 42 * x, 188 - 34 * y);
+        for (int i = 0; i < int(slots.size()); ++i) {
+            if (slots[size_t(i)].empty() || i == drag_slot_) continue;
+            // Neuer Chip fällt in 1000 ms von oben auf die Bänder und seinen Platz (Dizgruntled tween, linear).
+            const uint32_t age = game.time_ms() - game.machine_slot_time(i);
+            const int dy = age >= kChipFallMs ? slot_dy(i) : kChipStartY + int((slot_dy(i) - kChipStartY) * int(age) / int(kChipFallMs));
+            put(s, chip("NORMCHIPZ", slots[size_t(i)]), 1, slot_dx(i), dy);
         }
         put(s, "TABZ/RESOURCETAB/BOTTOMSHREDDER", 1, 0, 228);
         put(s, "TABZ/RESOURCETAB/FRAMEWORK", 1, 0, 140);

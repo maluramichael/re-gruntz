@@ -107,4 +107,28 @@ void BitmapFont::draw_centered(Surface& s, int cx, int y, const std::string& tex
     draw_shadowed(s, cx - text_width(text) / 2, y, text, color, shadow);
 }
 
+// Bricht Text an Leerzeichen um, sodass jede Zeile höchstens max_width breit ist.
+std::vector<std::string> wrap_text(const BitmapFont& f, const std::string& text, int max_width) {
+    std::vector<std::string> lines;
+    std::string line, word;
+    auto flush_word = [&]() {
+        if (word.empty()) return;
+        const std::string candidate = line.empty() ? word : line + " " + word;
+        if (!line.empty() && f.text_width(candidate) > max_width) {
+            lines.push_back(line);
+            line = word;
+        } else {
+            line = candidate;
+        }
+        word.clear();
+    };
+    for (char c : text) {
+        if (c == ' ') flush_word();
+        else word += c;
+    }
+    flush_word();
+    if (!line.empty() || lines.empty()) lines.push_back(line);
+    return lines;
+}
+
 }  // namespace gruntz

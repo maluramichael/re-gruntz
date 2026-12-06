@@ -8,6 +8,7 @@
 #include "assets/rez_archive.h"
 #include "core/log.h"
 #include "gfx/surface.h"
+#include "scene/sprite_cache.h"
 
 namespace gruntz {
 
@@ -149,7 +150,9 @@ void Session::update(int ms, const SessionInput& in) {
     if (level_) {
         const bool esc_press = eff.escape && !escape_was_down_;
         escape_was_down_ = eff.escape;
-        if (esc_press) {
+        if (esc_press && !level_->help_text().empty()) {
+            level_->close_help();  // Esc schließt erst den Hilfetext
+        } else if (esc_press) {
             leave_level(false);
             return;
         }
@@ -207,6 +210,10 @@ void Session::update(int ms, const SessionInput& in) {
 void Session::draw(Surface& target) {
     if (level_ && pending_level_.empty()) {
         level_->draw(target);
+        // Pause: Schriftzug "PAUSED" aus GAME/IMAGEZ/MESSAGEZ mittig über dem Spielfeld (Lage vermutet).
+        if (paused_)
+            if (const Sprite* p = sprites_.image("GAME/IMAGEZ/MESSAGEZ/PAUSE2.PID"))
+                target.blit(*p, (level_->play_w() - p->width) / 2, (height_ - p->height) / 2);
         return;
     }
     target.clear(rgb(0, 0, 0));
