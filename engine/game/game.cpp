@@ -474,6 +474,7 @@ struct Game::Impl {
     // Grunt-Maschine des Spielers (TeamController): Megaphon-Gegenstände in Reihenfolge, 3 Reihen zu 4 Plätzen
     // (Werkzeuge, Spielzeuge, Rest).
     std::multimap<int32_t, std::string> megaphone_items;
+    bool warpstone_lost = false;
     std::string slots[12];
     uint32_t slot_time[12] = {};  // Levelzeit, zu der der Gegenstand in den Platz kam (Seitenleiste lässt ihn fallen)
     // Archivwissen
@@ -941,6 +942,11 @@ struct Game::Impl {
         const TilePos p = g.tile;
         for (ItemObj& it : items) {
             if (!it.present || it.hidden || it.tile != p) continue;
+            // Hilfebücher sind für den Spieler (Level 4: ein Gegner hob sonst eines auf und das Spiel hielt an). Der
+            // Warpstein-Träger nimmt kein Werkzeug, sonst wäre der Stein weg (Spielhilfe: er kann ihn nur tragen;
+            // dass er darüber läuft, ist vermutet).
+            if (it.help && g.team != 0) continue;
+            if (starts_with(g.tool, "WARPSTONE") && item_type(it.item) == ItemType::Tool) continue;
             if (it.help) pickup_help(g, it);
             else pickup(g, it);
             return true;
@@ -1288,6 +1294,8 @@ struct Game::Impl {
     }
     void set_death(Grunt& g, const std::string& kind, uint32_t duration = 0) {
         if (g.dying || g.removed) return;
+        // Spielhilfe: geht der Warpstein verloren, ist die Mission gescheitert (check_lost nach der Todesanimation).
+        if (!battle && g.team == 0 && starts_with(g.tool, "WARPSTONE")) warpstone_lost = true;
         if (g.ai == "ToolThief" && !g.tool.empty() && valid(g.tile)) add_item(g.tile, g.tool);
         position(g, g.death_x, g.death_y);
         interrupt(g);
@@ -1348,8 +1356,9 @@ struct Game::Impl {
             battle_check_no_grunts();
             return;
         }
-        for (const Grunt& g : grunts)
-            if (g.team == 0 && (!g.removed)) return;
+        if (!warpstone_lost)
+            for (const Grunt& g : grunts)
+                if (g.team == 0 && (!g.removed)) return;
         state = GameState::Lost;
         push_event(GameEventKind::Lost, 0, 0);
     }
@@ -3687,6 +3696,7 @@ bool Game::give_slot(int slot, int32_t grunt_id) {
     if (slot < 0 || slot >= 12 || m.slots[slot].empty()) return false;
     Grunt* g = m.find_grunt(grunt_id);
     if (!g || !g->alive() || g->team != 0 || m.busy(*g)) return false;  // InputController.pickupChip: nur ruhende Grunts
+    if (g->tool.compare(0, 9, "WARPSTONE") == 0 && item_type(m.slots[slot]) == ItemType::Tool) return false;
     ItemObj it;
     it.item = m.slots[slot];
     it.tile = g->tile;

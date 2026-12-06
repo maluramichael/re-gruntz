@@ -125,3 +125,21 @@ GRUNTZ_TEST_DATA(item_megaphone_levels) {
     }
     check(levels >= 25 && right == levels, num(right) + " von " + num(levels) + " Leveln mit Megaphon kennen den ersten Gegenstand");
 }
+
+// Rules | Warpstein: stirbt der Träger, ist das Level verloren; er tauscht den Stein nicht gegen ein Werkzeug (Karte 3453).
+GRUNTZ_TEST_DATA(item_warpstone_lost) {
+    Mini m(game_dir, 16, 10);
+    m.grunt(2, 4);
+    m.grunt(2, 8);  // ein zweiter lebt weiter
+    m.icon(3, 4, "GAME_INGAMEICONZ_TOOLZ_CLUBZ");
+    m.add("RollingBall", 12, 4).image_set = "GAME_ROLLINGBALL_WEST";
+    m.start();
+    const int32_t g = m.game.grunt_at(TilePos{2, 4});
+    m.run_until(1000, [&] { return m.idle(g); });
+    m.game.give_tool(g, "WARPSTONEZ1");
+    m.order(g, 3, 4);
+    m.run_until(2000, [&] { return m.info(g).tile == (TilePos{3, 4}); });
+    check(m.info(g).tool == "WARPSTONEZ1", "Träger läuft über die Keule und behält den Stein");
+    const long long lost = m.run_until(20000, [&] { return m.game.state() == GameState::Lost; });
+    check(lost > 0 && m.game.grunt_at(TilePos{2, 8}) != 0, "Träger tot: verloren, obwohl noch ein Grunt lebt");
+}

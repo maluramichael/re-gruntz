@@ -166,11 +166,12 @@ bool is_water_tool(const std::string& tool) { return tool == "TOOB" || tool == "
 std::string pickup_voice_name(const std::string& item) {
     static const char* const map[][2] = {
         {"BEACHBALL", "BEACHBALLZ"}, {"BIGWHEEL", "BIGWHEELZ"}, {"BOOMERANG", "BOOMERANGZ"}, {"BOMB", "BOMBZ"},
-        {"BRICK", "BRICKZ"},         {"GOOBER", "GOOBERZ"},     {"GUNHAT", "GUNHATZ"},       {"NERFGUN", "NERFGUNZ"},
+        {"BRICK", "BRICKZ"},         {"GOOBER", "GOOBERZ"},     {"GUNHAT", "GUNHATZ"},
         {"JUMPROPE", "JUMPROPEZ"},   {"POGOSTICK", "POGOSTICKZ"}, {"ROCK", "ROCKZ"},         {"SCROLL", "SCROLLZ"},
         {"SHIELD", "SHIELDZ"},       {"SHOVEL", "SHOVELZ"},     {"SPRING", "SPRINGZ"},       {"SPY", "SPYZ"},
         {"TOOB", "TOOBZ"},           {"TIMEBOMB", "TIMEBOMBZ"}, {"WAND", "WANDZ"},           {"WARPSTONEZ1", "WARPSTONE"},
-        {"WARPSTONEZ2", "WARPSTONE"}, {"WARPSTONEZ3", "WARPSTONE"}, {"WARPSTONEZ4", "WARPSTONE"}, {"WELDERZ", "WELDERZ"},
+        {"WARPSTONEZ2", "WARPSTONE"}, {"WARPSTONEZ3", "WARPSTONE"}, {"WARPSTONEZ4", "WARPSTONE"}, {"WELDER", "WELDERZ"},
+        {"SWORD", "SWORDZ"},         {"BABYWALKER", "BABYWALKERZ"}, {"GOKART", "GOKARTZ"},   {"YOYO", "YOYOZ"},
         {"HEALTH1", "ZAPCAN"},       {"HEALTH2", "ZAP2LITRE"},  {"HEALTH3", "ZAPKEG"},
     };
     for (const auto& m : map)
