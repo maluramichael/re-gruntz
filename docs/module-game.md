@@ -104,7 +104,8 @@ LEVEL1 (Gebiet 1): 3 Grunts (Startgrunt bei (15,14), gefangener Keulen-Grunt bei
 - Werkzeuge außer Gauntletz und Schaufel (Bombe, Ziegel legen, Zauberstab, Spion, Zeitbombe, Feder, Flügel, Toobz-Animation) und alle Spielzeuge: Gegenstände werden aufgehoben und getragen, aber nicht angewendet.
 - Kampf und KI stark vereinfacht: Nahkampf mit Schaden und Ausdauer aus `GruntInfo.ts`, Gegner greifen Nachbarn an, Jäger-KI (DumbChaser, SmartChaser, HitAndRun) verfolgt innerhalb der Alarmweite. Keine Fernwaffen, kein Ausweichen, keine Wachposten, keine Teleporter, Rollkugeln, Statische Gefahren, UFOs, Schleim, Regenwolken.
 - Schwarze Ziegel als Sprengsatz und goldene Ziegel mit Gauntletz fehlen.
-- Pfützen (GruntPuddle), Goober, Grunt-Öfen, Megaphon, Zeitstopp, Kontrollpunkt speichern.
+- Grunt-Maschine (Megaphon): wie Dizgruntled `TeamController.megaphone` geht ein Gegenstand verloren, wenn seine Spalte voll ist, und Ziegel (`BRICK`) landen in der Spalte Toolz, weil `item_type("BRICK")` ein Werkzeug ist; die Spalte Brickz bekommt nur, was weder Werkzeug noch Spielzeug ist. Ob Ziegel im Original in die Spalte Brickz gehören, ist offen: am Original nicht geprüft, der XP-Testrechner war am 06.12.2026 nicht erreichbar.
+- Goo: eine Pfütze füllt ein Viertel des Brunnens (GLE-Doku: Standardwert 25 %), bei vier kocht der erste freie Ofen; sind alle vier voll, verfällt das Goo (wie gruntz-unityverse `GooWell.Fill`).
 - Warpstein unter einem CoveredPowerup wird `WARPSTONEZ1` (Dizgruntled nimmt die Stufe des Levels).
 - Toob im Wasser schaltet sofort auf `TOOBWATER` ohne die Ein- und Aussteigezeit (1400/1520 ms).
 - Teamfarbe des Spielers (ORANGE) ist Dizgruntled-Deutung.
