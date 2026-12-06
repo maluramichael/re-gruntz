@@ -273,7 +273,9 @@ bool Frontend::jump_to(const std::string& target) {
         demo.level_path = level_path(1, 1);
         demo.time_ms = 4 * 60 * 1000 + 17 * 1000;
         demo.coins = demo.coins_total = 20;
-        demo.secrets = demo.secrets_total = 2;
+        demo.secrets = 2;
+        demo.secrets_total = 4;
+        demo.letters = "WA";
         demo.deaths = 3;
         show_booty(demo);
     } else return false;
@@ -713,7 +715,8 @@ void Frontend::draw_booty(Surface& s, int ox, int oy) {
             {"Time", format_time(booty_.time_ms)},
             // Kein "/": das Zeichen ist in den Schriften nur ein Platzhalterkästchen (docs/module-frontend.md).
             {"Coinz", std::to_string(booty_.coins) + " of " + std::to_string(booty_.coins_total)},
-            {"Secretz", std::to_string(booty_.secrets) + " of " + std::to_string(booty_.secrets_total)},
+            // Vier Buchstaben W A R P: statt der Zahl als Bilder (unten), sonst "n of m".
+            {"Secretz", booty_.secrets_total == 4 ? std::string() : std::to_string(booty_.secrets) + " of " + std::to_string(booty_.secrets_total)},
             {"Deathz", std::to_string(booty_.deaths)},
         };
         int y = 240;
@@ -721,6 +724,21 @@ void Frontend::draw_booty(Surface& s, int ox, int oy) {
             font_medium_->draw_shadowed(s, ox + 100, oy + y, r.label, yellow);
             font_medium_->draw_shadowed(s, ox + 540 - font_medium_->text_width(r.value), oy + y, r.value, white);
             y += 40;
+        }
+    }
+    // Geheimbuchstaben (Karte 3264): STATEZ/BOOTY/IMAGEZ/DIMSECRET<W|A|R|P> (je 15 Bilder), gefundene drehen sich mit
+    // CYCLE100.ANI (Bild 0 = alle Bilder des Ordners je 100 ms), verpasste stehen still mit MISSED darüber. Lage und Bedeutung vermutet, nicht am Original gesehen.
+    if (booty_.secrets_total == 4) {
+        int x = ox + 340;
+        for (const char c : std::string("WARP")) {
+            const std::string set = std::string("STATEZ/BOOTY/IMAGEZ/DIMSECRET") + c;
+            const bool found = booty_.letters.find(c) != std::string::npos;
+            const SpriteClip* clip = found ? sprites_.clip(set, "") : nullptr;  // CYCLE100: alle Bilder je 100 ms
+            const Sprite* l = clip ? clip->at(clock_ms_, PlayMode::Loop) : sprites_.frame(set, 1);
+            if (l) s.blit_anchored(*l, x, oy + 330);
+            if (!found)
+                if (const Sprite* m = sprites_.frame("STATEZ/BOOTY/IMAGEZ/MISSED", 1)) s.blit_anchored(*m, x, oy + 330);
+            x += 52;
         }
     }
     const bool perfect = booty_.coins >= booty_.coins_total && booty_.secrets >= booty_.secrets_total;
