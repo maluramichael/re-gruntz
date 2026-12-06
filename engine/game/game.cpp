@@ -897,7 +897,8 @@ struct Game::Impl {
         if (g.enemy_id) {
             Grunt* e = find_grunt(g.enemy_id);
             // Geister sind keine Bedrohung (AttackController.posesThreat, bei jedem Schritt neu geprüft).
-            if (!e || !e->alive() || e->powerup == "GHOST") {
+            // Auch ein inzwischen bekehrter Gegner (jetzt im eigenen Team) wird nicht weiter angegriffen.
+            if (!e || !e->alive() || e->powerup == "GHOST" || e->team == g.team) {
                 g.walking = false;
                 g.enemy_id = 0;
                 return false;
@@ -2437,19 +2438,32 @@ struct Game::Impl {
             struck_by_projectile(o, p);
         }
     }
+    // Spielhilfe "Reactive Armor": 75 % des Schadens trägt der Angreifer, 25 % der Träger, im Nahkampf und bei
+    // Geschossen. Ein unverwundbarer Angreifer bleibt heil (vermutet). Liefert den Rest für den Träger.
+    int reflect_damage(const Grunt& e, Grunt* by, int damage) {
+        if (e.powerup != "REACTIVEARMOR") return damage;
+        const int own = int(std::lround(damage * 0.75));
+        if (by && by->alive() && by->powerup != "INVULNERABILITY") by->health = std::max(0, by->health - own);
+        return damage - own;
+    }
     // AttackController.struckByProjectile: Schweißer verbrennt (außer Gun-Hat-Träger), Gun-Hat-Träger nehmen halben
-    // Schaden, Nerf-Treffer stoßen eine Kachel in Flugrichtung weg.
+    // Schaden, Nerf-Treffer stoßen eine Kachel in Flugrichtung weg. Unverwundbare verbrennen nicht (Spielhilfe), und
+    // mit reaktiver Rüstung wird auch der Schweißerschaden geteilt statt zu verbrennen (vermutet).
     void struck_by_projectile(Grunt& e, const Projectile& p) {
         int32_t x, y;
         position(e, x, y);
         const bool gunhat = e.tool == "GUNHAT";
-        if (p.type == "WELDER" && !gunhat) {
+        if (p.type == "WELDER" && !gunhat && e.powerup != "INVULNERABILITY" && e.powerup != "REACTIVEARMOR") {
             sound("GRUNTZ/SOUNDZ/DEATHZ/DEATHZBURN1A", x, y);
             set_death(e, "BURN");
             return;
         }
         sound("GRUNTZ/SOUNDZ/NORMALGRUNT/IMPACTMM", x, y, {"1", "2", "3", "4"});
-        struck_for_damage(e, gunhat ? p.damage / 2 : p.damage, p.from, p.owner);
+        Grunt* by = find_grunt(p.owner);
+        const int damage = reflect_damage(e, by, gunhat ? p.damage / 2 : p.damage);
+        // Der Werfer steht vielleicht schon still: dann prüft niemand mehr seine Lebenspunkte.
+        if (by && by->alive() && by->health == 0) goo(*by);
+        struck_for_damage(e, damage, p.from, p.owner);
         if (p.type == "NERFGUN" && e.alive()) slide(e, p.dx, p.dy);
     }
     void projectile_impact(int32_t id) {
@@ -2511,23 +2525,42 @@ struct Game::Impl {
         }
         schedule_grunt(g, uint32_t(info.attack_idle_delay), TaskKind::FinishAttack, {}, enemy_id);
     }
+    // Spielhilfe "Conversion": der Bekehrte gehört auf Dauer dem Spieler des Bekehrers. Er handelt nicht mehr nach
+    // seinem Gegnertyp; bekehrt ein Computergegner, übernimmt der Grunt dessen Typ (vermutet).
+    void convert(Grunt& e, const Grunt& by) {
+        const bool lost = e.team == 0;
+        if (lost && !battle && starts_with(e.tool, "WARPSTONE")) warpstone_lost = true;
+        const bool stopped = stop_hit_toy(e);
+        e.team = by.team;
+        e.color = by.color;
+        e.ai = by.ai;
+        e.alert_distance = by.alert_distance;
+        e.guard = e.tile;
+        e.walking = e.walk_use_tool = e.walk_use_toy = false;
+        e.enemy_id = e.follow_id = e.flee_id = 0;
+        e.battle_target = -1;
+        // Laufende Schritte und Werkzeuge enden normal (ihre Aufgaben hängen an gen); nur Angriffe brechen ab.
+        if (!e.moving && !e.frozen &&
+            (stopped || e.action == GruntAction::Idle || e.action == GruntAction::Attack || e.action == GruntAction::AttackIdle)) {
+            ++e.gen;
+            set_idle(e);
+            if (!e.ai.empty()) schedule_grunt(e, kThinkDelay, TaskKind::Think);
+        }
+        if (lost) {
+            selection.erase(std::remove(selection.begin(), selection.end(), e.id), selection.end());
+            check_lost();
+        }
+    }
     // AttackController.struckByGrunt: Schild halbiert, reaktive Rüstung gibt 75 % an den Angreifer zurück,
     // Bekehrung macht den Getroffenen zum Teamkameraden (Angreifer +5 Lebenspunkte).
     void struck_by_grunt(Grunt& e, Grunt& by, int damage) {
         if (e.dying || untouchable(e)) return;
         if (e.tool == "SHIELD") damage /= 2;
-        if (e.powerup == "REACTIVEARMOR") {
-            const int own = int(std::lround(damage * 0.75));
-            damage -= own;
-            by.health = std::max(0, by.health - own);
-        }
-        if (by.powerup == "CONVERSION") {
-            e.team = by.team;
-            e.color = by.color;
-            e.walking = false;
-            e.enemy_id = 0;
+        damage = reflect_damage(e, &by, damage);
+        if (by.powerup == "CONVERSION" && e.team != by.team) {
             by.health = std::min(20, by.health + 5);
             face(e, by.tile);
+            convert(e, by);
             return;
         }
         struck_for_damage(e, damage, by.tile, by.id);
@@ -2557,20 +2590,32 @@ struct Game::Impl {
             }
         }
     }
-    // AttackController.struckForDamage: Unverwundbar nimmt keinen Schaden und wird nicht unterbrochen, ein
+    // Spielhilfe "Toyz": ein Treffer beendet das Spielen. Ein bekommenes Spielzeug ist damit weg, die eigene, noch nicht
+    // gelesene Schriftrolle bleibt in der Hand (vermutet). Beim Zerbrechen ist nichts mehr zu beenden.
+    bool stop_hit_toy(Grunt& e) {
+        if (e.action != GruntAction::Play || e.play_break) return false;
+        stop_toy(e);
+        return true;
+    }
+    // AttackController.struckForDamage: Unverwundbar nimmt keinen Schaden (Spielhilfe: durch keinen Angriff), ein
     // eingefrorener Grunt zerspringt (DeathController.shatter).
     void struck_for_damage(Grunt& e, int damage, TilePos from, int32_t by_id) {
         if (e.tool == "BOMB" && e.powerup != "INVULNERABILITY") {  // AttackController.struckForDamage
             explode_tile(e.tile, true);
             return;
         }
+        const bool stopped = stop_hit_toy(e);
+        if (e.powerup == "INVULNERABILITY") {
+            face(e, from);
+            if (stopped) {  // wieder denken lassen: das Spielzeug hatte alle Aufgaben abgelöst
+                ++e.gen;
+                schedule_grunt(e, kThinkDelay, TaskKind::Think);
+            }
+            return;
+        }
         if (e.frozen) {
             e.frozen = false;
             set_death(e, "SHATTER");
-            return;
-        }
-        if (e.powerup == "INVULNERABILITY") {
-            face(e, from);
             return;
         }
         e.health = std::max(0, e.health - damage);
