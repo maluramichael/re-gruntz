@@ -3,7 +3,11 @@
 #include <algorithm>
 #include <string>
 
+#include "assets/rez_archive.h"
+#include "assets/world.h"
 #include "check.h"
+#include "flow/level_play.h"
+#include "flow/session.h"
 #include "mini_level.h"
 
 using namespace gruntz;
@@ -102,4 +106,22 @@ GRUNTZ_TEST_DATA(item_toybox) {
     m.run(20);
     const GruntPose p = pose_of(m.game, foe);
     check(p.action == GruntAction::Play && p.tool == "YOYO", "Gegner tritt auf die Kiste und spielt sofort Jo-Jo");
+}
+
+// Items | Megaphone: in den echten Leveln trägt das Megaphon selbst Gegenstand und Reihenfolge (Karte 3451).
+GRUNTZ_TEST_DATA(item_megaphone_levels) {
+    const GameData data(game_dir);
+    int levels = 0, right = 0;
+    for (int n = 1; n <= 32; ++n) {
+        LevelPlay lp(data, find_level_path(data, std::to_string(n)), 640, 480, nullptr, true);
+        const WwdObject* first = nullptr;
+        for (const WwdObject& o : lp.level().main_plane().objects)
+            if (o.logic == "InGameIcon" && pickup_item_from_image(o.image_set) == "MEGAPHONEZ" && o.points &&
+                (!first || o.score < first->score))
+                first = &o;
+        if (!first) continue;
+        ++levels;
+        if (lp.game().next_megaphone_item() == pickup_item(first->points)) ++right;
+    }
+    check(levels >= 25 && right == levels, num(right) + " von " + num(levels) + " Leveln mit Megaphon kennen den ersten Gegenstand");
 }

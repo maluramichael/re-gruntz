@@ -473,7 +473,7 @@ struct Game::Impl {
     std::string letters;
     // Grunt-Maschine des Spielers (TeamController): Megaphon-Gegenstände in Reihenfolge, 3 Reihen zu 4 Plätzen
     // (Werkzeuge, Spielzeuge, Rest).
-    std::map<int32_t, std::string> megaphone_items;
+    std::multimap<int32_t, std::string> megaphone_items;
     std::string slots[12];
     uint32_t slot_time[12] = {};  // Levelzeit, zu der der Gegenstand in den Platz kam (Seitenleiste lässt ihn fallen)
     // Archivwissen
@@ -3135,6 +3135,9 @@ struct Game::Impl {
                 it.tile = p;
                 it.item = pickup_item_from_image(o.image_set);
                 if (it.item == "SCROLL" || it.item == "WAND") it.spell = o.face_dir;
+                // Megaphon: Gegenstand (points) und Reihenfolge (score) stehen am Megaphon selbst. Andere Chips tragen in
+                // einigen Leveln Reste davon (Level 4, 21, 26: Health, Coin mit points), die zählen nicht.
+                if (it.item == "MEGAPHONEZ" && !pickup_item(o.points).empty()) megaphone_items.emplace(o.score, pickup_item(o.points));
                 items.push_back(it);
             } else if (logic == "CoveredPowerup") {
                 ItemObj it;
@@ -3148,7 +3151,7 @@ struct Game::Impl {
                     it.toy = toy_from_index(o.points);  // buildLogic.ts: toy = points, team = score
                     it.team = o.score;
                 } else if (!pickup_item(o.points).empty()) {
-                    megaphone_items[o.score] = pickup_item(o.points);  // megaphoneOrder = score
+                    megaphone_items.emplace(o.score, pickup_item(o.points));  // megaphoneOrder = score
                 }
                 items.push_back(it);
             } else if (logic == "GruntPuddle") {
@@ -3330,7 +3333,7 @@ struct Game::Impl {
                     r.tiles[k * 3 + 2] = rc[k]->right;
                 }
                 r.item = pickup_item(o.powerup);
-                if (!pickup_item(o.points).empty()) megaphone_items[o.score] = pickup_item(o.points);
+                if (!pickup_item(o.points).empty()) megaphone_items.emplace(o.score, pickup_item(o.points));
                 rocks.push_back(r);
             } else if (logic == "Brickz") {
                 BrickzObj b;
