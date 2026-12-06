@@ -761,10 +761,15 @@ struct Game::Impl {
     // (Dizgruntled lässt den Spieler auch hindurch planen: hier bewusst nicht, siehe Doku). Stacheln und Pfeile
     // für den Spieler mit Aufschlag von 20 Kacheln, für die KI gesperrt (Flood.ts getFloodAllow).
     // Stehende Gegner ohne Auftrag sperren (Flood.isValidPoint), mit block_grunts jeder andere Grunt.
-    bool passable(const Grunt& g, TilePos p, bool is_goal, bool block_grunts, int32_t& extra) const {
+    // through: Brechbares zählt als Weg, mit Aufschlag (nur für breaker).
+    bool passable(const Grunt& g, TilePos p, bool is_goal, bool block_grunts, int32_t& extra, bool through = false) const {
         extra = 0;
         if (!valid(p)) return false;
         const uint64_t tr = traits_at(p);
+        if (through && (tr & kTraitBreak) && !gold_against_gauntletz(g, p)) {
+            extra = 5000;
+            return true;
+        }
         if (tr & (kTraitNogo | kTraitSolid)) return false;
         if ((tr & kTraitWater) && !is_water_tool(g.tool)) return false;
         const bool flies = g.tool == "WINGZ" && g.flight > 0 && (tr & kTraitFly);
@@ -783,12 +788,24 @@ struct Game::Impl {
         }
         return true;
     }
+    // Spielhilfe "Gauntletz Gruntz" und "Timebomberz": sie brechen sich durch, was zwischen ihnen und dem Gegner steht.
+    static bool breaker(const Grunt& g) {
+        return (g.ai == "Gauntletz" && g.tool == "GAUNTLETZ") || (g.ai == "TimeBomb" && g.tool == "TIMEBOMB");
+    }
+    // Ein Goldziegel obenauf hält dem Handschuh stand: kein Weg für ihn.
+    bool gold_against_gauntletz(const Grunt& g, TilePos p) const {
+        if (g.tool != "GAUNTLETZ") return false;
+        for (const BrickzObj& b : brickz)
+            if (b.tile == p) return !b.value.empty() && b.value.back() == 'Y';
+        return false;
+    }
     bool goal_adjacent(const Grunt& g, TilePos target, bool use_tool) const {
         int32_t extra;
         return use_tool || !passable(g, target, true, false, extra);
     }
     // Weg ab der nächsten Kachel. found = false, wenn es keinen gibt. Ist from schon Ziel, ist der Weg leer.
-    std::vector<TilePos> plan(const Grunt& g, TilePos from, TilePos target, bool use_tool, bool block_grunts, bool& found) const {
+    std::vector<TilePos> plan(const Grunt& g, TilePos from, TilePos target, bool use_tool, bool block_grunts, bool& found,
+                              bool through = false) const {
         found = false;
         std::vector<TilePos> path;
         if (!valid(from) || !valid(target)) return path;
@@ -840,9 +857,9 @@ struct Game::Impl {
                     // Flood.ts mit spring: über die Kachel auf die übernächste springen
                     q = TilePos{p.x + 2 * d.dx, p.y + 2 * d.dy};
                     step *= 2;
-                    if (!passable(g, q, !adjacent && q == target, block_grunts, extra)) continue;
+                    if (!passable(g, q, !adjacent && q == target, block_grunts, extra, through)) continue;
                 } else {
-                    if (!passable(g, q, !adjacent && q == target, block_grunts, extra)) continue;
+                    if (!passable(g, q, !adjacent && q == target, block_grunts, extra, through)) continue;
                     if (!can_move_between(p, q)) continue;
                 }
                 const int32_t cost = gcost + step + extra;
@@ -934,6 +951,12 @@ struct Game::Impl {
                 g.provoked_id = 0;
                 return false;
             }
+            // Nach dem Legen erst weg von der Zeitbombe (ai_think), dann weiter.
+            if (g.ai == "TimeBomb" && time_bomb_near(g)) {
+                g.walking = false;
+                g.enemy_id = 0;
+                return false;
+            }
             if (lights_at_once(g) && use_tool_on(g, target)) {
                 g.walking = false;
                 return true;
@@ -969,6 +992,7 @@ struct Game::Impl {
         }
         bool found = false;
         std::vector<TilePos> path = plan(g, g.tile, target, use_tool, false, found);
+        if (!found && g.enemy_id && breaker(g)) return break_through(g, target);
         if (!found || path.empty()) {
             g.walking = false;
             face(g, target);
@@ -991,6 +1015,33 @@ struct Game::Impl {
             return true;
         }
         g.walking = false;
+        return false;
+    }
+
+    // Kein freier Weg zum Gegner: dem Weg durch das Brechbare folgen. Steht es vor ihm, bricht der Handschuh es auf; der
+    // Zeitbomber legt die Bombe zu seinen Füßen und geht zurück (wo er sie legt, ist vermutet).
+    bool break_through(Grunt& g, TilePos target) {
+        bool found = false;
+        const std::vector<TilePos> path = plan(g, g.tile, target, true, false, found, true);
+        if (found && !path.empty()) {
+            const TilePos next = path[0];
+            if (!has(next, kTraitBreak)) {
+                if (can_move_to(g, g.tile, next) && move(g, next)) return true;
+            } else if (g.stamina < 20) {
+                face(g, next);
+                if (g.action != GruntAction::AttackIdle) set_action(g, GruntAction::AttackIdle);
+                schedule_grunt(g, kAttackRetryDelay, TaskKind::WalkRetry);
+                return true;
+            } else if (use_tool_on(g, g.tool == "TIMEBOMB" ? g.tile : next)) {
+                return true;
+            }
+        }
+        g.walking = false;
+        return false;
+    }
+    bool time_bomb_near(const Grunt& g) const {
+        for (const TimeBombObj& b : timebombs)
+            if (chebyshev(b.tile, g.tile) <= 1) return true;
         return false;
     }
 
@@ -2760,7 +2811,11 @@ struct Game::Impl {
         if (g.ai == "PostGuard" && chebyshev(g.tile, target) > 1 && !can_use_ranged(g, target)) return false;
         bool found = false;
         plan(g, g.tile, target, true, false, found);
-        if (!found && !can_use_ranged(g, target)) return false;
+        if (!found && !can_use_ranged(g, target)) {
+            bool through = false;
+            if (breaker(g)) plan(g, g.tile, target, true, false, through, true);
+            if (!through) return false;
+        }
         if (!g.ai.empty() && g.action == GruntAction::Idle && found)
             voice(g, "VOICES/ENEMYDETECT/ENEMYSEES", {"A", "B", "C", "E", "F", "G", "H", "I", "J", "K"});
         g.walking = true;
@@ -2873,18 +2928,42 @@ struct Game::Impl {
             if (valid(p) && !has(p, kTraitHole | kTraitPain | kTraitDeath) && can_move_to(g, g.tile, p) && move(g, p)) return true;
         return false;
     }
+    // AIController.think (TimeBomb): weg von der Zeitbombe, am liebsten genau in die Gegenrichtung. Liegt sie unter ihm
+    // oder ist dort zu, die nächstgelegene Kachel mit zwei Feldern Abstand.
+    bool flee_time_bomb(Grunt& g) {
+        for (size_t i = 0; i < timebombs.size(); ++i) {
+            const TilePos b = timebombs[i].tile;
+            if (chebyshev(b, g.tile) > 1) continue;
+            int32_t extra;
+            const TilePos away{2 * g.tile.x - b.x, 2 * g.tile.y - b.y};
+            if (passable(g, away, false, false, extra) && walk_to(g, away)) return true;
+            TilePos best;
+            size_t steps = SIZE_MAX;
+            for (int dx = -2; dx <= 2; ++dx)
+                for (int dy = -2; dy <= 2; ++dy) {
+                    const TilePos p{b.x + dx, b.y + dy};
+                    if (chebyshev(p, b) != 2 || !passable(g, p, false, false, extra)) continue;
+                    bool found = false;
+                    const size_t n = plan(g, g.tile, p, false, false, found).size();
+                    if (found && n && n < steps) {
+                        steps = n;
+                        best = p;
+                    }
+                }
+            if (steps != SIZE_MAX && walk_to(g, best)) return true;
+        }
+        return false;
+    }
     bool ai_think(Grunt& g) {
         if (g.ai != "PostGuard" && g.stamina == 20 && find_enemy(g)) return true;
-        if (g.ai == "Gauntletz" && work_tiles(g, kTraitBreak)) return true;
+        // Gauntletz-Gegner warten, bis sie jemanden spüren (Spielhilfe); Dizgruntled lässt sie ungefragt Felsen brechen.
         if (g.ai == "Shovel" && work_tiles(g, kTraitMound)) return true;
         if (g.ai == "Brick" && work_tiles(g, kTraitLay)) return true;
         if (g.ai == "Goober" && suck_goo(g)) return true;
         if (g.ai == "ObjectGuard" && guard_object(g)) return true;
         if (g.ai == "Defender" && walk_to(g, g.guard)) return true;
         if (battle && battle_ai(g)) return true;
-        if (g.ai == "TimeBomb")
-            for (const TimeBombObj& b : timebombs)
-                if (chebyshev(b.tile, g.tile) <= 1 && walk_to(g, TilePos{2 * g.tile.x - b.tile.x, 2 * g.tile.y - b.tile.y})) return true;
+        if (g.ai == "TimeBomb" && flee_time_bomb(g)) return true;
         set_idle(g);
         schedule_grunt(g, kThinkDelay, TaskKind::Think);
         return true;

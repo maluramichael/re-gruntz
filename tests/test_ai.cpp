@@ -142,14 +142,19 @@ GRUNTZ_TEST_DATA(ai_objectguard) {
     check(ring.size() >= 6 && !strayed, "umrundet (10,6) auf " + num(long long(ring.size())) + " Nachbarkacheln");
 }
 
-// AI | Gauntletz user: zerschlägt Felsen in Alarmweite + 1.
+// AI | Gauntletz user: wartet, bis er jemanden spürt, und bricht sich dann durch die Felsen zu ihm (Spielhilfe).
 GRUNTZ_TEST_DATA(ai_gauntletz) {
-    AiLevel a(game_dir, Gauntletz, 2);
-    a.m.set(13, 4, "ROCK");
+    AiLevel a(game_dir, Gauntletz, 3);
+    for (int y = 0; y < 10; ++y) a.m.set(8, y, "ROCK");  // Wand ohne Lücke
     a.start();
     check(a.m.info(a.foe).tool == "GAUNTLETZ", "KI Gauntletz trägt Handschuhe (AI_TOOLS)");
-    const long long t = a.m.run_until(10000, [&] { return a.m.tile(13, 4) != a.m.tile_id("ROCK"); });
-    check(t >= 0, "Fels 3 Kacheln weg zerschlagen");
+    a.m.run(5000);
+    int rocks = 0;
+    for (int y = 0; y < 10; ++y) rocks += a.m.tile(8, y) == a.m.tile_id("ROCK");
+    check(rocks == 10 && a.m.info(a.foe).tile == (TilePos{10, 4}), "ohne Gegner in Reichweite: Felsen bleiben");
+    a.put_me(5, 4);  // 5 Kacheln = 3 + 2, hinter der Wand
+    const long long t = a.m.run_until(20000, [&] { return a.m.info(a.me).health < 20; });
+    check(t >= 0, "bricht durch die Wand und schlägt zu (" + num(t) + ")");
 }
 
 // AI | Shovel user: gräbt Erdhügel in Alarmweite + 1 auf.

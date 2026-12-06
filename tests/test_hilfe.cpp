@@ -341,3 +341,22 @@ GRUNTZ_TEST_DATA(hilfe_bomber_can_be_dodged) {
     check(boom >= 0 && m.info(foe).tile == (TilePos{8, 4}) && m.info(me).alive,
           "explodiert an der alten Stelle (" + num(m.info(foe).tile.x) + "," + num(m.info(foe).tile.y) + ")");
 }
+
+// Timebomberz: sprengen mit Zeitbomben frei, was ihnen im Weg steht, und kommen dann.
+GRUNTZ_TEST_DATA(hilfe_timebomber_blasts_through) {
+    Mini m(game_dir, 18, 10);
+    m.grunt(1, 8);
+    enemy(m, 10, 4, 12, 3);
+    for (int y = 0; y < 10; ++y) m.set(8, y, "ROCK");
+    m.start();
+    const int32_t foe = m.game.grunt_at(TilePos{10, 4}), me = m.ready(1, 8);
+    m.game.place_grunt(me, TilePos{5, 4});
+    const long long open = m.run_until(15000, [&] {
+        for (int y = 0; y < 10; ++y)
+            if (m.tile(8, y) != m.tile_id("ROCK")) return true;
+        return false;
+    });
+    check(open >= 0 && m.info(foe).alive, "Wand aufgesprengt, der Leger lebt (" + num(open) + ")");
+    const long long boom = m.run_until(30000, [&] { return !m.info(me).alive; });
+    check(boom >= 0 && m.info(foe).alive, "danach legt er die nächste beim Gegner (" + num(boom) + ")");
+}
