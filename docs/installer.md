@@ -1,0 +1,37 @@
+# Setup und automatischer Build (Stand 06.12.2026, Karte 3353)
+
+Nach re-sacredgold `setup/` und `docs/installer.md` (Playbook HANDBUCH.md Abschnitte 12 und 13). Eigenes Win32-Programm statt Installer-Baukasten, Engine als Ressource, Prüfung der Spielfassung per Hash, Protokoll in `%TEMP%`. Einen Launcher hat re-gruntz noch nicht (Abschnitt 11), die Verknüpfungen starten die Engine direkt.
+
+## Was das Setup tut
+
+`re-gruntz-setup.exe` (Quellen in `setup/`) ist ein Dialog, gebaut wie die Engine (v141_xp, statische Runtime, Subsystem 5.01, Manifest `asInvoker`). Es enthält `gruntz.exe` als `RCDATA` 2000, keine Spieldateien.
+
+1. Gruntz-Ordner: vorbelegt aus dem eigenen Apps-Eintrag (Wert `GruntzDir`), sonst leer, "Browse..." wählt ihn. Keine Händler-Registry: ob und unter welcher Kennung Gruntz bei GOG oder Steam liegt, ist nicht geprüft.
+2. Prüfung (`setup/game_check.cpp`): `GRUNTZ.REZ` und `GRUNTZ.VRZ` müssen da sein, sonst bleibt Installieren aus. Danach SHA256 von `Gruntz.exe` und `GRUNTZ.REZ` gegen die bekannten Fassungen. Unbekannt: Hinweis mit beiden Hashes, Installieren erst nach Rückfrage.
+3. Installieren nach `%LOCALAPPDATA%\Programs\re-gruntz`: `re-gruntz.exe`, Kopie des Setups (für die Deinstallation), Verknüpfung `re-gruntz` im Startmenü und auf Wunsch auf dem Desktop (`re-gruntz.exe -data "<Spielordner>"`, Icon aus der Engine), Apps-Eintrag unter `HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\re-gruntz`.
+4. Deinstallieren (Knopf oder Apps-Eintrag): Engine, Verknüpfungen, `gruntz.log` und Apps-Eintrag weg. `gruntz.ini` bleibt, dann bleibt auch der Ordner. Die Setup-Kopie löscht sich über ein kurz wartendes `cmd`.
+
+Still: `re-gruntz-setup.exe /S /game <ordner> [/desktop] [/force]` und `/S /uninstall`. Exitcodes 0 ok, 1 Fehler, 2 unbekannte Fassung ohne `/force`, 3 keine Spieldaten. Protokoll in `%TEMP%\re-gruntz-setup.log`.
+
+## Bekannte Fassungen
+
+| Fassung | Quelle | SHA256 `Gruntz.exe` | SHA256 `GRUNTZ.REZ` |
+|---|---|---|---|
+| 1.00 | CD (`GAME/GRUNTZ.EXE`) | `6e319f07...115868bb7` | `f5ec3c77...d2d76d92` |
+| 1.01 | Patch `1_Gruntz101-eng` | `ef636e84...e52b2228d4` | wie 1.00 |
+
+Volle Werte in `setup/game_check.cpp`, gemessen am 05.12.2026. Andere Sprachen und Wiederveröffentlichungen meldet das Setup als unbekannt.
+
+## Bauen und veröffentlichen
+
+- `pwsh -File tools/build.ps1 [-Version 0.1.0]`: baut auch das Setup nach `.local/bin/re-gruntz-setup.exe`; ohne `-Version` bleibt die zuletzt gesetzte Nummer im CMake-Cache (`GRUNTZ_VERSION`).
+- `pwsh -File tools/build-setup.ps1 [-Version 0.1.0] [-Full]`: derselbe Ablauf wie auf GitHub, Tests gegen einen leeren Ordner (Fälle mit `GRUNTZ_TEST_DATA` werden übersprungen), mit `-Full` zusätzlich gegen `.local/game`.
+- `.github/workflows/build.yml` (Vorlage aus dem Playbook): baut bei jedem Push nach `master` auf `windows-2022`, installiert v141_xp und SDK 7.1A nach, hängt das Setup als Artefakt an. Ein Tag `v*` legt ein GitHub-Release mit dem Setup an.
+- `pwsh -File tools/release.ps1 -Version 0.1.0`: prüft den Stand und setzt das Tag, den Rest macht der Workflow.
+
+## Tests (06.12.2026, Build-Rechner, Windows 11)
+
+- `gruntz_test`: `setup_sha256_and_missing` (SHA256 von "abc", leerer Ordner), `setup_known_version` (lokale Daten als 1.01 erkannt), `setup_quiet_exit_codes` (das Setup selbst: leerer Ordner 3, fremde Dateien 2).
+- Ohne Spieldaten: 139 Fälle, 123 übersprungen, 0 Fehler.
+- Von Hand still installiert (`/S /game .local/game`, Exit 0): Ordner mit `re-gruntz.exe` und Setup-Kopie, Apps-Eintrag mit `GruntzDir`, Startmenü-Verknüpfung mit `-data` und eigenem Icon. Die installierte Engine lädt Level 1 und speichert ein Bild. `/S /uninstall` (Exit 0): Ordner, Apps-Eintrag und Startmenü-Ordner weg.
+- Nicht geprüft: Fenster des Setups von Hand, Start auf XP-Testrechner (XP).
