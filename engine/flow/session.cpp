@@ -40,7 +40,10 @@ Session::Session(const GameData& data, int width, int height, SoundSink* sink)
     const size_t cut = dir.find_last_of("/\\");
     const std::string game_dir = cut == std::string::npos ? std::string(".") : dir.substr(0, cut);
     frontend_.set_custom_dir(path_join(game_dir, "Custom"));
+    // Spielordner, sonst neben der Exe: dorthin kopiert das Setup die Filme von der CD (der Spielordner kann
+    // schreibgeschützt unter Program Files liegen).
     movie_file_ = find_movie_file(game_dir);
+    if (movie_file_.empty()) movie_file_ = find_movie_file(exe_directory());
     log_line("Filme: %s", movie_file_.empty() ? ("keine unter " + game_dir + "/MOVIEZ").c_str() : movie_file_.c_str());
     frontend_.set_movies_available(!movie_file_.empty());
 }

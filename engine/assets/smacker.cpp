@@ -45,7 +45,7 @@ struct SmallTree {
     std::vector<Node> nodes;
 
     int build(Bits& b, int depth) {
-        if (depth > 32) throw std::runtime_error("Smacker: Baum zu tief");
+        if (depth > 256) throw std::runtime_error("Smacker: Baum zu tief");
         const int i = int(nodes.size());
         nodes.emplace_back();
         if (b.bit()) {
@@ -67,7 +67,7 @@ struct SmallTree {
     uint8_t decode(Bits& b) const {
         if (nodes.empty()) return 0;
         int i = 0;
-        for (int guard = 0; nodes[size_t(i)].child[0] >= 0 && guard < 64; ++guard) i = nodes[size_t(i)].child[b.bit()];
+        for (int guard = 0; nodes[size_t(i)].child[0] >= 0 && guard < 256; ++guard) i = nodes[size_t(i)].child[b.bit()];
         return nodes[size_t(i)].value;
     }
 };
@@ -85,14 +85,19 @@ struct SmackerVideo::Tree {
     int last[3] = {0, 0, 0};
     bool empty = true;
 
-    int build(Bits& b, const SmallTree& lo, const SmallTree& hi, const uint32_t esc[3], bool used[3], int depth) {
-        if (depth > 64) throw std::runtime_error("Smacker: großer Baum zu tief");
+    // Blatt, das gerade den Cache-Platz k hält (-1: keins). Wie die Formatbeschreibung: ein Blatt mit dem Escape-Wert
+    // k wird Cache-Blatt k; trifft ein späteres Blatt denselben Escape-Wert, übernimmt es den Platz und das frühere
+    // liefert 0. Die Escapes werden der Reihe nach geprüft (0 vor 1 vor 2).
+    int cache_leaf[3] = {-1, -1, -1};
+
+    int build(Bits& b, const SmallTree& lo, const SmallTree& hi, const uint32_t esc[3], int depth) {
+        if (depth > 256) throw std::runtime_error("Smacker: großer Baum zu tief");
         const int i = int(nodes.size());
         nodes.emplace_back();
         if (b.bit()) {
-            const int l = build(b, lo, hi, esc, used, depth + 1);
+            const int l = build(b, lo, hi, esc, depth + 1);
             nodes[size_t(i)].child[0] = l;
-            const int r = build(b, lo, hi, esc, used, depth + 1);
+            const int r = build(b, lo, hi, esc, depth + 1);
             nodes[size_t(i)].child[1] = r;
         } else {
             // Erst das niedrige, dann das hohe Byte (getrennt: in "a | b" ist die Reihenfolge nicht festgelegt).
@@ -100,8 +105,9 @@ struct SmackerVideo::Tree {
             const uint32_t v = low | uint32_t(hi.decode(b)) << 8;
             int value = int(v);
             for (int k = 0; k < 3; ++k)
-                if (!used[k] && v == esc[k]) {
-                    used[k] = true;
+                if (v == esc[k]) {
+                    if (cache_leaf[k] >= 0) nodes[size_t(cache_leaf[k])].value = 0;
+                    cache_leaf[k] = i;
                     value = -1 - k;
                     break;
                 }
@@ -116,8 +122,7 @@ struct SmackerVideo::Tree {
         hi.read(b);
         uint32_t esc[3];
         for (uint32_t& e : esc) e = b.bits(16);
-        bool used[3] = {false, false, false};
-        build(b, lo, hi, esc, used, 0);
+        build(b, lo, hi, esc, 0);
         b.bit();
         empty = false;
     }
@@ -125,7 +130,7 @@ struct SmackerVideo::Tree {
     int decode(Bits& b) {
         if (empty) return 0;
         int i = 0;
-        for (int guard = 0; nodes[size_t(i)].child[0] >= 0 && guard < 128; ++guard) i = nodes[size_t(i)].child[b.bit()];
+        for (int guard = 0; nodes[size_t(i)].child[0] >= 0 && guard < 512; ++guard) i = nodes[size_t(i)].child[b.bit()];
         const int raw = nodes[size_t(i)].value;
         const int v = raw >= 0 ? raw : last[-1 - raw];
         if (v != last[0]) {
@@ -182,7 +187,8 @@ void SmackerVideo::decode_palette(const uint8_t* p, size_t size) {
     // alten Palette, sonst neue Farbe aus drei 6-Bit-Werten.
     uint32_t old[256];
     std::memcpy(old, palette_, sizeof(old));
-    auto expand = [](uint8_t v) { return uint32_t((uint32_t(v & 0x3F) * 255 + 31) / 63); };
+    // 6 auf 8 Bit wie die Tabelle der Formatbeschreibung: (v << 2) | (v >> 4), also 13 -> 0x34, 16 -> 0x41.
+    auto expand = [](uint8_t v) { return uint32_t(((v & 0x3F) << 2) | ((v & 0x3F) >> 4)); };
     size_t i = 0;
     int n = 0;
     while (n < 256 && i < size) {

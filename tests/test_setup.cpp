@@ -111,3 +111,31 @@ GRUNTZ_TEST_DATA(launcher_play_starts_engine) {
     check(run_beside("re-gruntz-launcher.exe", "-background -play -data \"" + std::string(full) + "\"") == 0,
           "Play mit Spieldaten startet die Engine (Exit 0)");
 }
+
+// Filme fürs Setup (Karte 3265): find_movie_source nimmt GRUNTZ.FEC vor GRUNTZLO.FEC und die Orte der Reihe nach.
+GRUNTZ_TEST(setup_find_movie_source) {
+    wchar_t tmp[MAX_PATH];
+    GetTempPathW(MAX_PATH, tmp);
+    const std::wstring a = std::wstring(tmp) + L"re-gruntz-movies-a", b = std::wstring(tmp) + L"re-gruntz-movies-b";
+    for (const std::wstring& d : {a, b}) {
+        CreateDirectoryW(d.c_str(), nullptr);
+        CreateDirectoryW((d + L"\\MOVIEZ").c_str(), nullptr);
+    }
+    auto touch = [](const std::wstring& f) {
+        HANDLE h = CreateFileW(f.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, 0, nullptr);
+        if (h != INVALID_HANDLE_VALUE) CloseHandle(h);
+    };
+    check(find_movie_source({a, b}, false).empty(), "ohne Filme: leer");
+    touch(b + L"\\MOVIEZ\\GRUNTZLO.FEC");
+    check(find_movie_source({a, b}, false) == b + L"\\MOVIEZ\\GRUNTZLO.FEC", "nur LO in b: LO");
+    touch(b + L"\\MOVIEZ\\GRUNTZ.FEC");
+    check(find_movie_source({a, b}, false) == b + L"\\MOVIEZ\\GRUNTZ.FEC", "HI vor LO");
+    touch(a + L"\\MOVIEZ\\GRUNTZ.FEC");
+    check(find_movie_source({a, b}, false) == a + L"\\MOVIEZ\\GRUNTZ.FEC", "erster Ort zuerst");
+    for (const std::wstring& d : {a, b}) {
+        DeleteFileW((d + L"\\MOVIEZ\\GRUNTZ.FEC").c_str());
+        DeleteFileW((d + L"\\MOVIEZ\\GRUNTZLO.FEC").c_str());
+        RemoveDirectoryW((d + L"\\MOVIEZ").c_str());
+        RemoveDirectoryW(d.c_str());
+    }
+}

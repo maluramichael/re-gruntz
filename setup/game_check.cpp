@@ -87,4 +87,23 @@ FolderCheck check_game_dir(const std::wstring& dir) {
     return c;
 }
 
+std::wstring find_movie_source(const std::vector<std::wstring>& roots, bool search_cd_drives) {
+    std::vector<std::wstring> places = roots;
+    if (search_cd_drives) {
+        const DWORD drives = GetLogicalDrives();
+        for (int i = 0; i < 26; ++i) {
+            if (!(drives & (1u << i))) continue;
+            const std::wstring root = std::wstring(1, wchar_t(L'A' + i)) + L":\\";
+            if (GetDriveTypeW(root.c_str()) == DRIVE_CDROM) places.push_back(root.substr(0, 2));
+        }
+    }
+    for (const wchar_t* name : {L"GRUNTZ.FEC", L"GRUNTZLO.FEC"})
+        for (const std::wstring& p : places) {
+            const std::wstring f = p + L"\\MOVIEZ\\" + name;
+            const DWORD a = GetFileAttributesW(f.c_str());
+            if (a != INVALID_FILE_ATTRIBUTES && !(a & FILE_ATTRIBUTE_DIRECTORY)) return f;
+        }
+    return L"";
+}
+
 }  // namespace gruntz::setup

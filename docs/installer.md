@@ -11,7 +11,9 @@ Nach re-sacredgold `setup/` und `docs/installer.md` (Playbook HANDBUCH.md Abschn
 3. Installieren nach `%LOCALAPPDATA%\Programs\re-gruntz`: `re-gruntz.exe`, `re-gruntz-launcher.exe`, Kopie des Setups (für die Deinstallation), Verknüpfung `re-gruntz` im Startmenü und auf Wunsch auf dem Desktop (auf den Launcher, ohne Argumente), `re-gruntz (direct)` im Startmenü (`re-gruntz.exe -data "<Spielordner>"`), Apps-Eintrag unter `HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\re-gruntz`.
 4. Deinstallieren (Knopf oder Apps-Eintrag): Engine, Launcher, Verknüpfungen, `gruntz.log` und Apps-Eintrag weg. `gruntz.ini` und `launcher.ini` bleiben, dann bleibt auch der Ordner. Die Setup-Kopie löscht sich über ein kurz wartendes `cmd`.
 
-Still: `re-gruntz-setup.exe /S /game <ordner> [/desktop] [/force]` und `/S /uninstall`. Exitcodes 0 ok, 1 Fehler, 2 unbekannte Fassung ohne `/force`, 3 keine Spieldaten. Protokoll in `%TEMP%\re-gruntz-setup.log`.
+Filme (Karte 3265): Beim Installieren sucht das Setup `MOVIEZ\GRUNTZ.FEC` (sonst `GRUNTZLO.FEC`), zuerst in `/movies`, dann im Spielordner, dann auf jedem CD-Laufwerk. Es kopiert die Datei nach `<Installationsordner>\MOVIEZ`, wo die Engine sie neben sich findet. Ohne Datei geht die Installation ohne Filme weiter (Protokoll). Beim Deinstallieren wird die Kopie entfernt.
+
+Still: `re-gruntz-setup.exe /S /game <ordner> [/desktop] [/force] [/movies <ordner>]` und `/S /uninstall`. Exitcodes 0 ok, 1 Fehler, 2 unbekannte Fassung ohne `/force`, 3 keine Spieldaten. Protokoll in `%TEMP%\re-gruntz-setup.log`.
 
 ## Bekannte Fassungen
 

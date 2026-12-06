@@ -1,7 +1,9 @@
 // re-gruntz-setup.exe: installiert re-gruntz für Tester ohne Build-Umgebung (docs/installer.md, Karte 3353).
 // Nach re-sacredgold setup/setup.cpp. Bringt Engine und Launcher (launcher/, docs/launcher.md) als RCDATA mit.
 //   re-gruntz-setup.exe                                        Fenster: Gruntz-Ordner wählen, Installieren, Deinstallieren
-//   re-gruntz-setup.exe /S /game <ordner> [/desktop] [/force]  still installieren (/force: auch unbekannte Fassung)
+//   re-gruntz-setup.exe /S /game <ordner> [/desktop] [/force] [/movies <ordner>]
+//                                                              still installieren (/force: auch unbekannte Fassung,
+//                                                              /movies: Ordner mit MOVIEZ\GRUNTZ.FEC statt der CD)
 //   re-gruntz-setup.exe /S /uninstall                          still deinstallieren
 // Exitcodes still: 0 ok, 1 Fehler, 2 unbekannte Fassung ohne /force, 3 keine Spieldaten im Ordner.
 // Installiert wird nur für den angemeldeten Benutzer nach %LOCALAPPDATA%\Programs\re-gruntz, ohne Adminrechte:
@@ -136,6 +138,27 @@ void reg_set(HKEY key, const wchar_t* name, DWORD value) {
     RegSetValueExW(key, name, 0, REG_DWORD, reinterpret_cast<const BYTE*>(&value), sizeof(value));
 }
 
+// Ordner mit MOVIEZ\ aus /movies (stille Installation, Tests); leer: Spielordner und CD-Laufwerke.
+std::wstring g_movies;
+
+// Filme (Karte 3265, docs/module-movies.md): GRUNTZ.FEC (sonst GRUNTZLO.FEC) von der CD bzw. aus /movies oder dem
+// Spielordner nach <dir>\MOVIEZ, wo die Engine sie neben sich findet. Fehlen sie, läuft alles ohne Filme weiter.
+void copy_movies(const std::wstring& game, const std::wstring& dir) {
+    std::vector<std::wstring> roots;
+    if (!g_movies.empty()) roots.push_back(g_movies);
+    roots.push_back(game);
+    const std::wstring src = find_movie_source(roots);
+    if (src.empty()) {
+        note(L"keine Filme gefunden (MOVIEZ\\GRUNTZ.FEC auf der CD); ohne Filme installiert");
+        return;
+    }
+    const std::wstring movies = dir + L"\\MOVIEZ";
+    CreateDirectoryW(movies.c_str(), nullptr);
+    const std::wstring dest = movies + src.substr(src.find_last_of(L'\\'));
+    note(L"Filme: " + src + L" -> " + dest);
+    if (!CopyFileW(src.c_str(), dest.c_str(), FALSE)) note(L"Filme nicht kopiert, Fehler " + std::to_wstring(GetLastError()));
+}
+
 // Installiert re-gruntz für den Spielordner game. Fehlertext in err.
 bool install(const std::wstring& game, bool desktop, std::wstring& err) {
     const std::wstring dir = install_dir();
@@ -154,6 +177,7 @@ bool install(const std::wstring& game, bool desktop, std::wstring& err) {
         err = L"Could not write " + launcher + L". Is the launcher still running? Close it and try again.";
         return false;
     }
+    copy_movies(game, dir);
     // Kopie des Setups zum Deinstallieren (Apps-Eintrag). Läuft das Setup schon von dort, bleibt es.
     const std::wstring setup = dir + L"\\" + kSetupName;
     if (lstrcmpiW(self_path().c_str(), setup.c_str()) != 0 && !CopyFileW(self_path().c_str(), setup.c_str(), FALSE)) {
@@ -206,6 +230,8 @@ bool uninstall(std::wstring& err) {
         }
     }
     DeleteFileW((dir + L"\\gruntz.log").c_str());
+    for (const wchar_t* name : {L"GRUNTZ.FEC", L"GRUNTZLO.FEC"}) DeleteFileW((dir + L"\\MOVIEZ\\" + name).c_str());
+    RemoveDirectoryW((dir + L"\\MOVIEZ").c_str());
     DeleteFileW((start_menu_dir() + L"\\" + kLinkName).c_str());
     DeleteFileW((start_menu_dir() + L"\\" + kDirectLinkName).c_str());
     RemoveDirectoryW(start_menu_dir().c_str());
@@ -381,6 +407,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, LPWSTR, int) {
         else if (lstrcmpiW(a.c_str(), L"/desktop") == 0) desktop = true;
         else if (lstrcmpiW(a.c_str(), L"/force") == 0) force = true;
         else if (lstrcmpiW(a.c_str(), L"/game") == 0 && i + 1 < argc) game = trimmed(argv[++i]);
+        else if (lstrcmpiW(a.c_str(), L"/movies") == 0 && i + 1 < argc) g_movies = trimmed(argv[++i]);
     }
     LocalFree(argv);
     note(L"re-gruntz-setup " + widen(REGRUNTZ_VERSION) + L" gestartet");

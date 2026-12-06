@@ -3,6 +3,7 @@
 // (CryptoAPI), damit Setup und gruntz_test dieselbe Prüfung benutzen (tests/test_setup.cpp).
 // Nach re-sacredgold setup/game_check.h.
 #include <string>
+#include <vector>
 
 namespace gruntz::setup {
 
@@ -24,5 +25,10 @@ FolderCheck check_game_dir(const std::wstring& dir);
 
 // SHA256 einer Datei als Hex (klein), leer bei Lesefehler. CryptoAPI mit PROV_RSA_AES, ab XP SP3.
 std::string sha256_file(const std::wstring& path);
+
+// Filme (Karte 3265): erste vorhandene <Ort>\MOVIEZ\GRUNTZ.FEC, sonst GRUNTZLO.FEC. Orte: zuerst roots (z. B. der
+// Spielordner oder ein Ordner von /movies), dann jedes CD-Laufwerk (die Filme liegen nur auf der CD, die Exe sucht sie
+// dort unter "%c:\MOVIEZ\"). Leer, wenn nichts gefunden wird.
+std::wstring find_movie_source(const std::vector<std::wstring>& roots, bool search_cd_drives = true);
 
 }  // namespace gruntz::setup
