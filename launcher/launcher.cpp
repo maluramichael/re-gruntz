@@ -1,6 +1,7 @@
 // re-gruntz-launcher.exe: Startfenster für re-gruntz (HANDBUCH.md Abschnitt 11, ohne Mods: Gruntz hat keine
 // Mod-Schnittstelle). Nach re-evermore launcher/launcher.cpp.
-//   re-gruntz-launcher.exe [-data <ordner>] [-background] [-quit <s>] [-play]
+//   re-gruntz-launcher.exe [-data <ordner>] [-background] [-quit <s>] [-play] [-speed <n>] [-level <l>] [-solve]
+// Die letzten drei füllen die Developer-Felder vor (Speed-Modus, Karte 3447); sie werden nie gespeichert.
 // Gruntz-Ordner wählen und prüfen (setup/game_check, derselbe Code wie das Setup), Anzeige einstellen (gruntz.ini der
 // Engine, core/display_ini.h), "Play" startet gruntz.exe bzw. re-gruntz.exe aus demselben Ordner mit -data.
 // Ordner: -data vor launcher.ini vor dem Apps-Eintrag des Setups (GruntzDir) vor dem Ordner des Launchers.
@@ -38,11 +39,15 @@ const char* const kModes[] = {"window", "borderless", "fullscreen"};
 const wchar_t* const kModeNames[] = {L"Window", L"Borderless window", L"Fullscreen (640x480)"};
 const char* const kFullscreenModes[] = {"borderless", "fullscreen"};
 const wchar_t* const kFullscreenNames[] = {L"Borderless window", L"Fullscreen (640x480)"};
+const int kSpeeds[] = {1, 2, 4, 8, 16};
 
 struct LauncherState {
     std::wstring data_arg;   // -data
     double quit_after = -1;  // -quit <s>
     bool play_now = false;   // -play
+    int speed = 1;           // -speed, -level, -solve: Developer-Felder
+    std::wstring level;
+    bool solve = false;
     bool modeless = false;   // im Hintergrundmodus nicht-modal angelegt
     int exit_code = 0;
 };
@@ -169,6 +174,14 @@ bool play(HWND dlg) {
     save_settings(dlg);
     if (dir.back() == L'\\') dir += L'.';  // Backslash vor dem Anführungszeichen würde es maskieren
     std::wstring line = L"\"" + exe + L"\" -data \"" + dir + L"\"";
+    // Developer-Felder: nur Abweichungen vom normalen Start gehen an die Engine.
+    const LRESULT sp = SendDlgItemMessageW(dlg, IDC_SPEED, CB_GETCURSEL, 0, 0);
+    if (sp > 0 && sp < 5) line += L" -speed " + std::to_wstring(kSpeeds[sp]);
+    const std::wstring level = dialog_text(dlg, IDC_LEVEL);
+    if (!level.empty() && level.find(L'"') == std::wstring::npos) {
+        line += L" -level \"" + level + L"\"";
+        if (IsDlgButtonChecked(dlg, IDC_SOLVE) == BST_CHECKED) line += L" -solve";
+    }
     if (background_mode()) line += L" -quit 2";  // Testlauf: Engine beendet sich selbst
     std::vector<wchar_t> buf(line.begin(), line.end());
     buf.push_back(0);
@@ -216,6 +229,13 @@ void fill_controls(HWND dlg, const LauncherState& st) {
     CheckDlgButton(dlg, IDC_INTEGER, d.integer_scale ? BST_CHECKED : BST_UNCHECKED);
     CheckDlgButton(dlg, IDC_BORDERS, d.blur_borders ? BST_CHECKED : BST_UNCHECKED);
     CheckDlgButton(dlg, IDC_SKIPINTRO, opts.skip_intro ? BST_CHECKED : BST_UNCHECKED);
+    for (int i = 0; i < 5; ++i) {
+        const std::wstring n = std::to_wstring(kSpeeds[i]) + L"x";
+        SendDlgItemMessageW(dlg, IDC_SPEED, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(n.c_str()));
+        if (i == 0 || kSpeeds[i] == st.speed) SendDlgItemMessageW(dlg, IDC_SPEED, CB_SETCURSEL, WPARAM(i), 0);
+    }
+    SetDlgItemTextW(dlg, IDC_LEVEL, st.level.c_str());
+    CheckDlgButton(dlg, IDC_SOLVE, st.solve ? BST_CHECKED : BST_UNCHECKED);
 }
 
 INT_PTR init_dialog(HWND dlg, LauncherState& st) {
@@ -275,6 +295,9 @@ LauncherState parse_args() {
         if (a == L"-data" && has_value) st.data_arg = trimmed(argv[++i]);
         else if (a == L"-background") set_background_mode();
         else if (a == L"-play") st.play_now = true;
+        else if (a == L"-speed" && has_value) st.speed = _wtoi(argv[++i]);
+        else if (a == L"-level" && has_value) st.level = trimmed(argv[++i]);
+        else if (a == L"-solve") st.solve = true;
         else if (a == L"-quit" && has_value) {
             st.quit_after = std::wcstod(argv[++i], nullptr);
             set_background_mode();

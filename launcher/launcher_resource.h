@@ -10,3 +10,6 @@
 #define IDC_BORDERS 1007
 #define IDC_SAVE 1008
 #define IDC_SKIPINTRO 1009
+#define IDC_SPEED 1010
+#define IDC_LEVEL 1011
+#define IDC_SOLVE 1012

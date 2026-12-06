@@ -40,6 +40,7 @@ Because the game is deterministic, a save game is the level plus the command log
 | Rules, tiles, items | `engine/game` (`game.cpp`, `tile_rules`, `items`) |
 | Battlez (teams, forts, computer players, curses) | `engine/game/game_battle.inc` |
 | Side bar, cursor, hotkeys | `engine/flow` (`side_bar`, `level_play`, `keys.h`) |
+| Speed mode (`-speed`, `-headless`, autopilot, record/replay) | `app/main.cpp`, `engine/flow` (`autopilot`, `script`, `save_game`) |
 | Menus and screens | `engine/frontend` |
 | Settings files (`gruntz.ini`, `options.ini`) | `engine/core` (`display_ini`, `game_options`), shared with the launcher |
 | Installer and game-folder check | `setup/` (the check is reused by the launcher) |

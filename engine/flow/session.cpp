@@ -7,6 +7,7 @@
 
 #include "assets/rez_archive.h"
 #include "core/file.h"
+#include "flow/autopilot.h"
 #include "flow/save_game.h"
 #include "core/log.h"
 #include "gfx/surface.h"
@@ -99,9 +100,11 @@ bool Session::save_game() {
     return ok;
 }
 
-bool Session::load_game() {
+bool Session::load_game() { return !save_path_.empty() && load_game_from(save_path_); }
+
+bool Session::load_game_from(const std::string& path) {
     SaveGame s;
-    if (save_path_.empty() || !read_save_game(save_path_, s)) return false;
+    if (!read_save_game(path, s)) return false;
     enter_level(s.level_path);
     if (!level_) return false;
     level_->restore_from(s);
@@ -132,7 +135,20 @@ void Session::apply_options() {
     if (level_) level_->set_scroll_speed(o.scroll_speed());
 }
 
+void Session::record() {
+    if (level_ && !record_path_.empty() && !write_save_game(record_path_, level_->save_state()))
+        log_line("Aufnahme nicht schreibbar: %s", record_path_.c_str());
+}
+
+bool Session::script_action(const ScriptStep& step) {
+    if (!level_) return false;
+    if (step.kind == ScriptStep::Kind::Teleport) return teleport_first_grunt(*level_, TilePos{step.v[0], step.v[1]});
+    const int32_t id = first_own_grunt(level_->game());
+    return id && level_->game().give_tool(id, step.text);
+}
+
 Session::~Session() {
+    record();
     level_.reset();
     if (sink_) sink_->stop_all();
 }

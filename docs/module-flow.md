@@ -130,3 +130,24 @@ Level 1 ganz per Skript (nach der Reihenfolge von `game_win_level1`): `integrati
 - Seitenleiste ohne Ziehen aus dem Ofen, ohne Statz-Werte; Zeiger ohne Animation und ohne Spielzeugzeiger (siehe Seitenleiste).
 - Nach Niederlage gibt es kein "Nochmal", der Bootybildschirm kommt wie nach einem Sieg.
 - Laden blockiert die Schleife, ist aber kurz: `LevelPlay` samt erstem Bild braucht für das langsamste der 54 Level (AREA8 LEVEL32) 23 ms auf Build-Rechner (gemessen 06.12.2026, Karte 3268). Der Ladebalken füllt sich vorher zeitgesteuert über 1500 ms und steht während des Ladens voll. Ein Lade-Thread lohnt sich daher nicht; auf XP-Testrechner (XP) ist die Zeit nicht gemessen.
+
+## Speed-Modus zum Prüfen (Karte 3447)
+
+Entwicklerhilfen, im normalen Start alle aus. Der Launcher hat dafür die Gruppe "Developer" (Tempo, Startlevel, Autopilot), die Felder werden nicht gespeichert.
+
+| Schalter | Wirkung |
+|---|---|
+| `-speed N` | N Logikschritte je gezeichnetem Bild. Skriptzeiten und `-shot-at` zählen in Logikschritten, das Bild an einem Tick ist bei jedem Tempo bytegleich |
+| `-headless` | Hintergrundmodus ohne Bildbremse, gezeichnet wird nur für Aufnahmen. Braucht `-script`, `-shot`, `-quit` oder `-solve` |
+| `-solve` | Autopilot (`engine/flow/autopilot`): wartet 12 s auf die Gruntz, gibt dem ersten den Warpstein, setzt ihn ans Fort. Log "Autopilot: gewonnen", kopflos ohne weiteren Schalter Exitcode 0 oder 2 |
+| `-script @datei` | Schritte aus einer Datei, Zeilen mit `#` sind Kommentare. Neue Befehle `teleport TX TY` und `give WERKZEUG` (`flow/script.h`) |
+| `-record datei` | Befehlsstand des Levels (Format `flow/save_game.h`) beim Verlassen des Levels und beim Programmende schreiben |
+| `-replay datei` | Level starten und den Befehlsstand sofort nachrechnen, danach weiterspielen |
+
+Mit `-headless` oder `-speed` zählt `-quit` in Ablaufzeit statt in Uhrzeit.
+
+Grenzen:
+
+- Der Autopilot löst keine Rätsel. Er prüft Laden, Logik und Siegweg jedes Levels (Test `flow_autopilot_campaign`: 36 von 36 in wenigen Sekunden).
+- Die Aufnahme enthält nur Spielerbefehle (`GameCommand`). `teleport`, `give` und `-solve` stehen nicht darin.
+- Ein laufender Grunt lässt sich nicht versetzen, `teleport` meldet das im Log.

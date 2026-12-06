@@ -82,6 +82,12 @@ public:
     void set_save_file(const std::string& path);
     bool save_game();
     bool load_game();
+    // Speed-Modus (Karte 3447). Aufnahme: der Befehlsstand des Levels (Format flow/save_game.h) geht beim Verlassen
+    // des Levels und beim Programmende nach path. Wiedergabe: load_game_from startet das Level und spielt ihn nach.
+    // script_action führt die Skriptbefehle teleport und give aus; false ohne Level, Grunt oder bei belegter Kachel.
+    void set_record_file(const std::string& path) { record_path_ = path; }
+    bool load_game_from(const std::string& path);
+    bool script_action(const ScriptStep& step);
     // Filme (Karte 3265): aus <Spielordner>/MOVIEZ (find_movie_file). play_movies spielt die Namen ("LOGO", "INTRO",
     // "FINAL") nacheinander, Klick oder Esc überspringt einen. Moviez im Menü und das Finale nach Level 32 nutzen das.
     bool play_movies(const std::vector<std::string>& names);
@@ -123,6 +129,8 @@ private:
     std::string progress_path_;
     std::string options_path_;
     std::string save_path_;
+    std::string record_path_;
+    void record();
     std::string movie_file_;
     std::unique_ptr<MoviePlay> movie_;
     std::vector<std::string> movie_queue_;

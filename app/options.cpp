@@ -47,7 +47,7 @@ Options parse_options() {
     // Einstellungen ab (core/background.h).
     for (int i = 1; i < __argc; ++i) {
         const std::string a = __argv[i];
-        if (a == "-shot" || a == "-script" || a == "-quit" || a == "-background") set_background_mode();
+        if (a == "-shot" || a == "-script" || a == "-quit" || a == "-background" || a == "-headless") set_background_mode();
     }
     if (!background_mode()) load_ini(o);
     for (int i = 1; i < __argc; ++i) {
@@ -68,6 +68,11 @@ Options parse_options() {
         else if (a == "-shot" && has1) o.shot_path = __argv[++i];
         else if (a == "-shot-at" && has1) o.shot_at = std::atof(__argv[++i]);
         else if (a == "-script" && has1) o.script = __argv[++i];
+        else if (a == "-speed" && has1) o.speed = (std::max)(1, (std::min)(1000, std::atoi(__argv[++i])));
+        else if (a == "-headless") o.headless = true;
+        else if (a == "-solve") o.solve = true;
+        else if (a == "-record" && has1) o.record = __argv[++i];
+        else if (a == "-replay" && has1) o.replay = __argv[++i];
         else if (a == "-skipintro") o.skip_intro = 1;
         else if (a == "-intro") o.skip_intro = 0;
         else if (a == "-grunts") o.preview_grunts = true;

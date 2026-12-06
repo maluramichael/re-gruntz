@@ -23,6 +23,11 @@ struct Options {
     std::string shot_path;
     double shot_at = 3;
     std::string script;  // -script, siehe flow/script.h
+    // Speed-Modus zum Prüfen (Karte 3447), im normalen Spiel alles aus.
+    int speed = 1;          // -speed N: N Logikschritte je Bild
+    bool headless = false;  // -headless: ohne Bildbremse, gezeichnet wird nur für Aufnahmen
+    bool solve = false;     // -solve: Autopilot treibt das Startlevel bis zum Sieg (flow/autopilot.h)
+    std::string record, replay;  // -record/-replay <datei>: Befehlsstand schreiben bzw. nachspielen
     bool preview_grunts = false;
     bool grunt_gallery = false;
     std::string music, sound;

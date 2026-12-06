@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cctype>
 #include <cstdlib>
+#include <fstream>
 #include <sstream>
 #include <stdexcept>
 #include <utility>
@@ -40,10 +41,23 @@ const Command kCommands[] = {
     {"button", ScriptStep::Kind::Button, 0, true},    {"grunt", ScriptStep::Kind::Grunt, 1, false},
     {"tile", ScriptStep::Kind::Tile, 2, false},       {"rtile", ScriptStep::Kind::RightTile, 2, false},
     {"cam", ScriptStep::Kind::Camera, 2, false},      {"shot", ScriptStep::Kind::Shot, 0, true},
-    {"quit", ScriptStep::Kind::Quit, 0, false},
+    {"quit", ScriptStep::Kind::Quit, 0, false},       {"teleport", ScriptStep::Kind::Teleport, 2, false},
+    {"give", ScriptStep::Kind::Give, 0, true},
 };
 
 }  // namespace
+
+std::string load_script_text(const std::string& arg) {
+    if (arg.empty() || arg[0] != '@') return arg;
+    std::ifstream in(arg.substr(1));
+    if (!in) throw std::runtime_error("Skriptdatei nicht lesbar: " + arg.substr(1));
+    std::string out, line;
+    while (std::getline(in, line)) {
+        const std::string t = trim(line);
+        if (!t.empty() && t[0] != '#') out += t + ";";
+    }
+    return out;
+}
 
 std::vector<ScriptStep> parse_script(const std::string& text) {
     std::vector<ScriptStep> out;
@@ -167,6 +181,12 @@ void ScriptPlayer::expand(const ScriptStep& s, std::deque<Micro>& out) const {
         m.op = Micro::Op::Quit;
         out.push_back(m);
         break;
+    case ScriptStep::Kind::Teleport:
+    case ScriptStep::Kind::Give:
+        m.op = Micro::Op::Action;
+        m.step = s;
+        out.push_back(m);
+        break;
     }
 }
 
@@ -207,6 +227,8 @@ ScriptFrame ScriptPlayer::frame(int32_t now_ms, const Locator& locate) {
             f.shots.push_back(m.step.text);
         } else if (m.op == Micro::Op::Quit) {
             f.quit = true;
+        } else if (m.op == Micro::Op::Action) {
+            f.actions.push_back(m.step);
         }
         break;  // ein Teilschritt je Bild
     }

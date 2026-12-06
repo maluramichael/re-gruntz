@@ -18,8 +18,11 @@
 //   tile TX TY          Linksklick auf die Mitte der Kachel (TX, TY) der Hauptebene
 //   rtile TX TY         Rechtsklick auf die Mitte der Kachel (TX, TY)
 //   cam X Y             Kamera im Level auf Weltpixel (X, Y) setzen
+//   teleport TX TY      Entwicklerhilfe: ersten eigenen Grunt auf die Kachel setzen, Kamera dorthin
+//   give WERKZEUG       Entwicklerhilfe: ersten eigenen Grunt ausrüsten ("GAUNTLETZ", "WARPSTONEZ1" ...)
 //   shot DATEI          Bild nach dem Zeichnen als BMP speichern
 //   quit                Programm beenden
+// "-script @datei" liest die Schritte aus einer Datei: je Zeile einer oder mehrere, Zeilen mit # sind Kommentare.
 // Beispiel: -script "t=7000:grunt 1; +300:rtile 20 13; +2500:shot lauf.bmp; +100:quit"
 #include <cstdint>
 #include <deque>
@@ -32,13 +35,15 @@
 namespace gruntz {
 
 struct ScriptStep {
-    enum class Kind { Move, Click, ShiftClick, RightClick, Drag, Escape, Button, Grunt, Tile, RightTile, Camera, Shot, Quit };
+    enum class Kind { Move, Click, ShiftClick, RightClick, Drag, Escape, Button, Grunt, Tile, RightTile, Camera, Shot, Quit, Teleport, Give };
     int32_t time_ms = 0;
     Kind kind = Kind::Move;
     int v[4] = {0, 0, 0, 0};
-    std::string text;  // Button: Knopfname, Shot: Datei
+    std::string text;  // Button: Knopfname, Shot: Datei, Give: Werkzeug
 };
 
+// "@datei": Inhalt der Datei als Skripttext (Zeilen zu Schritten), sonst der Text selbst. Wirft, wenn sie fehlt.
+std::string load_script_text(const std::string& arg);
 // Wirft std::runtime_error mit deutscher Meldung (Schritt und Grund), wenn das Skript nicht lesbar ist.
 std::vector<ScriptStep> parse_script(const std::string& text);
 
@@ -50,6 +55,7 @@ struct ScriptFrame {
     int cam_x = 0, cam_y = 0;
     std::vector<std::string> shots;     // nach dem Zeichnen speichern
     bool quit = false;                  // nach den Bildaufnahmen beenden
+    std::vector<ScriptStep> actions;    // Entwicklerhilfen (teleport, give), siehe Session::script_action
     std::vector<std::string> messages;  // für das Log (z. B. Knopf nicht gefunden)
 };
 
@@ -67,7 +73,7 @@ public:
 
 private:
     struct Micro {
-        enum class Op { State, Locate, Camera, Shot, Quit };
+        enum class Op { State, Locate, Camera, Shot, Quit, Action };
         Op op = Op::State;
         PointerInput pointer;
         bool escape = false;

@@ -17,6 +17,10 @@
 //   -level 1 -script "t=7000:grunt 1; +300:rtile 20 13; +2500:shot lauf.bmp; +100:quit"
 // Prüfoptionen ohne Spiellogik (app/preview.cpp): -grunts (Vorschau-Grunts, Paket anim), -grunt-gallery (Prüfbild),
 // -music und -sound (Tonmodul, in Schleife).
+// Speed-Modus zum Prüfen (Karte 3447): -speed N rechnet N Logikschritte je Bild (Aufnahmen bleiben auf ihrem Tick),
+// -headless läuft unsichtbar ohne Bildbremse (braucht -script, -shot, -quit oder -solve), -solve treibt das Startlevel
+// per Autopilot zum Sieg (Exitcode 2, wenn nicht), -record/-replay schreibt bzw. spielt den Befehlsstand eines Levels.
+// Mit -headless oder -speed zählt -quit in Ablaufzeit statt in Uhrzeit.
 // Steuerung im Level: Linksklick wählt einen eigenen Grunt oder benutzt das Werkzeug, Ziehen wählt im Rahmen,
 // Umschalt fügt hinzu, Rechtsklick läuft. Pfeiltasten/WASD oder Maus am Bildrand scrollen, Esc zurück ins Menü.
 #include <windows.h>
@@ -32,6 +36,7 @@
 #include "core/background.h"
 #include "core/file.h"
 #include "core/log.h"
+#include "flow/autopilot.h"
 #include "flow/pointer.h"
 #include "flow/script.h"
 #include "flow/session.h"
@@ -46,7 +51,9 @@ constexpr int kAutomatedStepMs = 20;
 int run_session(const Options& opt, const GameData& data) {
     // Skript zuerst lesen: ein Schreibfehler soll vor dem Fenster auffallen.
     std::unique_ptr<ScriptPlayer> script;
-    if (!opt.script.empty()) script = std::make_unique<ScriptPlayer>(parse_script(opt.script));
+    if (!opt.script.empty()) script = std::make_unique<ScriptPlayer>(parse_script(load_script_text(opt.script)));
+    if (opt.headless && !script && opt.shot_path.empty() && opt.quit_after <= 0 && !opt.solve)
+        throw std::runtime_error("-headless braucht -script, -shot, -quit oder -solve, sonst endet der Lauf nie");
 
     Surface screen(opt.width, opt.height);
     Window window("Gruntz (re-gruntz)", opt.width * opt.scale, opt.height * opt.scale);
@@ -76,10 +83,13 @@ int run_session(const Options& opt, const GameData& data) {
     // Hintergrundmodus und nicht mit -level oder -menu.
     // Seit Karte 3424 nur, wenn "Skip Intro Movies" aus ist (options.ini, Optionsseite, Launcher) oder -intro dasteht;
     // -skipintro überspringt sie immer. Esc oder Klick überspringt einen laufenden Film.
-    if (!background_mode() && opt.level.empty() && !(opt.menu && !opt.menu_target.empty()) &&
+    if (!background_mode() && opt.level.empty() && opt.replay.empty() && !(opt.menu && !opt.menu_target.empty()) &&
         play_startup_movies(session.frontend().options(), opt.skip_intro))
         session.play_movies({"LOGO", "INTRO"});
-    if (!opt.level.empty()) {
+    session.set_record_file(opt.record);
+    if (!opt.replay.empty()) {
+        if (!session.load_game_from(opt.replay)) throw std::runtime_error("Aufnahme nicht lesbar: " + opt.replay);
+    } else if (!opt.level.empty()) {
         session.start_level(find_level_path(data, opt.level));
         if (opt.cam_set && session.level()) session.level()->set_camera(opt.cam_x, opt.cam_y);
     } else if (opt.menu && !opt.menu_target.empty()) {
@@ -89,8 +99,17 @@ int run_session(const Options& opt, const GameData& data) {
         if (!session.jump_to(target)) throw std::runtime_error("unbekanntes Menüziel: " + target);
     }
 
-    // Unbeaufsichtigt (Skript oder Bildaufnahme): keine echte Maus, damit Bilder nicht vom Mauszeiger abhängen.
-    const bool automated = script || !opt.shot_path.empty();
+    int exit_code = 0;
+    if (opt.solve) {
+        if (!session.level()) throw std::runtime_error("-solve braucht -level oder -replay");
+        const SolveResult r = solve_level(*session.level());
+        log_line("Autopilot: %s nach %u ms Spielzeit %s", r.won ? "gewonnen" : "NICHT gewonnen", r.game_ms, r.detail.c_str());
+        exit_code = r.won ? 0 : 2;
+        if (opt.headless && !script && opt.shot_path.empty() && opt.quit_after <= 0) return exit_code;
+    }
+
+    // Unbeaufsichtigt (Skript, Bildaufnahme, kopflos): keine echte Maus, damit Bilder nicht vom Mauszeiger abhängen.
+    const bool automated = script || !opt.shot_path.empty() || opt.headless;
     Clock clock;
     double last = clock.seconds();
     int32_t run_ms = 0;  // Ablaufzeit: Summe der Schritte an die Session (Zeitbasis des Skripts)
@@ -110,8 +129,7 @@ int run_session(const Options& opt, const GameData& data) {
         } else {
             last += ms / 1000.0;
         }
-        if (opt.quit_after > 0 && now > opt.quit_after) break;
-        run_ms += ms;
+        if (opt.quit_after > 0 && !opt.headless && opt.speed == 1 && now > opt.quit_after) break;
 
         // Bildgröße folgt dem Fenster, -res ist die Mindestfläche. Unbeaufsichtigt bleibt sie fest, damit Bilder und
         // Skriptkoordinaten nicht von der Fenstergröße abhängen.
@@ -143,13 +161,8 @@ int run_session(const Options& opt, const GameData& data) {
             window.set_system_cursor(session.mode() != Session::Mode::Level);
         }
         SessionInput in;
-        ScriptFrame sf;
         if (script) {
-            sf = script->frame(run_ms, [&](const ScriptStep& s, int& x, int& y) { return session.locate(s, x, y); });
-            in.pointer = sf.pointer;
-            in.escape = sf.escape;
-            for (const std::string& m : sf.messages) log_line("%s", m.c_str());
-            if (sf.camera && session.level()) session.level()->set_camera(sf.cam_x, sf.cam_y);
+            // Skripteingaben kommen je Logikschritt weiter unten.
         } else if (automated) {
             int x = 0, y = 0;
             if (!hover_button.empty() && session.mode() == Session::Mode::Frontend &&
@@ -186,26 +199,52 @@ int run_session(const Options& opt, const GameData& data) {
             }
         }
 
-        session.update(ms, in);
-        if (session.quit()) break;
+        // Speed-Modus: -speed Logikschritte je Bild. Skript und Aufnahmen hängen am Schritt, nicht am Bild, damit
+        // dieselbe Szene bei jedem Tempo dasselbe Bild ergibt.
+        bool stop = false;
+        for (int i = 0; i < opt.speed && !stop; ++i) {
+            run_ms += ms;
+            ScriptFrame sf;
+            if (script) {
+                sf = script->frame(run_ms, [&](const ScriptStep& s, int& x, int& y) { return session.locate(s, x, y); });
+                in.pointer = sf.pointer;
+                in.escape = sf.escape;
+                for (const std::string& m : sf.messages) log_line("%s", m.c_str());
+                if (sf.camera && session.level()) session.level()->set_camera(sf.cam_x, sf.cam_y);
+                for (const ScriptStep& a : sf.actions)
+                    if (!session.script_action(a)) log_line(a.kind == ScriptStep::Kind::Teleport ? "Skript: teleport nicht möglich (Grunt läuft oder Kachel belegt)"
+                                                                : "Skript: give nicht möglich (kein Grunt oder unbekanntes Werkzeug)");
+            }
+            session.update(ms, in);
+            // Tastendrücke gelten einmal, Scrollen nicht N-fach.
+            in.keys.clear();
+            in.scroll_left = in.scroll_right = in.scroll_up = in.scroll_down = in.edge_scroll = false;
+
+            const bool shot_due = !opt.shot_path.empty() && !shot_done && run_ms / 1000.0 >= opt.shot_at;
+            if (!sf.shots.empty() || shot_due) {
+                session.draw(screen);
+                for (const std::string& path : sf.shots) {
+                    screen.save_bmp(path);
+                    log_line("Bild gespeichert: %s (Ablaufzeit %d ms, %s)", path.c_str(), run_ms,
+                             session.level() ? "Level" : "Menü");
+                }
+                if (shot_due) {
+                    screen.save_bmp(opt.shot_path);
+                    log_line("Bild gespeichert: %s (%s)", opt.shot_path.c_str(), session.level() ? "Level" : "Menü");
+                    shot_done = true;
+                    stop = opt.quit_after <= 0 && !script;
+                }
+            }
+            stop = stop || sf.quit || session.quit() ||
+                   ((opt.headless || opt.speed > 1) && opt.quit_after > 0 && run_ms / 1000.0 > opt.quit_after);
+        }
+        if (stop) break;
+        if (opt.headless) continue;
         session.draw(screen);
         window.present(screen, fit.dest_x, fit.dest_y, fit.dest_w, fit.dest_h);
-
-        for (const std::string& path : sf.shots) {
-            screen.save_bmp(path);
-            log_line("Bild gespeichert: %s (Ablaufzeit %d ms, %s)", path.c_str(), run_ms,
-                     session.level() ? "Level" : "Menü");
-        }
-        if (sf.quit) break;
-        if (!opt.shot_path.empty() && !shot_done && run_ms / 1000.0 >= opt.shot_at) {
-            screen.save_bmp(opt.shot_path);
-            log_line("Bild gespeichert: %s (%s)", opt.shot_path.c_str(), session.level() ? "Level" : "Menü");
-            shot_done = true;
-            if (opt.quit_after <= 0 && !script) break;
-        }
         Sleep(10);
     }
-    return 0;
+    return exit_code;
 }
 
 namespace {
