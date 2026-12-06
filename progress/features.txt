@@ -37,7 +37,7 @@ Interface | Select grunts by click, box and shift | game_selection_and_determini
 Interface | Selection marker and health bar | feature_selection_marker
 Interface | Target marker on commands | integration_target_marker
 Interface | Scroll with keys and screen edge | feature_scroll
-Interface | Tool and toy mouse cursors | -
+Interface | Tool and toy mouse cursors | ui_tool_cursor,ui_action_optionz
 Interface | Sidebar: grunt portraits, health and stamina | -
 Interface | Sidebar: coins, secret letters and time | -
 Interface | Sidebar: tool and toy icons | ui_side_bar_machine_icons
