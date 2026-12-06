@@ -65,7 +65,7 @@ Ohne Vormerkung (`Aim::Pointer`), nur bei genau einem gewählten Grunt:
 
 Sonst steht die Hand (`CURSORZ/POINTER`, erstes Bild), und der Linksklick ist ein Laufbefehl. Die Hilfe nennt fürs Laufen nur die rechte Taste; ob das Original beim Linksklick mit der Hand gar nichts tut, ist am Original nicht geprüft.
 
-Vorgemerkt (`Aim::Tool`, `Aim::Toy`) steht immer das Symbol des Werkzeugs bzw. Spielzeugs. Kann der Grunt es dort benutzen, läuft es durch seine Bilder und der Klick gilt; sonst steht es still, der Klick tut nichts und die Vormerkung bleibt. Fernwaffen: nur in Reichweite, Wingz nur auf Gegner. Bombe: jede andere Kachel. Zeitbombe: begehbarer Boden. Feder: erreichbare Art Kachel. Spion: jede Kachel (vermutet). Nahkampfwerkzeuge: Gegner. Spielzeug: Gegner, freie Kachel für die Kiste, der Grunt selbst. Ausdauer und ob ein Weg dorthin führt, prüft der Zeiger nicht (vermutet). Bildwechsel alle 100 ms (vermutet).
+Vorgemerkt (`Aim::Tool`, `Aim::Toy`) steht immer das Symbol des Werkzeugs bzw. Spielzeugs. Kann der Grunt es dort benutzen, läuft es durch seine Bilder und der Klick gilt; sonst steht es still, der Klick tut nichts und die Vormerkung bleibt. Fernwaffen: nur in Reichweite, Wingz nur auf Gegner. Bombe: jede andere Kachel. Zeitbombe: begehbarer Boden. Feder: Zielkachel, auf der er stehen kann. Spion: jede Kachel (vermutet). Nahkampfwerkzeuge: Gegner. Spielzeug: Gegner, freie Kachel für die Kiste, der Grunt selbst. Ausdauer und ob ein Weg dorthin führt, prüft der Zeiger nicht (vermutet). Bildwechsel alle 100 ms (vermutet).
 
 Reichweitenlinie ("Weapon Range Line"): bei vorgemerkter Fernwaffe vom Grunt zum Zeiger, rot, wenn er dorthin schießen kann, sonst dunkelgrau. Farbwerte und Breite sind vermutet.
 
