@@ -379,6 +379,7 @@ INT_PTR init_dialog(HWND dlg, LauncherState& st) {
 }
 
 INT_PTR CALLBACK dialog_proc(HWND dlg, UINT msg, WPARAM wp, LPARAM lp) {
+    // NOLINTNEXTLINE(bugprone-switch-missing-default-case): übrige Nachrichten behandelt Windows
     switch (msg) {
         case WM_INITDIALOG:
             return init_dialog(dlg, *reinterpret_cast<LauncherState*>(lp));
@@ -404,6 +405,7 @@ INT_PTR CALLBACK dialog_proc(HWND dlg, UINT msg, WPARAM wp, LPARAM lp) {
                 show_page(dlg, int(SendDlgItemMessageW(dlg, IDC_TABS, TCM_GETCURSEL, 0, 0)));
             return TRUE;
         case WM_COMMAND:
+            // NOLINTNEXTLINE(bugprone-switch-missing-default-case): nur die Knöpfe dieses Dialogs
             switch (LOWORD(wp)) {
                 case IDC_GAME:
                     if (HIWORD(wp) == EN_CHANGE) refresh(dlg);
@@ -450,7 +452,7 @@ LauncherState parse_args() {
             set_background_mode();
         }
     }
-    LocalFree(argv);
+    LocalFree(argv);  // NOLINT(bugprone-multi-level-implicit-pointer-conversion): LocalFree nimmt void*
     return st;
 }
 

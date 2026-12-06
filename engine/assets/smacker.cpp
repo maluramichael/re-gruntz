@@ -227,6 +227,7 @@ void SmackerVideo::decode_video(const uint8_t* p, size_t size) {
     while (blk < blocks && !b.overrun()) {
         const int type = type_->decode(b);
         int run = kRuns[(type >> 2) & 0x3F];
+        // NOLINTNEXTLINE(bugprone-switch-missing-default-case): 0 bis 3 sind alle behandelt
         switch (type & 3) {
             case 0:  // MONO: zwei Farben, 16-Bit-Maske
                 while (run-- > 0 && blk < blocks) {

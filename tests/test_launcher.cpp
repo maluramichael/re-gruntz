@@ -92,8 +92,9 @@ Options parse_command_line(const std::wstring& arguments) {
         parts.emplace_back();
         for (const wchar_t* c = wide[i]; *c; ++c) parts.back() += static_cast<char>(*c);  // Testwerte sind ASCII
     }
-    LocalFree(wide);
+    LocalFree(wide);  // NOLINT(bugprone-multi-level-implicit-pointer-conversion): LocalFree nimmt void*
     std::vector<char*> argv;
+    argv.reserve(parts.size());
     for (std::string& p : parts) argv.push_back(&p[0]);
     const char* before = std::getenv("GRUNTZ_BACKGROUND");
     const std::string saved = before ? before : "";

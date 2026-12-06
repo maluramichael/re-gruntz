@@ -139,6 +139,7 @@ bool make_link(const std::wstring& lnk, const std::wstring& target, const std::w
 
 void reg_set(HKEY key, const wchar_t* name, const std::wstring& value) {
     RegSetValueExW(key, name, 0, REG_SZ, reinterpret_cast<const BYTE*>(value.c_str()),
+                   // NOLINTNEXTLINE(bugprone-misplaced-widening-cast): size_t hat hier 32 Bit, Registry-Texte sind kurz
                    DWORD((value.size() + 1) * sizeof(wchar_t)));
 }
 
@@ -360,6 +361,7 @@ void on_uninstall(HWND dlg) {
 }
 
 INT_PTR CALLBACK dialog_proc(HWND dlg, UINT msg, WPARAM wp, LPARAM) {
+    // NOLINTNEXTLINE(bugprone-switch-missing-default-case): übrige Nachrichten behandelt Windows
     switch (msg) {
         case WM_INITDIALOG:
             SetWindowTextW(dlg, (L"re-gruntz " + widen(REGRUNTZ_VERSION) + L" Setup").c_str());
@@ -372,6 +374,7 @@ INT_PTR CALLBACK dialog_proc(HWND dlg, UINT msg, WPARAM wp, LPARAM) {
             refresh(dlg);
             return TRUE;
         case WM_COMMAND:
+            // NOLINTNEXTLINE(bugprone-switch-missing-default-case): nur die Knöpfe dieses Dialogs
             switch (LOWORD(wp)) {
                 case IDC_GAME:
                     if (HIWORD(wp) == EN_CHANGE) refresh(dlg);
@@ -428,7 +431,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, LPWSTR, int) {
         else if (lstrcmpiW(a.c_str(), L"/movies") == 0 && i + 1 < argc)
             g_movies = trimmed(argv[++i]);
     }
-    LocalFree(argv);
+    LocalFree(argv);  // NOLINT(bugprone-multi-level-implicit-pointer-conversion): LocalFree nimmt void*
     note(L"re-gruntz-setup " + widen(REGRUNTZ_VERSION) + L" gestartet");
     int rc = 0;
     if (quiet)

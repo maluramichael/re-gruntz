@@ -25,6 +25,7 @@ public:
     // Lautstärke der Optionen (0..1): sound für alle neuen Geräusche und Stimmen, music für die Musik (auch die
     // laufende). Vorgabe: nichts (Testsinks).
     // Fertige Proben abspielen (Filmton, Karte 3265), einmal; 0 ohne Gerät. Vorgabe: nichts (Testsinks).
+    // NOLINTNEXTLINE(performance-unnecessary-value-param): eine Umsetzung darf den Clip behalten
     virtual Handle play_clip(std::shared_ptr<const SoundClip> clip, float volume) {
         (void)clip;
         (void)volume;

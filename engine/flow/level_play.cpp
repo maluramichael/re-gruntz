@@ -180,6 +180,7 @@ namespace {
 // Kamera auf das Level begrenzen. Ist das Bild größer als das Level (großes Fenster, kleines Level), steht das Level
 // mittig, die Kamera ist dann negativ (Klicks daneben treffen keine gültige Kachel).
 double clamp_camera(double v, int level_size, int view_size) {
+    // NOLINTNEXTLINE(bugprone-integer-division): ganze Pixel, die Kamera steht nie auf halben
     if (level_size <= view_size) return double((level_size - view_size) / 2);
     return (std::max)(0.0, (std::min)(v, double(level_size - view_size)));
 }
@@ -276,6 +277,7 @@ void LevelPlay::draw_curses(Surface& target) {
             int x, y, w, h;
         };
         std::vector<Box> keep;
+        keep.reserve(poses_.size() + game_.items().size());
         for (const GruntPose& p : poses_) keep.push_back(Box{p.x - cam_x() - 24, p.y - cam_y() - 56, 48, 72});
         for (const Game::Item& it : game_.items())
             keep.push_back(Box{it.tile.x * Game::kTileSize - cam_x(), it.tile.y * Game::kTileSize - cam_y(), 32, 32});
@@ -563,7 +565,7 @@ std::string LevelPlay::item_cursor(const std::string& item) const {
 }
 
 std::string LevelPlay::cursor_set() const {
-    const std::string hand = "GAME/IMAGEZ/CURSORZ/POINTER";
+    std::string hand = "GAME/IMAGEZ/CURSORZ/POINTER";  // nicht const: wird beim Zurückgeben verschoben
     const std::vector<int32_t> sel = game_.selection();
     GruntInfo g;
     if (dialog_open_ || sel.size() != 1 || !game_.grunt(sel.front(), g)) return hand;

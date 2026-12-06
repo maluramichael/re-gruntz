@@ -50,6 +50,7 @@ void sound_position(int x, int y, int cam_x, int cam_y, int view_w, int view_h, 
 // voll, zum Rand hin nach Wurzel des Abstands leiser, außerhalb 0. Ohne Rechteck (leer) überall base.
 float ambient_rect_volume(float base, const WwdRect& rect, int mid_x, int mid_y);
 
+// NOLINTNEXTLINE(clang-analyzer-optin.performance.Padding): ein Objekt je Level, Felder nach Sinn geordnet
 class LevelPlay {
 public:
     // Lädt das Level (Archivpfad mit .WWD, oder eine Datei auf der Platte, die nicht im Archiv liegt: eigene Level

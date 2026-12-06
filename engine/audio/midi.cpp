@@ -233,6 +233,7 @@ void MidiSequencer::advance(double seconds, const Sink& out) {
                     continue;
                 }
                 LoopMark& m = marks_.back();
+                // NOLINTNEXTLINE(bugprone-inc-dec-in-conditions): || wertet erst links aus, 0 (endlos) wird nie gezählt
                 const bool again = m.remaining == 0 || --m.remaining > 0;
                 if (!again) {
                     marks_.pop_back();
