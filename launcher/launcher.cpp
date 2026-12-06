@@ -19,6 +19,7 @@
 
 #include "core/background.h"
 #include "core/display_ini.h"
+#include "core/game_options.h"
 #include "game_check.h"
 #include "launcher_resource.h"
 
@@ -81,6 +82,8 @@ std::wstring widen(const std::string& s) {
 
 std::wstring launcher_ini() { return exe_dir() + L"\\launcher.ini"; }
 std::string engine_ini() { return narrow(exe_dir() + L"\\gruntz.ini"); }
+// options.ini neben der Exe: Lautstärke, Scrollen, Battlez Setup und skip_intro (core/game_options.h).
+std::string options_ini() { return narrow(exe_dir() + L"\\options.ini"); }
 
 std::wstring engine_path() {
     for (const wchar_t* name : {L"gruntz.exe", L"re-gruntz.exe"}) {
@@ -135,6 +138,11 @@ void save_settings(HWND dlg) {
     if (background_mode()) return;
     WritePrivateProfileStringW(L"launcher", L"game", dialog_text(dlg, IDC_GAME).c_str(), launcher_ini().c_str());
     write_display_ini(engine_ini(), dialog_display(dlg));
+    // Karte 3424: Haken "Skip the logo and intro movies"; die übrigen Werte der options.ini bleiben.
+    GameOptions o;
+    read_game_options(options_ini(), o);
+    o.skip_intro = IsDlgButtonChecked(dlg, IDC_SKIPINTRO) == BST_CHECKED;
+    write_game_options(options_ini(), o);
 }
 
 void refresh(HWND dlg) {
@@ -189,7 +197,9 @@ void browse(HWND dlg) {
 void fill_controls(HWND dlg, const LauncherState& st) {
     std::wstring dir = st.data_arg;
     DisplaySettings d;
+    GameOptions opts;
     if (!background_mode()) {
+        read_game_options(options_ini(), opts);
         wchar_t buf[MAX_PATH] = {};
         GetPrivateProfileStringW(L"launcher", L"game", L"", buf, MAX_PATH, launcher_ini().c_str());
         if (dir.empty()) dir = buf;
@@ -205,6 +215,7 @@ void fill_controls(HWND dlg, const LauncherState& st) {
     SendDlgItemMessageW(dlg, IDC_FULLSCREEN, CB_SETCURSEL, WPARAM(index_of(kFullscreenModes, d.fullscreen_mode)), 0);
     CheckDlgButton(dlg, IDC_INTEGER, d.integer_scale ? BST_CHECKED : BST_UNCHECKED);
     CheckDlgButton(dlg, IDC_BORDERS, d.blur_borders ? BST_CHECKED : BST_UNCHECKED);
+    CheckDlgButton(dlg, IDC_SKIPINTRO, opts.skip_intro ? BST_CHECKED : BST_UNCHECKED);
 }
 
 INT_PTR init_dialog(HWND dlg, LauncherState& st) {

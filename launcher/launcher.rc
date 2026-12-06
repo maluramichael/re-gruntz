@@ -5,7 +5,7 @@
 1 RT_MANIFEST "launcher.manifest"
 1 ICON "../app/gruntz.ico"
 
-IDD_LAUNCHER DIALOGEX 0, 0, 300, 172
+IDD_LAUNCHER DIALOGEX 0, 0, 300, 188
 STYLE DS_MODALFRAME | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX
 CAPTION "re-gruntz"
 FONT 9, "Segoe UI", 400, 0, 1
@@ -20,7 +20,8 @@ BEGIN
     COMBOBOX        IDC_FULLSCREEN, 90, 96, 120, 100, CBS_DROPDOWNLIST | WS_TABSTOP
     AUTOCHECKBOX    "Scale pixels by whole factors (sharp)", IDC_INTEGER, 12, 116, 276, 12
     AUTOCHECKBOX    "Blurred borders around the 640x480 menus", IDC_BORDERS, 12, 130, 276, 12
-    DEFPUSHBUTTON   "Play", IDOK, 112, 150, 56, 16
-    PUSHBUTTON      "Save", IDC_SAVE, 172, 150, 56, 16
-    PUSHBUTTON      "Exit", IDCANCEL, 232, 150, 56, 16
+    AUTOCHECKBOX    "Skip the logo and intro movies at start (Esc or a click skips a running movie)", IDC_SKIPINTRO, 12, 144, 276, 12
+    DEFPUSHBUTTON   "Play", IDOK, 112, 166, 56, 16
+    PUSHBUTTON      "Save", IDC_SAVE, 172, 166, 56, 16
+    PUSHBUTTON      "Exit", IDCANCEL, 232, 166, 56, 16
 END

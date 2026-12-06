@@ -7,6 +7,7 @@
 - Gruntz-Ordner mit "Browse...", geprüft mit `setup/game_check` (derselbe Code wie das Setup): fehlt `GRUNTZ.REZ` oder `GRUNTZ.VRZ`, bleibt "Play" aus; unbekannte Fassung nur mit Hinweis.
 - Herkunft des Ordners: `-data` vor `launcher.ini` (neben der Exe, `[launcher] game=`) vor dem Apps-Eintrag des Setups (`GruntzDir`) vor dem Ordner des Launchers.
 - Anzeige: Darstellung (Fenster, randlos, Vollbild 640x480), Ziel von Alt+Enter, ganzzahlige Skalierung, unscharfe Ränder. Geschrieben in `gruntz.ini` der Engine über `engine/core/display_ini.h`, denselben Code, mit dem `gruntz.exe` die Datei liest und nach Alt+Enter schreibt.
+- Haken "Skip the logo and intro movies at start" (Karte 3424): schreibt `skip_intro` in `options.ini` neben der Exe (`engine/core/game_options.h`), die übrigen Werte der Datei bleiben. Vorgabe an. Aus heißt Original-Modus: LOGO und INTRO laufen beim Start, Esc oder Klick überspringt den laufenden Film. Dieselbe Einstellung steht auf der Optionsseite im Menü.
 - "Play" speichert beides und startet `gruntz.exe` bzw. installiert `re-gruntz.exe` aus demselben Ordner mit `-data "<ordner>"`. "Save" speichert nur, "Exit" schließt ohne zu speichern.
 
 ## Testschalter

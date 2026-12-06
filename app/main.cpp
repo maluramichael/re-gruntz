@@ -74,7 +74,10 @@ int run_session(const Options& opt, const GameData& data) {
     std::string hover_button;
     // Beim normalen Start erst Logo und Intro (wie das Original; dort abschaltbar mit "Skip Logo Movies"), nicht im
     // Hintergrundmodus und nicht mit -level oder -menu.
-    if (!background_mode() && opt.level.empty() && !(opt.menu && !opt.menu_target.empty()))
+    // Seit Karte 3424 nur, wenn "Skip Intro Movies" aus ist (options.ini, Optionsseite, Launcher) oder -intro dasteht;
+    // -skipintro überspringt sie immer. Esc oder Klick überspringt einen laufenden Film.
+    if (!background_mode() && opt.level.empty() && !(opt.menu && !opt.menu_target.empty()) &&
+        play_startup_movies(session.frontend().options(), opt.skip_intro))
         session.play_movies({"LOGO", "INTRO"});
     if (!opt.level.empty()) {
         session.start_level(find_level_path(data, opt.level));

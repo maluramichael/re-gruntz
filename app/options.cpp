@@ -68,6 +68,8 @@ Options parse_options() {
         else if (a == "-shot" && has1) o.shot_path = __argv[++i];
         else if (a == "-shot-at" && has1) o.shot_at = std::atof(__argv[++i]);
         else if (a == "-script" && has1) o.script = __argv[++i];
+        else if (a == "-skipintro") o.skip_intro = 1;
+        else if (a == "-intro") o.skip_intro = 0;
         else if (a == "-grunts") o.preview_grunts = true;
         else if (a == "-grunt-gallery") o.grunt_gallery = true;
         else if (a == "-music" && has1) o.music = __argv[++i];

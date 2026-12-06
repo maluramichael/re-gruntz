@@ -28,6 +28,7 @@ struct Options {
     std::string music, sound;
     bool menu = false;
     std::string menu_target;  // leer = Titelbilder
+    int skip_intro = -1;      // -skipintro = 1, -intro = 0 (Original-Modus), sonst -1: Einstellung aus options.ini
 
     // Vorschau ohne Spiellogik und Menü (Prüfoptionen der Pakete anim und audio).
     bool preview() const { return preview_grunts || grunt_gallery || !music.empty() || !sound.empty(); }

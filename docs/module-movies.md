@@ -22,7 +22,7 @@ Nach der öffentlichen Formatbeschreibung (MultimediaWiki "Smacker"). ffmpeg `li
 ## Wiedergabe
 
 - Gesucht wird `MOVIEZ/GRUNTZ.FEC`, sonst `GRUNTZLO.FEC` (`find_movie_file`), zuerst im Spielordner, dann neben der Exe. Das Setup kopiert die Datei beim Installieren von der CD (jedes CD-Laufwerk mit `MOVIEZ\GRUNTZ.FEC`) oder aus dem Spielordner nach `<Installationsordner>\MOVIEZ` (`find_movie_source` in `setup/game_check`, still auch mit `/movies <ordner>`). Der Spielordner selbst wird nicht beschrieben, er kann unter Program Files liegen. Beim Deinstallieren wird die Kopie wieder entfernt. Fehlt die Datei, sind die Filmknöpfe gesperrt und es läuft kein Film.
-- Beim normalen Start laufen LOGO und INTRO, nicht im Hintergrundmodus und nicht mit `-level` oder `-menu`. Das Original hat dafür die Option "Skip Logo Movies", die hier fehlt.
+- Beim normalen Start laufen LOGO und INTRO nur, wenn "Skip Intro Movies" aus ist (Karte 3424, Projektinhaber 06.12.2026): Einstellung in `options.ini` (`skip_intro`, Vorgabe an), auf der Optionsseite (vierte Zeile ON/OFF) und im Launcher (Haken); Startschalter `-skipintro` (immer überspringen) und `-intro` (Original-Modus, Filme laufen) gehen vor der Einstellung (`play_startup_movies`). Nie im Hintergrundmodus und nicht mit `-level` oder `-menu`. Esc oder Klick überspringt einen laufenden Film. Das Original hat dafür die Option "Skip Logo Movies".
 - Moviez im Menü: INTRO, FINAL, LOGO. Nach dem Sieg in Level 32 läuft FINAL vor dem Bootybildschirm (Reihenfolge vermutet).
 - Bild im Takt der Bildrate, gleichmäßig aufs Bild gestreckt (nächster Nachbar), Ränder schwarz. Der Ton wird beim Start ganz dekodiert (Intro: rund 12 MB) und als ein Stück über `SoundSink::play_clip` gespielt. Klick oder Esc überspringt. Die Menümusik pausiert während des Films.
 
@@ -39,4 +39,4 @@ Nach der öffentlichen Formatbeschreibung (MultimediaWiki "Smacker"). ffmpeg `li
 ## Offen
 
 - FEC-Tabelle und die Namen darin, Dateien zwischen den Filmen (rund 1 KB).
-- Option "Skip Logo Movies", Zwischenfilme an weiteren Stellen (die Exe nennt `INTRO0`, `INTRO1`, `GAME_MOVIE`).
+- Zwischenfilme an weiteren Stellen (die Exe nennt `INTRO0`, `INTRO1`, `GAME_MOVIE`).

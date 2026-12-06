@@ -36,6 +36,7 @@ void read_game_options(const std::string& path, GameOptions& o) {
         else if (key == "battle_opponent2") o.battle_opponent[1] = v;
         else if (key == "battle_opponent3") o.battle_opponent[2] = v;
         else if (key == "battle_max_gruntz") o.battle_max_gruntz = v;
+        else if (key == "skip_intro") o.skip_intro = v != 0;
     }
     o.clamp();
 }
@@ -50,7 +51,9 @@ bool write_game_options(const std::string& path, const GameOptions& o) {
         << "battle_opponent1 = " << o.battle_opponent[0] << "\n"
         << "battle_opponent2 = " << o.battle_opponent[1] << "\n"
         << "battle_opponent3 = " << o.battle_opponent[2] << "\n"
-        << "battle_max_gruntz = " << o.battle_max_gruntz << "\n";
+        << "battle_max_gruntz = " << o.battle_max_gruntz << "\n"
+        << "# Logo und Intro beim Start ueberspringen (1) oder wie im Original zeigen (0)\n"
+        << "skip_intro = " << (o.skip_intro ? 1 : 0) << "\n";
     return bool(out);
 }
 

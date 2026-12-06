@@ -18,6 +18,9 @@ struct GameOptions {
     // 2 normal, 3 difficult (Vorgabe normal), und MaxGruntz je Team (Vorgabe DefaultMaxGruntz 8, höchstens 15).
     int battle_opponent[3] = {2, 2, 2};
     int battle_max_gruntz = 8;
+    // Logo und Intro beim Start überspringen (Karte 3424, Projektinhaber 06.12.2026): Vorgabe an. Aus = wie im Original: beide Filme
+    // laufen, Esc oder Klick überspringt den laufenden Film. Startschalter -skipintro (an) und -intro (aus) gehen vor.
+    bool skip_intro = true;
 
     float sound_volume() const { return sound / float(kSteps); }
     float music_volume() const { return music / float(kSteps); }
@@ -27,9 +30,13 @@ struct GameOptions {
     void clamp();
     bool operator==(const GameOptions& o) const {
         return sound == o.sound && music == o.music && scroll == o.scroll && battle_opponent[0] == o.battle_opponent[0] &&
-               battle_opponent[1] == o.battle_opponent[1] && battle_opponent[2] == o.battle_opponent[2] && battle_max_gruntz == o.battle_max_gruntz;
+               battle_opponent[1] == o.battle_opponent[1] && battle_opponent[2] == o.battle_opponent[2] && battle_max_gruntz == o.battle_max_gruntz &&
+               skip_intro == o.skip_intro;
     }
 };
+
+// Spielen beim Start Logo und Intro? cmd: -1 = kein Startschalter, 1 = -skipintro, 0 = -intro (Original-Modus).
+inline bool play_startup_movies(const GameOptions& o, int cmd) { return cmd >= 0 ? cmd == 0 : !o.skip_intro; }
 
 // Liest, was in der Datei steht, über die Vorgaben in o (fehlende Datei: unverändert).
 void read_game_options(const std::string& path, GameOptions& o);

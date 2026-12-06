@@ -9,3 +9,4 @@
 #define IDC_INTEGER 1006
 #define IDC_BORDERS 1007
 #define IDC_SAVE 1008
+#define IDC_SKIPINTRO 1009

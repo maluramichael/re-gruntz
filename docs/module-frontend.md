@@ -102,7 +102,7 @@ Zustände: `Attract` (Titelbilder) → `Menu` (Seiten) → `Loading` → Ergebni
 | Attract | TITLE1 bis TITLE14 wechseln alle 5 s, Klick oder Esc: Hauptmenü |
 | Hauptmenü | Single Player, Optionz, Moviez, Help, Quit aktiv; Multiplayer gesperrt |
 | Single Player | Quick Start, Questz, Custom Levelz aktiv; Load Game, Battlez gesperrt |
-| Optionz | Sound Effectz und Music 0 bis 10, Scroll Speed 1 bis 5, je mit "-" und "+"; jede Änderung gilt sofort (Ton über `SoundSink::set_levels`, Scrollen über `LevelPlay::set_scroll_speed`) und steht in `options.ini` neben der Exe (`core/game_options.h`) |
+| Optionz | Sound Effectz und Music 0 bis 10, Scroll Speed 1 bis 5, je mit "-" und "+", vierte Zeile "Skip Intro Movies" ON/OFF (Karte 3424); jede Änderung gilt sofort (Ton über `SoundSink::set_levels`, Scrollen über `LevelPlay::set_scroll_speed`) und steht in `options.ini` neben der Exe (`core/game_options.h`) |
 | Custom Levelz | Questz-Level aus `<Spielordner>/Custom/*.wwd` als Schriftknöpfe mit dem Dateinamen (höchstens 8), Klick startet über den Ladebildschirm; Esc und Booty führen zurück auf diese Seite, Booty mit `CUSTOMLEVEL.PCX` |
 | Questz | Training und 8 Gebiete |
 | Gebiet | Stage 1 bis 4 (gesperrt, wenn das Level fehlt), darunter der Levelname des gewählten Stage |

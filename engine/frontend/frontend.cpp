@@ -538,8 +538,9 @@ void Frontend::layout_page() {
 namespace {
 // Zeilen der Optionsseite: Bezeichnung (wie im Dialog des Originals: "Sound Effectz", "Music", "Scroll Speed").
 const char* const kOptionLabels[3] = {"Sound Effectz", "Music", "Scroll Speed"};
+const char kSkipIntroLabel[] = "Skip Intro Movies";
 const char* const kOptionIds[3] = {"SOUND", "MUSIC", "SCROLL"};
-constexpr int kOptionTop = 150, kOptionStep = 70, kOptionLabelX = 90, kOptionMinusX = 380, kOptionValueX = 455,
+constexpr int kOptionTop = 150, kOptionStep = 58, kOptionLabelX = 90, kOptionMinusX = 380, kOptionValueX = 455,
               kOptionPlusX = 540;
 }  // namespace
 
@@ -554,11 +555,18 @@ void Frontend::layout_options() {
         add_text_button(std::string(kOptionIds[i]) + "+", "+", true);
         if (!buttons_.empty()) buttons_.back().r.x = kOptionPlusX, buttons_.back().r.y = y;
     }
+    // Vierte Zeile: Logo und Intro beim Start überspringen (Karte 3424), ein Knopf mit dem Wert ON oder OFF.
+    add_text_button("SKIPINTRO", options_.skip_intro ? "ON" : "OFF", true);
+    if (!buttons_.empty()) {
+        Button& b = buttons_.back();
+        b.r.x = kOptionValueX - b.r.w / 2;
+        b.r.y = kOptionTop + 3 * kOptionStep;
+    }
     add_button("BACK", true, std::string(kMenuImages) + "/SINGLEPLAYER/BACK");
     if (!buttons_.empty() && buttons_.back().id == "BACK") {
         Button& b = buttons_.back();
         b.r.x = (kScreenW - b.r.w) / 2;
-        b.r.y = kOptionTop + 3 * kOptionStep + 10;
+        b.r.y = kOptionTop + 4 * kOptionStep + 10;
     }
 }
 
@@ -572,6 +580,7 @@ void Frontend::draw_options(Surface& s, int ox, int oy) {
         const std::string v = std::to_string(values[i]);
         font_medium_->draw_centered(s, ox + kOptionValueX, y, v, rgb(255, 216, 0), 2);
     }
+    font_medium_->draw_shadowed(s, ox + kOptionLabelX, oy + kOptionTop + 3 * kOptionStep, kSkipIntroLabel, rgb(255, 255, 255));
 }
 
 std::vector<Frontend::ButtonInfo> Frontend::buttons() const {
@@ -636,6 +645,12 @@ FrontendResult Frontend::click(const Button& b) {
         break;
     case Page::Multiplayer: break;
     case Page::Options: {
+        if (id == "SKIPINTRO") {
+            options_.skip_intro = !options_.skip_intro;
+            options_changed_ = true;
+            layout_page();
+            break;
+        }
         const int delta = id.back() == '+' ? 1 : -1;
         if (id.compare(0, 5, "SOUND") == 0) options_.sound += delta;
         else if (id.compare(0, 5, "MUSIC") == 0) options_.music += delta;
