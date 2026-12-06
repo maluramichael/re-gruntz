@@ -53,7 +53,7 @@ struct BootyStats {
 class Frontend {
 public:
     enum class State { Attract, Menu, Help, Credits, Loading, Booty };
-    enum class Page { Main, SinglePlayer, Questz, Area, Multiplayer, Moviez, Options, Custom, Battlez };
+    enum class Page { Main, SinglePlayer, Questz, Area, Multiplayer, Moviez, Options, Custom, Battlez, BattleSetup };
 
     // Schriften liegen neben GRUNTZ.REZ (LARGE.FNT ...). Fehlt eine, bleibt Text dieser Größe aus (Log).
     Frontend(const GameData& data, SpriteCache& sprites);
@@ -116,6 +116,8 @@ public:
     // Battlez (Einzelspieler BATTLEZ, Karte 3406): die Schlachtfelder aus GAME/BATTLEZ im Archiv, nach der Zahl im Kopf
     // ("Gruntz - Battlez n") geordnet, die Übungskarte zuerst. Klick auf einen Eintrag meldet den Archivpfad zum Laden.
     const std::vector<std::string>& battlez_levels() const { return battlez_paths_; }
+    // Nach der Kartenwahl folgt die Seite "Battlez Setup" (Dialog des Originals, FUN_00414d10): Gegner 1 bis 3 (None, easy,
+    // normal, difficult), MaxGruntz; START lädt die Karte, die Werte stehen in options().
     const std::vector<std::string>& custom_levels() const { return custom_paths_; }
 
     State state() const { return state_; }
@@ -215,6 +217,8 @@ private:
     std::vector<std::string> battlez_paths_;  // Archivpfade der Einträge BATTLE1 ...
     std::vector<int> battlez_areas_;
     bool battlez_started_ = false;
+    std::string battle_pending_;  // gewählte Karte auf der Seite Battlez Setup
+    int battle_pending_area_ = 1;
     bool can_load_ = false;
     bool movies_ = false;            // laufendes bzw. letztes Level kam von der Seite Custom
     std::vector<std::string> sounds_;

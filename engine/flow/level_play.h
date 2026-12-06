@@ -51,7 +51,7 @@ public:
     // aus <Spielordner>/Custom) und baut Logik und Ansicht. sink darf nullptr sein (stumm).
     // side_bar: Seitenleiste rechts und eigener Mauszeiger (Karte 3263); das Spielfeld ist dann 160 Pixel schmaler.
     LevelPlay(const GameData& data, const std::string& level_path, int view_w, int view_h, SoundSink* sink,
-              bool side_bar = false);
+              bool side_bar = false, const Game::BattleSetup* battle = nullptr);
     ~LevelPlay();
     LevelPlay(const LevelPlay&) = delete;
     LevelPlay& operator=(const LevelPlay&) = delete;

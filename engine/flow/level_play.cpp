@@ -63,7 +63,7 @@ float ambient_rect_volume(float base, const WwdRect& rect, int mid_x, int mid_y)
 }
 
 LevelPlay::LevelPlay(const GameData& data, const std::string& level_path, int view_w, int view_h, SoundSink* sink,
-                     bool side_bar)
+                     bool side_bar, const Game::BattleSetup* battle)
     : data_(data),
       path_(level_path),
       level_(load_level(data, level_path)),
@@ -74,7 +74,7 @@ LevelPlay::LevelPlay(const GameData& data, const std::string& level_path, int vi
     view_ = std::make_unique<LevelView>(sprites_, level_);
     if (side_bar) bar_ = std::make_unique<SideBar>(sprites_);
     game_.load(data, level_);
-    if (game_.is_battle()) game_.start_battle(Game::BattleSetup{});  // Karte 3406: Mensch gegen drei Computer (normal)
+    if (game_.is_battle()) game_.start_battle(battle ? *battle : Game::BattleSetup{});  // Karte 3406: ohne Angabe Mensch gegen drei Computer (normal)
     area_ = game_.rules().area();
     totals_ = count_level_totals(level_);
     set_camera(level_.start_x - play_w() / 2, level_.start_y - view_h / 2);

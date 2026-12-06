@@ -301,6 +301,7 @@ std::string Frontend::page_dir() const {
     case Page::Options: name = "MAINMENU"; break;
     case Page::Custom: name = "SINGLEPLAYER"; break;
     case Page::Battlez: name = "SINGLEPLAYER"; break;
+    case Page::BattleSetup: name = "SINGLEPLAYER"; break;
     }
     return std::string(kMenuImages) + "/" + name;
 }
@@ -350,7 +351,7 @@ std::string Frontend::title_dir() const {
     // Seiten ohne eigenen Titel: das Knopfbild, das zu ihnen führt (eigene Wahl).
     if (page_ == Page::Options) return std::string(kMenuImages) + "/MAINMENU/OPTIONZ";
     if (page_ == Page::Custom) return std::string(kMenuImages) + "/SINGLEPLAYER/CUSTOMLEVELZ";
-    if (page_ == Page::Battlez) return std::string(kMenuImages) + "/SINGLEPLAYER/BATTLEZ";
+    if (page_ == Page::Battlez || page_ == Page::BattleSetup) return std::string(kMenuImages) + "/SINGLEPLAYER/BATTLEZ";
     if (page_ == Page::Area)
         return page_dir() + "/" + (area_ == 0 ? std::string("TRAININGTITLE") : "AREA" + std::to_string(area_) + "TITLE");
     return page_dir() + "/TITLE";
@@ -474,6 +475,16 @@ void Frontend::layout_page() {
     case Page::Options:
         layout_options();
         return;
+    case Page::BattleSetup: {
+        static const char* const kLevels[4] = {"NONE", "EASY", "NORMAL", "DIFFICULT"};
+        for (int i = 0; i < 3; ++i)
+            add_text_button("OPPONENT" + std::to_string(i + 1), "OPPONENT " + std::to_string(i + 1) + ": " + kLevels[options_.battle_opponent[i]], true);
+        add_text_button("MAXGRUNTZ", "MAX GRUNTZ: " + std::to_string(options_.battle_max_gruntz), true);
+        // Mindestens ein Gegner (der OK-Knopf des Dialogs ist sonst gesperrt).
+        add_text_button("START", "START", options_.battle_opponent[0] + options_.battle_opponent[1] + options_.battle_opponent[2] > 0);
+        add_button("BACK", true, std::string(kMenuImages) + "/SINGLEPLAYER/BACK");
+        break;
+    }
     case Page::Battlez: {
         scan_battlez_levels();
         for (size_t i = 0; i < battlez_paths_.size(); ++i) {
@@ -628,7 +639,25 @@ FrontendResult Frontend::click(const Button& b) {
     case Page::Battlez:
         if (id.compare(0, 6, "BATTLE") == 0) {
             const size_t n = size_t(std::atoi(id.c_str() + 6)) - 1;
-            if (n < battlez_paths_.size()) enter_loading(battlez_paths_[n], battlez_areas_[n]);
+            if (n < battlez_paths_.size()) {
+                battle_pending_ = battlez_paths_[n];
+                battle_pending_area_ = battlez_areas_[n];
+                enter_page(Page::BattleSetup);
+            }
+        }
+        break;
+    case Page::BattleSetup:
+        if (id.compare(0, 8, "OPPONENT") == 0) {
+            int& o = options_.battle_opponent[id[8] - '1'];
+            o = (o + 1) % 4;
+            options_changed_ = true;
+            layout_page();
+        } else if (id == "MAXGRUNTZ") {
+            options_.battle_max_gruntz = options_.battle_max_gruntz % 15 + 1;
+            options_changed_ = true;
+            layout_page();
+        } else if (id == "START") {
+            enter_loading(battle_pending_, battle_pending_area_);
         }
         break;
     case Page::Custom:
@@ -652,6 +681,7 @@ void Frontend::go_back() {
     case Page::Options: enter_page(Page::Main); break;
     case Page::Custom:
     case Page::Battlez: enter_page(Page::SinglePlayer); break;
+    case Page::BattleSetup: enter_page(Page::Battlez); break;
     case Page::Questz: enter_page(Page::SinglePlayer); break;
     case Page::Area: enter_page(Page::Questz); break;
     }

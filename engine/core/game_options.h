@@ -14,6 +14,10 @@ struct GameOptions {
     int sound = 10;   // 0 bis kSteps
     int music = 10;
     int scroll = 3;   // 1 bis kScrollLevels; 3 = 400 Pixel je Sekunde wie bisher
+    // Battlez Setup (Karte 3406, Dialog "Battlez Setup" des Originals): Gegner auf den Plätzen 1 bis 3, 0 None, 1 easy,
+    // 2 normal, 3 difficult (Vorgabe normal), und MaxGruntz je Team (Vorgabe DefaultMaxGruntz 8, höchstens 15).
+    int battle_opponent[3] = {2, 2, 2};
+    int battle_max_gruntz = 8;
 
     float sound_volume() const { return sound / float(kSteps); }
     float music_volume() const { return music / float(kSteps); }
@@ -21,7 +25,10 @@ struct GameOptions {
     double scroll_speed() const;
     // Werte in ihren Bereich holen.
     void clamp();
-    bool operator==(const GameOptions& o) const { return sound == o.sound && music == o.music && scroll == o.scroll; }
+    bool operator==(const GameOptions& o) const {
+        return sound == o.sound && music == o.music && scroll == o.scroll && battle_opponent[0] == o.battle_opponent[0] &&
+               battle_opponent[1] == o.battle_opponent[1] && battle_opponent[2] == o.battle_opponent[2] && battle_max_gruntz == o.battle_max_gruntz;
+    }
 };
 
 // Liest, was in der Datei steht, über die Vorgaben in o (fehlende Datei: unverändert).

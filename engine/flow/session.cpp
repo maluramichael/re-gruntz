@@ -159,7 +159,15 @@ void Session::enter_level(const std::string& level_path) {
         level_.reset();
         if (sink_) sink_->stop_all();
         music_.clear();
-        level_ = std::make_unique<LevelPlay>(data_, level_path, width_, height_, sink_, side_bar_);
+        // Battlez Setup (Karte 3406): Gegner und MaxGruntz aus den Optionen.
+        Game::BattleSetup setup;
+        const GameOptions& opt = frontend_.options();
+        for (int i = 0; i < 3; ++i) {
+            setup.active[i + 1] = opt.battle_opponent[i] > 0;
+            setup.difficulty[i + 1] = opt.battle_opponent[i] > 0 ? opt.battle_opponent[i] - 1 : 1;
+        }
+        for (int& m : setup.max_gruntz) m = opt.battle_max_gruntz;
+        level_ = std::make_unique<LevelPlay>(data_, level_path, width_, height_, sink_, side_bar_, &setup);
         level_->set_scroll_speed(frontend_.options().scroll_speed());
         ++levels_started_;
     } catch (const std::exception& ex) {

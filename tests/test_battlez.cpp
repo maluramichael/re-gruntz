@@ -49,9 +49,26 @@ GRUNTZ_TEST_DATA(feature_menu_battlez) {
     check(list.size() == 9 && list[0] == "GAME/BATTLEZ/TRAINING.WWD", "9 Karten, Übung zuerst (" + std::to_string(list.size()) + ")");
     check(list.size() == 9 && list[1] == "GAME/BATTLEZ/RUMBLE IN THE ROCKZ.WWD" && list[8] == "GAME/BATTLEZ/STAR WARZ.WWD",
           "danach nach der Zahl im Kopf (Battlez 1 bis 29)");
-    check(press_button(s, "BATTLE1"), "Eintrag angeklickt");
+    check(press_button(s, "BATTLE1") && s.frontend().page() == Frontend::Page::BattleSetup, "Eintrag öffnet Battlez Setup");
+    check(s.frontend().options().battle_opponent[0] == 2 && s.frontend().options().battle_max_gruntz == 8, "Vorgabe: drei Gegner normal, MaxGruntz 8");
+    if (const char* dir = std::getenv("GRUNTZ_SHOT_DIR")) {
+        Surface shot(640, 480);
+        s.draw(shot);
+        shot.save_bmp(std::string(dir) + "/battlez-setup.bmp");
+    }
+    check(press_button(s, "OPPONENT1") && s.frontend().options().battle_opponent[0] == 3, "Gegner 1: difficult");
+    check(press_button(s, "OPPONENT1") && s.frontend().options().battle_opponent[0] == 0, "Gegner 1: none (nach difficult)");
+    check(press_button(s, "MAXGRUNTZ") && s.frontend().options().battle_max_gruntz == 9, "MaxGruntz 9");
+    check(press_button(s, "OPPONENT2") && press_button(s, "OPPONENT2") && press_button(s, "OPPONENT2") && s.frontend().options().battle_opponent[1] == 1, "Gegner 2 easy");
+    check(press_button(s, "START"), "START");
     for (int t = 0; t < 4000 && !s.level(); t += 20) s.update(20, idle);
     check(s.level() && s.level()->path() == "GAME/BATTLEZ/TRAINING.WWD", "Karte aus dem Archiv gestartet");
+    if (s.level()) {
+        const Game& g = s.level()->game();
+        check(!g.battle_team(1).in_game && g.battle_team(2).in_game && g.battle_team(2).difficulty == 0 && g.battle_team(3).difficulty == 1,
+              "Setup: Gegner 1 none, 2 easy, 3 normal");
+        check(g.battle_team(2).max_gruntz == 9, "MaxGruntz 9 gilt");
+    }
     SessionInput esc;
     esc.escape = true;
     for (int t = 0; t < 200; t += 20) s.update(20, idle);
@@ -277,7 +294,7 @@ GRUNTZ_TEST_DATA(flow_battlez_booty) {
     SessionInput idle;
     s.update(16, idle);
     check(press_button(s, "BATTLEZ"), "Battlez-Seite");
-    check(press_button(s, "BATTLE2"), "Rumble in the Rockz gewählt");
+    check(press_button(s, "BATTLE2") && press_button(s, "START"), "Rumble in the Rockz gewählt, START");
     for (int t = 0; t < 4000 && !s.level(); t += 20) s.update(20, idle);
     check(s.level() != nullptr, "Karte läuft");
     if (!s.level()) return;
