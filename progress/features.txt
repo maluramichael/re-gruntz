@@ -38,7 +38,7 @@ Interface | Selection marker and health bar | feature_selection_marker
 Interface | Target marker on commands | integration_target_marker
 Interface | Scroll with keys and screen edge | feature_scroll
 Interface | Tool and toy mouse cursors | ui_tool_cursor,ui_action_optionz
-Interface | Sidebar: grunt portraits, health and stamina | -
+Interface | Sidebar: grunt portraits, health and stamina | ui_side_bar_statz_page
 Interface | Sidebar: coins, secret letters and time | -
 Interface | Sidebar: tool and toy icons | ui_side_bar_machine_icons
 Interface | Help books with in-game text | ui_help_book
@@ -54,7 +54,7 @@ Menu | Loading screen | feature_menu_loading
 Menu | Booty screen with level statistics | feature_menu_booty
 Menu | Options (sound, music, game settings) | feature_menu_options
 Menu | Custom levels | feature_menu_custom_levels
-Menu | Save and load game screens | -
+Menu | Save and load game screens | flow_save_load_game
 Menu | Moviez menu | feature_menu_moviez
 Menu | Help screens | feature_menu_help
 Menu | Credits | feature_menu_credits
@@ -85,7 +85,7 @@ Objects | Giant rocks break as a whole | feature_giant_rock
 Objects | Brickz: break and lay, colours | objects_brickz,tool_brick
 Objects | Covered items revealed by tools | feature_covered_item
 Objects | Teleporters | feature_teleporter
-Objects | Secret teleporters and secret levels | -
+Objects | Secret teleporters and secret levels | feature_secret_teleporter,flow_secret_level
 Objects | Rolling balls | feature_rolling_ball
 Objects | Static hazards | feature_static_hazard
 Objects | UFOs | feature_ufo

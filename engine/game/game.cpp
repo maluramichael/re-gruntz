@@ -3740,6 +3740,12 @@ bool Game::drop_item(TilePos p, const std::string& item) {
     impl_->add_item(p, item);
     return true;
 }
+bool Game::set_health(int32_t grunt_id, int health) {
+    Grunt* g = impl_->find_grunt(grunt_id);
+    if (!g || !g->alive()) return false;
+    g->health = std::max(1, std::min(20, health));
+    return true;
+}
 bool Game::is_battle() const { return impl_->battle; }
 void Game::start_battle(const BattleSetup& setup) { impl_->start_battle(setup); }
 Game::BattleTeamInfo Game::battle_team(int team) const {

@@ -1,6 +1,8 @@
 #include "flow/side_bar.h"
 
+#include <algorithm>
 #include <cstdio>
+#include <cstdlib>
 
 #include "game/game.h"
 #include "game/items.h"
@@ -41,6 +43,25 @@ const ButtonInfo kButtons[] = {{"PAUSE", "TABZ/GAMETAB/PAUSE", -15},
 // Platz i der Maschine: Spalte i / 4 (Werkzeuge, Spielzeuge, Rest), Zeile i % 4 von unten (Dizgruntled SLOT_COUNT).
 int slot_dx(int i) { return -39 + 42 * (i / 4); }
 int slot_dy(int i) { return 188 - 34 * (i % 4); }
+// Statz- und Battlez-Seite (Karte 3441): Bilder aus TABZ/STATZTAB (Zeile 80 x 18: vier Plätze zu 20 Pixeln) und
+// MULTIPLAYERTAB (Zeile 60 x 18, drei Plätze). SMALLICONZ: 1 bis 22 Werkzeuge in der Reihenfolge von Pickup.ts, 23 bis 32
+// Spielzeuge, 33 bis 35 dunkle Plätze, 36 grüner, 37 gelber, 38 roter Kopf, 39 Totenkopf, 41 bis 49 Ziffern 1 bis 9, 50 Stern.
+// Lage der Zeilen und die Schadensgrenzen für Grün, Gelb und Rot sind eigene Wahl (am Original nicht gemessen).
+constexpr int kBarRowStep = 19, kStatzFirstY = -25, kBattleFirstY = 100, kBarRows = 13;
+constexpr int kIconTool0 = 1, kIconToy0 = 23, kIconSlot0 = 33, kIconHeadGreen = 36, kIconSkull = 39, kIconDigit0 = 40, kIconStar = 50;
+const char* const kStatzTools[] = {"BOMB",   "BOOMERANG", "BRICK", "CLUB", "GAUNTLETZ", "GLOVEZ",   "GOOBER", "GRAVITYBOOTZ", "GUNHAT", "NERFGUN", "ROCK",
+                                   "SHIELD", "SHOVEL",    "SPRING", "SPY", "SWORD",     "TIMEBOMB", "TOOB",    "WAND",  "WARPSTONE",    "WELDER", "WINGZ"};
+const char* const kStatzToys[] = {"BABYWALKER", "BEACHBALL", "BIGWHEEL", "GOKART", "JACKINTHEBOX", "JUMPROPE", "POGOSTICK", "SCROLL", "SQUEAKTOY", "YOYO"};
+int tool_icon(const std::string& tool) {
+    for (int i = 0; i < 22; ++i)
+        if (tool.compare(0, std::char_traits<char>::length(kStatzTools[i]), kStatzTools[i]) == 0) return kIconTool0 + i;
+    return 0;
+}
+int toy_icon(const std::string& toy) {
+    for (int i = 0; i < 10; ++i)
+        if (toy == kStatzToys[i]) return kIconToy0 + i;
+    return 0;
+}
 constexpr int kChipStartY = 38;     // Chips fallen von hier auf ihren Platz (Dizgruntled tween)
 constexpr uint32_t kChipFallMs = 1000;
 // Maschine (MACHINE): Bild 1 bis 42 Grunt am Rad (64x51), 43 bis 68 Glas mit Fächer (116x56). Dizgruntled zeichnet
@@ -72,6 +93,18 @@ bool SideBar::hit(const std::string& path, int dx, int dy, int x, int y) {
 
 bool SideBar::button_center(const std::string& name, int left, int& x, int& y) {
     left_ = left;
+    // "BAR:<n>": n-te Gruntzeile (ab 0) der Statz- bzw. Battlez-Seite, "HEAD:<team>": Warlord-Kopf der Battlez-Seite.
+    if (name.compare(0, 4, "BAR:") == 0) {
+        x = left + kMidX;
+        y = bar_row_y(std::atoi(name.c_str() + 4), tab_ == Tab::Statz);
+        return true;
+    }
+    if (name.compare(0, 5, "HEAD:") == 0) {
+        const int t = std::atoi(name.c_str() + 5);
+        x = left + kMidX - 32 + 64 * (t % 2);
+        y = kMidY - 35 + 62 * (t / 2);
+        return true;
+    }
     for (const TabInfo& t : kTabs)
         if (name == std::string("TAB:") + (t.dir + 5)) {  // "TABZ/GAMETAB" -> "GAMETAB"
             x = left + kMidX + t.dx;
@@ -99,6 +132,40 @@ bool SideBar::take_drop(int& slot, int& x, int& y) {
     return true;
 }
 
+int SideBar::bar_row_y(int i, bool statz) const { return kMidY + (statz ? kStatzFirstY : kBattleFirstY) + i * kBarRowStep; }
+
+// Zeilen der Gruntz eines Teams: Statz (statz = true) mit Gruppe und Auswahl, Battlez ohne beides.
+void SideBar::draw_grunt_bars(Surface& s, const Game& game, int team, bool statz) {
+    const std::vector<int32_t> sel = game.selection();
+    int row = 0;
+    for (const GruntInfo& g : game.grunts()) {
+        if (g.team != team) continue;
+        if (row >= kBarRows) break;
+        const int y = bar_row_y(row, statz) - kMidY;
+        const int x0 = statz ? -30 : -20;  // Mitte des ersten Platzes
+        const bool selected = statz && std::find(sel.begin(), sel.end(), g.id) != sel.end();
+        if (selected) put(s, "TABZ/STATZTAB/SELECTEDBAR", 1 + int(game.time_ms() / 100 % 10), 0, y);
+        const int head = !g.alive ? kIconSkull : g.health > 13 ? kIconHeadGreen : g.health > 6 ? kIconHeadGreen + 1 : kIconHeadGreen + 2;
+        put(s, "TABZ/STATZTAB/SMALLICONZ", head, x0, y);
+        for (int slot = 0; slot < (statz ? 3 : 2); ++slot) put(s, "TABZ/STATZTAB/SMALLICONZ", kIconSlot0 + slot, x0 + 20 * (slot + 1), y);
+        if (const int t = tool_icon(g.tool)) put(s, "TABZ/STATZTAB/SMALLICONZ", t, x0 + 20, y);
+        if (const int t = toy_icon(g.toy)) put(s, "TABZ/STATZTAB/SMALLICONZ", t, x0 + 40, y);
+        if (statz) {
+            const auto it = groups_.find(g.id);
+            if (it != groups_.end()) {
+                int bits = 0, first = 0;
+                for (int b = 0; b < 9; ++b)
+                    if (it->second & (1 << b)) {
+                        ++bits;
+                        if (!first) first = b + 1;
+                    }
+                put(s, "TABZ/STATZTAB/SMALLICONZ", bits > 1 ? kIconStar : kIconDigit0 + first, x0 + 60, y);
+            }
+        }
+        ++row;
+    }
+}
+
 SideBar::Action SideBar::update(const PointerInput& p, int left, const Game& game) {
     left_ = left;
     mouse_x_ = p.x;
@@ -114,7 +181,7 @@ SideBar::Action SideBar::update(const PointerInput& p, int left, const Game& gam
     if (!press || p.x < left) return Action::None;
     for (const TabInfo& t : kTabs)
         if (hit(t.dir, t.dx, kTabY, p.x, p.y)) {
-            if (t.tab != Tab::Multiplayer) tab_ = t.tab;  // im Einzelspiel grau
+            if (t.tab != Tab::Multiplayer || game.is_battle()) tab_ = t.tab;  // im Einzelspiel grau, in Battlez die Battlez-Seite
             return Action::None;
         }
     if (tab_ == Tab::Resource) {
@@ -125,6 +192,30 @@ SideBar::Action SideBar::update(const PointerInput& p, int left, const Game& gam
                 drag_slot_ = i;
                 return Action::None;
             }
+    }
+    if (tab_ == Tab::Statz || tab_ == Tab::Multiplayer) {
+        const bool statz = tab_ == Tab::Statz;
+        if (!statz) {
+            // Warlord-Köpfe 2 x 2: Klick wählt das Team (Hilfe "The Battlez Page": Linksklick auf den Warlord).
+            for (int t = 0; t < 4; ++t)
+                if (game.battle_team(t).in_game && hit("TABZ/MULTIPLAYERTAB/HEAD1", -32 + 64 * (t % 2), -35 + 62 * (t / 2), p.x, p.y)) {
+                    view_team_ = t;
+                    return Action::None;
+                }
+        }
+        const int team = statz ? 0 : view_team_;
+        int row = 0;
+        for (const GruntInfo& g : game.grunts()) {
+            if (g.team != team) continue;
+            if (row >= kBarRows) break;
+            const int y = bar_row_y(row, statz), half = statz ? 40 : 30;
+            if (p.x >= left + kMidX - half && p.x < left + kMidX + half && p.y >= y - 9 && p.y < y + 9) {
+                if (g.alive) center_id_ = g.id;
+                return Action::None;
+            }
+            ++row;
+        }
+        return Action::None;
     }
     if (tab_ != Tab::Game) return Action::None;
     if (hit(kButtons[0].dir, 0, kButtons[0].dy, p.x, p.y)) return Action::Pause;
@@ -141,7 +232,7 @@ void SideBar::draw(Surface& s, int left, const Game& game, int warpstones) {
     put(s, "MAINBAR", 1, 0, 0);
     // Bild 3 gewählt, 1 sonst; der Mehrspieler-Reiter ist im Einzelspiel grau (Bild 4, nach Projektinhabers Aufnahme des
     // Originals 06.12.2026).
-    for (const TabInfo& t : kTabs) put(s, t.dir, t.tab == Tab::Multiplayer ? 4 : t.tab == tab_ ? 3 : 1, t.dx, kTabY);
+    for (const TabInfo& t : kTabs) put(s, t.dir, t.tab == Tab::Multiplayer && !game.is_battle() ? 4 : t.tab == tab_ ? 3 : 1, t.dx, kTabY);
 
     switch (tab_) {
     case Tab::Gruntz: {
@@ -190,6 +281,18 @@ void SideBar::draw(Surface& s, int left, const Game& game, int warpstones) {
         put(s, "TABZ/GAMETAB/TITLETEXT", 1, -20, -57);
         for (const ButtonInfo& b : kButtons) put(s, b.dir, hit(b.dir, 0, b.dy, mouse_x_, mouse_y_) ? 2 : 1, 0, b.dy);
         put(s, "TABZ/GAMETAB/DESTRUCT", 1, 0, 218);
+        break;
+    }
+    case Tab::Statz:
+        put(s, "TABZ/STATZTAB/TITLETEXT", 1, -20, -57);
+        draw_grunt_bars(s, game, 0, true);
+        break;
+    case Tab::Multiplayer: {
+        // Battlez-Seite: vier Warlord-Köpfe, der gewählte Team dahinter heller; darunter die Gruntz dieses Teams.
+        put(s, "TABZ/MULTIPLAYERTAB/TITLETEXT", 1, -20, -57);
+        for (int t = 0; t < 4; ++t)
+            if (game.battle_team(t).in_game) put(s, std::string("TABZ/MULTIPLAYERTAB/HEAD") + char('1' + t), t == view_team_ ? 2 : 1, -32 + 64 * (t % 2), -35 + 62 * (t / 2));
+        draw_grunt_bars(s, game, view_team_, false);
         break;
     }
     default:

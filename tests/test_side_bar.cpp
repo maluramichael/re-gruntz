@@ -1,5 +1,8 @@
 // Seitenleiste und Mauszeiger im Level (Karte 3263, engine/flow/side_bar.h). Lage der Bilder nach Dizgruntled
 // draw/SideBar.ts; geprüft wird die Bedienung über Session und LevelPlay und dass die Leiste den Spielstand zeigt.
+#include <algorithm>
+#include <array>
+#include <cstdlib>
 #include <string>
 
 #include "assets/exe_strings.h"
@@ -326,4 +329,60 @@ GRUNTZ_TEST_DATA(ui_action_optionz) {
     lp.update(20, idle);
     lp.update(20, t);
     check(lp.armed() == LevelPlay::Armed::None, "nochmal T: aufgehoben");
+}
+
+// Interface | Sidebar: grunt portraits, health and stamina (Karte 3441): Reiter Statz zeigt je eigenem Grunt eine Zeile mit
+// Kopf (grün, gelb, rot nach Schaden), ein Klick auf die Zeile zentriert den Hauptschirm auf den Grunt.
+GRUNTZ_TEST_DATA(ui_side_bar_statz_page) {
+    const GameData data(game_dir);
+    Session s(data, 640, 480, nullptr);
+    s.start_level("AREA1/WORLDZ/LEVEL1.WWD");
+    SessionInput idle;
+    for (int t = 0; t < 3000; t += 20) s.update(20, idle);  // die Gruntz kommen an
+    LevelPlay& lp = *s.level();
+    std::vector<GruntInfo> own;
+    for (const GruntInfo& g : lp.game().grunts())
+        if (g.team == 0 && g.alive) own.push_back(g);
+    check(!own.empty(), "Level 1 hat eigene Gruntz");
+    check(click_button(s, "TAB:STATZTAB") && lp.side_bar()->tab() == SideBar::Tab::Statz, "Klick auf den Reiter Statz");
+    // Kopf der ersten Zeile: bei voller Gesundheit grün, bei wenig Schaden gelb, bei viel rot.
+    auto head_rgb = [&](int row) {
+        Surface sh(640, 480);
+        lp.draw(sh);
+        int x = 0, y = 0;
+        ScriptStep st;
+        st.kind = ScriptStep::Kind::Button;
+        st.text = "BAR:" + std::to_string(row);
+        lp.side_bar()->button_center(st.text, lp.play_w(), x, y);
+        const uint32_t c = sh.pixels()[size_t(y) * 640 + size_t(x - 38)];  // Rand des Kopfplatzes (Grundfarbe)
+        return std::array<int, 3>{int((c >> 16) & 255), int((c >> 8) & 255), int(c & 255)};
+    };
+    const int32_t first = own.front().id;
+    lp.game().set_health(first, 20);
+    s.update(20, idle);
+    const auto green = head_rgb(0);
+    lp.game().set_health(first, 10);
+    s.update(20, idle);
+    const auto yellow = head_rgb(0);
+    lp.game().set_health(first, 3);
+    s.update(20, idle);
+    const auto red = head_rgb(0);
+    check(green[1] > green[0] && green[1] > green[2], "voll: grüner Kopf (" + num(green[0]) + "," + num(green[1]) + "," + num(green[2]) + ")");
+    check(yellow[0] > 150 && yellow[1] > 120 && yellow[2] < 100, "halb: gelber Kopf (" + num(yellow[0]) + "," + num(yellow[1]) + "," + num(yellow[2]) + ")");
+    check(red[0] > red[1] + 60 && red[0] > red[2] + 60, "fast tot: roter Kopf (" + num(red[0]) + "," + num(red[1]) + "," + num(red[2]) + ")");
+    // Klick auf die Zeile zentriert die Kamera auf den Grunt.
+    lp.set_camera(0, 0);
+    check(click_button(s, "BAR:0"), "Zeile 0 angeklickt");
+    s.update(20, idle);
+    int px = 0, py = 0;
+    for (const GruntPose& p : lp.poses())
+        if (p.id == first) {
+            px = p.x;
+            py = p.y;
+        }
+    const WwdPlane& plane = lp.level().main_plane();
+    const int ex = std::max(0, std::min(plane.tiles_x * 32 - lp.play_w(), px - lp.play_w() / 2));
+    const int ey = std::max(0, std::min(plane.tiles_y * 32 - 480, py - 240));
+    check(std::abs(lp.cam_x() - ex) <= 40 && std::abs(lp.cam_y() - ey) <= 40,
+          "Hauptschirm zentriert auf den Grunt (Kamera " + num(lp.cam_x()) + "," + num(lp.cam_y()) + " erwartet " + num(ex) + "," + num(ey) + ")");
 }

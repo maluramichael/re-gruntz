@@ -177,6 +177,7 @@ public:
     // Hilfen für Tests und Schummeltasten.
     void set_tile(TilePos p, int32_t tile);           // wie ein Auslöser: Grunt darauf prüft Tod
     bool give_tool(int32_t grunt_id, const std::string& tool);
+    bool set_health(int32_t grunt_id, int health);  // 0 bis 20, für Tests (Anzeige der Seitenleiste)
     bool give_toy(int32_t grunt_id, const std::string& toy, int spell = 0);  // für Tests und Werkzeuge
     // Grunt-Maschine (Dizgruntled TeamController): 12 Plätze, Reihe 0 Werkzeuge, 1 Spielzeuge, 2 Rest; ein Megaphon
     // füllt den nächsten Gegenstand nach 1000 ms ein. give_slot gibt ihn einem ruhenden eigenen Grunt.

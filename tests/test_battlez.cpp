@@ -370,3 +370,33 @@ GRUNTZ_TEST_DATA(display_battlez_conquer_notice) {
     for (int t = 0; t < 5200; t += 100) lp.update(100, idle);
     check(yellow_top() <= before + 20, "Meldung nach 5 s weg");
 }
+
+// Interface | Battlez-Seite (Karte 3441): in Battlez ist der Mehrspieler-Reiter aktiv; die Warlord-Köpfe wählen das Team,
+// dessen Gruntz darunter stehen (die Zeilenzahl folgt dem Team).
+GRUNTZ_TEST_DATA(ui_battlez_page) {
+    const GameData data(game_dir);
+    Session s(data, 640, 480, nullptr);
+    s.start_level(kRumble);
+    SessionInput idle;
+    for (int t = 0; t < 2000; t += 20) s.update(20, idle);
+    LevelPlay& lp = *s.level();
+    check(press_button(s, "TAB:MULTIPLAYERTAB") && lp.side_bar()->tab() == SideBar::Tab::Multiplayer, "Battlez-Reiter wählbar");
+    check(lp.side_bar()->view_team() == 0, "zuerst das eigene Team");
+    check(press_button(s, "HEAD:2") && lp.side_bar()->view_team() == 2, "Klick auf den Kopf von Team 2");
+    lp.set_camera(0, 0);
+    check(press_button(s, "BAR:0"), "erste Zeile von Team 2 angeklickt");
+    s.update(20, idle);
+    TilePos t2;
+    for (const GruntInfo& g : lp.game().grunts())
+        if (g.team == 2) {
+            t2 = g.tile;
+            break;
+        }
+    check(std::abs(lp.cam_x() + lp.play_w() / 2 - t2.x * 32) <= 64 || std::abs(lp.cam_x() - (lp.level().main_plane().tiles_x * 32 - lp.play_w())) <= 4,
+          "Hauptschirm auf einen Grunt von Team 2 (Kamera " + std::to_string(lp.cam_x()) + ", Grunt " + std::to_string(t2.x * 32) + ")");
+    if (const char* dir = std::getenv("GRUNTZ_SHOT_DIR")) {
+        Surface sh(640, 480);
+        s.draw(sh);
+        sh.save_bmp(std::string(dir) + "/battlez-seite.bmp");
+    }
+}

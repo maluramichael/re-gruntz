@@ -325,6 +325,12 @@ SideBar::Action LevelPlay::bar_input(const PointerInput& p) {
     static const char* const kNames[] = {"", "Pause", "Quit", "Save", "Load"};
     if (a != SideBar::Action::None) log_line("Seitenleiste: %s", kNames[int(a)]);
     // Chip aus der Maschine auf einen eigenen, ruhenden Grunt gezogen (Dizgruntled InputController.pickupChip).
+    int32_t center = 0;
+    if (bar_->take_center(center)) {
+        // Statz- und Battlez-Seite: Linksklick auf die Zeile zentriert den Hauptschirm auf den Grunt (Hilfe "The Interface").
+        for (const GruntPose& gp : poses_)
+            if (gp.id == center) set_camera(gp.x - play_w() / 2, gp.y - view_h_ / 2);
+    }
     int slot = 0, x = 0, y = 0;
     if (bar_->take_drop(slot, x, y) && x >= 0 && x < play_w() && help_text_.empty()) {
         int wx = 0, wy = 0;
