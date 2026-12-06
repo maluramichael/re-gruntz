@@ -157,6 +157,15 @@ void LevelPlay::update(int ms, const LevelInput& in) {
     apply_changes();
     handle_events();
     update_poses();
+    if (checkpoint_pending_) {
+        checkpoint_pending_ = false;
+        checkpoint_.game = game_.snapshot();
+        checkpoint_.view = std::make_unique<LevelView>(*view_);
+        checkpoint_.cam_x = cam_x_;
+        checkpoint_.cam_y = cam_y_;
+        checkpoint_.deaths = deaths_;
+        log_line("Kontrollpunkt gesichert (Levelzeit %u ms)", game_.time_ms());
+    }
     grunt_animation_sounds();
     update_ambient();
 }
@@ -259,6 +268,9 @@ void LevelPlay::handle_events() {
             if (game_.grunt(e.grunt_id, info) && info.team == 0) ++deaths_;
             break;
         }
+        case GameEventKind::Checkpoint:
+            checkpoint_pending_ = true;  // gesichert am Ende des Schritts, wenn auch die Ansicht nachgezogen ist
+            break;
         default:
             break;
         }
@@ -384,6 +396,22 @@ bool LevelPlay::own_grunt_screen(int n, int& x, int& y) const {
 void LevelPlay::tile_screen(int tx, int ty, int& x, int& y) const {
     x = tile_center(tx) - cam_x();
     y = tile_center(ty) - cam_y();
+}
+
+bool LevelPlay::restore_checkpoint() {
+    if (!checkpoint_.game) return false;
+    game_.restore(checkpoint_.game);
+    view_ = std::make_unique<LevelView>(*checkpoint_.view);
+    cam_x_ = checkpoint_.cam_x;
+    cam_y_ = checkpoint_.cam_y;
+    deaths_ = checkpoint_.deaths;
+    if (sink_) sink_->stop_all();
+    grunt_sounds_.clear();
+    pickup_anim_.clear();
+    for (Ambient& a : ambient_) a.handle = 0;
+    update_poses();
+    log_line("zurück zum Kontrollpunkt (Levelzeit %u ms)", game_.time_ms());
+    return true;
 }
 
 BootyStats LevelPlay::booty() const {

@@ -73,7 +73,12 @@ public:
     Game& game() { return game_; }
     LevelView& view() { return *view_; }
     const WwdLevel& level() const { return level_; }
-    size_t animation_sounds() const { return animation_sounds_; }  // ausgelöste ANI-Ereignistöne (Diagnose, Tests)
+    size_t animation_sounds() const { return animation_sounds_; }
+
+    // Kontrollpunkt (Karte 3262): beim Erreichen sichert das Level Spiel, Ansicht, Kamera und Tode (Dizgruntled
+    // saveLevel am CheckpointFlag). restore_checkpoint setzt alles darauf zurück; false, wenn keiner erreicht wurde.
+    bool has_checkpoint() const { return checkpoint_.game != nullptr; }
+    bool restore_checkpoint();  // ausgelöste ANI-Ereignistöne (Diagnose, Tests)
 
 private:
     struct AniInfo {
@@ -129,6 +134,13 @@ private:
     LevelTotals totals_;
     int deaths_ = 0;
     uint32_t rng_ = 0x2545f491u;
+    struct Checkpoint {
+        std::shared_ptr<const Game::Impl> game;
+        std::unique_ptr<LevelView> view;
+        double cam_x = 0, cam_y = 0;
+        int deaths = 0;
+    } checkpoint_;
+    bool checkpoint_pending_ = false;
     size_t animation_sounds_ = 0;
 };
 

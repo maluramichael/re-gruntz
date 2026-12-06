@@ -22,6 +22,9 @@ struct SessionInput {
     PointerInput pointer;  // Bildpixel
     bool escape = false;   // Esc gedrückt (Zustand)
     bool pause = false;    // P gedrückt (Zustand): Level anhalten oder weiter (Taste vermutet, nicht am Original geprüft)
+    // Vorläufige Tasten, bis das Spielmenü (Karte 3263) Knöpfe dafür hat: R Level neu, C zurück zum Kontrollpunkt.
+    bool restart = false;
+    bool checkpoint = false;
     bool scroll_left = false, scroll_right = false, scroll_up = false, scroll_down = false;
     bool edge_scroll = false;
 };
@@ -65,6 +68,10 @@ public:
     // und schreibt nach jedem Sieg, der etwas freischaltet. Ohne Aufruf bleibt alles frei und nichts wird geschrieben.
     void set_progress_file(const std::string& path);
     bool paused() const { return paused_; }
+    // Level von vorn (gleicher Pfad, ohne Ladebildschirm) bzw. zurück zum letzten Kontrollpunkt. false ohne Level
+    // bzw. ohne erreichten Kontrollpunkt.
+    bool restart_level();
+    bool restart_from_checkpoint();
 
     // Bildpixel eines Skriptziels (button, grunt, tile, rtile), für ScriptPlayer.
     bool locate(const ScriptStep& step, int& x, int& y);
@@ -90,6 +97,8 @@ private:
     bool input_armed_ = true;  // nach Wechsel Level <-> Frontend erst nach Loslassen aller Tasten reagieren
     bool escape_was_down_ = false;
     bool pause_was_down_ = false;
+    bool restart_was_down_ = false;
+    bool checkpoint_was_down_ = false;
     bool paused_ = false;
     std::string progress_path_;
     int end_timer_ms_ = -1;

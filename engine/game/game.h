@@ -177,7 +177,12 @@ public:
     // (Gegenstand aufheben, Schalter, Tod), etwa nach einem Teleporter.
     bool place_grunt(int32_t grunt_id, TilePos p, bool arrive = false);
 
-    struct Impl;  // nur in game.cpp definiert (öffentlich deklariert für Hilfsfunktionen dort)
+    // Ganzer Spielzustand als Kopie (Kontrollpunkt, Dizgruntled saveLevel am CheckpointFlag) und zurück.
+    struct Impl;
+    std::shared_ptr<const Impl> snapshot() const;
+    void restore(const std::shared_ptr<const Impl>& s);
+
+    // Impl: nur in game.cpp definiert (öffentlich deklariert für Hilfsfunktionen dort)
 
 private:
     std::unique_ptr<Impl> impl_;
