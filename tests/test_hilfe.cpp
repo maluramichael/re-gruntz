@@ -66,16 +66,15 @@ GRUNTZ_TEST_DATA(hilfe_invulnerable_welder) {
     Mini m(game_dir, 16, 10);
     m.grunt(2, 4);
     m.icon(3, 4, "GAME_INGAMEICONZ_POWERUPZ_INVULNERABILITY");
-    enemy(m, 12, 4, 0, 0, "WELDER");
+    enemy(m, 12, 4, 1, 2, "WELDER");  // Jäger mit Schweißer, sieht 2 + 2 + 2 = 6 weit: erst nach dem Versetzen
     m.start();
-    const int32_t foe = m.game.grunt_at(TilePos{12, 4});
     const int32_t me = with_powerup(m);
-    m.game.place_grunt(me, TilePos{9, 4});
-    m.order(foe, 9, 4, true);  // Gegner ohne KI: der Test lässt ihn zurückschlagen
-    m.order(me, 12, 4, true);
-    m.run(8000);
-    check(m.info(me).alive && m.info(me).health == 20, "Schweißer verbrennt den Unverwundbaren nicht");
-    check(m.info(foe).health < 20, "der Kampf fand statt (" + num(m.info(foe).health) + ")");
+    m.game.take_events();
+    m.game.place_grunt(me, TilePos{8, 4});
+    const long long hit = m.run_until(8000, [&] { return m.event(GameEventKind::Sound, "WELDERGRUNTPROJIMPACT"); });
+    m.run(100);
+    check(hit >= 0, "der Schweißer hat geschossen (" + num(hit) + ")");
+    check(m.info(me).alive && m.info(me).health == 20 && died_of(m, me).empty(), "der Unverwundbare verbrennt nicht");
 }
 
 // Powerupz Reactive Armor: auch bei Geschossen trägt der Werfer 75 %.
