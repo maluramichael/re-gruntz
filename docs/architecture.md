@@ -58,6 +58,7 @@ Module notes in German, with evidence for rules and measured values, are in `doc
 - Windows are created hidden and inputs go through test switches or window messages; tests never use the real keyboard or mouse.
 - `tools/progress.py` turns the recorded test run into `docs/progress.md` and the progress graph.
 - `tools/shots.ps1` regenerates the screenshots in the README from the engine itself.
+- `tools/check.ps1` runs clang-format, clang-tidy on the changed files and the tests under AddressSanitizer with the tools of Visual Studio 2022 (separate v143 builds, `cmake/ReCheck.cmake`); the pre-push hook calls it, and CI calls it with `-Full`, which adds a leak check that runs every test case twice on the debug heap. The XP build with `v141_xp` is untouched by these check builds.
 
 ## Known debt
 
