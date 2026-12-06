@@ -6,6 +6,7 @@
 #include <stdexcept>
 
 #include "assets/rez_archive.h"
+#include "core/file.h"
 #include "core/log.h"
 #include "gfx/surface.h"
 #include "scene/sprite_cache.h"
@@ -32,7 +33,26 @@ std::string find_level_path(const GameData& data, const std::string& level) {
 }
 
 Session::Session(const GameData& data, int width, int height, SoundSink* sink)
-    : data_(data), width_(width), height_(height), sink_(sink), sprites_(data), frontend_(data, sprites_) {}
+    : data_(data), width_(width), height_(height), sink_(sink), sprites_(data), frontend_(data, sprites_) {
+    // Eigene Level wie im Original unter <Spielordner>/Custom (neben GRUNTZ.REZ).
+    std::string dir = data_.rez().file_path();
+    const size_t cut = dir.find_last_of("/\\");
+    frontend_.set_custom_dir(path_join(cut == std::string::npos ? std::string(".") : dir.substr(0, cut), "Custom"));
+}
+
+void Session::set_options_file(const std::string& path) {
+    options_path_ = path;
+    GameOptions o = frontend_.options();
+    read_game_options(path, o);
+    frontend_.set_options(o);
+    apply_options();
+}
+
+void Session::apply_options() {
+    const GameOptions& o = frontend_.options();
+    if (sink_) sink_->set_levels(o.sound_volume(), o.music_volume());
+    if (level_) level_->set_scroll_speed(o.scroll_speed());
+}
 
 Session::~Session() {
     level_.reset();
@@ -85,6 +105,7 @@ void Session::enter_level(const std::string& level_path) {
         if (sink_) sink_->stop_all();
         music_.clear();
         level_ = std::make_unique<LevelPlay>(data_, level_path, width_, height_, sink_, side_bar_);
+        level_->set_scroll_speed(frontend_.options().scroll_speed());
         ++levels_started_;
     } catch (const std::exception& ex) {
         // Kaputtes oder fehlendes Level: zurück ins Menü statt Abbruch.
@@ -199,6 +220,11 @@ void Session::update(int ms, const SessionInput& in) {
     const FrontendResult r = frontend_.update(ms, fi);
     for (const std::string& s : frontend_.take_sounds())
         if (sink_) sink_->play(s, 1.0f, 0.0f, false);
+    if (frontend_.take_options_changed()) {
+        apply_options();
+        if (!options_path_.empty() && !write_game_options(options_path_, frontend_.options()))
+            log_line("Optionen nicht schreibbar: %s", options_path_.c_str());
+    }
     if (r.action == FrontendResult::Action::Quit) quit_ = true;
     if (r.action == FrontendResult::Action::StartLevel) {
         log_line("Menü: Level %s", r.level_path.c_str());

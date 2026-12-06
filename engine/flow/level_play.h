@@ -45,7 +45,8 @@ float ambient_rect_volume(float base, const WwdRect& rect, int mid_x, int mid_y)
 
 class LevelPlay {
 public:
-    // Lädt das Level (Archivpfad mit .WWD) und baut Logik und Ansicht. sink darf nullptr sein (stumm).
+    // Lädt das Level (Archivpfad mit .WWD, oder eine Datei auf der Platte, die nicht im Archiv liegt: eigene Level
+    // aus <Spielordner>/Custom) und baut Logik und Ansicht. sink darf nullptr sein (stumm).
     // side_bar: Seitenleiste rechts und eigener Mauszeiger (Karte 3263); das Spielfeld ist dann 160 Pixel schmaler.
     LevelPlay(const GameData& data, const std::string& level_path, int view_w, int view_h, SoundSink* sink,
               bool side_bar = false);
@@ -61,6 +62,8 @@ public:
     // Neue Bildgröße (Fenster geändert), die Bildmitte bleibt an derselben Weltstelle.
     void set_view_size(int w, int h);
     int cam_x() const { return int(cam_x_); }
+    // Scrollen mit Tasten und Bildrand in Pixeln je Sekunde (Optionen, GameOptions::scroll_speed).
+    void set_scroll_speed(double px_per_s) { scroll_speed_ = px_per_s; }
     // Breite des Spielfelds in Bildpixeln (ohne Seitenleiste).
     int play_w() const { return bar_ ? (std::max)(0, view_w_ - SideBar::kWidth) : view_w_; }
     // Maus an die Seitenleiste (jedes Bild, auch in der Pause); None ohne Leiste.
@@ -146,6 +149,7 @@ private:
     int view_w_, view_h_;
     int area_ = 1;
     double cam_x_ = 0, cam_y_ = 0;
+    double scroll_speed_ = 400.0;
     PointerTracker pointer_;
     std::unique_ptr<SideBar> bar_;
     PointerInput last_pointer_;

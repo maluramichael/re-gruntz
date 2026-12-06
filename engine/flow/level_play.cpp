@@ -14,8 +14,7 @@
 namespace gruntz {
 
 namespace {
-// Scrollen wie bisher in app/main.cpp: 400 Pixel je Sekunde (vermutet), Bildrand 8 Pixel.
-constexpr double kScrollSpeed = 400.0;
+// Bildrand zum Scrollen 8 Pixel (vermutet); die Geschwindigkeit kommt aus den Optionen (vorgegeben 400 Pixel je Sekunde).
 constexpr int kEdge = 8;
 // Zielmarke beim Befehl (Dizgruntled game/CommandController.ts): ANI und Lichtbilder.
 const char kTargetAni[] = "GAME/ANIZ/TARGETCURSOR";
@@ -24,6 +23,13 @@ const char kTargetImages[] = "GAME/IMAGEZ/LIGHTING/TARGETCURSOR";
 constexpr float kVoiceMinVolume = 0.5f;
 // Hilfetext erscheint so lange nach dem Aufheben (Dizgruntled PickupController HELP_DELAY, wie kHelpDelay in game.cpp).
 constexpr int64_t kHelpDelayMs = 1160;
+
+// Archiv zuerst, sonst eine Datei auf der Platte (eigene Level).
+WwdLevel load_level(const GameData& data, const std::string& path) {
+    if (data.find(path) || !file_exists(path)) return WwdLevel::decode(data.load(path));
+    const std::vector<uint8_t> bytes = read_file(path);
+    return WwdLevel::decode(ByteView{bytes.data(), bytes.size()});
+}
 
 std::string last_component(const std::string& path) {
     const size_t slash = path.find_last_of('/');
@@ -58,7 +64,7 @@ LevelPlay::LevelPlay(const GameData& data, const std::string& level_path, int vi
                      bool side_bar)
     : data_(data),
       path_(level_path),
-      level_(WwdLevel::decode(data.load(level_path))),
+      level_(load_level(data, level_path)),
       sprites_(data),
       sink_(sink),
       view_w_(view_w),
@@ -75,7 +81,9 @@ LevelPlay::LevelPlay(const GameData& data, const std::string& level_path, int vi
 
     if (sink_) {
         // Levelmusik: Intro einmal, dann Thema (audio/sound_table.h, Dizgruntled Game.ts getMap).
-        const LevelMusic m = level_music_for_path(level_path);
+        // Eigene Level haben keinen Archivpfad: Musik der ersten Stufe ihres Gebiets (eigene Wahl).
+        LevelMusic m = level_music_for_path(level_path);
+        if (m.theme.empty()) m = level_music(area_, (area_ - 1) * 4 + 1);
         sink_->music(m.intro, m.theme);
     }
     // Ambient-Geräusche (GlobalAmbientSound): Dizgruntled logic/buildLogic.ts, controllers/SoundController.ts,
@@ -154,7 +162,7 @@ void LevelPlay::update(int ms, const LevelInput& in) {
         return;
     }
     // Scrollen: Tasten oder Maus am Bildrand.
-    const double step = kScrollSpeed * ms / 1000.0;
+    const double step = scroll_speed_ * ms / 1000.0;
     const PointerInput& p = in.pointer;
     const bool edge = in.edge_scroll && p.x >= 0 && p.y >= 0;
     double cx = cam_x_, cy = cam_y_;

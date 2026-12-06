@@ -1,0 +1,31 @@
+#pragma once
+// Spieleinstellungen der Optionsseite im Menü (Karte 3264): Lautstärke der Geräusche und der Musik, Scrollgeschwindigkeit.
+// Das Original hatte dafür einen Windows-Dialog in der Exe (Einträge "Sound Effectz", "Music", "Scroll Speed", gelesen
+// in den Ressourcen von Gruntz.exe 1.01) und speicherte "Sound Volume", "Music Volume", "Scroll Speed". Hier eine eigene
+// Datei options.ini neben der Exe, Zeilen "schlüssel = wert" wie gruntz.ini. Eigene Datei, weil write_display_ini
+// gruntz.ini ganz neu schreibt (Alt+Enter, Launcher). Im Hintergrundmodus liest und schreibt sie niemand.
+#include <string>
+
+namespace gruntz {
+
+struct GameOptions {
+    static constexpr int kSteps = 10;        // Lautstärke in Schritten von 10 %
+    static constexpr int kScrollLevels = 5;  // Scrollgeschwindigkeit 1 bis 5
+    int sound = 10;   // 0 bis kSteps
+    int music = 10;
+    int scroll = 3;   // 1 bis kScrollLevels; 3 = 400 Pixel je Sekunde wie bisher
+
+    float sound_volume() const { return sound / float(kSteps); }
+    float music_volume() const { return music / float(kSteps); }
+    // Pixel je Sekunde: 200, 300, 400, 550, 700 (eigene Festlegung, das Original nicht gemessen).
+    double scroll_speed() const;
+    // Werte in ihren Bereich holen.
+    void clamp();
+    bool operator==(const GameOptions& o) const { return sound == o.sound && music == o.music && scroll == o.scroll; }
+};
+
+// Liest, was in der Datei steht, über die Vorgaben in o (fehlende Datei: unverändert).
+void read_game_options(const std::string& path, GameOptions& o);
+bool write_game_options(const std::string& path, const GameOptions& o);
+
+}  // namespace gruntz

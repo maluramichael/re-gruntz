@@ -22,7 +22,14 @@ DeviceSink::DeviceSink(HWND window, const GameData& data) : audio_(window, data)
 }
 
 SoundSink::Handle DeviceSink::play(const std::string& path, float volume, float pan, bool loop) {
-    return audio_.play(path, volume, loop, pan);
+    return audio_.play(path, volume * sound_level_, loop, pan);
+}
+
+void DeviceSink::set_levels(float sound, float music) {
+    sound_level_ = sound;
+    music_level_ = music;
+    player_.set_volume(music);  // XMI: Controller 7 je Kanal mal diesem Wert (audio/midi.cpp)
+    if (wav_music_) audio_.set_volume(wav_music_, kWavMusicVolume * music);
 }
 
 void DeviceSink::stop_all() {
@@ -47,7 +54,7 @@ void DeviceSink::music(const std::string& intro, const std::string& theme) {
         const bool ok = intro.empty() ? player_.play(theme, true) : player_.play_intro_then(intro, theme);
         if (!ok) log_line("Musik %s nicht spielbar", theme.c_str());
     } else {
-        wav_music_ = audio_.play(theme, kWavMusicVolume, true, 0.0f);
+        wav_music_ = audio_.play(theme, kWavMusicVolume * music_level_, true, 0.0f);
     }
 }
 

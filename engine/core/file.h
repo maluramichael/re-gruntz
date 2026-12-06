@@ -12,6 +12,8 @@ std::vector<uint8_t> read_file(const std::string& path);
 void write_file(const std::string& path, const std::vector<uint8_t>& data);
 
 bool file_exists(const std::string& path);
+// Dateinamen (ohne Pfad) in dir, die auf pattern passen (z. B. "*.wwd"), nach Namen sortiert; leer ohne Ordner.
+std::vector<std::string> list_files(const std::string& dir, const std::string& pattern);
 
 // Verbindet zwei Pfadteile mit genau einem Backslash.
 std::string path_join(const std::string& a, const std::string& b);
