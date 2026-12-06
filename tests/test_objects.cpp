@@ -66,3 +66,48 @@ GRUNTZ_TEST_DATA(feature_secret_teleporter) {
     const long long t2 = m.run_until(8000, [&] { return m.info(g).tile == (TilePos{12, 3}) && !m.info(g).busy; });
     check(t2 >= 0, "rotes Wurmloch bei (6,6) führt nach (12,3)");
 }
+
+// Objects | Static hazards (StaticHazardController): bricht nach points ms aus, tötet von 250 bis 650 ms auf der
+// eigenen Kachel (Gebiet ohne eigene Werte: SINK), ruht damage + 400 ms; ein Grunt eine Kachel daneben überlebt.
+GRUNTZ_TEST_DATA(feature_static_hazard) {
+    Mini m(game_dir, 16, 10);
+    m.grunt(2, 2);
+    m.grunt(2, 6);
+    WwdObject& h = m.add("StaticHazard", 6, 4);
+    h.points = 8000;  // erst ausbrechen, wenn beide stehen
+    h.damage = 2000;
+    m.start();
+    const int32_t a = m.ready(2, 2), b = m.ready(2, 6);
+    m.game.place_grunt(a, TilePos{6, 4});
+    m.game.place_grunt(b, TilePos{7, 4});
+    std::string kind;
+    const long long t = m.run_until(10000, [&] {
+        for (const GameEvent& e : m.game.take_events())
+            if (e.kind == GameEventKind::Death && e.grunt_id == a) kind = e.detail;
+        return !kind.empty();
+    });
+    check(t >= 0 && kind == "SINK", "Grunt auf der Falle stirbt (" + kind + ", " + num(t) + " ms)");
+    GruntInfo other;
+    check(m.game.grunt(b, other) && other.alive, "Nachbar eine Kachel daneben lebt");
+}
+
+// Objects | Spotlights (SpotLightController): kreist mit Radius smarts Kacheln, Umlauf 2 * damage ms; wer im Licht
+// steht, stirbt mit KAROKE, danach steht das Licht 13650 ms.
+GRUNTZ_TEST_DATA(feature_spotlight) {
+    Mini m(game_dir, 16, 12);
+    m.grunt(2, 2);
+    WwdObject& s = m.add("SpotLight", 7, 5);
+    s.smarts = 2;
+    s.damage = 2000;  // Umlauf 4000 ms
+    s.direction = 1;  // im Uhrzeigersinn: Start rechts (9,5), nach 1000 ms unten (7,7)
+    m.start();
+    const int32_t g = m.ready(2, 2);
+    m.game.place_grunt(g, TilePos{7, 7});
+    std::string kind;
+    const long long t = m.run_until(5000, [&] {
+        for (const GameEvent& e : m.game.take_events())
+            if (e.kind == GameEventKind::Death && e.grunt_id == g) kind = e.detail;
+        return !kind.empty();
+    });
+    check(t >= 0 && kind == "KAROKE", "Grunt im Lichtkreis muss singen (" + kind + ", " + num(t) + " ms)");
+}

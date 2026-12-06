@@ -150,6 +150,7 @@ enum class TaskKind : uint8_t {
     LightFuse, StartRun, PlaceTimeBomb, TimeBombTick, TimeBombFast, TimeBombExplode, FinishSpy, FinishWand, FinishBrick,
     StartSuck, FinishSuck, CookGrunt,
     WormholeOpened, WormholeClose, WormholeGone, WormholeReopen, FinishTeleport,
+    HazardEmit, HazardKill, HazardIdle, SpotCheck, SpotResume,
     TriggerDown, TriggerUp, TriggerLoop, SwitchEnable, Crumble, Tinkle, WinDone,
 };
 
@@ -336,6 +337,25 @@ struct Game::Impl {
         uint32_t duration = 0;
     };
     std::vector<WormholeTriggerObj> wormhole_triggers;
+    // Fallen (StaticHazardController) und Scheinwerfer (SpotLightController); visual = gezeichnetes Bild.
+    struct HazardObj {
+        int wwd_index = -1;
+        int32_t visual = 0;
+        TilePos tile;
+        int32_t delay = 0, period = 0;
+        bool idle = false;
+    };
+    std::vector<HazardObj> hazards;
+    struct SpotObj {
+        int wwd_index = -1;
+        int32_t visual = 0;
+        TilePos tile;
+        int radius = 0, rate = 1000;
+        bool clockwise = false;
+        uint32_t action_time = 0, pause_time = 0;
+        bool paused = false;
+    };
+    std::vector<SpotObj> spots;
     int goo_count[4] = {0, 0, 0, 0};
     bool ovens[4][4] = {};
     std::vector<ItemObj> items;
@@ -1554,6 +1574,100 @@ struct Game::Impl {
         return false;
     }
 
+    // Bild eines Objekts ersetzen: das WWD-Bild bzw. das zuletzt gezeigte verschwindet, ein neues erscheint.
+    void replace_visual(int& wwd_index, int32_t& visual, int x, int y, const std::string& images, const std::string& ani,
+                        const std::string& color, bool sorted) {
+        if (visual || wwd_index >= 0) {
+            ObjectChange r;
+            r.kind = ObjectChange::Kind::Removed;
+            r.wwd_index = visual ? -1 : wwd_index;
+            r.item_id = visual;
+            object_changes.push_back(r);
+            wwd_index = -1;
+        }
+        ObjectChange c;
+        c.kind = ObjectChange::Kind::Added;
+        c.item_id = visual = next_item_id++;
+        c.x = x;
+        c.y = y;
+        c.image_set = images;
+        c.ani = ani;
+        c.color = color;
+        c.sorted = sorted;
+        object_changes.push_back(c);
+    }
+    std::string area_dir() const { return "AREA" + std::to_string(rules->area()); }
+
+    // ---- Fallen (StaticHazardController): ausbrechen, in Abständen töten, ruhen ----
+    void show_hazard(HazardObj& hz) {
+        replace_visual(hz.wwd_index, hz.visual, tile_center(hz.tile.x), tile_center(hz.tile.y), area_dir() + "/IMAGEZ/STATICHAZARD",
+                       area_dir() + "/ANIZ/STATICHAZARD" + (hz.idle ? "IDLE" : "GO") + ".ANI", "", true);
+    }
+    void hazard_emit(size_t i) {
+        HazardObj& hz = hazards[i];
+        hz.idle = false;
+        show_hazard(hz);
+        const AreaInfo& a = rules->area_info();
+        const int kill = a.static_hazard_kill_time ? a.static_hazard_kill_time : 250;
+        const int time = a.static_hazard_time ? a.static_hazard_time : 1000;
+        for (int t = kill; t < time - 250; t += 100) schedule(uint32_t(t), Task{TaskKind::HazardKill, int32_t(i), 0, {}, 0});
+        schedule(uint32_t(time), Task{TaskKind::HazardIdle, int32_t(i), 0, {}, 0});
+        if (*a.static_hazard_sound)
+            sound(area_dir() + "/SOUNDZ/" + a.static_hazard_sound, tile_center(hz.tile.x), tile_center(hz.tile.y));
+    }
+    void hazard_idle(size_t i) {
+        HazardObj& hz = hazards[i];
+        hz.idle = true;
+        show_hazard(hz);
+        schedule(uint32_t(hz.period + 400), Task{TaskKind::HazardEmit, int32_t(i), 0, {}, 0});  // COOLDOWN_TIME
+    }
+    void hazard_kill(size_t i) {
+        const HazardObj& hz = hazards[i];
+        const char* death = *rules->area_info().static_hazard_death ? rules->area_info().static_hazard_death : "SINK";
+        for (Grunt& g : grunts) {
+            if (!g.alive() || chebyshev(g.occupied(), hz.tile) > 1) continue;
+            int32_t x, y;
+            position(g, x, y);
+            if (std::hypot(double(x - tile_center(hz.tile.x)), double(y - tile_center(hz.tile.y))) < 14) set_death(g, death);
+        }
+    }
+
+    // ---- Scheinwerfer (SpotLightController): kreist um die Mitte, wer im Licht steht, muss singen ----
+    void spot_position(const SpotObj& s, uint32_t t, int32_t& x, int32_t& y) const {
+        const double turn = double(t - s.action_time) / double(s.rate * 2);
+        const double angle = turn * 2 * 3.14159265358979 * (s.clockwise ? 1 : -1);
+        x = tile_center(s.tile.x) + int32_t(std::lround(std::cos(angle) * s.radius * kTileSize));
+        y = tile_center(s.tile.y) + int32_t(std::lround(std::sin(angle) * s.radius * kTileSize));
+    }
+    void spot_check(size_t i) {
+        SpotObj& s = spots[i];
+        schedule(100, Task{TaskKind::SpotCheck, int32_t(i), 0, {}, 0});  // KILL_TICK
+        if (s.paused) return;
+        int32_t sx, sy;
+        spot_position(s, now, sx, sy);
+        ObjectChange c;
+        c.kind = ObjectChange::Kind::Moved;
+        c.item_id = s.visual;
+        c.x = sx;
+        c.y = sy;
+        object_changes.push_back(c);
+        bool found = false;
+        for (Grunt& g : grunts) {
+            if (!g.alive()) continue;
+            int32_t x, y;
+            position(g, x, y);
+            if (std::hypot(double(x - sx), double(y - sy)) <= 16) {
+                set_death(g, "KAROKE");
+                found = true;
+            }
+        }
+        if (found) {
+            s.paused = true;
+            s.pause_time = now;
+            schedule(13650, Task{TaskKind::SpotResume, int32_t(i), 0, {}, 0});  // KILL_DURATION
+        }
+    }
+
     // ToolController.startSuck, finishSuck, cookGrunt
     void start_suck(Grunt& g, int32_t puddle_id) {
         for (PuddleObj& d : puddles)
@@ -2334,6 +2448,16 @@ struct Game::Impl {
                 cook_grunt(t.owner, t.pos);
                 return;
             case TaskKind::WormholeOpened: wormhole_opened(t.owner); return;
+            case TaskKind::HazardEmit: hazard_emit(size_t(t.owner)); return;
+            case TaskKind::HazardKill: hazard_kill(size_t(t.owner)); return;
+            case TaskKind::HazardIdle: hazard_idle(size_t(t.owner)); return;
+            case TaskKind::SpotCheck: spot_check(size_t(t.owner)); return;
+            case TaskKind::SpotResume: {
+                SpotObj& s = spots[size_t(t.owner)];
+                s.action_time += now - s.pause_time;
+                s.paused = false;
+                return;
+            }
             case TaskKind::WormholeClose: close_wormhole(t.owner); return;
             case TaskKind::WormholeGone: wormhole_gone(t.owner); return;
             case TaskKind::WormholeReopen:
@@ -2638,6 +2762,24 @@ struct Game::Impl {
                 d.tile = p;
                 d.color = color_name(o.points);
                 puddles.push_back(d);
+            } else if (logic == "StaticHazard") {
+                // buildLogic.ts StaticHazard: Verzögerung points, Ruhezeit damage; ruht anfangs, wenn points > 0.
+                HazardObj hz;
+                hz.wwd_index = int(i);
+                hz.tile = p;
+                hz.delay = o.points;
+                hz.period = o.damage;
+                hz.idle = o.points > 0;
+                hazards.push_back(hz);
+            } else if (logic == "SpotLight") {
+                // buildLogic.ts SpotLight: Radius smarts (Kacheln), Umlauf damage * 2 ms, direction 1 = im Uhrzeigersinn.
+                SpotObj sp;
+                sp.wwd_index = int(i);
+                sp.tile = p;
+                sp.radius = o.smarts;
+                sp.rate = o.damage > 0 ? o.damage : 1000;
+                sp.clockwise = o.direction == 1;
+                spots.push_back(sp);
             } else if (logic == "Teleporter") {
                 // buildLogic.ts Teleporter: Ziel speedX/speedY, smarts 1 = blau, sonst grün; offen.
                 WormholeObj wh;
@@ -2736,6 +2878,17 @@ struct Game::Impl {
             if (!has(t.tile, kTraitAuto)) continue;
             if (t.delay) schedule(uint32_t(t.delay), Task{TaskKind::TriggerLoop, int32_t(i), ++t.gen_loop, {}, 0});
             else trigger_loop(i);
+        }
+        // Fallen und Scheinwerfer starten (StaticHazardController.init, SpotLightController.init).
+        for (size_t i = 0; i < hazards.size(); ++i) {
+            show_hazard(hazards[i]);
+            schedule(uint32_t(hazards[i].delay), Task{TaskKind::HazardEmit, int32_t(i), 0, {}, 0});
+        }
+        for (size_t i = 0; i < spots.size(); ++i) {
+            int32_t x, y;
+            spot_position(spots[i], 0, x, y);
+            replace_visual(spots[i].wwd_index, spots[i].visual, x, y, "AREA5/IMAGEZ/SPOTLIGHT", "", "#FF6666@60", true);
+            spot_check(i);
         }
         // Eigene Grunts kommen durch ein Wurmloch (GruntController.init: Enter, TELEPORT_TIME).
         bool first = true;
