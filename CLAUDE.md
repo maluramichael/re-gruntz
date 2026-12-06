@@ -29,3 +29,7 @@ Eigene Engine für Gruntz (Monolith Productions, 1999) in C++, nur für Windows 
 | Fremde Quellen | `<projekte>/_extern/gruntz-dizgruntled` (MIT), `openclaw` (GPL, nur Formatwissen), `gruntz-tomalla` (aus der Exe, nur lesen), `gruntz-unityverse` (MIT) |
 | Screenshots | `<bilder>/re-gruntz/3254/` |
 | XP-Testrechner (XP) | vor jedem Start `uv run --no-project <projekte>/homelab/xpctl/client/xpctl.py --host xp-testrechner lock private-re-gruntz --minutes <n>`, danach `unlock`. Exit 1 heißt belegt: offline weiterarbeiten. |
+
+## Playbook (gemeinsames Handbuch aller re-Projekte, Projektinhaber, 06.12.2026)
+
+Gemeinsames Handbuch und Vorlagen für alle re-Projekte: `<projekte>/re/re-playbook` (`HANDBUCH.md`, `templates/`). Es ist die Quelle der Wahrheit für Renderer, Auflösung und Skalierung, Fenster und Alt+Enter, Maus, Launcher, Installer, CI, Icons, Hintergrundmodus, Tests, Orakel und Filme. Vor Arbeit an so einem Thema den Abschnitt lesen: `pwsh -File <projekte>/re/re-playbook/tools/handbuch.ps1 <Nummer oder Stichwort>` (ohne Argument die Abschnittsliste). Etwas Grundsätzliches, das besser gelöst ist als im Handbuch, als Datei nach `<projekte>/re/re-playbook/.inbox/` legen (`<JJJJMMTT-HHMM>-<projekt>-<thema>.md`: was, wo gebaut mit Commit, warum, offen). Die Session `private-re-playbook` ordnet es ein und meldet Widersprüche.
