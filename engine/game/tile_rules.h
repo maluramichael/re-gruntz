@@ -113,6 +113,9 @@ public:
     // Am Level 1 geprüft: die Pfeile schieben auf freie Kacheln, nicht in Treppen oder Hügel.
     // false, wenn die Kachel nicht schiebt.
     static bool arrow_direction(int32_t tile, Facing& dir);
+    // Kreuzung zwischen Pfeilen (Kachel 209, am Bild belegt: goldenes Pluszeichen in allen acht Gebieten): wer darauf
+    // tritt, läuft in seiner Blickrichtung weiter (Spielhilfe "Intersectionz").
+    static bool is_intersection(int32_t tile) { return tile == 209; }
 
 private:
     int area_;

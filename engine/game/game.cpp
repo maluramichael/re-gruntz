@@ -228,6 +228,7 @@ struct Grunt {
     // KI (Dizgruntled Grunt.guardPoint, FollowTask, FleeTask)
     TilePos guard;              // Startkachel, beim ObjectGuard das bewachte Objekt (minX, maxX)
     int32_t follow_id = 0;      // hat mich getroffen: zurückschlagen (Move.follow)
+    int32_t provoked_id = 0;    // hat mich angegriffen: ein SmartChaser wehrt sich auch gegen ein stärkeres Werkzeug
     int32_t flee_id = 0;        // HitAndRun flieht vor diesem Grunt, bis die Ausdauer voll ist
     bool running = false;       // Bombe gezündet: läuft geradeaus, bis es nicht weitergeht (MoveController.run)
     // Spielzeug (ToyController)
@@ -915,9 +916,16 @@ struct Game::Impl {
                 g.enemy_id = 0;
                 return g.ai == "Defender" ? walk_to(g, g.guard) : guard_object(g);
             }
-            if (g.ai == "SmartChaser" && is_weaker(g, *e)) {
+            // Spielhilfe "Enemy Gruntz": Dumb Chaser, Smart Chaser und Hit & Runner lassen ab, wenn sie den Gegner nicht
+            // mehr spüren. Ein Smart Chaser jagt kein stärkeres Werkzeug, wehrt sich aber aus seiner Reichweite, wenn er
+            // angegriffen wurde. Ein Post Guard verlässt seinen Platz unter keinen Umständen.
+            const bool reach = chebyshev(g.tile, target) == 1 || can_use_ranged(g, target);
+            const bool chaser = g.ai == "DumbChaser" || g.ai == "SmartChaser" || g.ai == "HitAndRun";
+            if ((chaser && !poses_threat(g, *e)) || (g.ai == "PostGuard" && !reach) ||
+                (g.ai == "SmartChaser" && is_weaker(g, *e) && !(g.provoked_id == e->id && reach))) {
                 g.walking = false;
                 g.enemy_id = 0;
+                g.provoked_id = 0;
                 return false;
             }
             if (use_ranged(g, target, e)) return true;
@@ -1011,12 +1019,15 @@ struct Game::Impl {
                     return true;
                 }
         }
-        Facing dir;
-        if (TileRules::arrow_direction(tile_at(p), dir)) {
+        Facing dir = g.facing;
+        const bool cross = TileRules::is_intersection(tile_at(p));
+        if (cross || TileRules::arrow_direction(tile_at(p), dir)) {
             int dx, dy;
             facing_delta(dir, dx, dy);
-            g.walking = false;
             const TilePos to{p.x + dx, p.y + dy};
+            // Anders als ein Pfeil drückt die Kreuzung niemanden in eine Wand (vermutet).
+            if (cross && (!valid(to) || has(to, kTraitSolid | kTraitNogo))) return false;
+            g.walking = false;
             if (valid(to)) return move(g, to);
         }
         return false;
@@ -2586,7 +2597,7 @@ struct Game::Impl {
         e.alert_distance = by.alert_distance;
         e.guard = e.tile;
         e.walking = e.walk_use_tool = e.walk_use_toy = false;
-        e.enemy_id = e.follow_id = e.flee_id = 0;
+        e.enemy_id = e.follow_id = e.flee_id = e.provoked_id = 0;
         e.battle_target = -1;
         // Laufende Schritte und Werkzeuge enden normal (ihre Aufgaben hängen an gen); nur Angriffe brechen ab.
         if (!e.moving && !e.frozen &&
@@ -2661,6 +2672,7 @@ struct Game::Impl {
             return;
         }
         const bool stopped = stop_hit_toy(e);
+        if (!e.ai.empty()) e.provoked_id = by_id;
         if (e.powerup == "INVULNERABILITY") {
             face(e, from);
             if (stopped) {  // wieder denken lassen: das Spielzeug hatte alle Aufgaben abgelöst
@@ -2718,8 +2730,8 @@ struct Game::Impl {
     bool chase(Grunt& g, Grunt& e) {
         if (!poses_threat(g, e)) return false;
         const TilePos target = e.occupied();
-        // AIController.onChase: ein weggestoßener PostGuard verfolgt nicht (Abstand > 1,5)
-        if (g.ai == "PostGuard" && std::hypot(double(target.x - g.tile.x), double(target.y - g.tile.y)) > 1.5) return false;
+        // AIController.onChase: ein PostGuard verfolgt nicht, er wehrt sich nur von seinem Platz aus (Fernwaffe inklusive)
+        if (g.ai == "PostGuard" && chebyshev(g.tile, target) > 1 && !can_use_ranged(g, target)) return false;
         bool found = false;
         plan(g, g.tile, target, true, false, found);
         if (!found && !can_use_ranged(g, target)) return false;

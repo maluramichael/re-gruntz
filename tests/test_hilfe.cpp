@@ -238,3 +238,74 @@ GRUNTZ_TEST_DATA(hilfe_toolthief_needs_tool) {
     const long long stolen = m.run_until(6000, [&] { return m.info(foe).tool == "CLUB"; });
     check(stolen >= 0, "mit Keule: kommt und stiehlt sie (" + num(stolen) + ")");
 }
+
+// Intersectionz: wer auf die Kreuzung tritt, läuft in seiner Richtung weiter.
+GRUNTZ_TEST_DATA(hilfe_intersection) {
+    Mini m(game_dir, 16, 10);
+    m.grunt(2, 4);
+    m.level.planes[0].tiles[size_t(4 * 16 + 4)] = 208;  // Pfeil nach Osten
+    m.level.planes[0].tiles[size_t(4 * 16 + 5)] = 209;  // Kreuzung
+    m.start();
+    const int32_t me = m.ready(2, 4);
+    m.walk(me, 4, 4);
+    m.run(2000);
+    check(m.info(me).tile == (TilePos{6, 4}), "geschoben über die Kreuzung (" + num(m.info(me).tile.x) + ")");
+    Mini n(game_dir, 16, 10);
+    n.grunt(5, 2);
+    n.level.planes[0].tiles[size_t(4 * 16 + 5)] = 209;
+    n.start();
+    const int32_t other = n.ready(5, 2);
+    n.walk(other, 5, 4);
+    n.run(2000);
+    check(n.info(other).tile == (TilePos{5, 5}), "zu Fuß von Norden: eine Kachel weiter nach Süden");
+}
+
+// Dumb Chaser: wer weit genug wegläuft, wird nicht weiter verfolgt.
+GRUNTZ_TEST_DATA(hilfe_chaser_loses_sense) {
+    Mini m(game_dir, 20, 10);
+    m.grunt(1, 8);
+    enemy(m, 14, 4, 1, 2);
+    m.start();
+    const int32_t foe = m.game.grunt_at(TilePos{14, 4}), me = m.ready(1, 8);
+    m.game.place_grunt(me, TilePos{10, 4});
+    m.run_until(3000, [&] { return m.info(foe).tile != (TilePos{14, 4}); });
+    check(m.info(foe).tile != (TilePos{14, 4}), "in Reichweite: kommt");
+    m.game.place_grunt(me, TilePos{1, 8});
+    m.run(5000);
+    const TilePos at = m.info(foe).tile;
+    check(at.x >= 12 && m.idle(foe), "außer Reichweite: bleibt stehen (" + num(at.x) + "," + num(at.y) + ")");
+}
+
+// Smart Chaser: greift ein stärkeres Werkzeug nicht an, wehrt sich aber, und läuft ihm nicht nach.
+GRUNTZ_TEST_DATA(hilfe_smartchaser_fights_back) {
+    Mini m(game_dir, 20, 10);
+    m.grunt(1, 8, "CLUB");
+    enemy(m, 10, 4, 2, 3);
+    m.start();
+    const int32_t foe = m.game.grunt_at(TilePos{10, 4}), me = m.ready(1, 8);
+    m.game.place_grunt(me, TilePos{9, 4});
+    m.run(3000);
+    check(m.info(me).health == 20, "von sich aus kein Angriff");
+    m.order(me, 10, 4, true);
+    const long long twice = m.run_until(7000, [&] { return m.info(me).health <= 18; });
+    check(twice >= 0 && m.info(foe).alive, "angegriffen: schlägt wiederholt zurück (" + num(twice) + ")");
+    m.order(me, 3, 8);
+    m.run(4000);
+    check(m.info(foe).tile == (TilePos{10, 4}), "läuft dem stärkeren Grunt nicht nach");
+}
+
+// Post Guard: rührt sich auch nach einem Angriff nicht von der Stelle.
+GRUNTZ_TEST_DATA(hilfe_postguard_stays) {
+    Mini m(game_dir, 16, 10);
+    m.grunt(2, 8);
+    enemy(m, 10, 4, 5, 3);
+    m.start();
+    const int32_t foe = m.game.grunt_at(TilePos{10, 4}), me = m.ready(2, 8);
+    m.game.place_grunt(me, TilePos{9, 4});
+    m.order(me, 10, 4, true);
+    m.run_until(5000, [&] { return m.info(me).health < 20; });
+    check(m.info(me).health < 20, "schlägt zurück");
+    m.order(me, 3, 8);
+    m.run(6000);
+    check(m.info(foe).tile == (TilePos{10, 4}), "folgt nicht (" + num(m.info(foe).tile.x) + "," + num(m.info(foe).tile.y) + ")");
+}
