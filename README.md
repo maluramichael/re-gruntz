@@ -60,3 +60,13 @@ File formats and rules were worked out from the game data and from open projects
 ## License
 
 MIT, see [`LICENSE`](LICENSE). Gruntz is a trademark of its respective owners.
+
+## Screenshots
+
+<!-- gallery:start -->
+| | |
+|---|---|
+| ![Main menu](docs/images/menu.jpg)<br>Main menu | ![Level 1, the grunts arrive](docs/images/level1.jpg)<br>Level 1, the grunts arrive |
+| ![Level 6 (area 2)](docs/images/level6.jpg)<br>Level 6 (area 2) | ![Level 13 (area 4)](docs/images/level13.jpg)<br>Level 13 (area 4) |
+| ![Level 21 (area 6)](docs/images/level21.jpg)<br>Level 21 (area 6) | ![Level 29 (area 8)](docs/images/level29.jpg)<br>Level 29 (area 8) |
+<!-- gallery:end -->
