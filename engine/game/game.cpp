@@ -150,7 +150,7 @@ enum class TaskKind : uint8_t {
     LightFuse, StartRun, PlaceTimeBomb, TimeBombTick, TimeBombFast, TimeBombExplode, FinishSpy, FinishWand, FinishBrick,
     StartSuck, FinishSuck, CookGrunt,
     WormholeOpened, WormholeClose, WormholeGone, WormholeReopen, FinishTeleport,
-    HazardEmit, HazardKill, HazardIdle, SpotCheck, SpotResume, MoverTick, UfoRotate, SlimeTick, BallMove, BallTick, BallGone, DropperTick, PoopSplat, PoopGone,
+    HazardEmit, HazardKill, HazardIdle, SpotCheck, SpotResume, MoverTick, UfoRotate, SlimeTick, BallMove, BallTick, BallGone, BallExplode, Resurrect, DropperTick, PoopSplat, PoopGone,
     TriggerDown, TriggerUp, TriggerLoop, SwitchEnable, Crumble, Tinkle, WinDone,
     BattleTick, BattleExit, BattleEnd, TimeUp,
 };
@@ -1202,12 +1202,61 @@ struct Game::Impl {
     // ToyController.castSpell: Kreis von 4 Kacheln um den Grunt, Blitz GAME/ANIZ/FLASH.
     void cast_spell(Grunt& caster, int spell) {
         animate("GAME/ANIZ/FLASH", "GAME/IMAGEZ/LIGHTING/FLASH", caster.tile);
+        if (spell == 3) resurrect(caster);
+        else if (spell == 6) spell_balls(caster.tile);
         for (Grunt& o : grunts) {
             if (o.id == caster.id || !o.alive() || chebyshev(o.tile, caster.tile) > 4) continue;
             if (spell == 1) freeze(o);
             else if (spell == 2) o.health = 20;
             else continue;
             animate("GAME/ANIZ/FLASH", "GAME/IMAGEZ/LIGHTING/FLASH", o.tile);
+        }
+    }
+    // ToyController.castResurrect: jede Grunt-Pfütze im Umkreis wird ein Grunt des Zaubernden (5 Lebenspunkte). Der
+    // Grunt entsteht erst im nächsten Schritt: der Aufrufer hält noch einen Verweis in grunts.
+    void resurrect(const Grunt& caster) {
+        for (size_t i = puddles.size(); i-- > 0;) {
+            const PuddleObj d = puddles[i];
+            if (d.sucking || chebyshev(d.tile, caster.tile) > 4 || occ[size_t(index(d.tile))]) continue;
+            remove_puddle(i);
+            animate("GAME/ANIZ/FLASH", "GAME/IMAGEZ/LIGHTING/FLASH", d.tile);
+            schedule(Game::kStepMs, Task{TaskKind::Resurrect, caster.team, 0, d.tile, 0});
+        }
+    }
+    void spawn_resurrected(int team, TilePos p) {
+        if (occ[size_t(index(p))]) return;
+        Grunt g;
+        g.id = next_grunt_id();
+        g.team = team;
+        g.color = team_color_name(team);
+        g.tile = g.guard = p;
+        g.rate = tool_info(g.tool).rate;
+        g.health = 5;
+        occ[size_t(index(p))] = g.id;
+        grunts.push_back(g);
+        set_idle(grunts.back());
+    }
+    // ToyController.castRollingBalls: vier Kugeln vom Zaubernden weg, 200 ms je Kachel, nach 5000 ms platzen sie.
+    void spell_balls(TilePos from) {
+        static const struct { int dx, dy; const char* dir; } kWays[] = {
+            {0, -1, "NORTH"}, {1, 0, "EAST"}, {0, 1, "SOUTH"}, {-1, 0, "WEST"}};
+        for (const auto& way : kWays) {
+            BallObj b;
+            b.at = TilePos{from.x + way.dx, from.y + way.dy};
+            if (!valid(b.at) || has(b.at, kTraitSolid | kTraitNogo)) continue;
+            b.dx = way.dx;
+            b.dy = way.dy;
+            b.dir = way.dir;
+            b.rate = 200;
+            b.start = now;
+            b.next = TilePos{b.at.x + b.dx, b.at.y + b.dy};
+            balls.push_back(b);
+            const size_t i = balls.size() - 1;
+            ball_visual(balls[i], "", area_dir() + "/IMAGEZ/ROLLINGBALL/" + way.dir);
+            animate("GAME/ANIZ/FLASH", "GAME/IMAGEZ/LIGHTING/FLASH", b.at);
+            ball_tick(i);
+            schedule(uint32_t(b.rate), Task{TaskKind::BallMove, int32_t(i), 0, {}, 0});
+            schedule(5000, Task{TaskKind::BallExplode, int32_t(i), 0, {}, 0});
         }
     }
     // DeathController.freeze: 10000 ms starr (Death FREEZE, aber kein Tod), dann 2000 ms UNFREEZE.
@@ -1455,10 +1504,11 @@ struct Game::Impl {
         if (item == "TIMEBOMB") spawn_time_bomb(p, true);
         if (!item.empty() && item != "TIMEBOMB") {
             const std::string toy = it.toy;
-            const int team = it.team;
+            const int team = it.team, spell = it.spell;
             ItemObj& added = add_item(p, item);  // it kann danach ungültig sein (Vektor wächst)
             added.toy = toy;
             added.team = team;
+            added.spell = spell;
         }
         toggle_tile(p, next);
         update_tile(p);
@@ -2722,13 +2772,7 @@ struct Game::Impl {
             schedule(uint32_t(max_time), Task{TaskKind::SwitchEnable, int32_t(si), ++s.gen_enable, {}, 0});
         }
         if (tr & kTraitManySwitch) {
-            bool all = true;
-            for (const LinkRef& r : refs) {
-                if (r.checkpoint) continue;
-                for (const TilePos& sw : triggers[r.index].links)
-                    if (sw != s.tile && !has(sw, kTraitLowSwitch)) all = false;
-            }
-            if (all) {
+            if (others_pressed(refs, s.tile)) {
                 for (const LinkRef& r : refs) {
                     if (r.checkpoint) reach_checkpoint(checkpoints[r.index]);
                     else trigger_toggle(r.index);
@@ -2763,6 +2807,15 @@ struct Game::Impl {
         }
         if (tr & (kTraitOneSwitch | kTraitOrangeSwitch | kTraitTimeSwitch | kTraitSecretSwitch)) s.disabled = true;
     }
+    // Sind alle anderen Schalter, die dieselben Kacheln schalten, gedrückt?
+    bool others_pressed(const std::vector<LinkRef>& refs, TilePos self) const {
+        for (const LinkRef& r : refs) {
+            if (r.checkpoint) continue;
+            for (const TilePos& sw : triggers[r.index].links)
+                if (sw != self && !has(sw, kTraitLowSwitch)) return false;
+        }
+        return true;
+    }
     void enable_switch(SwitchObj& s) {
         set_pressed(s, false);
         s.disabled = false;
@@ -2776,8 +2829,10 @@ struct Game::Impl {
         std::vector<LinkRef> refs;
         if (std::vector<LinkRef>* l = links_of(s.tile)) refs = *l;
         if (tr & kTraitPurpleSwitch) {
-            for (const LinkRef& r : refs)
-                if (!r.checkpoint) trigger_toggle(r.index);
+            // Spielhilfe "Switchez": zurück nur, wenn vorher alle Schalter der Gruppe gedrückt waren.
+            if (others_pressed(refs, s.tile))
+                for (const LinkRef& r : refs)
+                    if (!r.checkpoint) trigger_toggle(r.index);
         } else if (tr & kTraitHoldSwitch) {
             if (tr & kTraitRedSwitch) toggle_red_pyramids();
             else
@@ -2827,6 +2882,16 @@ struct Game::Impl {
                 }
                 return;
             case TaskKind::BallGone: remove_visual(balls[size_t(t.owner)].visual); return;
+            case TaskKind::BallExplode: {
+                BallObj& b = balls[size_t(t.owner)];
+                if (b.dead) return;
+                b.dead = true;
+                sound(area_dir() + "/SOUNDZ/ROLLINGBALLEXPLOSION", tile_center(b.at.x), tile_center(b.at.y));
+                ball_visual(b, area_dir() + "/ANIZ/ROLLINGBALLEXPLOSION.ANI", area_dir() + "/IMAGEZ/ROLLINGBALL/EXPLOSION");
+                schedule(1000, Task{TaskKind::BallGone, t.owner, 0, {}, 0});
+                return;
+            }
+            case TaskKind::Resurrect: spawn_resurrected(t.owner, t.pos); return;
             case TaskKind::DropperTick: dropper_tick(size_t(t.owner)); return;
             case TaskKind::PoopSplat: poop_splat(t.owner); return;
             case TaskKind::PoopGone:
@@ -3147,6 +3212,7 @@ struct Game::Impl {
                 it.item = pickup_item(o.powerup);
                 it.hidden = true;
                 it.reveal_tile = o.smarts;
+                if (it.item == "SCROLL" || it.item == "WAND") it.spell = o.face_dir;
                 if (it.item == "TOYBOX") {
                     it.toy = toy_from_index(o.points);  // buildLogic.ts: toy = points, team = score
                     it.team = o.score;

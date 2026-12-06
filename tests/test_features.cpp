@@ -115,6 +115,11 @@ GRUNTZ_TEST_DATA(feature_one_multi_switch) {
     check(m.type(10, 6) == "BRIDGE_LO", "Mehrfachschalter: einer allein schaltet nichts");
     m.walk(a, 4, 7, 30000);
     check(m.type(10, 6) == "BRIDGE", "Mehrfachschalter: beide gedrückt, Brücke hoch");
+    // Spielhilfe "Switchez" (Karte 3452): runter vom Schalter schaltet zurück, aber nur nach voller Gruppe.
+    m.walk(a, 5, 7);
+    check(m.type(10, 6) == "BRIDGE_LO", "Mehrfachschalter: einer geht, Brücke zurück");
+    m.walk(b, 5, 5);
+    check(m.type(10, 6) == "BRIDGE_LO", "Mehrfachschalter: der zweite geht, Brücke bleibt unten");
 }
 
 // Rules | Timer switches (SwitchController: Zeitschalter gesperrt bis Verzögerung + Dauer, TriggerController

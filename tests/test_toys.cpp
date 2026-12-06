@@ -132,3 +132,31 @@ GRUNTZ_TEST_DATA(toy_scroll) {
           "starr 10000 ms, Auftauen 2000 ms (" + num(thaw) + ", " + num(free) + ")");
     check(m.info(me).toy.empty(), "Schriftrolle nach dem Lesen weg");
 }
+
+// Toys | Scroll: Zauber 3 (Auferstehen) und 6 (Rollkugeln), Karte 3452.
+GRUNTZ_TEST_DATA(toy_scroll_resurrect_and_balls) {
+    {
+        Mini m(game_dir, 16, 10);
+        m.grunt(2, 4);
+        m.add("GruntPuddle", 4, 4);
+        m.start();
+        const int32_t me = m.ready(2, 4);
+        m.game.give_toy(me, "SCROLL", 3);
+        m.game.select(me);
+        m.game.command_toy(tile_center(2), tile_center(4));
+        const long long up = m.run_until(6000, [&] { return m.game.grunt_at(TilePos{4, 4}) != 0; });
+        check(up > 0 && m.info(m.game.grunt_at(TilePos{4, 4})).team == 0 && m.game.puddles().empty(),
+              "Auferstehung: aus der Pfütze wird ein eigener Grunt");
+    }
+    Mini m(game_dir, 16, 10);
+    m.grunt(5, 4);
+    m.grunt(8, 4, "", 1);
+    m.start();
+    const int32_t me = m.ready(5, 4);
+    const int32_t foe = m.game.grunt_at(TilePos{8, 4});
+    m.game.give_toy(me, "SCROLL", 6);
+    m.game.select(me);
+    m.game.command_toy(tile_center(5), tile_center(4));
+    const long long hit = m.run_until(8000, [&] { return pose_of(m.game, foe).action == GruntAction::Death; });
+    check(hit > 0 && m.game.grunt_at(TilePos{5, 4}) == me, "Rollkugeln treffen den Gegner, der Zaubernde bleibt");
+}
