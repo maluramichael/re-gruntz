@@ -13,6 +13,8 @@ file(GENERATE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/payload-$<CONFIG>.rc"
 add_executable(re_gruntz_setup WIN32 setup.cpp setup.rc resource.h setup.manifest
                "${CMAKE_CURRENT_BINARY_DIR}/payload-$<CONFIG>.rc")
 add_dependencies(re_gruntz_setup gruntz re_gruntz_launcher)
+# setup.rc bettet das Manifest ein; Ninja (tools/check.ps1) nähme die Quelle sonst ein zweites Mal (CVT1100).
+set_source_files_properties(setup.manifest PROPERTIES HEADER_FILE_ONLY ON)
 set_target_properties(re_gruntz_setup PROPERTIES OUTPUT_NAME re-gruntz-setup
                       LINK_FLAGS "/SUBSYSTEM:WINDOWS,5.01 /MANIFEST:NO /ENTRY:wWinMainCRTStartup")
 target_compile_definitions(re_gruntz_setup PRIVATE UNICODE _UNICODE REGRUNTZ_VERSION="${GRUNTZ_VERSION}")
