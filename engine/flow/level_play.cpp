@@ -212,8 +212,10 @@ void LevelPlay::apply_changes() {
     // Mehrere Änderungen derselben Kachel in einem Bild der Reihe nach (docs/module-game.md).
     for (const TileChange& c : game_.take_tile_changes()) view_->set_tile(c.x, c.y, c.tile);
     for (const ObjectChange& c : game_.take_object_changes()) {
-        if (c.kind == ObjectChange::Kind::Added) {
-            view_->add_item(c.item_id, c.image_set, c.x, c.y, c.ani, c.color);
+        if (c.kind == ObjectChange::Kind::Moved) {
+            view_->move_item(c.item_id, c.x, c.y);
+        } else if (c.kind == ObjectChange::Kind::Added) {
+            view_->add_item(c.item_id, c.image_set, c.x, c.y, c.ani, c.color, c.sorted);
         } else if (c.wwd_index >= 0) {
             view_->set_object_hidden(c.wwd_index, true);
         } else {

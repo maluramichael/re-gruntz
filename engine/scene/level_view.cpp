@@ -143,20 +143,37 @@ bool LevelView::object_hidden(int wwd_index) const {
 }
 
 void LevelView::add_item(int32_t item_id, const std::string& image_set, int x, int y, const std::string& ani,
-                         const std::string& color) {
+                         const std::string& color, bool sorted) {
     // Wie ein InGameIcon (anim/object_anim: alle Bilder, Bodenreihenfolge 150), mit ani wie eine WWD-Pfütze.
     const SpriteClip* clip = image_set.empty() ? nullptr : sprites_.clip(image_set, ani, color);
-    if (!clip || !clip->first()) return;
+    if (clip && !clip->first()) clip = nullptr;
+    // ANI ohne sichtbares Bild (STATICHAZARDIDLE in AREA4/8): Standbild wie bei den WWD-Objekten.
+    const Sprite* still = clip ? nullptr : sprites_.frame(image_set, 1, color);
+    if (!clip && !still) return;
     Placed p;
     p.clip = clip;
+    p.still = still;
     p.x = x;
     p.y = y;
     p.layer = DrawLayer::Floor;
     p.order = ani.empty() ? floor_order::kPickup : floor_order::kPuddle;
-    p.sort_y = sprite_bottom(*clip->first(), y);
+    if (sorted) {
+        p.layer = DrawLayer::Sorted;
+        p.order = 0;
+    }
+    p.sort_y = sprite_bottom(clip ? *clip->first() : *still, y);
     p.seq = next_seq_++;
     p.item_id = item_id;
     objects_.push_back(p);
+}
+
+void LevelView::move_item(int32_t item_id, int x, int y) {
+    for (Placed& o : objects_)
+        if (o.item_id == item_id && item_id != 0 && !o.hidden) {
+            o.sort_y += y - o.y;
+            o.x = x;
+            o.y = y;
+        }
 }
 
 void LevelView::remove_item(int32_t item_id) {

@@ -61,13 +61,14 @@ struct TileChange {
 
 // Gegenstand am Boden verschwindet (aufgehoben) oder erscheint (unter Fels oder Ziegel freigelegt).
 struct ObjectChange {
-    enum class Kind : uint8_t { Removed, Added } kind = Kind::Removed;
+    enum class Kind : uint8_t { Removed, Added, Moved } kind = Kind::Removed;  // Moved: item_id an (x, y)
     int32_t wwd_index = -1;   // Index in WwdLevel::main_plane().objects, -1 für neue Gegenstände
     int32_t item_id = 0;      // eigene Nummer des Gegenstands
     int32_t x = 0, y = 0;     // Weltpixel (Kachelmitte)
     std::string item;         // z. B. "COIN", "GAUNTLETZ"
     std::string image_set;    // Archivpfad des Bildersatzes, nur bei Added (z. B. "GAME/IMAGEZ/INGAMEICONZ/POWERUPZ/COIN")
-    std::string ani, color;   // nur Grunt-Pfützen: Animation (mit .ANI) und Farbe des gestorbenen Grunts
+    std::string ani, color;   // Animation (mit .ANI) und Farbe bzw. Lichtfarbe (Pfützen, Wurmlöcher, Fallen)
+    bool sorted = false;      // wie Grunts nach der Höhe sortiert statt am Boden (Fallen, Scheinwerfer)
 };
 
 // Lesbarer Zustand eines Grunts (für Anzeige, Tests und Seitenleiste).
