@@ -33,6 +33,7 @@ public:
     void draw(Surface& target) const;
     int frame() const { return video_->current_frame(); }
     int frames() const { return video_->frames(); }
+    double frame_ms() const { return video_->frame_ms(); }
 
 private:
     MappedFile file_;

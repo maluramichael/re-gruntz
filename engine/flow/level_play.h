@@ -123,6 +123,7 @@ public:
     // Kontrollpunkt (Karte 3262): beim Erreichen sichert das Level Spiel, Ansicht, Kamera und Tode (Dizgruntled
     // saveLevel am CheckpointFlag). restore_checkpoint setzt alles darauf zurück; false, wenn keiner erreicht wurde.
     bool has_checkpoint() const { return checkpoint_.game != nullptr; }
+    void save_checkpoint();  // sonst beim Ereignis Checkpoint; öffentlich für Tests
     bool restore_checkpoint();  // ausgelöste ANI-Ereignistöne (Diagnose, Tests)
 
     // Hilfebuch (InGameText): 1160 ms nach dem Aufheben steht der Text aus der Stringtabelle von Gruntz.exe im
@@ -282,6 +283,7 @@ private:
         double cam_x = 0, cam_y = 0;
         int deaths = 0;
     } checkpoint_;
+    void start_ambient();
     bool checkpoint_pending_ = false;
     size_t animation_sounds_ = 0;
     size_t object_sounds_ = 0;

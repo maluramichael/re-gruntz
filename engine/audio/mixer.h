@@ -40,6 +40,8 @@ public:
     void set_pan(SoundHandle h, float pan);
     // true, solange der Ton läuft (endet von selbst, wenn er ohne Schleife ausgespielt ist).
     bool playing(SoundHandle h);
+    // Bis wohin der Ton gemischt ist, in ms seit seinem Anfang; -1, wenn er nicht läuft.
+    int position_ms(SoundHandle h);
     size_t voice_count();
     void set_master_volume(float v);
 

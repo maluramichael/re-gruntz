@@ -223,4 +223,9 @@ void AudioDevice::fill(uint32_t offset, uint32_t bytes) {
     frames_written_ += (n1 + n2) / 4;
 }
 
+int AudioDevice::position_ms(SoundHandle h) {
+    const int mixed = mixer_.position_ms(h);
+    return mixed < 0 || !output_ ? mixed : (std::max)(0, mixed - int(kAheadMs));
+}
+
 }  // namespace gruntz

@@ -128,15 +128,21 @@ LevelPlay::LevelPlay(const GameData& data, const std::string& level_path, int vi
         a.paused = !a.loop;
         ambient_.push_back(a);
     }
+    start_ambient();
+    update_poses();
+}
+
+// Dauerschleifen (neu) starten und die Pausen der übrigen ab der Levelzeit planen: beim Laden und nach jedem Sprung.
+void LevelPlay::start_ambient() {
     for (Ambient& a : ambient_) {
         if (a.loop) {
             if (sink_) a.handle = sink_->play(a.path, ambient_rect_volume(a.volume, a.rect, cam_x() + view_w_ / 2, cam_y() + view_h_ / 2), 0.0f, true);
         } else {
             const int32_t span = (std::max)(0, a.pause_max - a.pause_min);
-            a.next_ms = a.pause_min + int32_t(span > 0 ? random() % uint32_t(span + 1) : 0);
+            a.paused = true;
+            a.next_ms = int32_t(game_.time_ms()) + a.pause_min + int32_t(span > 0 ? random() % uint32_t(span + 1) : 0);
         }
     }
-    update_poses();
 }
 
 LevelPlay::~LevelPlay() {
@@ -356,13 +362,17 @@ void LevelPlay::settle() {
     }
     if (checkpoint_pending_) {
         checkpoint_pending_ = false;
-        checkpoint_.game = game_.snapshot();
-        checkpoint_.view = std::make_unique<LevelView>(*view_);
-        checkpoint_.cam_x = cam_x_;
-        checkpoint_.cam_y = cam_y_;
-        checkpoint_.deaths = deaths_;
-        log_line("Kontrollpunkt gesichert (Levelzeit %u ms)", game_.time_ms());
+        save_checkpoint();
     }
+}
+
+void LevelPlay::save_checkpoint() {
+    checkpoint_.game = game_.snapshot();
+    checkpoint_.view = std::make_unique<LevelView>(*view_);
+    checkpoint_.cam_x = cam_x_;
+    checkpoint_.cam_y = cam_y_;
+    checkpoint_.deaths = deaths_;
+    log_line("Kontrollpunkt gesichert (Levelzeit %u ms)", game_.time_ms());
 }
 
 SaveGame LevelPlay::save_state() const {
@@ -390,6 +400,12 @@ void LevelPlay::restore_from(const SaveGame& s) {
     }
     advance_to(s.time_ms);
     sink_ = sink;
+    // Sprung: Geräusche ab der neuen Levelzeit neu planen, sonst kommen alle aufgelaufenen auf einmal.
+    for (Ambient& a : ambient_) {
+        if (a.handle && sink_) sink_->stop(a.handle);
+        a.handle = 0;
+    }
+    start_ambient();
     help_text_.clear();
     help_due_ms_ = -1;
     pickup_anim_.clear();
@@ -949,6 +965,7 @@ bool LevelPlay::restore_checkpoint() {
     grunt_sounds_.clear();
     pickup_anim_.clear();
     for (Ambient& a : ambient_) a.handle = 0;
+    start_ambient();  // stop_all hat auch die Dauerschleifen beendet
     update_poses();
     log_line("zurück zum Kontrollpunkt (Levelzeit %u ms)", game_.time_ms());
     return true;

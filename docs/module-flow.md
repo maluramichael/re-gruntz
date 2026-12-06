@@ -152,3 +152,16 @@ Grenzen:
 - Der Autopilot löst keine Rätsel. Er prüft Laden, Logik und Siegweg jedes Levels (Test `flow_autopilot_campaign`: 36 von 36 in wenigen Sekunden).
 - Die Aufnahme enthält nur Spielerbefehle (`GameCommand`). `teleport`, `give` und `-solve` stehen nicht darin.
 - Ein laufender Grunt lässt sich nicht versetzen, `teleport` meldet das im Log.
+
+## Zeitquelle und Sprünge (Karte 3470)
+
+Eine Zeitquelle: `app/main.cpp` zählt mit `re::Timeline` (`common/include/re/timeline.h`, Kopie aus dem Playbook, geholt mit `tools/sync-common.ps1`) ganze Millisekunden und gibt sie an `Session::update`. Spiel, Animationen und Menü rechnen nur damit. Eigene Positionen führen nur zwei Dinge:
+
+- **Filmton:** Er läuft am Stück. Solange er läuft, richtet sich das Filmbild nach der hörbaren Stelle (`SoundSink::position_ms`), auch wenn die Schleife hing und Zeit verloren ging.
+- **Umgebungsgeräusche:** Nach jedem Sprung (Laden, Kontrollpunkt) startet `LevelPlay::start_ambient` die Dauerschleifen neu und plant die übrigen ab der neuen Levelzeit. Vorher blieben die Schleifen nach dem Kontrollpunkt stumm.
+
+Im Zeitraffer (`-speed` über 1) gibt es kein Tongerät, das Spiel ist stumm.
+
+Pflichttests in `tests/test_sync.cpp`: Überspringen, Laden, Szenenwechsel, 50 und 60 Hz, Zeitraffer. Sie brauchen die Spieldaten (Filme und Level), laufen also nicht auf GitHub.
+
+Offen: MIDI-Musik hat einen eigenen Takt (sie ist an kein Bild gekoppelt). Beim Pausieren laufen schon gestartete Geräusche zu Ende.

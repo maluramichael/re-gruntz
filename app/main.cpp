@@ -32,6 +32,8 @@
 #include <memory>
 #include <string>
 
+#include <re/timeline.h>
+
 #include "app.h"
 #include "assets/rez_archive.h"
 #include "audio_sink.h"
@@ -71,7 +73,7 @@ int run_session(const Options& opt, const GameData& data) {
     Window::Mode saved_mode = window.mode();
     // Hintergrundmodus: kein Ton (core/background.h).
     std::unique_ptr<DeviceSink> sink;
-    if (!background_mode()) sink = std::make_unique<DeviceSink>(window.handle(), data);
+    if (!background_mode() && opt.speed == 1) sink = std::make_unique<DeviceSink>(window.handle(), data);  // Zeitraffer stumm
     Session session(data, opt.width, opt.height, sink.get());
     session.set_blur_borders(opt.blur_borders);
     // Freigeschaltete Level in progress.ini neben der Exe; Prüfläufe (Hintergrundmodus) haben alles frei.
@@ -117,24 +119,18 @@ int run_session(const Options& opt, const GameData& data) {
     if (automated || background_mode()) session.frontend().set_loading_auto_ms(2000);
     Clock clock;
     double last = clock.seconds();
+    // Die eine Zeitquelle (HANDBUCH.md Abschnitt 28): ganze Millisekunden mit Rest, höchstens 100 je Bild nachholen.
+    re::Timeline timeline(1000.0, 100);
     int32_t run_ms = 0;  // Ablaufzeit: Summe der Schritte an die Session (Zeitbasis des Skripts)
     bool shot_done = false;
     Dissolve dissolve;  // Bildschirmwechsel im Menü punktweise, nur im bedienten Fenster
     while (window.pump_messages()) {
         const double now = clock.seconds();
-        // Ganze Millisekunden weitergeben, den Rest im nächsten Schritt; lange Pausen (Laden, Fenster verschoben)
-        // höchstens 100 ms.
-        int ms = int((now - last) * 1000.0);
-        if (automated) {
-            // Unbeaufsichtigt feste Schritte (HANDBUCH.md Abschnitt 21): dieselbe Szene ergibt dasselbe Bild,
-            // unabhängig von der Rechnerlast. -shot-at zählt dann in dieser Ablaufzeit.
-            ms = kAutomatedStepMs;
-        } else if (ms > 100) {
-            ms = 100;
-            last = now;
-        } else {
-            last += ms / 1000.0;
-        }
+        const int due = timeline.due(now - last);
+        last = now;
+        // Unbeaufsichtigt feste Schritte (HANDBUCH.md Abschnitt 21): dieselbe Szene ergibt dasselbe Bild,
+        // unabhängig von der Rechnerlast. -shot-at zählt dann in dieser Ablaufzeit.
+        const int ms = automated ? kAutomatedStepMs : due;
         if (opt.quit_after > 0 && !opt.headless && opt.speed == 1 && now > opt.quit_after) break;
 
         // Bildgröße folgt dem Fenster, -res ist die Mindestfläche. Unbeaufsichtigt bleibt sie fest, damit Bilder und

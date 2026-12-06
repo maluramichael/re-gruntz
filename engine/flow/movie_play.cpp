@@ -51,7 +51,11 @@ void MoviePlay::stop() {
 }
 
 bool MoviePlay::update(int ms) {
-    time_ms_ += (std::max)(0, ms);
+    // Der Ton läuft am Stück weiter, auch wenn die Schleife hängt und Zeit verloren geht: solange er läuft, gibt er
+    // den Takt vor (HANDBUCH.md Abschnitt 28). Ohne Ton (kein Gerät, Zeitraffer) zählt die Zeit der Schritte.
+    const int heard = sink_ && sound_ ? sink_->position_ms(sound_) : -1;
+    if (heard >= 0) time_ms_ = (std::max)(time_ms_, double(heard));
+    else time_ms_ += (std::max)(0, ms);
     // Bild k zeigt ab k * Bildabstand; aufholen, wenn ein Schritt länger war.
     while ((video_->current_frame() + 1) * video_->frame_ms() <= time_ms_)
         if (!video_->next_frame()) break;

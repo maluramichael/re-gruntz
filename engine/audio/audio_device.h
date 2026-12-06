@@ -45,6 +45,8 @@ public:
     void stop(SoundHandle h) { mixer_.stop(h); }
     void stop_all() { mixer_.stop_all(); }
     bool playing(SoundHandle h) { return mixer_.playing(h); }
+    // Hörbare Stelle: gemischt minus Vorlauf des Ringpuffers. -1, wenn der Ton nicht läuft.
+    int position_ms(SoundHandle h);
     void set_volume(SoundHandle h, float volume) { mixer_.set_volume(h, volume); }
     void set_pan(SoundHandle h, float pan) { mixer_.set_pan(h, pan); }
     void set_master_volume(float v) { mixer_.set_master_volume(v); }

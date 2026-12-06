@@ -60,6 +60,12 @@ bool Mixer::playing(SoundHandle h) {
     return h != 0 && find(h) != nullptr;
 }
 
+int Mixer::position_ms(SoundHandle h) {
+    ScopedLock guard(lock_);
+    const Voice* v = h ? find(h) : nullptr;
+    return v ? int((v->pos >> 32) * 1000 / v->clip->rate) : -1;
+}
+
 size_t Mixer::voice_count() {
     ScopedLock guard(lock_);
     return voices_.size();

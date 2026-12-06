@@ -22,6 +22,8 @@ engine/core                files, bytes, inflate, logging, ini files, options
 
 Dependencies point downward. `engine/game` does not include anything from `scene`, `flow`, `frontend` or the platform layer, so tests run the rules without a window.
 
+There is one time source: the app loop counts milliseconds with `re::Timeline` (`common/`, shared code of the re projects) and hands them to `Session::update`. Anything that keeps its own position (movie audio, ambient loops) realigns after jumps; the picture of a movie follows its audio.
+
 ## Data flow in a level
 
 1. `Session` (flow) owns the current `LevelPlay` and turns window input into `LevelInput`.

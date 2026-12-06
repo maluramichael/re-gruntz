@@ -17,6 +17,7 @@ public:
 
     Handle play(const std::string& path, float volume, float pan, bool loop) override;
     void stop(Handle h) override { audio_.stop(h); }
+    int position_ms(Handle h) override { return audio_.position_ms(h); }
     void set_volume(Handle h, float volume) override { audio_.set_volume(h, volume * sound_level_); }
     void stop_all() override;
     void music(const std::string& intro, const std::string& theme) override;

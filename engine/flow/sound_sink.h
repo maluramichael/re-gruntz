@@ -30,6 +30,12 @@ public:
         (void)volume;
         return 0;
     }
+    // Hörbare Stelle eines laufenden Tons in ms; -1, wenn er nicht läuft oder der Ausgang sie nicht kennt. Wer Bild an
+    // Ton koppelt (Filme), richtet sich danach statt nach der Uhr (HANDBUCH.md Abschnitt 28).
+    virtual int position_ms(Handle h) {
+        (void)h;
+        return -1;
+    }
     virtual void set_levels(float sound, float music) {
         (void)sound;
         (void)music;
