@@ -154,7 +154,7 @@ GRUNTZ_TEST_DATA(ai_objectguard) {
             strayed = true;
         return false;
     });
-    check(ring.size() >= 6 && !strayed, "umrundet (10,6) auf " + num(long long(ring.size())) + " Nachbarkacheln");
+    check(ring.size() >= 6 && !strayed, "umrundet (10,6) auf " + num(ring.size()) + " Nachbarkacheln");
 }
 
 // AI | Gauntletz user: wartet, bis er jemanden spürt, und bricht sich dann durch die Felsen zu ihm (Spielhilfe).

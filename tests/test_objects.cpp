@@ -232,8 +232,7 @@ GRUNTZ_TEST_DATA(feature_rolling_ball) {
         for (const WwdObject& o : lv.main_plane().objects)
             if (o.logic == "RollingBall") ++balls, bad += !valid_dir_suffix(o.image_set);
     }
-    check(balls > 0 && bad == 0,
-          "Kugeln mit Richtung im Bildverweis: " + num(long long(balls)) + ", ohne " + num(long long(bad)));
+    check(balls > 0 && bad == 0, "Kugeln mit Richtung im Bildverweis: " + num(balls) + ", ohne " + num(bad));
     Mini m(game_dir, 16, 10);
     m.grunt(12, 6);  // steht beim Laden auf der Bahn, die Kugel braucht 9 Kacheln zu 300 ms
     WwdObject& b = m.add("RollingBall", 3, 6);

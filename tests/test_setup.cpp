@@ -23,6 +23,8 @@ GRUNTZ_TEST(setup_sha256_and_missing) {
     GetTempPathA(MAX_PATH, tmp);
     const std::string path = std::string(tmp) + "re-gruntz-sha-test.txt";
     FILE* f = std::fopen(path.c_str(), "wb");
+    check(f != nullptr, "Testdatei anlegen: " + path);
+    if (!f) return;
     std::fputs("abc", f);
     std::fclose(f);
     const std::string h = sha256_file(widen(path));

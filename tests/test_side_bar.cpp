@@ -196,6 +196,7 @@ GRUNTZ_TEST_DATA(ui_tool_cursor) {
     const Sprite* ptr = sprites.frame("GAME/IMAGEZ/CURSORZ/SHOVELZ", 1);
     const Sprite* hand = sprites.frame("GAME/IMAGEZ/CURSORZ/POINTER", 1);
     check(ptr && hand, "Zeigerbilder da");
+    if (!ptr || !hand) return;
     check(region_sum(a, 585, 385, 30, 30) != region_sum(b, 585, 385, 30, 30),
           "Zeiger über der Leiste gezeichnet (Schaufel " + num(ptr->width) + "x" + num(ptr->height) + " Versatz " +
               num(ptr->offset_x) + "," + num(ptr->offset_y) + ", Hand " + num(hand->width) + "x" + num(hand->height) +

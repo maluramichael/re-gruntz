@@ -602,6 +602,8 @@ GRUNTZ_TEST_DATA(flow_unlock_levels) {
     f.jump_to("questz");
     check(enabled(f, "AREA2") && !enabled(f, "AREA3"), "Sieg in Level 4: Gebiet 2 frei");
     FILE* out = std::fopen(file.c_str(), "wb");
+    check(out != nullptr, "progress.ini schreibbar");
+    if (!out) return;
     std::fputs("unlocked = 6\n", out);
     std::fclose(out);
     Session t(data, 640, 480, nullptr);
@@ -717,9 +719,8 @@ GRUNTZ_TEST_DATA(feature_ambient_sounds) {
             once ? ++timed : (missing += " Pause " + path, 0);
         }
     }
-    check(levels >= 2 && missing.empty(), "Umgebungsgeräusche in " + num(long long(levels)) +
-                                              " Leveln: " + num(long long(loops)) + " Schleifen, " +
-                                              num(long long(timed)) + " nach Pause gespielt" + missing);
+    check(levels >= 2 && missing.empty(), "Umgebungsgeräusche in " + num(levels) + " Leveln: " + num(loops) +
+                                              " Schleifen, " + num(timed) + " nach Pause gespielt" + missing);
 }
 
 // Sound | Object and tool sounds (Karte 3267): Werkzeugtöne kommen aus den Grunt-ANIs und der Logik (bestehende Fälle
@@ -742,9 +743,7 @@ GRUNTZ_TEST_DATA(feature_object_sounds) {
         }
     }
     std::printf("     Objekttöne %zu in %zu Leveln\n", object_sounds, levels_with);
-    check(object_sounds > 0 && levels_with >= 3, "Levelobjekte spielen ANI-Ereignistöne (" +
-                                                     num(long long(object_sounds)) + " in " +
-                                                     num(long long(levels_with)) + " Leveln)");
-    check(missing == 0,
-          "alle gespielten Töne liegen in den Daten (" + num(long long(missing)) + " fehlen:" + missing_list + ")");
+    check(object_sounds > 0 && levels_with >= 3,
+          "Levelobjekte spielen ANI-Ereignistöne (" + num(object_sounds) + " in " + num(levels_with) + " Leveln)");
+    check(missing == 0, "alle gespielten Töne liegen in den Daten (" + num(missing) + " fehlen:" + missing_list + ")");
 }
