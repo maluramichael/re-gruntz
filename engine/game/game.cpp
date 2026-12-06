@@ -150,7 +150,7 @@ enum class TaskKind : uint8_t {
     LightFuse, StartRun, PlaceTimeBomb, TimeBombTick, TimeBombFast, TimeBombExplode, FinishSpy, FinishWand, FinishBrick,
     StartSuck, FinishSuck, CookGrunt,
     WormholeOpened, WormholeClose, WormholeGone, WormholeReopen, FinishTeleport,
-    HazardEmit, HazardKill, HazardIdle, SpotCheck, SpotResume, MoverTick, UfoRotate,
+    HazardEmit, HazardKill, HazardIdle, SpotCheck, SpotResume, MoverTick, UfoRotate, SlimeTick,
     TriggerDown, TriggerUp, TriggerLoop, SwitchEnable, Crumble, Tinkle, WinDone,
 };
 
@@ -368,6 +368,25 @@ struct Game::Impl {
         uint32_t start = 0, rotate_start = 0;
     };
     std::vector<MoverObj> movers;
+    // Sprachauslöser (VoiceController): Kacheln im Rechteck um den Punkt (ohne ihn), einmal für einen eigenen Grunt.
+    struct VoiceTriggerObj {
+        TilePos tile;
+        int left = 0, top = 0, right = 0, bottom = 0;
+        std::string voice;  // VOICES/AREATRIGGER/<CONFUSED|SCARED|TIMING><A + variant>
+        bool spoken = false;
+    };
+    std::vector<VoiceTriggerObj> voice_triggers;
+    // Küchenschleim (SlimeController): läuft Kachel für Kachel am Rand des Rechtecks Start/Ende entlang.
+    struct SlimeObj {
+        int wwd_index = -1;
+        int32_t visual = 0;
+        TilePos lo, hi, at, next;
+        int rate = 1000;
+        bool clockwise = false;
+        uint32_t start = 0;
+        std::string dir;
+    };
+    std::vector<SlimeObj> slimes;
     int goo_count[4] = {0, 0, 0, 0};
     bool ovens[4][4] = {};
     std::vector<ItemObj> items;
@@ -873,6 +892,13 @@ struct Game::Impl {
             if (s.tile == p) press_switch(s, &g);
         if (!g.alive()) return true;
         if (check_wormholes(g, p)) return true;
+        if (g.team == 0)
+            for (VoiceTriggerObj& v : voice_triggers) {
+                const int dx = p.x - v.tile.x, dy = p.y - v.tile.y;
+                if (v.spoken || (dx == 0 && dy == 0) || dx < -v.left || dx > v.right || dy < -v.top || dy > v.bottom) continue;
+                v.spoken = true;
+                voice(g, v.voice, {});
+            }
         for (const FortObj& f : forts)
             if (chebyshev(f.center, p) <= 1 && starts_with(g.tool, "WARPSTONE")) {
                 win(g);
@@ -1749,6 +1775,48 @@ struct Game::Impl {
         }
     }
 
+    // SlimeController.updateTarget: Richtung am Rand des Rechtecks.
+    void slime_target(SlimeObj& s) {
+        const TilePos c = s.at;
+        int dx = -1, dy = 0;  // WEST
+        if (s.clockwise) {
+            if (c.x == s.lo.x && c.y != s.lo.y) dx = 0, dy = -1;
+            else if (c.y == s.lo.y && c.x != s.hi.x) dx = 1, dy = 0;
+            else if (c.x == s.hi.x && c.y != s.hi.y) dx = 0, dy = 1;
+        } else {
+            if (c.x == s.lo.x && c.y != s.hi.y) dx = 0, dy = 1;
+            else if (c.y == s.lo.y && c.x != s.lo.x) dx = -1, dy = 0;
+            else if (c.x == s.hi.x && c.y != s.lo.y) dx = 0, dy = -1;
+            else dx = 1, dy = 0;
+        }
+        s.next = TilePos{c.x + dx, c.y + dy};
+        const char* dir = dy < 0 ? "NORTH" : dy > 0 ? "SOUTH" : dx > 0 ? "EAST" : "WEST";
+        if (s.dir != dir) {
+            s.dir = dir;
+            replace_visual(s.wwd_index, s.visual, tile_center(c.x), tile_center(c.y), "AREA6/IMAGEZ/KITCHENSLIME/" + s.dir,
+                           "", "", 1);
+        }
+    }
+    void slime_tick(size_t i) {
+        SlimeObj& s = slimes[i];
+        schedule(50, Task{TaskKind::SlimeTick, int32_t(i), 0, {}, 0});
+        while (now - s.start >= uint32_t(s.rate)) {
+            s.start += uint32_t(s.rate);
+            s.at = s.next;
+            slime_target(s);
+        }
+        const double f = double(now - s.start) / s.rate;
+        const double x = tile_center(s.at.x) + (tile_center(s.next.x) - tile_center(s.at.x)) * f;
+        const double y = tile_center(s.at.y) + (tile_center(s.next.y) - tile_center(s.at.y)) * f;
+        move_visual(s.visual, x, y);
+        for (Grunt& g : grunts) {
+            if (!g.alive() || chebyshev(g.occupied(), s.at) > 1) continue;
+            int32_t gx, gy;
+            position(g, gx, gy);
+            if (std::hypot(gx - x, gy - y) <= 10) melt(g);  // KILL_DISTANCE
+        }
+    }
+
     // ToolController.startSuck, finishSuck, cookGrunt
     void start_suck(Grunt& g, int32_t puddle_id) {
         for (PuddleObj& d : puddles)
@@ -2534,6 +2602,7 @@ struct Game::Impl {
             case TaskKind::HazardIdle: hazard_idle(size_t(t.owner)); return;
             case TaskKind::SpotCheck: spot_check(size_t(t.owner)); return;
             case TaskKind::MoverTick: mover_tick(size_t(t.owner)); return;
+            case TaskKind::SlimeTick: slime_tick(size_t(t.owner)); return;
             case TaskKind::UfoRotate:
                 movers[size_t(t.owner)].rotate_start = now;
                 schedule(uint32_t(movers[size_t(t.owner)].rotate_rate), Task{TaskKind::UfoRotate, t.owner, 0, {}, 0});
@@ -2866,6 +2935,31 @@ struct Game::Impl {
                 sp.rate = o.damage > 0 ? o.damage : 1000;
                 sp.clockwise = o.direction == 1;
                 spots.push_back(sp);
+            } else if (logic == "KitchenSlime") {
+                // buildLogic.ts KitchenSlime: Rechteck von der Startkachel bis (speedX, speedY), speed ms je Kachel,
+                // direction 0 = im Uhrzeigersinn.
+                SlimeObj sl;
+                sl.wwd_index = int(i);
+                sl.at = p;
+                sl.lo = TilePos{std::min(p.x, o.speed_x), std::min(p.y, o.speed_y)};
+                sl.hi = TilePos{std::max(p.x, o.speed_x), std::max(p.y, o.speed_y)};
+                sl.rate = o.speed > 0 ? o.speed : 1000;
+                sl.clockwise = o.direction == 0;
+                slimes.push_back(sl);
+            } else if (logic == "VoiceTrigger") {
+                // buildLogic.ts VoiceTrigger: Rechteck move_rect (Ausdehnung je Seite), Gruppe smarts - 811, Variante health.
+                static const char* const kGroups[] = {"CONFUSED", "SCARED", "TIMING"};
+                const int group = o.smarts - 811;
+                if (group >= 0 && group < 3) {
+                    VoiceTriggerObj v;
+                    v.tile = p;
+                    v.left = o.move_rect.left;
+                    v.top = o.move_rect.top;
+                    v.right = o.move_rect.right;
+                    v.bottom = o.move_rect.bottom;
+                    v.voice = std::string("VOICES/AREATRIGGER/") + kGroups[group] + char('A' + o.health);
+                    voice_triggers.push_back(v);
+                }
             } else if (logic == "RainCloud" || logic == "UFO") {
                 // buildLogic.ts: Weg = Startkachel und die Punkte aus den drei Rechtecken (left/top, right/bottom),
                 // speed = ms je Kachel (sonst 1000), damage = Wartezeit am Punkt; UFO: faceDir = Drehzeit (sonst
@@ -2992,6 +3086,10 @@ struct Game::Impl {
             spot_position(spots[i], 0, x, y);
             replace_visual(spots[i].wwd_index, spots[i].visual, x, y, "AREA5/IMAGEZ/SPOTLIGHT", "", "#FF6666@60", 1);
             spot_check(i);
+        }
+        for (size_t i = 0; i < slimes.size(); ++i) {
+            slime_target(slimes[i]);
+            slime_tick(i);
         }
         for (size_t i = 0; i < movers.size(); ++i) {
             MoverObj& m = movers[i];

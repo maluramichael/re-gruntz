@@ -89,15 +89,15 @@ Objects | Secret teleporters and secret levels | -
 Objects | Rolling balls | -
 Objects | Static hazards | feature_static_hazard
 Objects | UFOs | feature_ufo
-Objects | Kitchen slime | -
+Objects | Kitchen slime | feature_kitchen_slime
 Objects | Rain clouds | feature_rain_cloud
 Objects | Spotlights | feature_spotlight
 Objects | Object droppers | -
 Objects | Grunt puddles | feature_grunt_puddles
 Objects | Grunt creation point (new grunts from goo) | feature_creation_point
 Objects | Fortress flags (Battlez) | -
-Objects | Voice triggers | -
-Objects | Ambient sounds | -
+Objects | Voice triggers | feature_voice_trigger
+Objects | Ambient sounds | feature_ambient_sounds
 
 # Werkzeuge
 Tools | Bomb | tool_bomb
