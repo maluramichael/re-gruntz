@@ -1,0 +1,3 @@
+# Reine Format-Commits: git blame und tools/check.ps1 (Lint der geänderten Dateien) überspringen sie.
+# Einschalten für blame: git config blame.ignoreRevsFile .git-blame-ignore-revs
+5d4978e134dcbf0450cef80c81ba9b9a2c2f9583
