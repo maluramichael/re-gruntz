@@ -152,6 +152,7 @@ enum class TaskKind : uint8_t {
     WormholeOpened, WormholeClose, WormholeGone, WormholeReopen, FinishTeleport,
     HazardEmit, HazardKill, HazardIdle, SpotCheck, SpotResume, MoverTick, UfoRotate, SlimeTick, BallMove, BallTick, BallGone, DropperTick, PoopSplat, PoopGone,
     TriggerDown, TriggerUp, TriggerLoop, SwitchEnable, Crumble, Tinkle, WinDone,
+    BattleTick, BattleExit, BattleEnd,
 };
 
 struct Task {
@@ -213,6 +214,7 @@ struct Grunt {
     bool flying = false;
     uint32_t fly_gen = 0;
     int32_t suck_puddle = 0;    // Goober saugt diese Pfütze (ToolController.startSuck), 0 = keine
+    int battle_target = -1;     // Battlez: Angreifer der KI marschieren zum Fort dieses Teams
 
     TilePos occupied() const { return moving ? move_to : tile; }
     bool alive() const { return !removed && !dying; }
@@ -268,7 +270,9 @@ struct BrickzObj {
 
 struct FortObj {
     TilePos center;
-    int team = 0;
+    int team = 0;       // Team laut Level (smarts)
+    int owner = 0;      // Battlez: wem das Fort gerade gehört (nach der Eroberung der Sieger)
+    bool active = true; // Battlez: kann noch erobert werden
 };
 
 struct LinkRef {
@@ -951,11 +955,15 @@ struct Game::Impl {
                 v.spoken = true;
                 voice(g, v.voice, {});
             }
-        for (const FortObj& f : forts)
-            if (chebyshev(f.center, p) <= 1 && starts_with(g.tool, "WARPSTONE")) {
-                win(g);
-                return true;
-            }
+        if (battle) {
+            if (try_conquer(g, p)) return true;
+        } else {
+            for (const FortObj& f : forts)
+                if (chebyshev(f.center, p) <= 1 && starts_with(g.tool, "WARPSTONE")) {
+                    win(g);
+                    return true;
+                }
+        }
         Facing dir;
         if (TileRules::arrow_direction(tile_at(p), dir)) {
             int dx, dy;
@@ -1286,6 +1294,10 @@ struct Game::Impl {
     }
     void check_lost() {
         if (state != GameState::Running || exit_started) return;
+        if (battle) {
+            battle_check_no_grunts();
+            return;
+        }
         for (const Grunt& g : grunts)
             if (g.team == 0 && (!g.removed)) return;
         state = GameState::Lost;
@@ -1320,6 +1332,12 @@ struct Game::Impl {
             return;
         }
         const ItemType type = item_type(it.item);
+        if (battle && g.team >= 0 && g.team < 4) {
+            if (type == ItemType::Tool) ++bt[g.team].tools;
+            else if (type == ItemType::Toy) ++bt[g.team].toys;
+            else if (type == ItemType::Powerup) ++bt[g.team].powerups;
+            else if (type == ItemType::Curse) apply_curse(g, it.item);
+        }
         switch (type) {
             case ItemType::Tool:
                 g.tool = it.item;
@@ -2451,6 +2469,10 @@ struct Game::Impl {
         }
         e.health = std::max(0, e.health - damage);
         if (e.health == 0) {
+            if (battle) {
+                const Grunt* killer = find_grunt(by_id);
+                if (killer && killer->team != e.team && killer->team >= 0 && killer->team < 4) ++bt[killer->team].kills;
+            }
             goo(e);
         } else if (!busy(e)) {
             // Getroffen: kurz zucken, danach wehrt sich der Grunt (Spieler) oder die KI denkt neu.
@@ -2478,7 +2500,7 @@ struct Game::Impl {
         return d;
     }
     bool poses_threat(const Grunt& g, const Grunt& e) const {
-        if (e.team == g.team || (g.team > 0 && e.team > 0)) return false;  // Computer-Teams lassen sich in Ruhe
+        if (e.team == g.team || (!battle && g.team > 0 && e.team > 0)) return false;  // Questz: Computer-Teams lassen sich in Ruhe
         if (!e.alive() || e.exiting || e.health == 0 || e.powerup == "GHOST") return false;
         if (e.action == GruntAction::Entrance) return false;  // IGNORE_ACTIONS: wer noch ankommt, ist unverwundbar
         return chebyshev(e.occupied(), g.tile) <= alert_distance(g) + 2;
@@ -2611,6 +2633,7 @@ struct Game::Impl {
         if (g.ai == "Goober" && suck_goo(g)) return true;
         if (g.ai == "ObjectGuard" && guard_object(g)) return true;
         if (g.ai == "Defender" && walk_to(g, g.guard)) return true;
+        if (battle && battle_ai(g)) return true;
         if (g.ai == "TimeBomb")
             for (const TimeBombObj& b : timebombs)
                 if (chebyshev(b.tile, g.tile) <= 1 && walk_to(g, TilePos{2 * g.tile.x - b.tile.x, 2 * g.tile.y - b.tile.y})) return true;
@@ -2866,6 +2889,9 @@ struct Game::Impl {
             case TaskKind::TimeBombExplode:
                 time_bomb_explode(t.owner);
                 return;
+            case TaskKind::BattleTick: battle_tick(); return;
+            case TaskKind::BattleExit: battle_exit(t.owner); return;
+            case TaskKind::BattleEnd: battle_end(t.value); return;
             case TaskKind::WinDone:
                 for (Grunt& g : grunts)
                     if (g.exiting) g.removed = true;
@@ -3032,6 +3058,8 @@ struct Game::Impl {
         }
     }
 
+    #include "game/game_battle.inc"
+
     // ---- Aufbau ----
     void build_asset_index(const GameData& data) {
         for (const RezArchive* a : {&data.rez(), data.voices()}) {
@@ -3057,6 +3085,7 @@ struct Game::Impl {
 
     void load(const GameData& data, const WwdLevel& level) {
         build_asset_index(data);
+        battle = level.name.find("Battlez") != std::string::npos;
         rules = std::make_shared<const TileRules>(level_area_number(level));
         const WwdPlane& plane = level.main_plane();
         if (plane.tile_width != kTileSize || plane.tile_height != kTileSize)
@@ -3245,7 +3274,13 @@ struct Game::Impl {
                 t.duration = uint32_t(o.speed);
                 wormhole_triggers.push_back(t);
             } else if (logic == "GruntCreationPoint") {
-                creation_points.push_back(CreationPointObj{p, o.points});  // buildLogic.ts: team = points
+                creation_points.push_back(CreationPointObj{p, battle ? o.smarts : o.points});  // buildLogic.ts: team = points; Battlez: smarts
+            } else if (logic == "WayPoint") {
+                waypoints.push_back(BattlePointObj{p, o.smarts});
+            } else if (logic == "GuardPoint") {
+                guardpoints.push_back(BattlePointObj{p, o.smarts});
+            } else if (logic == "FortressFlag") {
+                flags.push_back(FlagObj{int(i), p, o.smarts, o.smarts});
             } else if (logic == "InGameText") {
                 ItemObj it;
                 it.id = next_item_id++;
@@ -3299,7 +3334,7 @@ struct Game::Impl {
                 b.value = "";
                 brickz.push_back(b);
             } else if (logic == "ExitTrigger") {
-                forts.push_back(FortObj{p, o.smarts});
+                forts.push_back(FortObj{p, o.smarts, o.smarts, true});
             }
         }
         // Ziegelstapel aus der Kachel ablesen (BrickzController.restore).
@@ -3586,6 +3621,8 @@ std::vector<GruntPose> Game::poses() const {
         else p.tool = g.tool;
         if (g.action == GruntAction::Play && !g.play_toy.empty()) p.tool = g.play_toy;
         p.color = g.color;
+        // Fluch RANDOMCOLORZ (Team 0 verflucht): die Gruntz der anderen Teams tragen zufällige Farben (nur Anzeige).
+        if (m.battle && g.team != 0 && m.bt[0].curse_until[2] > m.now) p.color = color_name(int32_t(((uint32_t(g.id) * 2654435761u) >> 12) % 15u));
         p.death_kind = g.action == GruntAction::Death ? g.death_kind : "";
         p.entrance_kind = g.action == GruntAction::Entrance ? g.entrance_kind : "";
         p.action_time_ms = int32_t(m.now - g.action_start);
@@ -3690,6 +3727,41 @@ bool Game::give_tool(int32_t grunt_id, const std::string& tool) {
     g->tool = tool;
     g->rate = tool_info(tool).rate;
     return true;
+}
+
+bool Game::is_battle() const { return impl_->battle; }
+void Game::start_battle(const BattleSetup& setup) { impl_->start_battle(setup); }
+Game::BattleTeamInfo Game::battle_team(int team) const {
+    BattleTeamInfo r;
+    if (team < 0 || team > 3) return r;
+    const Impl::BattleTeam& b = impl_->bt[team];
+    r.in_game = b.in_game;
+    r.defeated = b.defeated;
+    r.difficulty = b.difficulty;
+    r.grunts = impl_->alive_count(team);
+    r.max_gruntz = b.max_gruntz;
+    r.well = b.well;
+    r.forts = b.forts;
+    r.kills = b.kills;
+    r.made = b.made;
+    r.tools = b.tools;
+    r.toys = b.toys;
+    r.powerups = b.powerups;
+    r.curses = b.curses;
+    return r;
+}
+int Game::fort_owner(int group) const {
+    for (const FortObj& f : impl_->forts)
+        if (f.team == group) return f.owner;
+    return -1;
+}
+int Game::curse_remaining(int team, int curse) const {
+    if (team < 0 || team > 3 || curse < 0 || curse > 3) return 0;
+    const uint32_t until = impl_->bt[team].curse_until[curse];
+    return until > impl_->now ? int(until - impl_->now) : 0;
+}
+void Game::give_curse(int team, int curse, uint32_t ms) {
+    if (team >= 0 && team < 4 && curse >= 0 && curse < 4) impl_->bt[team].curse_until[curse] = impl_->now + ms;
 }
 
 std::vector<TilePos> Game::puddles() const {

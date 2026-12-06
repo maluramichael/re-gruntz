@@ -149,6 +149,9 @@ void SideBar::draw(Surface& s, int left, const Game& game, int warpstones) {
         // Goo im Brunnen: das obere Bild je aufgesaugter Pfütze 45 Pixel höher (Dizgruntled schneidet es auf
         // diese Höhe zu; hier steht es ganz, nur höher, eigene Vereinfachung).
         if (const int goo = game.goo(); goo > 0) put(s, "TABZ/GRUNTZTAB/WELLGOO", 1, 41, 198 - goo * 45 / 2, kTeam);
+        // Battlez: der Brunnen füllt sich von selbst, 0 bis 100 (bei 100 backt ein Grunt); volle Höhe wie vier Pfützen.
+        else if (game.is_battle())
+            if (const int well = game.battle_team(0).well; well > 0) put(s, "TABZ/GRUNTZTAB/WELLGOO", 1, 41, 198 - well * 90 / 100, kTeam);
         for (int i = 0; i < 4; ++i) put(s, "TABZ/GRUNTZTAB/GRUNTOVEN", game.oven(i) ? 26 : 1, -32, 20 + i * 60, kTeam);
         put(s, "TABZ/GRUNTZTAB/WELLTEXT", 1, 32, 114);
         put(s, "TABZ/GRUNTZTAB/WELL", 1, 35, 92);

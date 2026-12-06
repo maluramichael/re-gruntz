@@ -41,6 +41,7 @@ enum class GameEventKind : uint8_t {
     Won,         // Level geschafft (nach dem Abgang)
     Lost,        // kein eigener Grunt mehr am Leben
     SecretLevel, // eigener Grunt mit dem verlangten Werkzeug/Spielzeug auf dem SecretLevelTrigger: detail = Levelpfad
+    Conquered,   // Battlez: Fort erobert, detail = "<Verlierer> <Sieger>" (Teamnummern), grunt_id = Eroberer
 };
 
 // Befehl des Spielers mit Levelzeit (Karte 3262, Speichern). Die Logik läuft in festen Schritten mit eigenem
@@ -198,6 +199,29 @@ public:
     // Grunt auf eine freie Kachel setzen. arrive = false: ohne Prüfung der Kachel; true: wie angekommen
     // (Gegenstand aufheben, Schalter, Tod), etwa nach einem Teleporter.
     bool place_grunt(int32_t grunt_id, TilePos p, bool arrive = false);
+
+    // Battlez (Karte 3406, docs/module-battlez.md): vier Teams, Platz 0 ist der Mensch, die Plätze 1 bis 3 sind Computer
+    // (0 leicht, 1 normal, 2 schwer) oder nicht im Spiel. start_battle setzt die Plätze und stellt je eigenem
+    // Erschaffungspunkt einen Grunt hin; ohne den Aufruf bleibt eine Battlez-Karte leer.
+    struct BattleSetup {
+        bool active[4] = {true, true, true, true};
+        int difficulty[4] = {-1, 1, 1, 1};
+        int max_gruntz[4] = {8, 8, 8, 8};
+    };
+    struct BattleTeamInfo {
+        bool in_game = false, defeated = false;
+        int difficulty = -1;
+        int grunts = 0, max_gruntz = 8;
+        int well = 0;  // Goo im Brunnen 0 bis 100
+        int forts = 0, kills = 0, made = 0, tools = 0, toys = 0, powerups = 0, curses = 0;  // Statistik der Booty-Seite
+    };
+    enum Curse { BlackScreen = 0, MiniCam = 1, RandomColorz = 2, ScreenShake = 3 };
+    bool is_battle() const;
+    void start_battle(const BattleSetup& setup);
+    BattleTeamInfo battle_team(int team) const;
+    int fort_owner(int group) const;                  // wem das Fort der Gruppe gehört (nach Eroberung der Sieger)
+    int curse_remaining(int team, int curse) const;   // Millisekunden, 0 = nicht verflucht
+    void give_curse(int team, int curse, uint32_t ms = 30000);  // für Tests: Fluch auf ein Team legen
 
     // Ganzer Spielzustand als Kopie (Kontrollpunkt, Dizgruntled saveLevel am CheckpointFlag) und zurück.
     struct Impl;

@@ -197,6 +197,11 @@ private:
         double scale = 0;  // Pixel je Kachel
     } minimap_;
     std::vector<GruntPose> poses_;
+    // Flüche (Karte 3406): Musik des Levels merken, damit sie nach dem letzten Fluch zurückkommt.
+    std::string level_intro_, level_theme_;
+    bool curse_music_ = false;
+    void update_curses();
+    void draw_curses(Surface& target);
     std::map<int32_t, std::string> pickup_anim_;  // Grunt -> Name der Aufhebe-Animation (PICKUPS/<NAME>)
     std::map<int32_t, GruntSound> grunt_sounds_;
     std::map<std::string, AniInfo> anis_;

@@ -74,9 +74,18 @@ LevelPlay::LevelPlay(const GameData& data, const std::string& level_path, int vi
     view_ = std::make_unique<LevelView>(sprites_, level_);
     if (side_bar) bar_ = std::make_unique<SideBar>(sprites_);
     game_.load(data, level_);
+    if (game_.is_battle()) game_.start_battle(Game::BattleSetup{});  // Karte 3406: Mensch gegen drei Computer (normal)
     area_ = game_.rules().area();
     totals_ = count_level_totals(level_);
     set_camera(level_.start_x - play_w() / 2, level_.start_y - view_h / 2);
+    if (game_.is_battle()) {
+        // Battlez-Karten haben keinen Startpunkt: die Kamera beginnt bei den eigenen Gruntz.
+        for (const GruntInfo& g : game_.grunts())
+            if (g.team == 0) {
+                set_camera(g.tile.x * Game::kTileSize - play_w() / 2, g.tile.y * Game::kTileSize - view_h / 2);
+                break;
+            }
+    }
     log_line("Level %s: \"%s\", Gebiet %d, %zu Grunts, %d Münzen, %d Geheimbuchstaben, %zu Objekte animiert",
              level_path.c_str(), level_.name.c_str(), area_, game_.grunts().size(), totals_.coins, totals_.secrets,
              view_->animated_objects());
@@ -87,6 +96,8 @@ LevelPlay::LevelPlay(const GameData& data, const std::string& level_path, int vi
         LevelMusic m = level_music_for_path(level_path);
         if (m.theme.empty()) m = level_music(area_, (area_ - 1) * 4 + 1);
         sink_->music(m.intro, m.theme);
+        level_intro_ = m.intro;
+        level_theme_ = m.theme;
     }
     // Ambient-Geräusche (GlobalAmbientSound): Dizgruntled logic/buildLogic.ts, controllers/SoundController.ts,
     // views/SoundView.ts. move_rect.left/top = Spielzeit min/max, right/bottom = Pause min/max; Pause 0 = Dauerschleife.
@@ -177,10 +188,61 @@ void LevelPlay::update(int ms, const LevelInput& in) {
 
     handle_pointer(in);
     game_.tick(uint32_t(ms));
+    update_curses();
     settle();
     grunt_animation_sounds();
     object_animation_sounds();
     update_ambient();
+}
+
+// Flüche (docs/module-battlez.md): solange einer läuft, spielt CURSE.XMI; danach kommt die Levelmusik zurück.
+void LevelPlay::update_curses() {
+    if (!game_.is_battle() || !sink_) return;
+    bool any = false;
+    for (int k = 0; k < 4; ++k) any |= game_.curse_remaining(0, k) > 0;
+    if (any == curse_music_) return;
+    curse_music_ = any;
+    if (any) sink_->music("", music::kCurse);
+    else sink_->music(level_intro_, level_theme_);
+}
+
+// Darstellung der Flüche auf dem Spielfeld: Wackeln (Versatz bis 6 Pixel, alle 45 ms neu), Schwarzbild (nur Gruntz und
+// Gegenstände bleiben sichtbar), Minikamera (nur ein Ausschnitt von 192 x 192 Pixeln, FUN_004d8a30: Halbmaß 0x60).
+void LevelPlay::draw_curses(Surface& target) {
+    const int pw = play_w();
+    if (game_.curse_remaining(0, Game::MiniCam) > 0) {
+        const int bw = (std::min)(192, pw), bh = (std::min)(192, view_h_);
+        const int x0 = (pw - bw) / 2, y0 = (view_h_ - bh) / 2;
+        const uint32_t black = rgb(0, 0, 0);
+        target.fill_rect(0, 0, pw, y0, black);
+        target.fill_rect(0, y0 + bh, pw, view_h_ - y0 - bh, black);
+        target.fill_rect(0, y0, x0, bh, black);
+        target.fill_rect(x0 + bw, y0, pw - x0 - bw, bh, black);
+    }
+    if (game_.curse_remaining(0, Game::BlackScreen) > 0) {
+        struct Box {
+            int x, y, w, h;
+        };
+        std::vector<Box> keep;
+        for (const GruntPose& p : poses_) keep.push_back(Box{p.x - cam_x() - 24, p.y - cam_y() - 56, 48, 72});
+        for (const Game::Item& it : game_.items()) keep.push_back(Box{it.tile.x * Game::kTileSize - cam_x(), it.tile.y * Game::kTileSize - cam_y(), 32, 32});
+        std::vector<std::vector<uint32_t>> saved;
+        for (Box& b : keep) {
+            const int x0 = (std::max)(0, b.x), y0 = (std::max)(0, b.y), x1 = (std::min)(pw, b.x + b.w), y1 = (std::min)(view_h_, b.y + b.h);
+            b = Box{x0, y0, (std::max)(0, x1 - x0), (std::max)(0, y1 - y0)};
+            std::vector<uint32_t> px;
+            for (int y = y0; y < y0 + b.h; ++y)
+                for (int x = x0; x < x0 + b.w; ++x) px.push_back(target.pixels()[size_t(y) * size_t(target.width()) + size_t(x)]);
+            saved.push_back(std::move(px));
+        }
+        target.fill_rect(0, 0, pw, view_h_, rgb(0, 0, 0));
+        for (size_t i = 0; i < keep.size(); ++i) {
+            const Box& b = keep[i];
+            for (int y = 0; y < b.h; ++y)
+                for (int x = 0; x < b.w; ++x)
+                    target.pixels()[size_t(b.y + y) * size_t(target.width()) + size_t(b.x + x)] = saved[i][size_t(y) * size_t(b.w) + size_t(x)];
+        }
+    }
 }
 
 void LevelPlay::settle() {
@@ -611,7 +673,15 @@ void LevelPlay::update_ambient() {
 
 void LevelPlay::draw(Surface& target) {
     target.clear(rgb(0, 0, 0));
-    view_->draw(target, cam_x(), cam_y(), int32_t(game_.time_ms()), poses_);
+    int shake_x = 0, shake_y = 0;
+    if (game_.curse_remaining(0, Game::ScreenShake) > 0) {
+        // Zufälliger Versatz bis 6 Pixel, alle 45 ms neu (FUN_004ec2f0(30000, 6, 6, 0, 45)); aus der Levelzeit abgeleitet.
+        const uint32_t n = (game_.time_ms() / 45u) * 2654435761u;
+        shake_x = int((n >> 8) % 13u) - 6;
+        shake_y = int((n >> 16) % 13u) - 6;
+    }
+    view_->draw(target, cam_x() + shake_x, cam_y() + shake_y, int32_t(game_.time_ms()), poses_);
+    if (game_.is_battle()) draw_curses(target);
     if (pointer_.dragging()) {
         int x0 = 0, y0 = 0, x1 = 0, y1 = 0;
         pointer_.drag_rect(x0, y0, x1, y1);
