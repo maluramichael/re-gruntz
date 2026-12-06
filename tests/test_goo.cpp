@@ -1,0 +1,111 @@
+// Grunt-Pfützen, Goober, Kochen und Erschaffungspunkt (Karten 3261, 3257, 3259). Regeln nach Dizgruntled
+// DeathController.goo/spawnPuddle, GruntPuddleController, ToolController.useGoober/startSuck/finishSuck/cookGrunt,
+// InputController.dropGrunt und AIController.suckGoo.
+#include <string>
+
+#include "check.h"
+#include "mini_level.h"
+
+using namespace gruntz;
+using namespace gruntz::test;
+
+namespace {
+
+bool has_puddle(Game& g, TilePos p) {
+    for (const TilePos& t : g.puddles())
+        if (t == p) return true;
+    return false;
+}
+
+// Goober bei (2,4), vier Pfützen rund um (3,4). Saugt alle auf; liefert die Zeit vom Befehl bis zur leeren ersten
+// Pfütze (oder -1).
+long long suck_four(Mini& m, int32_t g) {
+    const TilePos ring[] = {{4, 4}, {4, 3}, {4, 5}, {3, 5}};
+    long long first = -1;
+    m.walk(g, 3, 4);
+    for (const TilePos& p : ring) {
+        m.run_until(5000, [&] { return m.info(g).stamina == 20 && !m.info(g).busy; });
+        m.order(g, p.x, p.y, true);
+        const long long t = m.run_until(8000, [&] { return !has_puddle(m.game, p); });
+        if (first < 0) first = t;
+    }
+    return first;
+}
+
+Mini& goober_level(Mini& m) {
+    m.grunt(2, 4, "GOOBER");
+    for (TilePos p : {TilePos{4, 4}, TilePos{4, 3}, TilePos{4, 5}, TilePos{3, 5}}) m.add("GruntPuddle", p.x, p.y);
+    return m;
+}
+
+}  // namespace
+
+// Objects | Grunt puddles: Glibber-Tod hinterlässt eine Pfütze in der Farbe des Grunts; wird die Kachel zu einem
+// Loch, verschwindet sie.
+GRUNTZ_TEST_DATA(feature_grunt_puddles) {
+    Mini m(game_dir, 16, 10);
+    m.grunt(2, 4);
+    m.icon(3, 4, "GAME_INGAMEICONZ_POWERUPZ_DEATHTOUCH");
+    m.grunt(5, 4, "", 1);
+    m.start();
+    const int32_t foe = m.game.grunt_at(TilePos{5, 4});
+    const int32_t me = m.ready(2, 4);
+    m.walk(me, 3, 4);
+    m.order(me, 5, 4, true);
+    const long long t = m.run_until(10000, [&] { return has_puddle(m.game, TilePos{5, 4}); });
+    GruntInfo dead;
+    check(t >= 0 && (!m.game.grunt(foe, dead) || !dead.alive),"Gegner stirbt am Todesgriff, auf (5,4) liegt eine Pfütze (" + num(t) + ")");
+    m.game.set_tile(TilePos{5, 4}, m.tile_id("HOLE"));
+    check(!has_puddle(m.game, TilePos{5, 4}), "Kachel wird Loch: Pfütze weg");
+}
+
+// Tools | Goober straw: saugt eine Pfütze in 800 + 3300 ms auf, vier Pfützen kochen in 5000 ms einen Grunt.
+GRUNTZ_TEST_DATA(tool_goober) {
+    Mini m(game_dir, 16, 10);
+    goober_level(m).start();
+    const int32_t g = m.ready(2, 4);
+    check(m.game.puddles().size() == 4, "vier Pfützen aus dem Level");
+    const long long first = suck_four(m, g);
+    check(first >= 4090 && first <= 4110, "erste Pfütze nach 4100 ms leer (" + num(first) + ")");
+    check(m.game.puddles().empty(), "alle vier aufgesaugt");
+    check(m.game.cooked_grunts() == 0, "gleich danach ist noch nichts gekocht");
+    const long long cooked = m.run_until(6000, [&] { return m.game.cooked_grunts() == 1; });
+    check(cooked >= 0 && m.event(GameEventKind::Sound, "COOKINGCOMPLETE"), "nach dem Kochen: ein Grunt im Ofen (" + num(cooked) + ")");
+}
+
+// Objects | Grunt creation point: ein gekochter Grunt fällt auf den eigenen Erschaffungspunkt (Eintritt DROP,
+// 1840 ms) und ist danach bereit; anderswo geht es nicht.
+GRUNTZ_TEST_DATA(feature_creation_point) {
+    Mini m(game_dir, 16, 10);
+    goober_level(m);
+    m.add("GruntCreationPoint", 8, 7).points = 0;
+    m.start();
+    const int32_t g = m.ready(2, 4);
+    suck_four(m, g);
+    m.run_until(6000, [&] { return m.game.cooked_grunts() == 1; });
+    check(m.game.drop_cooked_grunt(TilePos{9, 7}) == 0, "neben dem Erschaffungspunkt: kein Abwurf");
+    const int32_t fresh = m.game.drop_cooked_grunt(TilePos{8, 7});
+    check(fresh != 0 && m.game.cooked_grunts() == 0, "auf dem Erschaffungspunkt: neuer Grunt, Ofen leer");
+    check(m.info(fresh).action == GruntAction::Entrance && m.info(fresh).team == 0, "fällt als eigener Grunt herein");
+    const long long ready = m.run_until(3000, [&] { return !m.info(fresh).busy; });
+    check(ready >= 1830 && ready <= 1850, "nach 1840 ms bereit (" + num(ready) + ")");
+}
+
+// AI | Goober: saugt eine Pfütze in Alarmweite + 1 auf.
+GRUNTZ_TEST_DATA(ai_goober) {
+    Mini m(game_dir, 18, 10);
+    m.grunt(2, 8);
+    m.grunt(10, 4, "", 1);
+    m.objects().back().points = 10;  // data.ts AI: Goober
+    m.objects().back().direction = 2;
+    m.add("GruntPuddle", 13, 4);
+    m.start();
+    int32_t foe = 0;
+    for (int32_t id = 1; id < 10 && !foe; ++id) {
+        GruntInfo i;
+        if (m.game.grunt(id, i) && i.team == 1) foe = id;
+    }
+    check(m.info(foe).tool == "GOOBER", "KI Goober trägt den Strohhalm (AI_TOOLS)");
+    const long long t = m.run_until(15000, [&] { return m.game.puddles().empty(); });
+    check(t >= 0, "Pfütze 3 Kacheln weg aufgesaugt (" + num(t) + ")");
+}

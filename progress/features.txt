@@ -93,8 +93,8 @@ Objects | Kitchen slime | -
 Objects | Rain clouds | -
 Objects | Spotlights | -
 Objects | Object droppers | -
-Objects | Grunt puddles | -
-Objects | Grunt creation point (new grunts from goo) | -
+Objects | Grunt puddles | feature_grunt_puddles
+Objects | Grunt creation point (new grunts from goo) | feature_creation_point
 Objects | Fortress flags (Battlez) | -
 Objects | Voice triggers | -
 Objects | Ambient sounds | -
@@ -106,7 +106,7 @@ Tools | Brick | tool_brick
 Tools | Club | tool_club
 Tools | Gauntletz | game_tool_break_rock
 Tools | Glovez | tool_glovez
-Tools | Goober straw | -
+Tools | Goober straw | tool_goober
 Tools | Gravity bootz | tool_gravitybootz
 Tools | Gun hat | tool_gunhat
 Tools | Nerf gun | tool_nerfgun
@@ -171,13 +171,13 @@ AI | Object guard | ai_objectguard
 AI | Bomber | ai_bomber
 AI | Brick layer | ai_bricklayer
 AI | Gauntletz user | ai_gauntletz
-AI | Goober | -
+AI | Goober | ai_goober
 AI | Shovel user | ai_shovel
 AI | Time bomber | ai_timebomber
 AI | Tool thief | ai_toolthief
 AI | Toyer | ai_toyer
-AI | Wand user | -
-AI | Scroll user | -
+AI | Wand user | ai_wand
+AI | Scroll user | ai_scroll
 
 # Spielablauf
 Flow | Campaign: menu, level, booty, next level | integration_session_flow

@@ -28,6 +28,13 @@ constexpr uint32_t kPickupDelay = 1240;          // PICKUP_DELAY (PickupControll
 constexpr uint32_t kHelpDelay = 1160;            // HELP_DELAY (PickupController)
 constexpr uint32_t kPowerupDuration = 30000;     // POWERUP_DURATION (PickupController)
 constexpr uint32_t kGauntletzDelay = 1200;       // GAUNTLETZ_DELAY (ToolController)
+// Goober (ToolController): ansetzen, saugen, ausruhen; Kochen im Team (GOOBER_*_DELAY), Abwurf eines gekochten
+// Grunts (GruntController.init: drop 1840 ms).
+constexpr uint32_t kGooberStart = 800;
+constexpr uint32_t kGooberFinish = 3300;
+constexpr uint32_t kGooberIdle = 2000;
+constexpr uint32_t kGooberCook = 5000;
+constexpr uint32_t kDropEntrance = 1840;
 constexpr uint32_t kFinishDelay = 600;           // FINISH_DELAY (ToolController)
 constexpr uint32_t kShovelDelays[4] = {600, 1200, 1200, 800};  // SHOVEL_DIG1..3, SHOVEL_FINISH_DIG (ToolController)
 constexpr uint32_t kSpikesHurtDelay = 1000;      // SPIKES_HURT_DELAY (TileController)
@@ -133,6 +140,7 @@ enum class TaskKind : uint8_t {
     ToyTick, ToyTravel, ToyBreak, FinishToy, Unfreeze, FinishUnfreeze, ConversionHurt, Megaphone, EnterWater, ExitWater, Fly,
     SpawnProjectile, FinishRanged, ProjectileImpact, ProjectileTick,
     LightFuse, StartRun, PlaceTimeBomb, TimeBombTick, TimeBombFast, TimeBombExplode, FinishSpy, FinishWand, FinishBrick,
+    StartSuck, FinishSuck, CookGrunt,
     TriggerDown, TriggerUp, TriggerLoop, SwitchEnable, Crumble, Tinkle, WinDone,
 };
 
@@ -194,6 +202,7 @@ struct Grunt {
     int flight = 20;
     bool flying = false;
     uint32_t fly_gen = 0;
+    int32_t suck_puddle = 0;    // Goober saugt diese Pfütze (ToolController.startSuck), 0 = keine
 
     TilePos occupied() const { return moving ? move_to : tile; }
     bool alive() const { return !removed && !dying; }
@@ -286,6 +295,22 @@ struct Game::Impl {
     };
     std::vector<TimeBombObj> timebombs;  // TimeBombController
     int32_t next_timebomb = 1;
+    // Grunt-Pfützen (GruntPuddleController), Erschaffungspunkte und Öfen der Teams (Team.gooCount, Team.ovens).
+    struct PuddleObj {
+        int32_t id = 0;
+        int wwd_index = -1;  // aus dem Level, -1 = beim Tod entstanden
+        TilePos tile;
+        std::string color;
+        bool sucking = false;
+    };
+    std::vector<PuddleObj> puddles;
+    struct CreationPointObj {
+        TilePos tile;
+        int team = 0;
+    };
+    std::vector<CreationPointObj> creation_points;
+    int goo_count[4] = {0, 0, 0, 0};
+    bool ovens[4][4] = {};
     std::vector<ItemObj> items;
     std::vector<TriggerObj> triggers;
     std::vector<SwitchObj> switches;
@@ -328,6 +353,11 @@ struct Game::Impl {
     uint64_t traits_at(TilePos p) const { return valid(p) ? rules->traits(tile_at(p)) : 0; }
     bool has(TilePos p, uint64_t t) const { return (traits_at(p) & t) != 0; }
 
+    int32_t next_grunt_id() const {
+        int32_t n = 0;
+        for (const Grunt& g : grunts) n = std::max(n, g.id);
+        return n + 1;
+    }
     Grunt* find_grunt(int32_t id) {
         for (Grunt& g : grunts)
             if (g.id == id && !g.removed) return &g;
@@ -413,6 +443,54 @@ struct Game::Impl {
     // Dizgruntled TileController.updateTile: Grunt auf der Kachel prüft den Tod.
     void update_tile(TilePos p) {
         if (Grunt* g = grunt_on(p)) check_tile_death(*g);
+        // GruntPuddleController.checkTile: auf Wand, Wasser, Tod oder Loch verschwindet die Pfütze.
+        for (size_t i = 0; i < puddles.size(); ++i)
+            if (puddles[i].tile == p && (traits_at(p) & (kTraitSolid | kTraitWater | kTraitDeath | kTraitHole))) {
+                remove_puddle(i);
+                break;
+            }
+    }
+    PuddleObj* puddle_at(TilePos p) {
+        for (PuddleObj& d : puddles)
+            if (d.tile == p) return &d;
+        return nullptr;
+    }
+    // GruntPuddleController.canPlacePuddle
+    bool can_place_puddle(TilePos p) const {
+        for (const PuddleObj& d : puddles)
+            if (d.tile == p) return false;
+        return valid(p) && !(traits_at(p) & (kTraitSolid | kTraitWater | kTraitDeath | kTraitHole));
+    }
+    void spawn_puddle(TilePos p, const std::string& color) {
+        if (!can_place_puddle(p)) return;
+        sound("GRUNTZ/SOUNDZ/NORMALGRUNT/GRUNTPUDDLE", tile_center(p.x), tile_center(p.y));
+        PuddleObj d;
+        d.id = next_item_id++;
+        d.tile = p;
+        d.color = color;
+        puddles.push_back(d);
+        ObjectChange c;
+        c.kind = ObjectChange::Kind::Added;
+        c.item_id = d.id;
+        c.x = tile_center(p.x);
+        c.y = tile_center(p.y);
+        c.item = "GRUNTPUDDLE";
+        c.image_set = "GRUNTZ/IMAGEZ/GRUNTPUDDLE";
+        c.ani = "GRUNTZ/ANIZ/GRUNTPUDDLE/GRUNTPUDDLE2.ANI";
+        c.color = color;
+        object_changes.push_back(c);
+    }
+    void remove_puddle(size_t i) {
+        const PuddleObj d = puddles[i];
+        puddles.erase(puddles.begin() + std::ptrdiff_t(i));
+        ObjectChange c;
+        c.kind = ObjectChange::Kind::Removed;
+        c.wwd_index = d.wwd_index;
+        c.item_id = d.id;
+        c.x = tile_center(d.tile.x);
+        c.y = tile_center(d.tile.y);
+        c.item = "GRUNTPUDDLE";
+        object_changes.push_back(c);
     }
 
     // ---- Bewegung (MoveController) ----
@@ -1003,7 +1081,15 @@ struct Game::Impl {
     }
 
     // ---- Tod (DeathController) ----
-    void interrupt(Grunt& g) { ++g.gen; }
+    void interrupt(Grunt& g) {
+        ++g.gen;
+        // ToolController.cancelSuck: die Pfütze ist wieder frei.
+        if (g.suck_puddle) {
+            for (PuddleObj& d : puddles)
+                if (d.id == g.suck_puddle) d.sucking = false;
+            g.suck_puddle = 0;
+        }
+    }
     void set_death(Grunt& g, const std::string& kind, uint32_t duration = 0) {
         if (g.dying || g.removed) return;
         if (g.ai == "ToolThief" && !g.tool.empty() && valid(g.tile)) add_item(g.tile, g.tool);
@@ -1052,6 +1138,10 @@ struct Game::Impl {
         set_death(g, "DEATH", info.death_duration ? uint32_t(info.death_duration) : kGooDeath);
     }
     void death_done(Grunt& g) {
+        // DeathController.spawnPuddle: nach dem Glibber-Tod bleibt eine Pfütze, außer mit Schweißgerät oder
+        // Schwerkraftstiefeln (noPuddle).
+        if (g.death_kind.empty() && g.tool != "WELDER" && g.tool != "GRAVITYBOOTZ" && g.action == GruntAction::Death)
+            spawn_puddle(gruntz::tile_at(g.death_x, g.death_y), g.color);
         g.removed = true;
         g.dying = false;
         check_lost();
@@ -1290,12 +1380,59 @@ struct Game::Impl {
             position(g, x, y);
             sound("GRUNTZ/SOUNDZ/BRICKGRUNT/BRICKZGRUNTUI1B", x, y);
             schedule_grunt(g, kBrickDelay, TaskKind::FinishBrick, target);
+        } else if (g.tool == "GOOBER") {
+            // ToolController.useGoober: nur auf eine Pfütze, die noch niemand aussaugt.
+            PuddleObj* d = puddle_at(target);
+            if (!d || d->sucking) return false;
+            set_action(g, GruntAction::UseItem);
+            voice(g, "VOICES/GRUNTZ/GOOBERGRUNT/ITEM",
+                  {"N1", "N3", "O2", "O3", "P1", "P2", "P3", "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "M"});
+            schedule_grunt(g, kGooberStart, TaskKind::StartSuck, target, d->id);
         } else {
-            return false;  // Goober (Grunt-Pfützen) noch offen
+            return false;
         }
         GameEvent& e = push_event(GameEventKind::ToolUse, tile_center(target.x), tile_center(target.y), g.id);
         e.detail = g.tool;
         return true;
+    }
+    // ToolController.startSuck, finishSuck, cookGrunt
+    void start_suck(Grunt& g, int32_t puddle_id) {
+        for (PuddleObj& d : puddles)
+            if (d.id == puddle_id) {
+                d.sucking = true;
+                g.suck_puddle = puddle_id;
+                int32_t x, y;
+                position(g, x, y);
+                sound("GRUNTZ/SOUNDZ/GOOBERGRUNT/GOOBERGRUNTUI1", x, y);
+                schedule_grunt(g, kGooberFinish, TaskKind::FinishSuck, d.tile, puddle_id);
+                return;
+            }
+    }
+    void finish_suck(Grunt& g, int32_t puddle_id) {
+        g.suck_puddle = 0;
+        for (size_t i = 0; i < puddles.size(); ++i)
+            if (puddles[i].id == puddle_id) {
+                remove_puddle(i);
+                charge_stamina(g, false);
+                const int team = g.team & 3;
+                if (++goo_count[team] == 4) {
+                    int32_t x, y;
+                    position(g, x, y);
+                    sound("GAME/SOUNDZ/GOOCOOKING1", x, y);
+                    schedule(kGooberCook, Task{TaskKind::CookGrunt, team, 0, g.tile, 0});
+                }
+                break;
+            }
+        schedule_grunt(g, kGooberIdle, TaskKind::FinishTool);
+    }
+    void cook_grunt(int team, TilePos at) {
+        sound("GAME/SOUNDZ/COOKINGCOMPLETE", tile_center(at.x), tile_center(at.y));
+        goo_count[team] -= 4;
+        for (bool& oven : ovens[team])
+            if (!oven) {
+                oven = true;
+                break;
+            }
     }
     BrickzObj* brickz_at(TilePos p) {
         for (BrickzObj& b : brickz)
@@ -1804,6 +1941,19 @@ struct Game::Impl {
         }
         return false;
     }
+    // AIController.suckGoo: zufällige freie Pfütze in Alarmweite + 1, hingehen und aussaugen.
+    bool suck_goo(Grunt& g) {
+        if (g.stamina < 20) return false;
+        const int r = alert_distance(g) + 1;
+        std::vector<TilePos> cand;
+        for (const PuddleObj& d : puddles)
+            if (!d.sucking && chebyshev(d.tile, g.tile) <= r) cand.push_back(d.tile);
+        for (size_t i = 0; i < cand.size(); ++i) {
+            std::swap(cand[i], cand[i + random(uint32_t(cand.size() - i))]);
+            if (walk_to(g, cand[i], true)) return true;
+        }
+        return false;
+    }
     // guardObject: im Uhrzeigersinn um das Objekt, sonst zur nächsten Nachbarkachel.
     bool guard_object(Grunt& g) {
         static const TilePos kRing[8] = {{0, -1}, {1, -1}, {1, 0}, {1, 1}, {0, 1}, {-1, 1}, {-1, 0}, {-1, -1}};
@@ -1848,6 +1998,7 @@ struct Game::Impl {
         if (g.ai == "Gauntletz" && work_tiles(g, kTraitBreak)) return true;
         if (g.ai == "Shovel" && work_tiles(g, kTraitMound)) return true;
         if (g.ai == "Brick" && work_tiles(g, kTraitLay)) return true;
+        if (g.ai == "Goober" && suck_goo(g)) return true;
         if (g.ai == "ObjectGuard" && guard_object(g)) return true;
         if (g.ai == "Defender" && walk_to(g, g.guard)) return true;
         if (g.ai == "TimeBomb")
@@ -2020,6 +2171,9 @@ struct Game::Impl {
     // ---- Aufgaben ausführen ----
     void run(const Task& t) {
         switch (t.kind) {
+            case TaskKind::CookGrunt:
+                cook_grunt(t.owner, t.pos);
+                return;
             case TaskKind::TriggerDown:
                 if (triggers[size_t(t.owner)].gen_down == t.gen) trigger_down(triggers[size_t(t.owner)]);
                 return;
@@ -2197,6 +2351,8 @@ struct Game::Impl {
                 break;
             case TaskKind::FinishSpy: finish_spy(*g); break;
             case TaskKind::FinishWand: finish_wand(*g); break;
+            case TaskKind::StartSuck: start_suck(*g, t.value); break;
+            case TaskKind::FinishSuck: finish_suck(*g, t.value); break;
             case TaskKind::FinishBrick: finish_brick(*g, t.pos); break;
             case TaskKind::PlaceTimeBomb:
                 charge_stamina(*g, false);
@@ -2308,6 +2464,16 @@ struct Game::Impl {
                     megaphone_items[o.score] = pickup_item(o.points);  // megaphoneOrder = score
                 }
                 items.push_back(it);
+            } else if (logic == "GruntPuddle") {
+                // buildLogic.ts GruntPuddle: Farbe COLORS[points]. Gezeichnet aus dem WWD (anim/object_anim).
+                PuddleObj d;
+                d.id = next_item_id++;
+                d.wwd_index = int(i);
+                d.tile = p;
+                d.color = color_name(o.points);
+                puddles.push_back(d);
+            } else if (logic == "GruntCreationPoint") {
+                creation_points.push_back(CreationPointObj{p, o.points});  // buildLogic.ts: team = points
             } else if (logic == "InGameText") {
                 ItemObj it;
                 it.id = next_item_id++;
@@ -2659,6 +2825,43 @@ bool Game::give_tool(int32_t grunt_id, const std::string& tool) {
     g->tool = tool;
     g->rate = tool_info(tool).rate;
     return true;
+}
+
+std::vector<TilePos> Game::puddles() const {
+    std::vector<TilePos> out;
+    for (const Impl::PuddleObj& d : impl_->puddles) out.push_back(d.tile);
+    return out;
+}
+
+int Game::cooked_grunts(int team) const {
+    int n = 0;
+    for (bool oven : impl_->ovens[team & 3]) n += oven;
+    return n;
+}
+
+int32_t Game::drop_cooked_grunt(TilePos p) {
+    Impl& m = *impl_;
+    // InputController.dropGrunt: nur auf einen eigenen Erschaffungspunkt, ein Grunt dort wird zerquetscht.
+    if (m.state != GameState::Running || !m.valid(p)) return 0;
+    bool point = false;
+    for (const Impl::CreationPointObj& c : m.creation_points) point |= c.tile == p && c.team == 0;
+    bool* oven = nullptr;
+    for (bool& o : m.ovens[0])
+        if (o && !oven) oven = &o;
+    if (!point || !oven) return 0;
+    *oven = false;
+    if (Grunt* there = m.grunt_on(p)) m.squash(*there);
+    Grunt g;
+    g.id = m.next_grunt_id();
+    g.team = 0;
+    g.color = "ORANGE";
+    g.tile = p;
+    m.occ[size_t(m.index(p))] = g.id;
+    m.set_action(g, GruntAction::Entrance);
+    g.entrance_kind = "DROP";
+    m.grunts.push_back(g);
+    m.schedule_grunt(m.grunts.back(), kDropEntrance, TaskKind::FinishEntrance);
+    return g.id;
 }
 
 bool Game::place_grunt(int32_t grunt_id, TilePos p, bool arrive) {
