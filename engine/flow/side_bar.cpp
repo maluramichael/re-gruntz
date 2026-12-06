@@ -128,6 +128,8 @@ SideBar::Action SideBar::update(const PointerInput& p, int left, const Game& gam
     }
     if (tab_ != Tab::Game) return Action::None;
     if (hit(kButtons[0].dir, 0, kButtons[0].dy, p.x, p.y)) return Action::Pause;
+    if (hit(kButtons[1].dir, 0, kButtons[1].dy, p.x, p.y)) return Action::Save;
+    if (hit(kButtons[2].dir, 0, kButtons[2].dy, p.x, p.y)) return Action::Load;
     if (hit(kButtons[3].dir, 0, kButtons[3].dy, p.x, p.y)) return Action::Quit;
     return Action::None;
 }

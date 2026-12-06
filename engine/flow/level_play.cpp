@@ -175,6 +175,13 @@ void LevelPlay::update(int ms, const LevelInput& in) {
 
     handle_pointer(in);
     game_.tick(uint32_t(ms));
+    settle();
+    grunt_animation_sounds();
+    object_animation_sounds();
+    update_ambient();
+}
+
+void LevelPlay::settle() {
     apply_changes();
     handle_events();
     update_poses();
@@ -193,9 +200,40 @@ void LevelPlay::update(int ms, const LevelInput& in) {
         checkpoint_.deaths = deaths_;
         log_line("Kontrollpunkt gesichert (Levelzeit %u ms)", game_.time_ms());
     }
-    grunt_animation_sounds();
-    object_animation_sounds();
-    update_ambient();
+}
+
+SaveGame LevelPlay::save_state() const {
+    SaveGame s;
+    s.level_path = path_;
+    s.time_ms = game_.time_ms();
+    s.cam_x = cam_x();
+    s.cam_y = cam_y();
+    s.commands = game_.commands();
+    return s;
+}
+
+void LevelPlay::restore_from(const SaveGame& s) {
+    SoundSink* sink = sink_;
+    sink_ = nullptr;  // stumm nachspielen
+    auto advance_to = [&](uint32_t t) {
+        while (game_.time_ms() < t) {
+            game_.tick((std::min)(100u, t - game_.time_ms()));
+            settle();
+        }
+    };
+    for (const GameCommand& c : s.commands) {
+        advance_to(c.time_ms);
+        game_.apply(c);
+    }
+    advance_to(s.time_ms);
+    sink_ = sink;
+    help_text_.clear();
+    help_due_ms_ = -1;
+    pickup_anim_.clear();
+    grunt_sounds_.clear();
+    set_camera(s.cam_x, s.cam_y);
+    update_poses();
+    log_line("Spielstand geladen: %zu Befehle, Levelzeit %u ms", s.commands.size(), game_.time_ms());
 }
 
 void LevelPlay::show_target(int wx, int wy, bool use_tool) {
@@ -220,7 +258,8 @@ SideBar::Action LevelPlay::bar_input(const PointerInput& p) {
     if (p.left && m.scale > 0 && p.x >= m.x && p.y >= m.y && p.x < m.x + m.w && p.y < m.y + m.h && bar_->dragging() < 0)
         set_camera(int((p.x - m.x) / m.scale * 32) - play_w() / 2, int((p.y - m.y) / m.scale * 32) - view_h_ / 2);
     const SideBar::Action a = bar_->update(p, play_w(), game_);
-    if (a != SideBar::Action::None) log_line("Seitenleiste: %s", a == SideBar::Action::Pause ? "Pause" : "Quit");
+    static const char* const kNames[] = {"", "Pause", "Quit", "Save", "Load"};
+    if (a != SideBar::Action::None) log_line("Seitenleiste: %s", kNames[int(a)]);
     // Chip aus der Maschine auf einen eigenen, ruhenden Grunt gezogen (Dizgruntled InputController.pickupChip).
     int slot = 0, x = 0, y = 0;
     if (bar_->take_drop(slot, x, y) && x >= 0 && x < play_w() && help_text_.empty()) {

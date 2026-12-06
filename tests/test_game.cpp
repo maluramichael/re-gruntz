@@ -537,6 +537,21 @@ GRUNTZ_TEST_DATA(game_win_level1) {
     check(g.state() == GameState::Won && exit && won,
           "9. Festung (29,27) erreicht: Level geschafft, Spielzeit " + num(g.time_ms()) + " ms");
     check(g.missing_assets() == 0, "alle Ton- und Bildpfade des Durchlaufs vorhanden");
+
+    // Speichern und Laden (Karte 3262) beruht darauf: dieselben Befehle zur selben Levelzeit auf einem frisch
+    // geladenen Level ergeben denselben Ausgang (Kampf, Schalter, Pfeile, Felsen, Festung).
+    Level1 r(game_dir);
+    auto advance = [&](uint32_t t) {
+        while (r.game.time_ms() < t) r.game.tick(std::min<uint32_t>(100, t - r.game.time_ms()));
+    };
+    for (const GameCommand& c : g.commands()) {
+        advance(c.time_ms);
+        r.game.apply(c);
+    }
+    advance(g.time_ms());
+    check(g.commands().size() >= 10 && r.game.state() == GameState::Won && r.game.time_ms() == g.time_ms() &&
+              r.game.coins() == g.coins() && r.game.tile(TilePos{8, 22}) == 1 && r.game.grunts().size() == g.grunts().size(),
+          "nachgespielt mit " + num(static_cast<long long>(g.commands().size())) + " Befehlen: gleicher Ausgang");
 }
 
 GRUNTZ_TEST_DATA(game_selection_and_determinism) {

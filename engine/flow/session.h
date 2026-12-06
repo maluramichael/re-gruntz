@@ -73,6 +73,11 @@ public:
     // die Vorgaben, nichts wird geschrieben (Hintergrundmodus).
     void set_options_file(const std::string& path);
     void apply_options();
+    // Spielstand (Karte 3262): Seitenleiste "Save Game" schreibt ihn nach path, "Load Game" und Einzelspieler
+    // LOADGAME laden ihn. Ohne Aufruf (Hintergrundmodus) wird nichts gespeichert.
+    void set_save_file(const std::string& path);
+    bool save_game();
+    bool load_game();
     bool paused() const { return paused_; }
     // Level von vorn (gleicher Pfad, ohne Ladebildschirm) bzw. zurück zum letzten Kontrollpunkt. false ohne Level
     // bzw. ohne erreichten Kontrollpunkt.
@@ -109,6 +114,7 @@ private:
     bool paused_ = false;
     std::string progress_path_;
     std::string options_path_;
+    std::string save_path_;
     int end_timer_ms_ = -1;
     bool quit_ = false;
     BootyStats last_booty_;

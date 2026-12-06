@@ -68,6 +68,8 @@ int run_session(const Options& opt, const GameData& data) {
     if (!background_mode()) session.set_progress_file(path_join(exe_directory(), "progress.ini"));
     // Optionen aus dem Menü (Lautstärke, Scrollgeschwindigkeit) in options.ini neben der Exe, ebenso nicht im Prüflauf.
     if (!background_mode()) session.set_options_file(path_join(exe_directory(), "options.ini"));
+    // Spielstand (Seitenleiste Save/Load, Einzelspieler LOADGAME) in savegame.txt neben der Exe.
+    if (!background_mode()) session.set_save_file(path_join(exe_directory(), "savegame.txt"));
 
     std::string hover_button;
     if (!opt.level.empty()) {

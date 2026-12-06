@@ -95,6 +95,7 @@
   "flow_pause",
   "flow_restart_from_checkpoint",
   "flow_restart_level",
+  "flow_save_load_game",
   "flow_unlock_levels",
   "frontend_fonts",
   "frontend_menu_flow",

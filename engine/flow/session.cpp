@@ -7,6 +7,7 @@
 
 #include "assets/rez_archive.h"
 #include "core/file.h"
+#include "flow/save_game.h"
 #include "core/log.h"
 #include "gfx/surface.h"
 #include "scene/sprite_cache.h"
@@ -46,6 +47,29 @@ void Session::set_options_file(const std::string& path) {
     read_game_options(path, o);
     frontend_.set_options(o);
     apply_options();
+}
+
+void Session::set_save_file(const std::string& path) {
+    save_path_ = path;
+    frontend_.set_can_load(file_exists(path));
+}
+
+bool Session::save_game() {
+    if (!level_ || save_path_.empty()) return false;
+    const bool ok = write_save_game(save_path_, level_->save_state());
+    log_line(ok ? "Spielstand gespeichert: %s" : "Spielstand nicht schreibbar: %s", save_path_.c_str());
+    if (ok) frontend_.set_can_load(true);
+    return ok;
+}
+
+bool Session::load_game() {
+    SaveGame s;
+    if (save_path_.empty() || !read_save_game(save_path_, s)) return false;
+    enter_level(s.level_path);
+    if (!level_) return false;
+    level_->restore_from(s);
+    paused_ = false;
+    return true;
 }
 
 void Session::apply_options() {
@@ -182,6 +206,8 @@ void Session::update(int ms, const SessionInput& in) {
             leave_level(false);
             return;
         }
+        if (bar == SideBar::Action::Save) save_game();
+        if (bar == SideBar::Action::Load && load_game()) return;
         const bool pause_press = eff.pause && !pause_was_down_;
         pause_was_down_ = eff.pause;
         if (pause_press || bar == SideBar::Action::Pause) {
@@ -226,6 +252,10 @@ void Session::update(int ms, const SessionInput& in) {
             log_line("Optionen nicht schreibbar: %s", options_path_.c_str());
     }
     if (r.action == FrontendResult::Action::Quit) quit_ = true;
+    if (r.action == FrontendResult::Action::LoadGame) {
+        log_line("Menü: Spielstand laden");
+        load_game();
+    }
     if (r.action == FrontendResult::Action::StartLevel) {
         log_line("Menü: Level %s", r.level_path.c_str());
         pending_level_ = r.level_path;

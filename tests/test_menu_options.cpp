@@ -11,6 +11,7 @@
 #include "check.h"
 #include "core/file.h"
 #include "core/game_options.h"
+#include "flow/save_game.h"
 #include "flow/session.h"
 
 using namespace gruntz;
@@ -150,4 +151,70 @@ GRUNTZ_TEST_DATA(feature_menu_custom_levels) {
     check(!s.frontend().level_won(path_join(dir, "MyQuest.wwd")) && s.frontend().unlocked() == 1, "eigenes Level schaltet nichts frei");
     std::remove(path_join(dir, "MyQuest.wwd").c_str());
     std::remove(path_join(dir, "MyBattle.wwd").c_str());
+}
+
+namespace {
+std::string pose_key(Session& s) {
+    std::string k;
+    for (const GruntPose& p : s.level()->game().poses())
+        k += num(p.id) + ":" + num(p.x) + "," + num(p.y) + "," + num(int(p.action)) + "," + p.tool + ";";
+    return k + "t=" + num(s.level()->game().time_ms()) + " coins=" + num(s.level()->game().coins());
+}
+}  // namespace
+
+// Flow | Save and load game: Seitenleiste Save Game schreibt Level und Befehle, Load Game bzw. Einzelspieler LOADGAME
+// spielt sie nach; danach stehen Grunts, Zeit und Münzen wie beim Speichern.
+GRUNTZ_TEST_DATA(flow_save_load_game) {
+    const std::string path = path_join(temp_dir("re-gruntz-test-save"), "savegame.txt");
+    std::remove(path.c_str());
+    const GameData data(game_dir);
+    Session s(data, 640, 480, nullptr);
+    s.set_save_file(path);
+    s.start_level("AREA1/WORLDZ/LEVEL1.WWD");
+    SessionInput idle;
+    for (int t = 0; t < 7000; t += 20) s.update(20, idle);
+    LevelPlay* lp = s.level();
+    int gx = 0, gy = 0;
+    check(lp->own_grunt_screen(1, gx, gy), "Grunt 1 sichtbar");
+    lp->game().select_rect(0, 0, lp->view().width(), lp->view().height());
+    lp->game().command_move(lp->cam_x() + gx + 96, lp->cam_y() + gy + 64);
+    for (int t = 0; t < 3000; t += 20) s.update(20, idle);
+    check(press(s, "TAB:GAMETAB") && press(s, "SAVE") && file_exists(path), "Save Game schreibt den Spielstand");
+    // Zum Vergleich genau jetzt speichern (der Knopf speichert vor dem Schritt seines Bilds).
+    check(s.save_game(), "speichern");
+    const std::string saved = pose_key(s);
+    SaveGame sg;
+    const bool read_ok = read_save_game(path, sg);
+    check(read_ok && sg.level_path == "AREA1/WORLDZ/LEVEL1.WWD" && sg.commands.size() >= 2,
+          "Datei lesbar: Level und " + num(static_cast<long long>(sg.commands.size())) + " Befehle");
+
+    lp->game().command_move(lp->cam_x() + gx - 64, lp->cam_y() + gy);
+    for (int t = 0; t < 4000; t += 20) s.update(20, idle);
+    check(pose_key(s) != saved, "danach weitergespielt, Zustand anders");
+    // Load Game lädt im Bild des Klicks; danach läuft das Loslassen noch einen Schritt.
+    ScriptStep st;
+    st.kind = ScriptStep::Kind::Button;
+    st.text = "LOAD";
+    SessionInput at;
+    check(s.locate(st, at.pointer.x, at.pointer.y), "Knopf Load Game gefunden");
+    s.update(16, at);
+    at.pointer.left = true;
+    s.update(16, at);
+    const std::string loaded = s.level() ? pose_key(s) : std::string();
+    check(loaded == saved, "Load Game: derselbe Zustand wie beim Speichern (" + loaded + ")");
+    at.pointer.left = false;
+    s.update(16, at);
+
+    SessionInput esc;
+    esc.escape = true;
+    for (int t = 0; t < 100; t += 20) s.update(20, idle);
+    s.update(20, esc);
+    s.update(20, idle);
+    s.jump_to("single");
+    s.update(16, idle);
+    const bool clicked = press(s, "LOADGAME");
+    // press läuft nach dem Laden noch einen Schritt (Loslassen): Levelzeit höchstens 20 ms weiter.
+    const uint32_t lt = s.level() ? s.level()->game().time_ms() : 0;
+    check(clicked && s.level() && lt >= sg.time_ms && lt <= sg.time_ms + 20, "Einzelspieler LOADGAME lädt den Stand (Levelzeit " + num(lt) + ")");
+    std::remove(path.c_str());
 }

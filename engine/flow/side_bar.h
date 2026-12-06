@@ -3,7 +3,8 @@
 // Multiplayer, Game). Bilder aus GAME/IMAGEZ/STATUSBAR, Lage und Inhalt der Reiter nach Dizgruntled draw/SideBar.ts
 // (Stellen relativ zur Mitte der Leiste, Bilder um ihren Anker gezeichnet). Gruntz: Öfen und Brunnen mit Goo;
 // Resource: Grunt-Maschine mit den 12 Plätzen und dem nächsten Megaphon-Gegenstand; Game: Warpsteine, Pause, Quit
-// (Save und Load sind gezeichnet, tun aber noch nichts, Karte 3262). Statz und Multiplayer zeigen nur den Rahmen.
+// (Save und Load speichern bzw. laden den Spielstand über die Session, Karte 3262). Statz und Multiplayer zeigen nur
+// den Rahmen.
 #include <string>
 
 #include "flow/pointer.h"
@@ -20,7 +21,7 @@ public:
     static constexpr int kWidth = 160;
     static constexpr int kHeight = 480;
     enum class Tab { Gruntz, Resource, Statz, Multiplayer, Game };
-    enum class Action { None, Pause, Quit };
+    enum class Action { None, Pause, Quit, Save, Load };
 
     explicit SideBar(SpriteCache& sprites) : sprites_(sprites) {}
 

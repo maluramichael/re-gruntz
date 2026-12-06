@@ -1,0 +1,30 @@
+#pragma once
+// Spielstand (Karte 3262): Level, Levelzeit, Kamera und die Befehle des Spielers (GameCommand). Laden startet das Level
+// neu und spielt die Befehle zu ihren Zeiten nach (LevelPlay::restore_from); die Logik ist deterministisch (feste
+// Schritte, eigener Zufallsgenerator), das Ergebnis also derselbe Zustand. Eigene Textdatei neben der Exe, nicht das
+// Format des Originals (Slot1.sav ...), das wir nicht lesen.
+//   re-gruntz save 1
+//   level <pfad>
+//   time <ms>
+//   camera <x> <y>
+//   <ms> <art> <a> <b> <c> <d> <add>     je Befehl, art ist der Buchstabe aus GameCommand::Kind
+#include <cstdint>
+#include <string>
+#include <vector>
+
+#include "game/game.h"
+
+namespace gruntz {
+
+struct SaveGame {
+    std::string level_path;
+    uint32_t time_ms = 0;
+    int cam_x = 0, cam_y = 0;
+    std::vector<GameCommand> commands;
+};
+
+bool write_save_game(const std::string& path, const SaveGame& s);
+// false, wenn die Datei fehlt oder nicht passt (s bleibt dann unbrauchbar).
+bool read_save_game(const std::string& path, SaveGame& s);
+
+}  // namespace gruntz

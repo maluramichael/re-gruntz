@@ -403,7 +403,7 @@ void Frontend::layout_page() {
     case Page::SinglePlayer:
         add_button("QUICKSTART", true);
         add_button("QUESTZ", true);
-        add_button("LOADGAME", false);
+        add_button("LOADGAME", can_load_);
         add_button("CUSTOMLEVELZ", true);
         add_button("BATTLEZ", false);
         add_button("BACK", true);
@@ -545,6 +545,7 @@ FrontendResult Frontend::click(const Button& b) {
         if (id == "QUICKSTART") enter_loading(level_path((quick_ - 1) / 4 + 1, (quick_ - 1) % 4 + 1), (quick_ - 1) / 4 + 1);
         else if (id == "QUESTZ") enter_page(Page::Questz);
         else if (id == "CUSTOMLEVELZ") enter_page(Page::Custom);
+        else if (id == "LOADGAME") r.action = FrontendResult::Action::LoadGame;
         break;
     case Page::Questz:
         if (id == "TRAINING") enter_page(Page::Area, 0);
