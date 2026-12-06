@@ -12,10 +12,14 @@ You need your own copy of Gruntz. No game data is included.
 ## Status
 
 <!-- status:start -->
-**Features: 109 of 155 (70 %).** Data 3/3, Display 7/7, Interface 4/10, Menu 9/13, Rules 19/19, Objects 3/17, Tools 20/21, Toys 10/10, Powerups 7/7, Curses 0/4, Items 5/6, Combat 4/4, AI 13/16, Flow 1/8, Sound 4/5, Multiplayer 0/3, Extras 0/2. As of 2026-12-05 20:38, details in [docs/progress.md](docs/progress.md).
+**Features: 110 of 155 (71 %).** Data 3/3, Display 7/7, Interface 4/10, Menu 9/13, Rules 19/19, Objects 3/17, Tools 20/21, Toys 10/10, Powerups 7/7, Curses 0/4, Items 5/6, Combat 4/4, AI 13/16, Flow 1/8, Sound 4/5, Multiplayer 0/3, Extras 1/2. As of 2026-12-06 15:59, details in [docs/progress.md](docs/progress.md).
 
 ![Progress](docs/progress.svg)
 <!-- status:end -->
+
+## Installing
+
+Download `re-gruntz-setup.exe` from the [releases](https://github.com/maluramichael/re-gruntz/releases) (or the artifact of the latest build run), start it and pick your Gruntz folder (the one with `GRUNTZ.REZ` and `GRUNTZ.VRZ`). It checks the game version (CD 1.00 and patch 1.01 are known), installs re-gruntz for your user only to `%LOCALAPPDATA%\Programs\re-gruntz` without admin rights and adds a Start menu entry. Your Gruntz installation is not changed. The setup is not signed, so Windows SmartScreen warns on the first start.
 
 Plan, sources and findings (in German): [`docs/xp-build.md`](docs/xp-build.md) and the module notes in [`docs/`](docs).
 

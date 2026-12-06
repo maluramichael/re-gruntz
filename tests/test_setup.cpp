@@ -34,3 +34,45 @@ GRUNTZ_TEST_DATA(setup_known_version) {
     const FolderCheck c = check_game_dir(widen(game_dir));
     check(c.state == FolderState::Known && c.version == L"1.01", "Gruntz 1.01 erkannt (exe " + c.exe_sha256 + ")");
 }
+
+namespace {
+// Startet re-gruntz-setup.exe (liegt neben gruntz_test.exe, tools/build.ps1) still und liefert den Exitcode, -1 wenn
+// es nicht startet.
+int run_setup_quiet(const std::string& game) {
+    char self[MAX_PATH] = {};
+    GetModuleFileNameA(nullptr, self, MAX_PATH);
+    std::string exe = self;
+    exe = exe.substr(0, exe.find_last_of("\\/") + 1) + "re-gruntz-setup.exe";
+    std::string line = "\"" + exe + "\" /S /game \"" + game + "\"";
+    STARTUPINFOA si = {};
+    si.cb = sizeof(si);
+    PROCESS_INFORMATION pi = {};
+    if (!CreateProcessA(exe.c_str(), &line[0], nullptr, nullptr, FALSE, CREATE_NO_WINDOW, nullptr, nullptr, &si, &pi))
+        return -1;
+    WaitForSingleObject(pi.hProcess, 30000);
+    DWORD code = 0;
+    GetExitCodeProcess(pi.hProcess, &code);
+    CloseHandle(pi.hThread);
+    CloseHandle(pi.hProcess);
+    return int(code);
+}
+}  // namespace
+
+// Das Setup selbst verweigert still ohne Spieldaten (3) und bei unbekannter Fassung ohne /force (2). Installiert wird
+// dabei nichts; die echte Installation ist in docs/installer.md von Hand belegt (sie schriebe ins Benutzerprofil).
+GRUNTZ_TEST(setup_quiet_exit_codes) {
+    char tmp[MAX_PATH];
+    GetTempPathA(MAX_PATH, tmp);
+    const std::string dir = std::string(tmp) + "re-gruntz-setup-test";
+    CreateDirectoryA(dir.c_str(), nullptr);
+    check(run_setup_quiet(dir) == 3, "leerer Ordner: Exitcode 3");
+    for (const char* name : {"\\GRUNTZ.REZ", "\\GRUNTZ.VRZ"}) {
+        FILE* f = std::fopen((dir + name).c_str(), "wb");
+        std::fputs("x", f);
+        std::fclose(f);
+    }
+    check(run_setup_quiet(dir) == 2, "fremde Dateien: unbekannte Fassung, Exitcode 2");
+    DeleteFileA((dir + "\\GRUNTZ.REZ").c_str());
+    DeleteFileA((dir + "\\GRUNTZ.VRZ").c_str());
+    RemoveDirectoryA(dir.c_str());
+}

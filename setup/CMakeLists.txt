@@ -1,5 +1,18 @@
-# Setup für re-gruntz (docs/installer.md, Karte 3353). Bisher nur die Prüfung der Spielfassung, auch für gruntz_test
-# (tests/test_setup.cpp); re-gruntz-setup.exe selbst folgt nach re-sacredgold setup/.
+# re-gruntz-setup.exe: Setup für Tester ohne Build (docs/installer.md, Karte 3353). Bringt gruntz.exe als re-gruntz.exe
+# mit (RCDATA), keine Spieldateien. Gleiche XP-Bauweise wie die Engine (v141_xp, statische Runtime). Nach re-sacredgold setup/.
+set(GRUNTZ_VERSION "dev" CACHE STRING "Versionsnummer in Setup und Apps-Eintrag (tools/build.ps1 -Version)")
+
+# Prüfung der Spielfassung, auch für gruntz_test (tests/test_setup.cpp).
 add_library(gruntz_setup_check STATIC game_check.cpp game_check.h)
 target_include_directories(gruntz_setup_check PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(gruntz_setup_check PUBLIC advapi32)
+
+file(GENERATE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/payload-$<CONFIG>.rc"
+     CONTENT "2000 RCDATA \"$<TARGET_FILE:gruntz>\"\n")
+add_executable(re_gruntz_setup WIN32 setup.cpp setup.rc resource.h setup.manifest
+               "${CMAKE_CURRENT_BINARY_DIR}/payload-$<CONFIG>.rc")
+add_dependencies(re_gruntz_setup gruntz)
+set_target_properties(re_gruntz_setup PROPERTIES OUTPUT_NAME re-gruntz-setup
+                      LINK_FLAGS "/SUBSYSTEM:WINDOWS,5.01 /MANIFEST:NO /ENTRY:wWinMainCRTStartup")
+target_compile_definitions(re_gruntz_setup PRIVATE UNICODE _UNICODE REGRUNTZ_VERSION="${GRUNTZ_VERSION}")
+target_link_libraries(re_gruntz_setup PRIVATE gruntz_setup_check shell32 ole32 user32)
