@@ -26,6 +26,7 @@ Abhängigkeiten: `flow` nutzt `game`, `scene`, `anim`, `frontend`, `audio/sound_
 | Frontend (Titel, Menü, Hilfe, Abspann) | `Frontend::update` mit Maus und Esc; `StartLevel` setzt das Level als ausstehend |
 | Freischalten | Level 1 bis `unlocked` wählbar, ein Gebiet ab seinem ersten Level, Training immer; Sieg in Level N schaltet N + 1 frei, Schnellstart nimmt das höchste freie Level. `gruntz.exe` liest und schreibt `progress.ini` neben der Exe (`unlocked = N`), im Hintergrundmodus ist alles frei (Karte 3262, Test `flow_unlock_levels`) |
 | Pause | P hält das Level an und lässt es weiterlaufen, ohne Anzeige; die Taste ist vermutet, nicht am Original geprüft (Test `flow_pause`) |
+| Kontrollpunkt und Neustart | Beim Ereignis `Checkpoint` sichert `LevelPlay` Spiel (`Game::snapshot`, Kopie des ganzen Zustands wie Dizgruntled `saveLevel`), Ansicht, Kamera und Tode; `Session::restart_from_checkpoint` setzt alles zurück, `Session::restart_level` lädt das Level neu. Vorläufig auf den Tasten C und R, bis das Spielmenü (Karte 3263) Knöpfe hat; wie das Original nach einer Niederlage fragt, ist nicht geprüft (Tests `flow_restart_from_checkpoint`, `flow_restart_level`) |
 | Laden | Frontend zeigt den Ladebildschirm; im nächsten Schritt lädt `LevelPlay` (blockiert, die Bildzeit danach wird auf 100 ms gekappt) |
 | Level | `LevelPlay::update`; Esc: `Frontend::show_menu` (Levelwahl des Gebiets); `Won`: sofort `show_booty` (die Logik meldet Won erst nach der Abgangsanimation); `Lost`: nach 2 s `show_booty` |
 | Booty | Klick: Levelwahl des Gebiets |

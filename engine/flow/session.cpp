@@ -48,6 +48,25 @@ bool Session::jump_to(const std::string& target) { return frontend_.jump_to(targ
 
 void Session::start_level(const std::string& level_path) { enter_level(level_path); }
 
+bool Session::restart_level() {
+    if (!level_) return false;
+    const std::string path = level_->path();
+    log_line("Level %s neu", path.c_str());
+    if (sink_) sink_->stop_all();
+    level_.reset();
+    music_.clear();
+    paused_ = false;
+    enter_level(path);
+    return true;
+}
+
+bool Session::restart_from_checkpoint() {
+    if (!level_ || !level_->restore_checkpoint()) return false;
+    paused_ = false;
+    end_timer_ms_ = -1;
+    return true;
+}
+
 void Session::set_progress_file(const std::string& path) {
     progress_path_ = path;
     int unlocked = 1;
@@ -140,6 +159,11 @@ void Session::update(int ms, const SessionInput& in) {
             paused_ = !paused_;
             log_line(paused_ ? "Pause" : "weiter");
         }
+        const bool restart_press = eff.restart && !restart_was_down_, checkpoint_press = eff.checkpoint && !checkpoint_was_down_;
+        restart_was_down_ = eff.restart;
+        checkpoint_was_down_ = eff.checkpoint;
+        if (restart_press && restart_level()) return;
+        if (checkpoint_press && restart_from_checkpoint()) return;
         if (paused_) return;  // Spiel, Kamera und Ton stehen; gezeichnet wird weiter dasselbe Bild
         LevelInput li;
         li.pointer = eff.pointer;

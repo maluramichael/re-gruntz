@@ -154,6 +154,8 @@ int run_session(const Options& opt, const GameData& data) {
             in.pointer.shift = window.key_down(VK_SHIFT);
             in.escape = in.escape || window.key_down(VK_ESCAPE);
             in.pause = window.key_down('P');
+            in.restart = window.key_down('R');
+            in.checkpoint = window.key_down('C');
             in.scroll_left = window.key_down(VK_LEFT) || window.key_down('A');
             in.scroll_right = window.key_down(VK_RIGHT) || window.key_down('D');
             in.scroll_up = window.key_down(VK_UP) || window.key_down('W');

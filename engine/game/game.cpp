@@ -272,7 +272,7 @@ struct Game::Impl {
     // Level
     int32_t w = 0, h = 0;
     std::vector<int32_t> tiles;
-    std::unique_ptr<TileRules> rules;
+    std::shared_ptr<const TileRules> rules;  // geteilt: Schnappschüsse (Kontrollpunkt) kopieren Impl
     std::vector<int32_t> occ;  // Grunt-Nummer je Kachel, 0 = frei
     // Objekte
     std::vector<Grunt> grunts;
@@ -2403,7 +2403,7 @@ struct Game::Impl {
 
     void load(const GameData& data, const WwdLevel& level) {
         build_asset_index(data);
-        rules = std::make_unique<TileRules>(level_area_number(level));
+        rules = std::make_shared<const TileRules>(level_area_number(level));
         const WwdPlane& plane = level.main_plane();
         if (plane.tile_width != kTileSize || plane.tile_height != kTileSize)
             throw std::runtime_error("Spiellogik: Hauptebene hat keine 32er Kacheln");
@@ -2569,6 +2569,18 @@ struct Game::Impl {
 };
 
 Game::Game() : impl_(std::make_unique<Impl>()) {}
+
+std::shared_ptr<const Game::Impl> Game::snapshot() const {
+    auto s = std::make_shared<Impl>(*impl_);
+    s->events.clear();
+    s->tile_changes.clear();
+    s->object_changes.clear();
+    return s;
+}
+
+void Game::restore(const std::shared_ptr<const Impl>& s) {
+    if (s) impl_ = std::make_unique<Impl>(*s);
+}
 Game::~Game() = default;
 
 void Game::load(const GameData& data, const WwdLevel& level) {

@@ -589,3 +589,50 @@ GRUNTZ_TEST_DATA(flow_pause) {
     for (int t = 0; t < 1000; t += 20) s.update(20, in);
     check(!s.paused() && s.level()->game().time_ms() - paused >= 980, "weiter: Spielzeit läuft wieder");
 }
+
+// Flow | Restart from checkpoint: Game::snapshot sichert den ganzen Spielzustand, restore setzt Grunt, Kachel und
+// Zeit zurück; LevelPlay sichert so beim Ereignis Checkpoint (mit Ansicht und Kamera).
+GRUNTZ_TEST_DATA(flow_restart_from_checkpoint) {
+    const GameData data(game_dir);
+    Session s(data, 640, 480, nullptr);
+    s.start_level("AREA1/WORLDZ/LEVEL1.WWD");
+    SessionInput in;
+    for (int t = 0; t < 7000; t += 20) s.update(20, in);
+    Game& g = s.level()->game();
+    int32_t id = 0;
+    TilePos start;
+    for (const GruntInfo& i : g.grunts())
+        if (i.team == 0 && !id) id = i.id, start = i.tile;
+    const auto saved = g.snapshot();
+    const uint32_t saved_time = g.time_ms();
+    const TilePos far{start.x + 3, start.y};
+    const int32_t old_tile = g.tile(far);
+    g.select(id);
+    g.command_move(tile_center(start.x + 2), tile_center(start.y));
+    g.set_tile(far, g.rules().first_tile_of("ROCK"));
+    for (int t = 0; t < 3000; t += 20) s.update(20, in);
+    GruntInfo moved;
+    g.grunt(id, moved);
+    check(moved.tile != start, "Grunt ist gelaufen");
+    s.level()->game().restore(saved);
+    GruntInfo back;
+    s.level()->game().grunt(id, back);
+    check(back.tile == start && s.level()->game().tile(far) == old_tile && s.level()->game().time_ms() == saved_time,
+          "zurück: Grunt am Start, Kachel wie vorher, Zeit " + num(s.level()->game().time_ms()));
+    check(!s.restart_from_checkpoint(), "ohne erreichten Kontrollpunkt: kein Zurück über die Session");
+}
+
+// Flow | Restart level: Level von vorn, gleicher Pfad, Spielzeit wieder bei 0.
+GRUNTZ_TEST_DATA(flow_restart_level) {
+    const GameData data(game_dir);
+    Session s(data, 640, 480, nullptr);
+    s.start_level("AREA1/WORLDZ/LEVEL1.WWD");
+    SessionInput in;
+    for (int t = 0; t < 3000; t += 20) s.update(20, in);
+    in.restart = true;
+    s.update(20, in);
+    in.restart = false;
+    check(s.levels_started() == 2 && s.level() && s.level()->path() == "AREA1/WORLDZ/LEVEL1.WWD" &&
+              s.level()->game().time_ms() < 100,
+          "R: Level 1 neu, Spielzeit " + num(s.level() ? s.level()->game().time_ms() : 9999));
+}
