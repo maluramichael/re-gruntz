@@ -304,7 +304,7 @@ GRUNTZ_TEST_DATA(ui_minimap) {
     auto at = [&](int tx, int ty) { return s.pixels()[size_t(17 + 3 * ty + 1) * 640 + size_t(512 + 3 * tx + 1)]; };
     // Farben aus der Aufnahme des Originals: Boden, Wasser, eigener Grunt (orange), Gegner (violett), Fläche des Forts.
     check((at(0, 0) >> 16 & 0xFF) > (at(0, 0) & 0xFF) && (at(31, 0) & 0xFF) > (at(31, 0) >> 16 & 0xFF),
-          "Boden rötlich, Wasser bläulich (mittlere Kachelfarbe)");
+          "Boden rötlich, Wasser bläulich");
     check(at(15, 14) == 0xC06000 && at(2, 4) == 0xC06000 && at(4, 23) == 0x600060, "Gruntz als Kachel in der Teamfarbe");
     check(at(29, 27) == 0, "Fort: schwarze Fläche");
     // Kamera (220, 220): Kacheln 6 bis 21 sind angeschnitten, der Rahmen liegt bei x 530 und 577, y 35 und 82.
