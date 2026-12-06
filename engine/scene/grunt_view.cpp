@@ -1,6 +1,9 @@
 #include "scene/grunt_view.h"
 
+#include <cstdio>
+
 #include "core/log.h"
+#include "game/items.h"
 #include "scene/sprite_cache.h"
 
 namespace gruntz {
@@ -53,6 +56,14 @@ void GruntRenderer::collect(const GruntPose& pose, int32_t time_ms, std::vector<
     if (alive && pose.stamina < 20) {
         if (const Sprite* s = sprites_.image(grunt_stamina_image(pose.stamina)))
             out.push_back({s, pose.x, pose.y + kGruntStaminaOffsetY, false, DrawLayer::Overlay, 0, pose.y, seq++});
+    }
+    // Getragenes Spielzeug (Karte 3266, Michael 06.12.2026: aufgehobener Ball war nicht zu sehen).
+    if (pose.action != GruntAction::Death && !pose.held_toy.empty()) {
+        char path[96];
+        std::snprintf(path, sizeof(path), "GAME/IMAGEZ/STATUSBAR/TABZ/STATZTAB/SMALLICONZ/FRAME%03d.PID",
+                      int(pickup_index(pose.held_toy)));
+        if (const Sprite* s = sprites_.image(path))
+            out.push_back({s, pose.x, pose.y + kGruntToyOffsetY, false, DrawLayer::Overlay, 0, pose.y, seq++});
     }
 }
 
