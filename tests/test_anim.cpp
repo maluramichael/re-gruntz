@@ -321,3 +321,36 @@ GRUNTZ_TEST_DATA(anim_level1_preview_and_motion) {
     check(diff > 100, "LEVEL1 bei 0 ms und 300 ms unterscheiden sich in " + n(diff) + " Pixeln");
     check(view.grunts().fallbacks() == 0, "Vorschau-Grunts ohne Rückfall");
 }
+
+// Karte 3385: Ein Grunt mit Warpstone auf der linken mittleren Fortkachel steht vor dem Fortbild (Baum, Reifen), nicht
+// darunter. Maß: geänderte Pixel um den Grunt gegenüber dem Bild ohne Grunt, verglichen mit demselben Grunt eine Kachel
+// unterhalb des Forts (dort liegt er sicher obenauf).
+GRUNTZ_TEST_DATA(anim_fort_grunt_in_front) {
+    const GameData data(game_dir);
+    const WwdLevel w = load_level(data, "AREA1/WORLDZ/LEVEL1.WWD");
+    int fx = -1, fy = -1;
+    for (const WwdObject& o : w.main_plane().objects)
+        if (o.logic == "ExitTrigger") fx = o.x, fy = o.y;
+    check(fx >= 0, "LEVEL1 hat ein Fort");
+    if (fx < 0) return;
+    SpriteCache sprites(data);
+    LevelView view(sprites, w);
+    const int cam_x = fx - 320, cam_y = fy - 240;
+    auto changed = [&](int gx, int gy) {
+        GruntPose g;
+        g.x = gx;
+        g.y = gy;
+        g.tool = "WARPSTONE";
+        Surface a(640, 480), b(640, 480);
+        view.draw(a, cam_x, cam_y, 0);
+        view.draw(b, cam_x, cam_y, 0, {g});
+        size_t d = 0;
+        for (int y = gy - cam_y - 24; y < gy - cam_y + 16; ++y)
+            for (int x = gx - cam_x - 16; x < gx - cam_x + 16; ++x)
+                d += a.pixels()[size_t(y * 640 + x)] != b.pixels()[size_t(y * 640 + x)];
+        return d;
+    };
+    const size_t in_fort = changed(fx - 32, fy), below = changed(fx, fy + 96);
+    check(below > 200 && in_fort * 10 >= below * 8,
+          "Grunt in der mittleren Fortreihe sichtbar: " + n(in_fort) + " Pixel, unter dem Fort " + n(below));
+}

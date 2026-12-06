@@ -82,7 +82,7 @@ LevelView::LevelView(SpriteCache& sprites, const WwdLevel& level) : sprites_(spr
                     p.order = objects_.back().order;
                     p.sort_y = objects_.back().sort_y;
                 } else {
-                    p.sort_y = sprite_bottom(*first, p.y);
+                    p.sort_y = v.sort_at_anchor ? p.y : sprite_bottom(*first, p.y);
                 }
                 p.seq = int(objects_.size());
                 objects_.push_back(p);

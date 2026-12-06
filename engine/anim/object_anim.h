@@ -40,6 +40,9 @@ struct ObjectVisual {
     DrawLayer layer = DrawLayer::Sorted;
     int floor_order = 0;
     std::string color;         // Teamfarbe (Palettenpräfix), leer = Grundfarbe
+    // Sortiert nach dem Ankerpunkt statt nach der Unterkante des Bilds. Nur das Fort: sein Bild reicht bis unter die
+    // untere Fortreihe, ein Grunt in der mittleren Reihe läge sonst darunter (Karte 3385).
+    bool sort_at_anchor = false;
 };
 
 // Darstellung eines Objekts der Hauptebene: leer = nicht zeichnen (kein Bild, Flag NoDraw, Editor-Marke).
