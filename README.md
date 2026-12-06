@@ -12,7 +12,7 @@ You need your own copy of Gruntz. No game data is included.
 ## Status
 
 <!-- status:start -->
-**Features: 142 of 155 (92 %).** Data 3/3, Display 7/7, Interface 8/10, Menu 12/13, Rules 19/19, Objects 15/17, Tools 21/21, Toys 10/10, Powerups 7/7, Curses 0/4, Items 5/6, Combat 4/4, AI 16/16, Flow 8/8, Sound 5/5, Multiplayer 0/3, Extras 2/2. As of 2026-12-06 18:27, details in [docs/progress.md](docs/progress.md).
+**Features: 150 of 155 (97 %).** Data 3/3, Display 7/7, Interface 8/10, Menu 12/13, Rules 19/19, Objects 16/17, Tools 21/21, Toys 10/10, Powerups 7/7, Curses 4/4, Items 6/6, Combat 4/4, AI 16/16, Flow 8/8, Sound 5/5, Multiplayer 2/3, Extras 2/2. As of 2026-12-06 21:11, details in [docs/progress.md](docs/progress.md).
 
 ![Progress](docs/progress.svg)
 <!-- status:end -->
@@ -69,4 +69,6 @@ MIT, see [`LICENSE`](LICENSE). Gruntz is a trademark of its respective owners.
 | ![Main menu](docs/images/menu.jpg)<br>Main menu | ![Level 1, the grunts arrive](docs/images/level1.jpg)<br>Level 1, the grunts arrive |
 | ![Level 6 (area 2)](docs/images/level6.jpg)<br>Level 6 (area 2) | ![Level 13 (area 4)](docs/images/level13.jpg)<br>Level 13 (area 4) |
 | ![Level 21 (area 6)](docs/images/level21.jpg)<br>Level 21 (area 6) | ![Level 29 (area 8)](docs/images/level29.jpg)<br>Level 29 (area 8) |
+| ![Battlez: choose a map](docs/images/battlez-menu.jpg)<br>Battlez: choose a map | ![Battlez Setup: opponents](docs/images/battlez-setup.jpg)<br>Battlez Setup: opponents |
+| ![Battlez: Rumble in the Rockz](docs/images/battlez-rumble.jpg)<br>Battlez: Rumble in the Rockz |  |
 <!-- gallery:end -->

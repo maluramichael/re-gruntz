@@ -244,6 +244,14 @@ bool Frontend::jump_to(const std::string& target) {
     else if (target == "moviez") enter_page(Page::Moviez);
     else if (target == "options") enter_page(Page::Options);
     else if (target == "custom") enter_page(Page::Custom);
+    else if (target == "battlez") enter_page(Page::Battlez);
+    else if (target == "battlesetup") {
+        scan_battlez_levels();
+        if (battlez_paths_.size() < 2) return false;
+        battle_pending_ = battlez_paths_[1];
+        battle_pending_area_ = battlez_areas_[1];
+        enter_page(Page::BattleSetup);
+    }
     else if (target == "help") {
         state_ = State::Help;
         time_ms_ = 0;

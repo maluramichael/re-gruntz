@@ -140,7 +140,7 @@ Karte 3264 unter `<bilder>/re-gruntz/3264/`: `optionen.png`, `eigene-level.png`,
 
 ## Offene Punkte
 
-- Battlez und Mehrspieler fehlen; die Knöpfe sind gesperrt. Optionen ohne eigene Stimmenlautstärke und ohne "High Detail" (beides im Dialog des Originals). Mehr als 8 eigene Level werden nicht geblättert.
+- Battlez: siehe docs/module-battlez.md (Kartenliste, Setup, Statz-Seite). Mehrspieler HOST und JOIN fehlen, die Knöpfe sind gesperrt (Karte 3440). Optionen ohne eigene Stimmenlautstärke und ohne "High Detail" (beides im Dialog des Originals). Mehr als 8 eigene Level werden nicht geblättert.
 - Quick Start startet immer Level 1 (kein Spielstand). Freischalten von Leveln fehlt, alle sind wählbar.
 - Bootybildschirm ohne Geheimbuchstaben W, A, R, P und ohne `MISSED`-Zeichen, ohne Glitzern (`GLITTER1.ANI`).
 - `STATEZ/BOOTY/SCREENZ/MULTI.PCX` und `CUSTOMLEVEL.PCX` werden noch nicht genutzt.

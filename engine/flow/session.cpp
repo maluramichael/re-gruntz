@@ -23,6 +23,12 @@ std::string find_level_path(const GameData& data, const std::string& level) {
     if (!numeric) {
         std::string p = normalize_rez_path(level);
         if (p.size() < 4 || p.compare(p.size() - 4, 4, ".WWD") != 0) p += ".WWD";
+        // Battlez-Karten haben Leerzeichen im Namen; auf der Kommandozeile geht auch "_" (-level GAME/BATTLEZ/RUMBLE_IN_THE_ROCKZ).
+        if (!data.find(p)) {
+            std::string alt = p;
+            std::replace(alt.begin(), alt.end(), '_', ' ');
+            if (data.find(alt)) return alt;
+        }
         return p;
     }
     const std::string name = "LEVEL" + level + ".WWD";

@@ -5,3 +5,6 @@ level6   | Level 6 (area 2)              | -level 6 -shot-at 9
 level13  | Level 13 (area 4)             | -level 13 -shot-at 9
 level21  | Level 21 (area 6)             | -level 21 -shot-at 9
 level29  | Level 29 (area 8)             | -level 29 -shot-at 9
+battlez-menu    | Battlez: choose a map           | -menu battlez -shot-at 3
+battlez-setup   | Battlez Setup: opponents        | -menu battlesetup -shot-at 3
+battlez-rumble  | Battlez: Rumble in the Rockz    | -level GAME/BATTLEZ/RUMBLE_IN_THE_ROCKZ -shot-at 5

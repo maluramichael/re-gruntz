@@ -95,7 +95,7 @@ Objects | Spotlights | feature_spotlight
 Objects | Object droppers | feature_object_dropper
 Objects | Grunt puddles | feature_grunt_puddles
 Objects | Grunt creation point (new grunts from goo) | feature_creation_point
-Objects | Fortress flags (Battlez) | -
+Objects | Fortress flags (Battlez) | display_battlez_conquer_recolor
 Objects | Voice triggers | feature_voice_trigger
 Objects | Ambient sounds | feature_ambient_sounds
 
@@ -142,17 +142,17 @@ Powerups | Conversion | powerup_conversion
 Powerups | Death touch | powerup_deathtouch
 Powerups | Roidz | powerup_roidz
 Powerups | Reactive armor | powerup_reactivearmor
-Curses | Black screen | -
-Curses | Minicam | -
-Curses | Random colorz | -
-Curses | Screen shake | -
+Curses | Black screen | display_battlez_curses,rules_battlez_curse_timer,rules_battlez_curse_pickup
+Curses | Minicam | display_battlez_curses,rules_battlez_curse_timer
+Curses | Random colorz | display_battlez_curses,rules_battlez_curse_timer
+Curses | Screen shake | display_battlez_curses,rules_battlez_curse_timer
 
 # Gegenstände
 Items | Coins | feature_coins
 Items | Secret letters W, A, R, P | feature_secret_letters
 Items | Health (small, medium, large) | item_health
 Items | Megaphone | item_megaphone
-Items | Stopwatch (time stop) | -
+Items | Stopwatch (time stop) | rules_stopwatch
 Items | Toy box | item_toybox
 
 # Kampf
@@ -198,8 +198,8 @@ Sound | Object and tool sounds | feature_object_sounds
 
 # Mehrspieler
 Multiplayer | Network game (LAN) | -
-Multiplayer | Battlez maps with computer players | -
-Multiplayer | Team colours per player | -
+Multiplayer | Battlez maps with computer players | feature_menu_battlez,rules_battlez_start,rules_battlez_goo_well,rules_battlez_conquer_fort,rules_battlez_win,rules_battlez_ai,flow_battlez_booty
+Multiplayer | Team colours per player | display_battlez_conquer_recolor
 
 # Drumherum
 Extras | Installer | setup_sha256_and_missing,setup_known_version,setup_quiet_exit_codes
