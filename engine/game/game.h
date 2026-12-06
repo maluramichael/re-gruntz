@@ -215,6 +215,12 @@ public:
         int well = 0;  // Goo im Brunnen 0 bis 100
         int forts = 0, kills = 0, made = 0, tools = 0, toys = 0, powerups = 0, curses = 0;  // Statistik der Booty-Seite
     };
+    // Zeitlimit (Stoppuhr): set_time_limit(0) schaltet es aus; der Gegenstand STOPWATCH addiert 60 s. time_left_ms ist
+    // 0 ohne Limit. Bei Ablauf sterben die eigenen Gruntz.
+    void set_time_limit(uint32_t ms);
+    uint32_t time_left_ms() const;
+    // Gegenstand auf den Boden legen (Tests, Schummeltasten), wirkt wie jeder andere beim Draufgehen.
+    bool drop_item(TilePos p, const std::string& item);
     enum Curse { BlackScreen = 0, MiniCam = 1, RandomColorz = 2, ScreenShake = 3 };
     bool is_battle() const;
     void start_battle(const BattleSetup& setup);

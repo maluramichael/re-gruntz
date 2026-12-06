@@ -152,7 +152,7 @@ enum class TaskKind : uint8_t {
     WormholeOpened, WormholeClose, WormholeGone, WormholeReopen, FinishTeleport,
     HazardEmit, HazardKill, HazardIdle, SpotCheck, SpotResume, MoverTick, UfoRotate, SlimeTick, BallMove, BallTick, BallGone, DropperTick, PoopSplat, PoopGone,
     TriggerDown, TriggerUp, TriggerLoop, SwitchEnable, Crumble, Tinkle, WinDone,
-    BattleTick, BattleExit, BattleEnd,
+    BattleTick, BattleExit, BattleEnd, TimeUp,
 };
 
 struct Task {
@@ -1362,6 +1362,8 @@ struct Game::Impl {
                 if (it.item == "TOYBOX" && !it.toy.empty()) {
                     g.toy = it.toy;
                     g.spell = it.spell;
+                } else if (it.item == "STOPWATCH") {
+                    add_time(kStopwatchMs);
                 } else if (it.item == "MEGAPHONEZ" && g.team == 0) {
                     schedule(kMegaphoneDelay, Task{TaskKind::Megaphone, 0, 0, {}, 0});
                 } else if (it.item == "HEALTH1") g.health = std::min(20, g.health + 5);
@@ -2892,6 +2894,7 @@ struct Game::Impl {
             case TaskKind::BattleTick: battle_tick(); return;
             case TaskKind::BattleExit: battle_exit(t.owner); return;
             case TaskKind::BattleEnd: battle_end(t.value); return;
+            case TaskKind::TimeUp: time_up(); return;
             case TaskKind::WinDone:
                 for (Grunt& g : grunts)
                     if (g.exiting) g.removed = true;
@@ -3729,6 +3732,13 @@ bool Game::give_tool(int32_t grunt_id, const std::string& tool) {
     return true;
 }
 
+void Game::set_time_limit(uint32_t ms) { impl_->set_time_limit(ms); }
+uint32_t Game::time_left_ms() const { return impl_->time_limit_end > impl_->now ? impl_->time_limit_end - impl_->now : 0; }
+bool Game::drop_item(TilePos p, const std::string& item) {
+    if (!impl_->valid(p)) return false;
+    impl_->add_item(p, item);
+    return true;
+}
 bool Game::is_battle() const { return impl_->battle; }
 void Game::start_battle(const BattleSetup& setup) { impl_->start_battle(setup); }
 Game::BattleTeamInfo Game::battle_team(int team) const {

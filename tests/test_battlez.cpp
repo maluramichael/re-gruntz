@@ -222,3 +222,43 @@ GRUNTZ_TEST_DATA(display_battlez_curses) {
     lp.draw(b);
     check(a.pixels()[240 * 640 + 200] != 0 && std::memcmp(a.pixels(), b.pixels(), size_t(640) * 480 * 4) != 0, "Wackeln: das Bild ändert sich von selbst");
 }
+
+// Rules | Curses: Ein Computergrunt auf einem Fluch-Symbol legt den Fluch 30 s auf den Menschen, nicht auf sich; die
+// Statistik zählt ihn. (Die Karten tragen die Flüche als InGameIcon, z. B. BLACKSCREEN, SCREENSHAKE.)
+GRUNTZ_TEST_DATA(rules_battlez_curse_pickup) {
+    const GameData data(game_dir);
+    Battle b(data);
+    TilePos at;
+    std::string kind;
+    for (const WwdObject& o : b.level.main_plane().objects)
+        if (o.logic == "InGameIcon" && o.image_set.find("SCREENSHAKE") != std::string::npos) {
+            at = tile_at(o.x, o.y);
+            kind = "SCREENSHAKE";
+            break;
+        }
+    check(!kind.empty(), "ein Fluch-Symbol auf der Karte");
+    b.game.place_grunt(b.any_grunt(1), TilePos{at.x, at.y}, true);
+    check(b.game.curse_remaining(0, Game::ScreenShake) > 29000, "Mensch verflucht (" + std::to_string(b.game.curse_remaining(0, Game::ScreenShake)) + " ms)");
+    check(b.game.curse_remaining(1, Game::ScreenShake) == 0 && b.game.curse_remaining(2, Game::ScreenShake) == 0, "der Aufheber und die anderen Computer nicht");
+    check(b.game.battle_team(1).curses == 1, "Statistik Cursez 1");
+}
+
+// Rules | Items: Stoppuhr. Mit Zeitlimit addiert sie eine Minute, bei Ablauf sterben die eigenen Gruntz; ohne Limit nichts.
+GRUNTZ_TEST_DATA(rules_stopwatch) {
+    const GameData data(game_dir);
+    Battle b(data);
+    const int32_t id = b.any_grunt(0);
+    GruntInfo gi;
+    check(b.game.grunt(id, gi), "Grunt da");
+    b.game.drop_item(TilePos{gi.tile.x + 1, gi.tile.y}, "STOPWATCH");
+    b.game.place_grunt(id, TilePos{gi.tile.x + 1, gi.tile.y}, true);
+    check(b.game.time_left_ms() == 0, "ohne Limit ändert die Stoppuhr nichts");
+    b.game.set_time_limit(10000);
+    run_ms(b.game, 3000);
+    check(b.game.time_left_ms() > 6900 && b.game.time_left_ms() <= 7000, "Zeitlimit läuft (" + std::to_string(b.game.time_left_ms()) + " ms)");
+    b.game.drop_item(TilePos{gi.tile.x + 2, gi.tile.y}, "STOPWATCH");
+    b.game.place_grunt(id, TilePos{gi.tile.x + 2, gi.tile.y}, true);
+    check(b.game.time_left_ms() > 66900, "Stoppuhr addiert 60 s (" + std::to_string(b.game.time_left_ms()) + " ms)");
+    run_ms(b.game, 68000);
+    check(b.game.time_left_ms() == 0 && b.game.battle_team(0).grunts == 0, "Zeit abgelaufen: die eigenen Gruntz sind tot");
+}

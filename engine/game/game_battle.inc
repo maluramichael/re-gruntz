@@ -331,3 +331,24 @@ void apply_curse(Grunt& g, const std::string& item) {
     for (int t = 0; t < 4; ++t)
         if (t != g.team && bt[t].in_game && !bt[t].defeated && bt[t].difficulty < 0) bt[t].curse_until[k] = now + kCurseMs;
 }
+
+// Zeitlimit und Stoppuhr (Karte 3406): FUN_0049bbc0 zeigt GAME_TIMER, bei 0 sterben die Gruntz des lokalen Teams
+// (FUN_0047a3e0, Tod vermutet); der Gegenstand STOPWATCH (0x4b) addiert StopwatchMinutes 1 / StopwatchSeconds 0
+// ([Powerupz]) und wirkt nur, wenn das Level ein Limit hat. Kein ausgelieferter Level hat eins (alle 54 geprüft).
+static constexpr uint32_t kStopwatchMs = 60000;
+uint32_t time_limit_end = 0;  // Levelzeit, zu der die Zeit abläuft, 0 = kein Limit
+void set_time_limit(uint32_t ms) {
+    time_limit_end = ms ? now + ms : 0;
+    if (ms) schedule(ms, Task{TaskKind::TimeUp, 0, 0, {}, 0});
+}
+void add_time(uint32_t ms) {
+    if (!time_limit_end || state != GameState::Running) return;
+    time_limit_end += ms;
+    schedule(time_limit_end - now, Task{TaskKind::TimeUp, 0, 0, {}, 0});
+}
+void time_up() {
+    if (!time_limit_end || now < time_limit_end || state != GameState::Running) return;
+    time_limit_end = 0;
+    for (Grunt& g : grunts)
+        if (g.team == 0 && g.alive() && !g.exiting) explode(g);
+}
