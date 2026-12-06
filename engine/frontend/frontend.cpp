@@ -425,9 +425,9 @@ void Frontend::layout_page() {
         add_button("BACK", true);
         break;
     case Page::Moviez:
-        add_button("INTRO", false);
-        add_button("FINAL", false);
-        add_button("LOGO", false);
+        add_button("INTRO", movies_);
+        add_button("FINAL", movies_);
+        add_button("LOGO", movies_);
         add_button("CREDITZ", true);
         add_button("BACK", true);
         break;
@@ -555,7 +555,10 @@ FrontendResult Frontend::click(const Button& b) {
         if (id.compare(0, 5, "STAGE") == 0) enter_loading(level_path(area_, id[5] - '0'), area_);
         break;
     case Page::Moviez:
-        if (id == "CREDITZ") {
+        if (id == "INTRO" || id == "FINAL" || id == "LOGO") {
+            r.action = FrontendResult::Action::PlayMovie;
+            r.level_path = id;
+        } else if (id == "CREDITZ") {
             state_ = State::Credits;
             time_ms_ = 0;
             buttons_.clear();

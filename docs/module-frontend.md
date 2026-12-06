@@ -106,7 +106,7 @@ Zustände: `Attract` (Titelbilder) → `Menu` (Seiten) → `Loading` → Ergebni
 | Custom Levelz | Questz-Level aus `<Spielordner>/Custom/*.wwd` als Schriftknöpfe mit dem Dateinamen (höchstens 8), Klick startet über den Ladebildschirm; Esc und Booty führen zurück auf diese Seite, Booty mit `CUSTOMLEVEL.PCX` |
 | Questz | Training und 8 Gebiete |
 | Gebiet | Stage 1 bis 4 (gesperrt, wenn das Level fehlt), darunter der Levelname des gewählten Stage |
-| Moviez | nur Creditz aktiv (Abspann aus `STATEZ/CREDITZ/CREDITZ.TXT` über `CREDITS.PCX`), Filme gesperrt (kein Smacker) |
+| Moviez | Creditz (Abspann aus `STATEZ/CREDITZ/CREDITZ.TXT` über `CREDITS.PCX`); Intro, Final, Logo spielen die Smacker-Filme, wenn `MOVIEZ/GRUNTZ.FEC` im Spielordner liegt, sonst gesperrt (`docs/module-movies.md`) |
 | Loading | Gebietsbild, Levelname, Ladebalken füllt sich in 1,5 s, dann `StartLevel` |
 | Booty | `BG.PCX`, "Booty!", Levelname, Time, Coinz, Secretz, Deathz, "PERFECT!" wenn alles gefunden, Münze im Loch |
 
@@ -140,7 +140,7 @@ Karte 3264 unter `<bilder>/re-gruntz/3264/`: `optionen.png`, `eigene-level.png`,
 
 ## Offene Punkte
 
-- Laden/Speichern, Battlez, Mehrspieler, Filme (Smacker) fehlen; die Knöpfe sind gesperrt. Optionen ohne eigene Stimmenlautstärke und ohne "High Detail" (beides im Dialog des Originals). Mehr als 8 eigene Level werden nicht geblättert.
+- Battlez und Mehrspieler fehlen; die Knöpfe sind gesperrt. Optionen ohne eigene Stimmenlautstärke und ohne "High Detail" (beides im Dialog des Originals). Mehr als 8 eigene Level werden nicht geblättert.
 - Quick Start startet immer Level 1 (kein Spielstand). Freischalten von Leveln fehlt, alle sind wählbar.
 - Bootybildschirm ohne Geheimbuchstaben W, A, R, P und ohne `MISSED`-Zeichen, ohne Glitzern (`GLITTER1.ANI`).
 - `STATEZ/BOOTY/SCREENZ/MULTI.PCX` und `CUSTOMLEVEL.PCX` werden noch nicht genutzt.

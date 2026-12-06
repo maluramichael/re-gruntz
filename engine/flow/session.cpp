@@ -38,7 +38,35 @@ Session::Session(const GameData& data, int width, int height, SoundSink* sink)
     // Eigene Level wie im Original unter <Spielordner>/Custom (neben GRUNTZ.REZ).
     std::string dir = data_.rez().file_path();
     const size_t cut = dir.find_last_of("/\\");
-    frontend_.set_custom_dir(path_join(cut == std::string::npos ? std::string(".") : dir.substr(0, cut), "Custom"));
+    const std::string game_dir = cut == std::string::npos ? std::string(".") : dir.substr(0, cut);
+    frontend_.set_custom_dir(path_join(game_dir, "Custom"));
+    movie_file_ = find_movie_file(game_dir);
+    log_line("Filme: %s", movie_file_.empty() ? ("keine unter " + game_dir + "/MOVIEZ").c_str() : movie_file_.c_str());
+    frontend_.set_movies_available(!movie_file_.empty());
+}
+
+bool Session::play_movies(const std::vector<std::string>& names) {
+    if (movie_file_.empty()) return false;
+    movie_queue_ = names;
+    return next_movie();
+}
+
+bool Session::next_movie() {
+    movie_.reset();
+    while (!movie_queue_.empty()) {
+        const std::string name = movie_queue_.front();
+        movie_queue_.erase(movie_queue_.begin());
+        try {
+            if (sink_) sink_->music("", "");
+            music_.clear();
+            movie_ = std::make_unique<MoviePlay>(movie_file_, movie_index(name), sink_);
+            movie_skip_armed_ = false;
+            return true;
+        } catch (const std::exception& ex) {
+            log_line("Film %s nicht spielbar: %s", name.c_str(), ex.what());
+        }
+    }
+    return false;
 }
 
 void Session::set_options_file(const std::string& path) {
@@ -150,6 +178,8 @@ void Session::leave_level(bool booty) {
         out << "unlocked = " << frontend_.unlocked() << "\n";
         log_line("Spielstand: Level 1 bis %d frei (%s)", frontend_.unlocked(), progress_path_.c_str());
     }
+    // Nach dem letzten Level das Finale (danach der Bootybildschirm; Reihenfolge vermutet).
+    const bool final_level = level_->state() == GameState::Won && level_->path() == "AREA8/WORLDZ/LEVEL32.WWD";
     if (booty) {
         last_booty_ = level_->booty();
         log_line("Level %s beendet (%s): %d ms, Münzen %d von %d, Geheimnisse %d von %d, %d Tode", level_->path().c_str(),
@@ -164,6 +194,7 @@ void Session::leave_level(bool booty) {
     if (sink_) sink_->stop_all();
     music_.clear();
     input_armed_ = false;
+    if (final_level) play_movies({"FINAL"});
 }
 
 void Session::update_music() {
@@ -182,6 +213,20 @@ void Session::update(int ms, const SessionInput& in) {
     if (!input_armed_) {
         eff.pointer.left = eff.pointer.right = false;
         eff.escape = false;
+    }
+
+    if (movie_) {
+        // Klick oder Esc überspringt (erst nach dem Loslassen der Taste, mit der der Film gestartet wurde).
+        const bool down = in.pointer.left || in.pointer.right || in.escape;
+        if (!down) movie_skip_armed_ = true;
+        const bool skip = movie_skip_armed_ && down;
+        if (skip || !movie_->update(ms)) {
+            if (!next_movie()) {
+                input_armed_ = false;  // die Taste zum Überspringen löst im Menü nichts aus
+                update_music();
+            }
+        }
+        return;
     }
 
     if (!pending_level_.empty()) {
@@ -263,6 +308,7 @@ void Session::update(int ms, const SessionInput& in) {
             log_line("Optionen nicht schreibbar: %s", options_path_.c_str());
     }
     if (r.action == FrontendResult::Action::Quit) quit_ = true;
+    if (r.action == FrontendResult::Action::PlayMovie) play_movies({r.level_path});
     if (r.action == FrontendResult::Action::LoadGame) {
         log_line("Menü: Spielstand laden");
         load_game();
@@ -275,6 +321,10 @@ void Session::update(int ms, const SessionInput& in) {
 }
 
 void Session::draw(Surface& target) {
+    if (movie_) {
+        movie_->draw(target);
+        return;
+    }
     if (level_ && pending_level_.empty()) {
         level_->draw(target);
         // Pause: Schriftzug "PAUSED" aus GAME/IMAGEZ/MESSAGEZ mittig über dem Spielfeld (Lage vermutet).

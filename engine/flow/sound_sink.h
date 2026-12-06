@@ -2,9 +2,12 @@
 // Ziel für Ton und Musik aus dem Spielablauf. gruntz.exe gibt es an AudioDevice und MusicPlayer weiter
 // (app/audio_sink), die Tests zeichnen die Aufrufe nur auf. So bleibt der Ablauf (engine/flow) ohne Tongerät prüfbar.
 #include <cstdint>
+#include <memory>
 #include <string>
 
 namespace gruntz {
+
+struct SoundClip;
 
 class SoundSink {
 public:
@@ -21,6 +24,12 @@ public:
     virtual void music(const std::string& intro, const std::string& theme) = 0;
     // Lautstärke der Optionen (0..1): sound für alle neuen Geräusche und Stimmen, music für die Musik (auch die
     // laufende). Vorgabe: nichts (Testsinks).
+    // Fertige Proben abspielen (Filmton, Karte 3265), einmal; 0 ohne Gerät. Vorgabe: nichts (Testsinks).
+    virtual Handle play_clip(std::shared_ptr<const SoundClip> clip, float volume) {
+        (void)clip;
+        (void)volume;
+        return 0;
+    }
     virtual void set_levels(float sound, float music) {
         (void)sound;
         (void)music;

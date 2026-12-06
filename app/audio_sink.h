@@ -21,6 +21,9 @@ public:
     void stop_all() override;
     void music(const std::string& intro, const std::string& theme) override;
     void set_levels(float sound, float music) override;
+    Handle play_clip(std::shared_ptr<const SoundClip> clip, float volume) override {
+        return audio_.mixer().play(clip, volume * sound_level_);
+    }
 
     AudioDevice& audio() { return audio_; }
     MusicPlayer& player() { return player_; }
