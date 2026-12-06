@@ -100,6 +100,8 @@
   "item_health",
   "item_megaphone",
   "item_toybox",
+  "launcher_play_starts_engine",
+  "launcher_settings_and_play",
   "level_view_resolves_images",
   "objects_brickz",
   "powerup_conversion",

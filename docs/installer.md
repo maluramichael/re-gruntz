@@ -1,15 +1,15 @@
 # Setup und automatischer Build (Stand 06.12.2026, Karte 3353)
 
-Nach re-sacredgold `setup/` und `docs/installer.md` (Playbook HANDBUCH.md Abschnitte 12 und 13). Eigenes Win32-Programm statt Installer-Baukasten, Engine als Ressource, Prüfung der Spielfassung per Hash, Protokoll in `%TEMP%`. Einen Launcher hat re-gruntz noch nicht (Abschnitt 11), die Verknüpfungen starten die Engine direkt.
+Nach re-sacredgold `setup/` und `docs/installer.md` (Playbook HANDBUCH.md Abschnitte 12 und 13). Eigenes Win32-Programm statt Installer-Baukasten, Engine als Ressource, Prüfung der Spielfassung per Hash, Protokoll in `%TEMP%`. Seit Karte 3331 bringt das Setup auch den Launcher mit (`docs/launcher.md`).
 
 ## Was das Setup tut
 
-`re-gruntz-setup.exe` (Quellen in `setup/`) ist ein Dialog, gebaut wie die Engine (v141_xp, statische Runtime, Subsystem 5.01, Manifest `asInvoker`). Es enthält `gruntz.exe` als `RCDATA` 2000, keine Spieldateien.
+`re-gruntz-setup.exe` (Quellen in `setup/`) ist ein Dialog, gebaut wie die Engine (v141_xp, statische Runtime, Subsystem 5.01, Manifest `asInvoker`). Es enthält `gruntz.exe` als `RCDATA` 2000 und `re-gruntz-launcher.exe` als 2001, keine Spieldateien.
 
 1. Gruntz-Ordner: vorbelegt aus dem eigenen Apps-Eintrag (Wert `GruntzDir`), sonst leer, "Browse..." wählt ihn. Keine Händler-Registry: ob und unter welcher Kennung Gruntz bei GOG oder Steam liegt, ist nicht geprüft.
 2. Prüfung (`setup/game_check.cpp`): `GRUNTZ.REZ` und `GRUNTZ.VRZ` müssen da sein, sonst bleibt Installieren aus. Danach SHA256 von `Gruntz.exe` und `GRUNTZ.REZ` gegen die bekannten Fassungen. Unbekannt: Hinweis mit beiden Hashes, Installieren erst nach Rückfrage.
-3. Installieren nach `%LOCALAPPDATA%\Programs\re-gruntz`: `re-gruntz.exe`, Kopie des Setups (für die Deinstallation), Verknüpfung `re-gruntz` im Startmenü und auf Wunsch auf dem Desktop (`re-gruntz.exe -data "<Spielordner>"`, Icon aus der Engine), Apps-Eintrag unter `HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\re-gruntz`.
-4. Deinstallieren (Knopf oder Apps-Eintrag): Engine, Verknüpfungen, `gruntz.log` und Apps-Eintrag weg. `gruntz.ini` bleibt, dann bleibt auch der Ordner. Die Setup-Kopie löscht sich über ein kurz wartendes `cmd`.
+3. Installieren nach `%LOCALAPPDATA%\Programs\re-gruntz`: `re-gruntz.exe`, `re-gruntz-launcher.exe`, Kopie des Setups (für die Deinstallation), Verknüpfung `re-gruntz` im Startmenü und auf Wunsch auf dem Desktop (auf den Launcher, ohne Argumente), `re-gruntz (direct)` im Startmenü (`re-gruntz.exe -data "<Spielordner>"`), Apps-Eintrag unter `HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\re-gruntz`.
+4. Deinstallieren (Knopf oder Apps-Eintrag): Engine, Launcher, Verknüpfungen, `gruntz.log` und Apps-Eintrag weg. `gruntz.ini` und `launcher.ini` bleiben, dann bleibt auch der Ordner. Die Setup-Kopie löscht sich über ein kurz wartendes `cmd`.
 
 Still: `re-gruntz-setup.exe /S /game <ordner> [/desktop] [/force]` und `/S /uninstall`. Exitcodes 0 ok, 1 Fehler, 2 unbekannte Fassung ohne `/force`, 3 keine Spieldaten. Protokoll in `%TEMP%\re-gruntz-setup.log`.
 

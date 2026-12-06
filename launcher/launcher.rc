@@ -1,0 +1,26 @@
+// Dialog, Icon und Manifest von re-gruntz-launcher.exe (rein ASCII, HANDBUCH.md Abschnitt 14).
+#include <windows.h>
+#include "launcher_resource.h"
+
+1 RT_MANIFEST "launcher.manifest"
+1 ICON "../app/gruntz.ico"
+
+IDD_LAUNCHER DIALOGEX 0, 0, 300, 172
+STYLE DS_MODALFRAME | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX
+CAPTION "re-gruntz"
+FONT 9, "Segoe UI", 400, 0, 1
+BEGIN
+    LTEXT           "Gruntz folder (the one with GRUNTZ.REZ and GRUNTZ.VRZ):", -1, 12, 10, 276, 10
+    EDITTEXT        IDC_GAME, 12, 22, 222, 14, ES_AUTOHSCROLL
+    PUSHBUTTON      "Browse...", IDC_BROWSE, 240, 21, 48, 16
+    LTEXT           "", IDC_STATUS, 12, 42, 276, 30
+    LTEXT           "Display:", -1, 12, 80, 70, 10
+    COMBOBOX        IDC_MODE, 90, 78, 120, 100, CBS_DROPDOWNLIST | WS_TABSTOP
+    LTEXT           "Alt+Enter switches to:", -1, 12, 98, 76, 10
+    COMBOBOX        IDC_FULLSCREEN, 90, 96, 120, 100, CBS_DROPDOWNLIST | WS_TABSTOP
+    AUTOCHECKBOX    "Scale pixels by whole factors (sharp)", IDC_INTEGER, 12, 116, 276, 12
+    AUTOCHECKBOX    "Blurred borders around the 640x480 menus", IDC_BORDERS, 12, 130, 276, 12
+    DEFPUSHBUTTON   "Play", IDOK, 112, 150, 56, 16
+    PUSHBUTTON      "Save", IDC_SAVE, 172, 150, 56, 16
+    PUSHBUTTON      "Exit", IDCANCEL, 232, 150, 56, 16
+END

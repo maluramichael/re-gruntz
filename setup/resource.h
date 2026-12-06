@@ -8,3 +8,5 @@
 #define IDC_UNINSTALL 1006
 // gruntz.exe als Payload (payload-<config>.rc, von setup/CMakeLists.txt erzeugt), installiert als re-gruntz.exe
 #define IDR_PAYLOAD 2000
+// re-gruntz-launcher.exe (launcher/, docs/launcher.md)
+#define IDR_LAUNCHER 2001
