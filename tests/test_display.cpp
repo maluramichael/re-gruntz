@@ -210,7 +210,8 @@ GRUNTZ_TEST(test_memory_limit_active) {
     JOBOBJECT_EXTENDED_LIMIT_INFORMATION info = {};
     const bool ok = QueryInformationJobObject(nullptr, JobObjectExtendedLimitInformation, &info, sizeof(info), nullptr) != 0;
     const unsigned long long want = (std::min)(mb * 1024 * 1024, static_cast<unsigned long long>(static_cast<SIZE_T>(-1)));
-    check(ok && (info.BasicLimitInformation.LimitFlags & JOB_OBJECT_LIMIT_PROCESS_MEMORY) &&
-              info.ProcessMemoryLimit == want,
+    // Windows rundet auf ganze Seiten ab (CI, 32 Bit: 0xFFFFFFFF wird 0xFFFFF000).
+    const unsigned long long got = info.ProcessMemoryLimit;
+    check(ok && (info.BasicLimitInformation.LimitFlags & JOB_OBJECT_LIMIT_PROCESS_MEMORY) && got <= want && want - got < 4096,
           "Job Object begrenzt den Prozess auf " + std::to_string(info.ProcessMemoryLimit / (1024 * 1024)) + " MB");
 }
