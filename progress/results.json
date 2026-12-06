@@ -76,6 +76,8 @@
   "feature_step_switch",
   "feature_timer_switch",
   "feature_voices",
+  "flow_pause",
+  "flow_unlock_levels",
   "frontend_fonts",
   "frontend_menu_flow",
   "frontend_pcx_all",

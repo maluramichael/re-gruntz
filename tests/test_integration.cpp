@@ -1,6 +1,8 @@
 // Integration (engine/flow): Mausumrechnung, Klick und Rahmen, Testskript, Tonlage, Kachel- und Objektwechsel in der
 // Levelansicht und der ganze Ablauf Menü -> Level -> Booty ohne Fenster und ohne Tongerät gegen die echten Spieldaten.
 #include <algorithm>
+#include <cstdio>
+#include <cstdlib>
 #include <map>
 #include <stdexcept>
 #include <string>
@@ -526,4 +528,64 @@ GRUNTZ_TEST_DATA(integration_tool_use) {
         if (p.path.find("SHOVELGRUNTUI1") != std::string::npos) ++digs;
     check(digs >= 1 && dirt && play.view().tile(hole.x, hole.y) == 196,
           "Schaufel (" + shovel_ani + "): " + num(digs) + " Grabtöne aus dem ANI-Ereignis, Erde als Effekt, Loch (196)");
+}
+
+namespace {
+bool enabled(const Frontend& f, const std::string& id) {
+    for (const Frontend::ButtonInfo& b : f.buttons())
+        if (b.id == id) return b.enabled;
+    return false;
+}
+}  // namespace
+
+// Flow | Unlock levels and areas (Karte 3262): ohne Spielstand nur Level 1 (Training immer), ein Sieg schaltet das
+// nächste frei, mit Level 4 das nächste Gebiet; progress.ini wird gelesen, Schnellstart nimmt das höchste freie Level.
+GRUNTZ_TEST_DATA(flow_unlock_levels) {
+    const GameData data(game_dir);
+    const char* tmp = std::getenv("TEMP");
+    const std::string file = std::string(tmp ? tmp : ".") + "/re-gruntz-progress-test.ini";
+    std::remove(file.c_str());
+    Session s(data, 640, 480, nullptr);
+    s.set_progress_file(file);
+    Frontend& f = s.frontend();
+    f.jump_to("questz");
+    check(enabled(f, "TRAINING") && enabled(f, "AREA1") && !enabled(f, "AREA2"), "ohne Spielstand: Training und Gebiet 1");
+    f.jump_to("area1");
+    check(enabled(f, "STAGE1") && !enabled(f, "STAGE2"), "Gebiet 1: nur Level 1");
+    check(f.level_won("AREA1/WORLDZ/LEVEL1.WWD") && f.unlocked() == 2, "Sieg in Level 1 schaltet Level 2 frei");
+    f.level_won("AREA1/WORLDZ/LEVEL4.WWD");
+    f.jump_to("questz");
+    check(enabled(f, "AREA2") && !enabled(f, "AREA3"), "Sieg in Level 4: Gebiet 2 frei");
+    FILE* out = std::fopen(file.c_str(), "wb");
+    std::fputs("unlocked = 6\n", out);
+    std::fclose(out);
+    Session t(data, 640, 480, nullptr);
+    t.set_progress_file(file);
+    std::remove(file.c_str());
+    check(t.frontend().unlocked() == 6, "progress.ini: Level 1 bis 6 frei");
+    ScriptPlayer quick(parse_script("t=100:click 320 240; t=400:button SINGLEPLAYER; t=700:button QUICKSTART"));
+    int32_t clock = 0;
+    run_frames(t, &quick, clock, 5000, [&] { return t.mode() == Session::Mode::Level; });
+    check(t.level() && t.level()->path() == "AREA2/WORLDZ/LEVEL6.WWD", "Schnellstart: Level 6");
+}
+
+// Flow | Pause: P hält das Level an (Spielzeit steht), noch einmal P läuft weiter.
+GRUNTZ_TEST_DATA(flow_pause) {
+    const GameData data(game_dir);
+    Session s(data, 640, 480, nullptr);
+    s.start_level("AREA1/WORLDZ/LEVEL1.WWD");
+    SessionInput in;
+    for (int t = 0; t < 2000; t += 20) s.update(20, in);
+    const uint32_t before = s.level()->game().time_ms();
+    in.pause = true;
+    s.update(20, in);
+    in.pause = false;
+    for (int t = 0; t < 2000; t += 20) s.update(20, in);
+    const uint32_t paused = s.level()->game().time_ms();
+    check(s.paused() && paused - before <= 20, "angehalten: Spielzeit steht (" + num(paused - before) + " ms)");
+    in.pause = true;
+    s.update(20, in);
+    in.pause = false;
+    for (int t = 0; t < 1000; t += 20) s.update(20, in);
+    check(!s.paused() && s.level()->game().time_ms() - paused >= 980, "weiter: Spielzeit läuft wieder");
 }

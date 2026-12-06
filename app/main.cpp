@@ -64,6 +64,8 @@ int run_session(const Options& opt, const GameData& data) {
     if (!background_mode()) sink = std::make_unique<DeviceSink>(window.handle(), data);
     Session session(data, opt.width, opt.height, sink.get());
     session.set_blur_borders(opt.blur_borders);
+    // Freigeschaltete Level in progress.ini neben der Exe; Prüfläufe (Hintergrundmodus) haben alles frei.
+    if (!background_mode()) session.set_progress_file(path_join(exe_directory(), "progress.ini"));
 
     std::string hover_button;
     if (!opt.level.empty()) {
@@ -151,6 +153,7 @@ int run_session(const Options& opt, const GameData& data) {
         if (!script) {
             in.pointer.shift = window.key_down(VK_SHIFT);
             in.escape = in.escape || window.key_down(VK_ESCAPE);
+            in.pause = window.key_down('P');
             in.scroll_left = window.key_down(VK_LEFT) || window.key_down('A');
             in.scroll_right = window.key_down(VK_RIGHT) || window.key_down('D');
             in.scroll_up = window.key_down(VK_UP) || window.key_down('W');

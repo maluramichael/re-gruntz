@@ -1,6 +1,7 @@
 #include "flow/session.h"
 
 #include <algorithm>
+#include <fstream>
 #include <exception>
 #include <stdexcept>
 
@@ -47,6 +48,17 @@ bool Session::jump_to(const std::string& target) { return frontend_.jump_to(targ
 
 void Session::start_level(const std::string& level_path) { enter_level(level_path); }
 
+void Session::set_progress_file(const std::string& path) {
+    progress_path_ = path;
+    int unlocked = 1;
+    std::ifstream in(path);
+    std::string key, eq;
+    int value = 0;
+    while (in >> key >> eq >> value)
+        if (key == "unlocked" && eq == "=") unlocked = value;
+    frontend_.set_unlocked(unlocked);
+}
+
 void Session::enter_level(const std::string& level_path) {
     try {
         level_.reset();
@@ -67,6 +79,12 @@ void Session::enter_level(const std::string& level_path) {
 
 void Session::leave_level(bool booty) {
     if (!level_) return;
+    paused_ = false;
+    if (level_->state() == GameState::Won && frontend_.level_won(level_->path()) && !progress_path_.empty()) {
+        std::ofstream out(progress_path_, std::ios::trunc);
+        out << "unlocked = " << frontend_.unlocked() << "\n";
+        log_line("Spielstand: Level 1 bis %d frei (%s)", frontend_.unlocked(), progress_path_.c_str());
+    }
     if (booty) {
         last_booty_ = level_->booty();
         log_line("Level %s beendet (%s): %d ms, Münzen %d von %d, Geheimnisse %d von %d, %d Tode", level_->path().c_str(),
@@ -116,6 +134,13 @@ void Session::update(int ms, const SessionInput& in) {
             leave_level(false);
             return;
         }
+        const bool pause_press = eff.pause && !pause_was_down_;
+        pause_was_down_ = eff.pause;
+        if (pause_press) {
+            paused_ = !paused_;
+            log_line(paused_ ? "Pause" : "weiter");
+        }
+        if (paused_) return;  // Spiel, Kamera und Ton stehen; gezeichnet wird weiter dasselbe Bild
         LevelInput li;
         li.pointer = eff.pointer;
         li.scroll_left = eff.scroll_left;
