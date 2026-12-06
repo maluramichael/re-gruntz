@@ -55,7 +55,7 @@ Menu | Booty screen with level statistics | feature_menu_booty
 Menu | Options (sound, music, game settings) | feature_menu_options
 Menu | Custom levels | feature_menu_custom_levels
 Menu | Save and load game screens | -
-Menu | Moviez menu | -
+Menu | Moviez menu | feature_menu_moviez
 Menu | Help screens | feature_menu_help
 Menu | Credits | feature_menu_credits
 
@@ -187,7 +187,7 @@ Flow | Save and load game | flow_save_load_game,game_win_level1
 Flow | Pause | flow_pause
 Flow | Restart level | flow_restart_level
 Flow | Secret levels via warp letters | flow_secret_level
-Flow | Cutscenes (Smacker) | -
+Flow | Cutscenes (Smacker) | movie_smacker_decode
 
 # Ton
 Sound | Sound effects mixer | audio_wav_formats,audio_mixer

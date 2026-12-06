@@ -24,9 +24,9 @@ struct FrontendInput {
 
 // Ergebnis eines Schritts an den Aufrufer.
 struct FrontendResult {
-    enum class Action { None, StartLevel, Quit, LoadGame };
+    enum class Action { None, StartLevel, Quit, LoadGame, PlayMovie };
     Action action = Action::None;
-    std::string level_path;  // bei StartLevel: Archivpfad mit Endung, z. B. "AREA1/WORLDZ/LEVEL1.WWD"
+    std::string level_path;  // bei StartLevel: Archivpfad mit Endung, z. B. "AREA1/WORLDZ/LEVEL1.WWD"; bei PlayMovie der Film
 };
 
 // Werte für den Bootybildschirm nach einem Level (liefert die Spiellogik).
@@ -96,6 +96,11 @@ public:
     // "Battlez", vermutet) bleiben draußen (Karte 3406). Höchstens kCustomMax Einträge.
     static constexpr int kCustomMax = 8;
     // Einzelspieler LOADGAME ist wählbar, wenn ein Spielstand da ist (Session, Karte 3262); Klick meldet LoadGame.
+    // Moviez INTRO, FINAL, LOGO wählbar, wenn die Filmdatei da ist (Session, Karte 3265); Klick meldet PlayMovie.
+    void set_movies_available(bool on) {
+        movies_ = on;
+        if (state_ == State::Menu) layout_page();
+    }
     void set_can_load(bool on) {
         can_load_ = on;
         if (state_ == State::Menu) layout_page();
@@ -195,7 +200,8 @@ private:
     std::vector<std::string> custom_paths_;  // Dateipfade der Einträge CUSTOM1 ...
     std::vector<int> custom_areas_;
     bool custom_started_ = false;
-    bool can_load_ = false;            // laufendes bzw. letztes Level kam von der Seite Custom
+    bool can_load_ = false;
+    bool movies_ = false;            // laufendes bzw. letztes Level kam von der Seite Custom
     std::vector<std::string> sounds_;
 };
 

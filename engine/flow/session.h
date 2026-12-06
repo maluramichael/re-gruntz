@@ -7,6 +7,7 @@
 #include <string>
 
 #include "flow/level_play.h"
+#include "flow/movie_play.h"
 #include "flow/pointer.h"
 #include "flow/script.h"
 #include "flow/sound_sink.h"
@@ -79,6 +80,10 @@ public:
     void set_save_file(const std::string& path);
     bool save_game();
     bool load_game();
+    // Filme (Karte 3265): aus <Spielordner>/MOVIEZ (find_movie_file). play_movies spielt die Namen ("LOGO", "INTRO",
+    // "FINAL") nacheinander, Klick oder Esc überspringt einen. Moviez im Menü und das Finale nach Level 32 nutzen das.
+    bool play_movies(const std::vector<std::string>& names);
+    MoviePlay* movie() { return movie_.get(); }
     bool paused() const { return paused_; }
     // Level von vorn (gleicher Pfad, ohne Ladebildschirm) bzw. zurück zum letzten Kontrollpunkt. false ohne Level
     // bzw. ohne erreichten Kontrollpunkt.
@@ -116,6 +121,11 @@ private:
     std::string progress_path_;
     std::string options_path_;
     std::string save_path_;
+    std::string movie_file_;
+    std::unique_ptr<MoviePlay> movie_;
+    std::vector<std::string> movie_queue_;
+    bool movie_skip_armed_ = false;
+    bool next_movie();
     int end_timer_ms_ = -1;
     bool quit_ = false;
     BootyStats last_booty_;

@@ -72,6 +72,10 @@ int run_session(const Options& opt, const GameData& data) {
     if (!background_mode()) session.set_save_file(path_join(exe_directory(), "savegame.txt"));
 
     std::string hover_button;
+    // Beim normalen Start erst Logo und Intro (wie das Original; dort abschaltbar mit "Skip Logo Movies"), nicht im
+    // Hintergrundmodus und nicht mit -level oder -menu.
+    if (!background_mode() && opt.level.empty() && !(opt.menu && !opt.menu_target.empty()))
+        session.play_movies({"LOGO", "INTRO"});
     if (!opt.level.empty()) {
         session.start_level(find_level_path(data, opt.level));
         if (opt.cam_set && session.level()) session.level()->set_camera(opt.cam_x, opt.cam_y);
