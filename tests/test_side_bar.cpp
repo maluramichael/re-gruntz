@@ -247,3 +247,32 @@ GRUNTZ_TEST_DATA(ui_minimap) {
     check(lp.cam_x() > cx && lp.cam_y() > cy, "Klick unten rechts in die Minimap: Ausschnitt nach unten rechts (" +
                                                   num(cx) + "," + num(cy) + " -> " + num(lp.cam_x()) + "," + num(lp.cam_y()) + ")");
 }
+
+// Anim | Getragenes Spielzeug: nach dem Aufheben des Wasserballs (Aufhebe-Animation PICKUPS/BEACHBALL vollständig)
+// steht das kleine Symbol über dem Grunt (Dizgruntled GruntView.drawToy). Projektinhaber 06.12.2026: Ball war nicht zu sehen.
+GRUNTZ_TEST_DATA(anim_held_toy_icon) {
+    Mini m(game_dir, 16, 8);
+    m.grunt(2, 2);
+    m.icon(4, 2, "GAME_INGAMEICONZ_TOYZ_BEACHBALLZ");
+    m.start();
+    const int32_t g = m.ready(2, 2);
+    m.game.take_events();
+    m.walk(g, 4, 2);
+    std::string anim;
+    m.run_until(3000, [&] {
+        for (const GameEvent& e : m.game.take_events())
+            if (e.kind == GameEventKind::Pickup) anim = e.animation;
+        return !anim.empty();
+    });
+    SpriteCache sprites(m.data);
+    const SpriteClip* clip = sprites.clip("GRUNTZ/IMAGEZ/PICKUPS", anim + ".ANI");
+    check(anim == "GRUNTZ/ANIZ/PICKUPS/BEACHBALL" && clip && clip->complete(), "Aufhebe-Animation " + anim + " vollständig");
+    m.run_until(3000, [&] { return m.idle(g); });
+    std::string held;
+    for (const GruntPose& p : m.game.poses())
+        if (p.id == g) held = p.held_toy;
+    check(held == "BEACHBALL", "Grunt trägt den Ball (" + held + ")");
+    check(sprites.image("GAME/IMAGEZ/STATUSBAR/TABZ/STATZTAB/SMALLICONZ/FRAME" + std::string(pickup_index(held) < 100 ? "0" : "") +
+                        std::to_string(pickup_index(held)) + ".PID") != nullptr,
+          "Symbol SMALLICONZ/FRAME" + num(pickup_index(held)) + " vorhanden");
+}

@@ -51,6 +51,9 @@ constexpr int kGruntMaxHealth = 20;
 // stamina < 20 (Dizgruntled GruntView.drawStamina; Hilfetext: zeigt, wie lange der Grunt bis zum nächsten Werkzeug wartet).
 std::string grunt_stamina_image(int stamina);
 constexpr int kGruntStaminaOffsetY = -32;
+// Getragenes Spielzeug: kleines Symbol GAME/IMAGEZ/STATUSBAR/TABZ/STATZTAB/SMALLICONZ/FRAME<Pickup-Nummer> 40 Pixel
+// über dem Grunt (Dizgruntled views/GruntView.ts drawToy, offsetY -40).
+constexpr int kGruntToyOffsetY = -40;
 
 // Vorschau ohne Spiellogik: an jedem GruntStartingPoint der Hauptebene ein Grunt im Leerlauf, Blick nach Süden.
 // Felder nach Dizgruntled client/src/logic/buildLogic.ts (GruntStartingPoint) und data/data.ts:

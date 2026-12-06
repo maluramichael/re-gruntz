@@ -3531,6 +3531,7 @@ std::vector<GruntPose> Game::poses() const {
         p.selected = std::find(m.selection.begin(), m.selection.end(), g.id) != m.selection.end();
         p.health = g.health;
         p.stamina = g.stamina;
+        p.held_toy = g.toy;
         out.push_back(p);
     }
     return out;
