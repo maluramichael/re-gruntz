@@ -49,6 +49,7 @@ struct GruntPose {
     int32_t action_time_ms = 0;      // Zeit seit Beginn der Aktion, für die Bildwahl in der Animation
     bool selected = false;
     int health = 20;                 // 0..20, Anzeige GAME/IMAGEZ/GRUNTHEALTHSPRITE (21 Bilder, vermutet)
+    int stamina = 20;                // 0..20, unter 20 blauer Balken GAME/IMAGEZ/GRUNTSTAMINASPRITE (Werkzeug lädt nach)
 };
 
 }  // namespace gruntz

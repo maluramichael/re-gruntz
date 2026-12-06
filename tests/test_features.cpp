@@ -4,6 +4,7 @@
 #include <string>
 #include <vector>
 
+#include "anim/grunt_anim.h"
 #include "assets/image.h"
 #include "assets/rez_archive.h"
 #include "assets/world.h"
@@ -15,6 +16,7 @@
 #include "flow/level_play.h"
 #include "flow/level_totals.h"
 #include "gfx/surface.h"
+#include "scene/sprite_cache.h"
 
 using namespace gruntz;
 using gruntz::test::check;
@@ -326,6 +328,35 @@ GRUNTZ_TEST_DATA(feature_stamina) {
     check(full >= expect - 20 && full <= expect + 20,
           "Ausdauer erholt sich in Stufen zu itemRecharge/20 (" + num(recharge) + " ms für 20): erwartet " + num(expect) +
               ", gemessen " + num(full));
+}
+
+// Karte 3381: Ein Linksklick auf den nächsten Fels, solange der Handschuh nachlädt, tut nichts (Dizgruntled
+// ToolController.useTool: stamina < 20 -> false). Dafür steht der blaue Ausdauerbalken über dem Grunt (Pose und Bild);
+// nach dem Nachladen bricht derselbe Klick den Fels.
+GRUNTZ_TEST_DATA(feature_stamina_blocks_tool) {
+    Mini m(game_dir);
+    m.grunt(2, 2, "GAUNTLETZ");
+    m.set(4, 2, "ROCK");
+    m.set(3, 3, "ROCK");
+    m.start();
+    const int32_t g = m.ready(2, 2);
+    m.walk(g, 4, 2, 20000, true);
+    const int32_t rock = m.tile(3, 3);
+    m.order(g, 3, 3, true);
+    m.run(1000);
+    int pose_stamina = 20;
+    for (const GruntPose& p : m.game.poses())
+        if (p.id == g) pose_stamina = p.stamina;
+    check(m.tile(3, 3) == rock, "Klick während des Nachladens bricht den Fels nicht");
+    check(pose_stamina < 20, "Pose trägt die Ausdauer für den Balken (" + num(pose_stamina) + ")");
+    SpriteCache sprites(m.data);
+    bool frames = true;
+    for (int s = 0; s <= 20; ++s) frames = frames && sprites.image(grunt_stamina_image(s)) != nullptr;
+    check(frames, "GRUNTSTAMINASPRITE hat alle 21 Bilder");
+    m.run_until(4000, [&] { return m.info(g).stamina == 20; });
+    m.order(g, 3, 3, true);
+    m.run_until(4000, [&] { return m.tile(3, 3) != rock; });
+    check(m.tile(3, 3) != rock, "nach dem Nachladen bricht derselbe Klick den Fels");
 }
 
 // Combat | Death animations by cause (TileController.checkTileDeath, DeathController DEATH_TIMES)

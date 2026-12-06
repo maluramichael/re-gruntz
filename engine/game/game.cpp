@@ -2561,6 +2561,7 @@ std::vector<GruntPose> Game::poses() const {
         p.action_time_ms = int32_t(m.now - g.action_start);
         p.selected = std::find(m.selection.begin(), m.selection.end(), g.id) != m.selection.end();
         p.health = g.health;
+        p.stamina = g.stamina;
         out.push_back(p);
     }
     return out;

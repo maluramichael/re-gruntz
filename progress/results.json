@@ -65,6 +65,7 @@
   "feature_secret_switch",
   "feature_selection_marker",
   "feature_stamina",
+  "feature_stamina_blocks_tool",
   "feature_step_switch",
   "feature_timer_switch",
   "feature_voices",
