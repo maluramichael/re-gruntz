@@ -163,7 +163,7 @@ std::string death_of(Mini& m, int32_t id) {
 }
 }  // namespace
 
-// Tools | Bomb: anzünden 400 ms, Lunte 400 ms, dann geradeaus mit 200 ms je Kachel; am Hindernis explodieren
+// Tools | Bomb: anzünden 400 ms, Lunte 400 ms, dann mit 200 ms je Kachel zum befohlenen Ort; dort explodieren
 // 3 x 3 Kacheln (TileController.explodeTile): Fels bricht, Grunts darin explodieren, der Bomber auch.
 GRUNTZ_TEST_DATA(tool_bomb) {
     Mini m(game_dir, 16, 10);
@@ -175,12 +175,12 @@ GRUNTZ_TEST_DATA(tool_bomb) {
     const int32_t near = m.game.grunt_at(TilePos{7, 5});
     const int32_t far = m.game.grunt_at(TilePos{7, 7});
     const int32_t g = m.ready(2, 4);
-    m.order(g, 3, 4, true);
+    m.order(g, 7, 4, true);
     const long long t = m.run_until(5000, [&] { return !m.info(g).alive; });
     check(t >= 1790 && t <= 1820, "Explosion nach 400 + 400 + 5 x 200 ms (" + num(t) + ")");
     check(death_of(m, g) == "EXPLODE" && death_of(m, near) == "EXPLODE", "Bomber und Nachbar explodieren");
     check(m.info(far).alive, "zwei Kacheln weg: überlebt");
-    check(m.tile(8, 4) != m.tile_id("ROCK"), "Fels am Ende der Strecke zerbrochen");
+    check(m.tile(8, 4) != m.tile_id("ROCK"), "Fels neben dem Ziel zerbrochen");
 }
 
 // Tools | Time bomb: Ablegen 800 ms, tickt 4000 ms langsam (1000 ms) und 1000 ms schnell (200 ms), dann 3 x 3.

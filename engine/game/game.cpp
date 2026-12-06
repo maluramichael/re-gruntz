@@ -230,7 +230,8 @@ struct Grunt {
     int32_t follow_id = 0;      // hat mich getroffen: zurückschlagen (Move.follow)
     int32_t provoked_id = 0;    // hat mich angegriffen: ein SmartChaser wehrt sich auch gegen ein stärkeres Werkzeug
     int32_t flee_id = 0;        // HitAndRun flieht vor diesem Grunt, bis die Ausdauer voll ist
-    bool running = false;       // Bombe gezündet: läuft geradeaus, bis es nicht weitergeht (MoveController.run)
+    bool running = false;       // Bombe gezündet: rennt von run_from nach run_to und sprengt sich (MoveController.run)
+    TilePos run_from, run_to;
     // Spielzeug (ToyController)
     int spell = 0;              // Zauber der Schriftrolle: 1 Frost, 2 Heilung (3 Auferstehen, 6 Rollkugeln fehlen)
     std::string play_toy;       // spielt gerade damit (Aktion Play)
@@ -897,6 +898,11 @@ struct Game::Impl {
         check_idle(g);
     }
 
+    // Spielhilfe "Bombz" und "Bomberz": der eigene Bomben-Grunt zündet auf den Befehl hin, ein Bomber sobald er jemanden
+    // spürt, beide dort, wo sie stehen. Andere Gegnertypen mit Bombe zünden erst neben dem Ziel.
+    static bool lights_at_once(const Grunt& g) {
+        return g.tool == "BOMB" && (g.ai == "Bomber" || (g.team == 0 && g.ai.empty()));
+    }
     bool continue_walk(Grunt& g) {
         TilePos target = g.walk_target;
         bool use_tool = g.walk_use_tool;
@@ -928,6 +934,10 @@ struct Game::Impl {
                 g.provoked_id = 0;
                 return false;
             }
+            if (lights_at_once(g) && use_tool_on(g, target)) {
+                g.walking = false;
+                return true;
+            }
             if (use_ranged(g, target, e)) return true;
             if (chebyshev(g.tile, target) == 1) {
                 if (g.walk_use_toy && !g.toy.empty()) return use_toy(g, *e);
@@ -945,7 +955,7 @@ struct Game::Impl {
                 g.walking = false;
                 return drop_toybox(g, target);
             }
-            if (use_tool && use_ranged(g, target, nullptr)) {
+            if (use_tool && (lights_at_once(g) ? use_tool_on(g, target) : use_ranged(g, target, nullptr))) {
                 g.walking = false;
                 return true;
             }
@@ -2256,13 +2266,29 @@ struct Game::Impl {
         set_idle(g);
         check_idle(g);
     }
-    // MoveController.run: geradeaus mit 200 ms je Kachel, an einem Hindernis explodiert die Bombe.
+    // MoveController.run mit 200 ms je Kachel, aber mit Ziel (Spielhilfe): der eigene Grunt rennt zum befohlenen Ort und
+    // sprengt sich dort, ein Bomber rennt in gerader Linie zu der Stelle, an der der Gegner beim Loslaufen stand. Dass
+    // der eigene Grunt dabei um Hindernisse herumläuft und ein Hindernis zur Explosion führt, ist vermutet.
     void run_step(Grunt& g) {
-        int dx, dy;
-        facing_delta(g.facing, dx, dy);
-        const TilePos next{g.tile.x + dx, g.tile.y + dy};
         g.rate = kBombRunRate;
-        if (!(can_move_to(g, g.tile, next) && move(g, next))) explode_bomb(g);
+        if (g.tile != g.run_to) {
+            if (g.ai == "Bomber") {
+                const int n = chebyshev(g.run_from, g.run_to), k = chebyshev(g.run_from, g.tile) + 1;
+                if (n) {
+                    const auto along = [&](int a, int b) { return a + int(std::lround(double(b - a) * k / n)); };
+                    const TilePos next{along(g.run_from.x, g.run_to.x), along(g.run_from.y, g.run_to.y)};
+                    if (can_move_to(g, g.tile, next) && move(g, next)) return;
+                }
+            } else {
+                for (const bool block : {false, true}) {  // zweiter Versuch um stehende Grunts herum
+                    bool found = false;
+                    const std::vector<TilePos> path = plan(g, g.tile, g.run_to, false, block, found);
+                    if (!path.empty() && can_move_to(g, g.tile, path[0]) && move(g, path[0])) return;
+                }
+            }
+        }
+        explode_bomb(g);
+        if (g.alive()) set_idle(g);  // unverwundbar: er übersteht die eigene Bombe
     }
     void explode_bomb(Grunt& g) {
         int32_t x, y;
@@ -3274,6 +3300,11 @@ struct Game::Impl {
             case TaskKind::StartRun:
                 voice(*g, "VOICES/GRUNTZ/BOMBGRUNT/ITEM", {"A", "B", "C", "D", "E", "F", "G", "H", "I"});
                 g->running = true;
+                g->run_from = g->tile;
+                g->run_to = t.pos;
+                if (g->ai == "Bomber")
+                    if (const Grunt* e = find_grunt(g->enemy_id))
+                        if (e->alive()) g->run_to = e->occupied();
                 run_step(*g);
                 break;
             case TaskKind::FinishSpy: finish_spy(*g); break;
