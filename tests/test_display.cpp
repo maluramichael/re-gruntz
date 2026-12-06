@@ -4,6 +4,8 @@
 // und D3D9-Geräteverlust (9, Ausgabe über GDI).
 #include <windows.h>
 
+#include <algorithm>
+#include <cstdlib>
 #include <string>
 
 #include "check.h"
@@ -193,4 +195,22 @@ GRUNTZ_TEST(display_background_never_foreground) {
     check(window.mode() == Window::Mode::Windowed, "Alt+Enter wirkungslos");
     SendMessageA(window.handle(), WM_LBUTTONDOWN, MK_LBUTTON, MAKELPARAM(10, 10));
     check(!window.capture_target(true).has_value(), "Maus nie fangen");
+}
+
+// Harte Speichergrenze (HANDBUCH.md Abschnitt 18, Karte 3419): main() steckt das Testprogramm in ein Job Object mit
+// JOB_OBJECT_LIMIT_PROCESS_MEMORY (Vorgabe 4096 MB, im 32-Bit-Build auf den Höchstwert von SIZE_T gekappt).
+GRUNTZ_TEST(test_memory_limit_active) {
+    char value[32];
+    const DWORD n = GetEnvironmentVariableA("GRUNTZ_TEST_MEM_MB", value, sizeof(value));
+    const unsigned long long mb = n > 0 && n < sizeof(value) ? std::strtoull(value, nullptr, 10) : 4096;
+    if (mb == 0) {
+        check(true, "GRUNTZ_TEST_MEM_MB=0: Grenze abgeschaltet");
+        return;
+    }
+    JOBOBJECT_EXTENDED_LIMIT_INFORMATION info = {};
+    const bool ok = QueryInformationJobObject(nullptr, JobObjectExtendedLimitInformation, &info, sizeof(info), nullptr) != 0;
+    const unsigned long long want = (std::min)(mb * 1024 * 1024, static_cast<unsigned long long>(static_cast<SIZE_T>(-1)));
+    check(ok && (info.BasicLimitInformation.LimitFlags & JOB_OBJECT_LIMIT_PROCESS_MEMORY) &&
+              info.ProcessMemoryLimit == want,
+          "Job Object begrenzt den Prozess auf " + std::to_string(info.ProcessMemoryLimit / (1024 * 1024)) + " MB");
 }

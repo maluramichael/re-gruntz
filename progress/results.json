@@ -147,6 +147,7 @@
   "setup_known_version",
   "setup_quiet_exit_codes",
   "setup_sha256_and_missing",
+  "test_memory_limit_active",
   "tile_rules_match_levels",
   "tile_rules_tables",
   "tool_bomb",

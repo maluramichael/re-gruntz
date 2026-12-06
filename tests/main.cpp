@@ -11,6 +11,7 @@
 #include <vector>
 
 #include "check.h"
+#include "mem_limit.h"
 
 namespace gruntz::test {
 namespace {
@@ -71,6 +72,7 @@ void progress(const std::string& key, long long done, long long total) {
 }  // namespace gruntz::test
 
 int main(int argc, char** argv) {
+    limit_test_memory();
     using namespace gruntz::test;
     const std::string game = argc > 1 ? argv[1] : ".local/game";
     const std::string filter = argc > 2 ? argv[2] : "";

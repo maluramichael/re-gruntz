@@ -57,7 +57,7 @@ Abhängigkeiten nur von oben nach unten: `app` → `flow` → `frontend`, `scene
 | `engine/frontend/` | PCX, FNT-Schriften, Titelbilder, Menüseiten, Ladebildschirm, Bootybildschirm, Abspann (`docs/module-frontend.md`) |
 | `engine/flow/` | Zusammenspiel: `Session` (Menü, Laden, Level, Booty), `LevelPlay` (Logik + Ansicht + Ton), Maus, Testskript (`docs/module-flow.md`) |
 | `app/` | gruntz.exe: `main.cpp` (Fenster, Hauptschleife), `options.cpp`, `audio_sink` (DirectSound und MIDI hinter `SoundSink`), `preview.cpp` (Prüfoptionen ohne Spiellogik). Optionen: `-data`, `-level 1` oder Archivpfad, `-menu [ziel[:KNOPF]]`, `-res`, `-scale`, `-cam x y`, `-quit s`, `-shot datei.bmp`, `-shot-at s`, `-script "..."`, `-grunts`, `-grunt-gallery`, `-music xmi`, `-sound wav` |
-| `tests/` | gruntz_test.exe: `test_assets` (alle Leser gegen alle Dateien), `test_anim`, `test_game`, `test_audio`, `test_frontend`, `test_integration` |
+| `tests/` | gruntz_test.exe: `test_assets` (alle Leser gegen alle Dateien), `test_anim`, `test_game`, `test_audio`, `test_frontend`, `test_integration`. `main()` steckt sich zuerst in ein Job Object mit Speichergrenze je Prozess (`tests/mem_limit.h`, Vorgabe 4096 MB, im 32-Bit-Build praktisch der ganze Adressraum; `GRUNTZ_TEST_MEM_MB`, 0 schaltet ab), das gilt auch für Launcher, Setup und Engine, die der Test startet. Agent-Läufe mit `GRUNTZ_TEST_MEM_MB=1024`: voller Lauf am 06.12.2026 bestanden, Spitze rund 170 MB. |
 
 ### Formatbefunde (belegt am Archiv)
 
