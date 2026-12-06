@@ -1,0 +1,7 @@
+# Galerie im README (tools/shots.ps1, HANDBUCH.md Abschnitt 21): name | Bildunterschrift | Argumente von gruntz.exe
+menu     | Main menu                     | -menu main -shot-at 3
+level1   | Level 1, the grunts arrive    | -level 1 -shot-at 9
+level6   | Level 6 (area 2)              | -level 6 -shot-at 9
+level13  | Level 13 (area 4)             | -level 13 -shot-at 9
+level21  | Level 21 (area 6)             | -level 21 -shot-at 9
+level29  | Level 29 (area 8)             | -level 29 -shot-at 9

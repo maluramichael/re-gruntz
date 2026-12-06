@@ -40,6 +40,9 @@
 
 namespace gruntz {
 
+// Schritt je Bild bei Skript und Bildaufnahme (feste Zeitbasis statt Uhr).
+constexpr int kAutomatedStepMs = 20;
+
 int run_session(const Options& opt, const GameData& data) {
     // Skript zuerst lesen: ein Schreibfehler soll vor dem Fenster auffallen.
     std::unique_ptr<ScriptPlayer> script;
@@ -84,7 +87,11 @@ int run_session(const Options& opt, const GameData& data) {
         // Ganze Millisekunden weitergeben, den Rest im nächsten Schritt; lange Pausen (Laden, Fenster verschoben)
         // höchstens 100 ms.
         int ms = int((now - last) * 1000.0);
-        if (ms > 100) {
+        if (automated) {
+            // Unbeaufsichtigt feste Schritte (HANDBUCH.md Abschnitt 21): dieselbe Szene ergibt dasselbe Bild,
+            // unabhängig von der Rechnerlast. -shot-at zählt dann in dieser Ablaufzeit.
+            ms = kAutomatedStepMs;
+        } else if (ms > 100) {
             ms = 100;
             last = now;
         } else {
@@ -161,7 +168,7 @@ int run_session(const Options& opt, const GameData& data) {
                      session.level() ? "Level" : "Menü");
         }
         if (sf.quit) break;
-        if (!opt.shot_path.empty() && !shot_done && now >= opt.shot_at) {
+        if (!opt.shot_path.empty() && !shot_done && run_ms / 1000.0 >= opt.shot_at) {
             screen.save_bmp(opt.shot_path);
             log_line("Bild gespeichert: %s (%s)", opt.shot_path.c_str(), session.level() ? "Level" : "Menü");
             shot_done = true;
