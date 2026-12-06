@@ -181,10 +181,10 @@ AI | Scroll user | ai_scroll
 
 # Spielablauf
 Flow | Campaign: menu, level, booty, next level | integration_session_flow
-Flow | Unlock levels and areas | -
+Flow | Unlock levels and areas | flow_unlock_levels
 Flow | Restart from checkpoint | -
 Flow | Save and load game | -
-Flow | Pause | -
+Flow | Pause | flow_pause
 Flow | Restart level | -
 Flow | Secret levels via warp letters | -
 Flow | Cutscenes (Smacker) | -

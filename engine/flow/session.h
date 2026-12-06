@@ -21,6 +21,7 @@ class Surface;
 struct SessionInput {
     PointerInput pointer;  // Bildpixel
     bool escape = false;   // Esc gedrückt (Zustand)
+    bool pause = false;    // P gedrückt (Zustand): Level anhalten oder weiter (Taste vermutet, nicht am Original geprüft)
     bool scroll_left = false, scroll_right = false, scroll_up = false, scroll_down = false;
     bool edge_scroll = false;
 };
@@ -60,6 +61,11 @@ public:
     const BootyStats& last_booty() const { return last_booty_; }
     int levels_started() const { return levels_started_; }
 
+    // Spielstand der Levelwahl (Frontend::set_unlocked): liest "unlocked = N" aus path (fehlt die Datei: nur Level 1)
+    // und schreibt nach jedem Sieg, der etwas freischaltet. Ohne Aufruf bleibt alles frei und nichts wird geschrieben.
+    void set_progress_file(const std::string& path);
+    bool paused() const { return paused_; }
+
     // Bildpixel eines Skriptziels (button, grunt, tile, rtile), für ScriptPlayer.
     bool locate(const ScriptStep& step, int& x, int& y);
 
@@ -83,6 +89,9 @@ private:
     std::string music_;        // laufende Frontend-Musik
     bool input_armed_ = true;  // nach Wechsel Level <-> Frontend erst nach Loslassen aller Tasten reagieren
     bool escape_was_down_ = false;
+    bool pause_was_down_ = false;
+    bool paused_ = false;
+    std::string progress_path_;
     int end_timer_ms_ = -1;
     bool quit_ = false;
     BootyStats last_booty_;

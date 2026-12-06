@@ -24,6 +24,8 @@ Abhängigkeiten: `flow` nutzt `game`, `scene`, `anim`, `frontend`, `audio/sound_
 | Zustand | Weiter mit |
 |---|---|
 | Frontend (Titel, Menü, Hilfe, Abspann) | `Frontend::update` mit Maus und Esc; `StartLevel` setzt das Level als ausstehend |
+| Freischalten | Level 1 bis `unlocked` wählbar, ein Gebiet ab seinem ersten Level, Training immer; Sieg in Level N schaltet N + 1 frei, Schnellstart nimmt das höchste freie Level. `gruntz.exe` liest und schreibt `progress.ini` neben der Exe (`unlocked = N`), im Hintergrundmodus ist alles frei (Karte 3262, Test `flow_unlock_levels`) |
+| Pause | P hält das Level an und lässt es weiterlaufen, ohne Anzeige; die Taste ist vermutet, nicht am Original geprüft (Test `flow_pause`) |
 | Laden | Frontend zeigt den Ladebildschirm; im nächsten Schritt lädt `LevelPlay` (blockiert, die Bildzeit danach wird auf 100 ms gekappt) |
 | Level | `LevelPlay::update`; Esc: `Frontend::show_menu` (Levelwahl des Gebiets); `Won`: sofort `show_booty` (die Logik meldet Won erst nach der Abgangsanimation); `Lost`: nach 2 s `show_booty` |
 | Booty | Klick: Levelwahl des Gebiets |

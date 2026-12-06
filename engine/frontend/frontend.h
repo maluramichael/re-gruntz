@@ -66,6 +66,16 @@ public:
     // "booty" (mit Vorführwerten). false, wenn das Ziel unbekannt ist.
     bool jump_to(const std::string& target);
 
+    // Freigeschaltete Level (Karte 3262): Level 1 bis unlocked sind wählbar, ein Gebiet, sobald sein erstes Level frei
+    // ist; Training immer. Sieg in Level N schaltet N + 1 frei (im Original nach Projektinhaber 05.12.2026: Level nach Level,
+    // mit den 4 Warpstein-Stücken eines Gebiets das nächste). Schnellstart nimmt das höchste freie Level.
+    // Vorgabe: alles frei (Prüfläufe, -menu); die Session setzt den Stand aus progress.ini.
+    static constexpr int kLevelCount = 32;
+    void set_unlocked(int level) { quick_ = unlocked_ = level < 1 ? 1 : level > kLevelCount ? kLevelCount : level; }
+    int unlocked() const { return unlocked_; }
+    // Nach einem Sieg: nächstes Level freischalten. true, wenn sich der Stand geändert hat.
+    bool level_won(const std::string& level_path);
+
     State state() const { return state_; }
     Page page() const { return page_; }
     int area() const { return area_; }  // 0 = Training, 1 bis 8
@@ -144,6 +154,8 @@ private:
     bool input_armed_ = false;  // erst nach dem Loslassen aller Tasten reagieren (kein Durchklicken)
     std::string loading_path_;
     bool loading_reported_ = false;
+    int unlocked_ = kLevelCount;
+    int quick_ = 1;  // Ziel des Schnellstarts: ohne Spielstand Level 1
     BootyStats booty_;
     std::vector<std::string> sounds_;
 };

@@ -1,6 +1,7 @@
 #include "frontend/frontend.h"
 
 #include <algorithm>
+#include <cstdlib>
 #include <cstdint>
 #include <cstdio>
 #include <exception>
@@ -124,6 +125,13 @@ std::vector<std::string> wrap(const BitmapFont& f, const std::string& text, int 
     return lines;
 }
 
+// Levelnummer aus "AREAn/WORLDZ/LEVELk.WWD" -> k, 0 bei Training oder fremden Pfaden.
+int level_number(const std::string& path) {
+    const std::string p = normalize_rez_path(path);
+    const size_t at = p.rfind("/LEVEL");
+    return at == std::string::npos ? 0 : std::atoi(p.c_str() + at + 6);
+}
+
 // Gebiet aus einem Levelpfad: "AREA3/..." -> 3, Trainingslevel -> 0.
 int area_of(const std::string& path) {
     const std::string p = normalize_rez_path(path);
@@ -226,6 +234,13 @@ void Frontend::show_booty(const BootyStats& stats) {
     hover_ = pressed_ = -1;
     const bool perfect = stats.coins >= stats.coins_total && stats.secrets >= stats.secrets_total;
     sound(perfect ? "STATEZ/BOOTY/SOUNDZ/PERFECT.WAV" : "STATEZ/BOOTY/SOUNDZ/FANFARE.WAV");
+}
+
+bool Frontend::level_won(const std::string& level_path) {
+    const int n = level_number(level_path);
+    if (n < 1 || n + 1 <= unlocked_ || n >= kLevelCount) return false;
+    quick_ = unlocked_ = n + 1;
+    return true;
 }
 
 void Frontend::show_menu() {
@@ -366,11 +381,13 @@ void Frontend::layout_page() {
         break;
     case Page::Questz:
         add_button("TRAINING", true);
-        for (int a = 1; a <= 8; ++a) add_button("AREA" + std::to_string(a), true);
+        for (int a = 1; a <= 8; ++a) add_button("AREA" + std::to_string(a), (a - 1) * 4 + 1 <= unlocked_);
         add_button("BACK", true);
         break;
     case Page::Area:
-        for (int s = 1; s <= 4; ++s) add_button("STAGE" + std::to_string(s), data_.find(level_path(area_, s)) != nullptr);
+        for (int s = 1; s <= 4; ++s)
+            add_button("STAGE" + std::to_string(s),
+                       data_.find(level_path(area_, s)) != nullptr && (area_ == 0 || (area_ - 1) * 4 + s <= unlocked_));
         add_button("BACK", true);
         break;
     case Page::Multiplayer:
@@ -445,8 +462,8 @@ FrontendResult Frontend::click(const Button& b) {
         } else if (id == "QUIT") r.action = FrontendResult::Action::Quit;
         break;
     case Page::SinglePlayer:
-        // Schnellstart: im Original vermutlich das nächste ungelöste Level; ohne Spielstand Level 1.
-        if (id == "QUICKSTART") enter_loading(level_path(1, 1), 1);
+        // Schnellstart: höchstes freigeschaltetes Level (im Original vermutlich das nächste ungelöste).
+        if (id == "QUICKSTART") enter_loading(level_path((quick_ - 1) / 4 + 1, (quick_ - 1) % 4 + 1), (quick_ - 1) / 4 + 1);
         else if (id == "QUESTZ") enter_page(Page::Questz);
         break;
     case Page::Questz:
