@@ -7,6 +7,7 @@
 #include "assets/rez_archive.h"
 #include "check.h"
 #include "frontend/frontend.h"
+#include "gfx/dissolve.h"
 #include "gfx/surface.h"
 #include "scene/sprite_cache.h"
 
@@ -147,11 +148,13 @@ GRUNTZ_TEST_DATA(feature_menu_levels) {
     check(m.f.state() == Frontend::State::Loading, "Klick: Ladebildschirm");
     FrontendResult r;
     for (int t = 0; t < 3000 && r.action == FrontendResult::Action::None; t += 16) r = m.f.update(16, FrontendInput());
+    r = click_at(m.f, 320, 240);
     check(r.action == FrontendResult::Action::StartLevel && r.level_path == "AREA1/WORLDZ/LEVEL2.WWD",
           "startet AREA1/WORLDZ/LEVEL2.WWD (" + r.level_path + ")");
 }
 
-// Menu | Loading screen: Ladebalken wächst, nach der Mindestdauer kommt StartLevel genau einmal.
+// Menu | Loading screen: Ladebalken wächst, danach abgedunkelt mit Aufforderung; ein Klick, die rechte Taste oder eine
+// Taste startet das Level genau einmal, unbeaufsichtigt (set_loading_auto_ms) geht es von selbst weiter.
 GRUNTZ_TEST_DATA(feature_menu_loading) {
     Menu m(game_dir);
     m.f.jump_to("loading");
@@ -162,14 +165,62 @@ GRUNTZ_TEST_DATA(feature_menu_loading) {
     check(m.f.state() == Frontend::State::Loading && diff(early, late) > 200, "Ladebalken wächst (" + num(diff(early, late)) + " Pixel)");
     int starts = 0;
     std::string path;
-    for (int t = 0; t < 2000; t += 16) {
-        const FrontendResult r = m.f.update(16, FrontendInput());
+    auto step = [&](const FrontendInput& in) {
+        const FrontendResult r = m.f.update(16, in);
         if (r.action == FrontendResult::Action::StartLevel) {
             ++starts;
             path = r.level_path;
         }
-    }
-    check(starts == 1 && path == "AREA1/WORLDZ/LEVEL1.WWD", "StartLevel genau einmal mit Level 1 (" + num(starts) + ")");
+    };
+    for (int t = 0; t < 10000; t += 16) step(FrontendInput());
+    check(starts == 0 && m.f.loading_waits(), "wartet ohne Eingabe auch nach 11 s");
+    const Surface waiting = m.draw();
+    // Weißer Rand auf halbe Helligkeit, die Aufforderung gelb darüber.
+    int yellow = 0;
+    for (int y = 190; y < 290; ++y)
+        for (int x = 0; x < 640; ++x) yellow += waiting.pixels()[size_t(y * 640 + x)] == rgb(255, 255, 0);
+    check(waiting.pixels()[size_t(60 * 640 + 40)] == 0x7F7F7F && late.pixels()[size_t(60 * 640 + 40)] == 0xFFFFFF && yellow > 1500,
+          "abgedunkelt mit gelber Aufforderung (" + num(yellow) + " Pixel)");
+    FrontendInput key;
+    key.key = true;
+    step(key);
+    for (int t = 0; t < 500; t += 16) step(FrontendInput());
+    check(starts == 1 && path == "AREA1/WORLDZ/LEVEL1.WWD", "Taste: StartLevel genau einmal mit Level 1 (" + num(starts) + ")");
+
+    FrontendInput right;
+    right.mouse_right = true;
+    m.f.jump_to("loading");
+    for (int t = 0; t < 1600; t += 16) step(FrontendInput());
+    step(right);
+    check(starts == 2, "rechte Maustaste startet ebenso");
+    m.f.set_loading_auto_ms(0);
+    m.f.jump_to("loading");
+    for (int t = 0; t < 1600; t += 16) step(FrontendInput());
+    check(starts == 3, "unbeaufsichtigt: weiter ohne Eingabe");
+}
+
+// Display | Bildschirmwechsel punktweise: beim Wechsel der Kennung mischen sich alte und neue Pixel und sind nach
+// Dissolve::kMs ganz neu; ohne Wechsel und bei Kennung -1 bleibt das Bild, wie es ist.
+GRUNTZ_TEST(display_menu_dissolve) {
+    Dissolve d;
+    Surface s(64, 48);
+    auto count_new = [&] {
+        int n = 0;
+        for (int i = 0; i < 64 * 48; ++i) n += s.pixels()[i] == 0x00FF00;
+        return n;
+    };
+    s.clear(0xFF0000);
+    d.apply(s, 1, 20);
+    s.clear(0x00FF00);
+    d.apply(s, 2, Dissolve::kMs / 2);
+    const int half = count_new();
+    check(d.running() && half > 64 * 48 / 4 && half < 64 * 48 * 3 / 4, "halbe Zeit: etwa halb neu (" + num(half) + ")");
+    s.clear(0x00FF00);
+    d.apply(s, 2, Dissolve::kMs);
+    check(!d.running() && count_new() == 64 * 48, "danach ganz neu");
+    s.clear(0xFF0000);
+    d.apply(s, -1, 20);
+    check(!d.running() && count_new() == 0, "Kennung -1 (Level): ohne Übergang");
 }
 
 // Menu | Booty screen with level statistics: Werte erscheinen, Klicks erst nach 500 ms, dann zurück zur Levelwahl.

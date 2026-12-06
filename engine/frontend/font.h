@@ -28,6 +28,12 @@ class BitmapFont;
 // Bricht Text an Leerzeichen um, sodass jede Zeile höchstens max_width breit ist (Abspann, Levelnamen, Hilfetexte).
 std::vector<std::string> wrap_text(const BitmapFont& f, const std::string& text, int max_width);
 
+// Große Meldung wie im Original ("Click a mouse button ...", Karte 3465): umbrochen auf w - 40, als Block mittig im
+// Rechteck, reines Gelb mit schwarzem Schatten um (2, 3). Gemessen an Aufnahmen mit MEDIUM.FNT.
+void draw_prompt(Surface& s, const BitmapFont& f, const std::string& text, int x, int y, int w, int h);
+// Eine Zeile derselben Art mit linker oberer Ecke bei (x, y).
+void draw_prompt_line(Surface& s, const BitmapFont& f, const std::string& line, int x, int y);
+
 class BitmapFont {
 public:
     struct Glyph {

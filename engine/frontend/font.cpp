@@ -107,6 +107,22 @@ void BitmapFont::draw_centered(Surface& s, int cx, int y, const std::string& tex
     draw_shadowed(s, cx - text_width(text) / 2, y, text, color, shadow);
 }
 
+void draw_prompt_line(Surface& s, const BitmapFont& f, const std::string& line, int x, int y) {
+    f.draw(s, x + 2, y + 3, line, rgb(0, 0, 0));
+    f.draw(s, x, y, line, rgb(255, 255, 0));
+}
+
+void draw_prompt(Surface& s, const BitmapFont& f, const std::string& text, int x, int y, int w, int h) {
+    const std::vector<std::string> lines = wrap_text(f, text, w - 40);
+    int top = y + (h - int(lines.size()) * f.height()) / 2;
+    for (size_t i = 0; i < lines.size(); ++i) {
+        // Umbrochene Zeilen zählen beim Zentrieren ihr Leerzeichen mit (so liegt die erste Zeile im Original).
+        const std::string line = i + 1 < lines.size() ? lines[i] + " " : lines[i];
+        draw_prompt_line(s, f, line, x + w / 2 - f.text_width(line) / 2, top);
+        top += f.height();
+    }
+}
+
 // Bricht Text an Leerzeichen um, sodass jede Zeile höchstens max_width breit ist.
 std::vector<std::string> wrap_text(const BitmapFont& f, const std::string& text, int max_width) {
     std::vector<std::string> lines;

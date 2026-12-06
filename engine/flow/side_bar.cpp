@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <cstdio>
 #include <cstdlib>
+#include <functional>
+#include <vector>
 
 #include "game/game.h"
 #include "game/items.h"
@@ -29,16 +31,22 @@ const TabInfo kTabs[] = {{SideBar::Tab::Gruntz, "TABZ/GRUNTZTAB", -60},
                          {SideBar::Tab::Multiplayer, "TABZ/MULTIPLAYERTAB", 32},
                          {SideBar::Tab::Game, "TABZ/GAMETAB", 62}};
 constexpr int kTabY = -88;
+// Überschrift im gelben Balken, auf allen Seiten gleich.
+constexpr int kTitleX = -12, kTitleY = -58;
 
 struct ButtonInfo {
     const char* name;
     const char* dir;
     int dy;
+    SideBar::Action action;
 };
-const ButtonInfo kButtons[] = {{"PAUSE", "TABZ/GAMETAB/PAUSE", -15},
-                               {"SAVE", "TABZ/GAMETAB/SAVE", 25},
-                               {"LOAD", "TABZ/GAMETAB/LOAD", 65},
-                               {"QUIT", "TABZ/GAMETAB/QUIT", 180}};
+// "Optionz" ist der Bildersatz SETTINGS.
+const ButtonInfo kButtons[] = {{"PAUSE", "TABZ/GAMETAB/PAUSE", -15, SideBar::Action::Pause},
+                               {"SAVE", "TABZ/GAMETAB/SAVE", 25, SideBar::Action::Save},
+                               {"LOAD", "TABZ/GAMETAB/LOAD", 65, SideBar::Action::Load},
+                               {"OPTIONZ", "TABZ/GAMETAB/SETTINGS", 105, SideBar::Action::Options},
+                               {"HELP", "TABZ/GAMETAB/HELP", 145, SideBar::Action::Help},
+                               {"QUIT", "TABZ/GAMETAB/QUIT", 185, SideBar::Action::Quit}};
 
 // Platz i der Maschine: Spalte i / 4 (Werkzeuge, Spielzeuge, Rest), Zeile i % 4 von unten (Dizgruntled SLOT_COUNT).
 int slot_dx(int i) { return -39 + 42 * (i / 4); }
@@ -46,8 +54,10 @@ int slot_dy(int i) { return 188 - 34 * (i % 4); }
 // Statz- und Battlez-Seite (Karte 3441): Bilder aus TABZ/STATZTAB (Zeile 80 x 18: vier Plätze zu 20 Pixeln) und
 // MULTIPLAYERTAB (Zeile 60 x 18, drei Plätze). SMALLICONZ: 1 bis 22 Werkzeuge in der Reihenfolge von Pickup.ts, 23 bis 32
 // Spielzeuge, 33 bis 35 dunkle Plätze, 36 grüner, 37 gelber, 38 roter Kopf, 39 Totenkopf, 41 bis 49 Ziffern 1 bis 9, 50 Stern.
-// Lage der Zeilen und die Schadensgrenzen für Grün, Gelb und Rot sind eigene Wahl (am Original nicht gemessen).
-constexpr int kBarRowStep = 19, kStatzFirstY = -25, kBattleFirstY = 100, kBarRows = 13;
+// Statz: 15 Zeilen ab dy -31 im Abstand 18, links daneben ARROW Bild 4 (am Original gemessen). Die Zeilen der
+// Battlez-Seite und die Schadensgrenzen für Grün, Gelb und Rot sind eigene Wahl.
+constexpr int kStatzRowStep = 18, kStatzFirstY = -31, kBattleRowStep = 19, kBattleFirstY = 100, kBattleRows = 13;
+constexpr int kStatzArrowX = -58, kStatzArrowFrame = 4;
 constexpr int kIconTool0 = 1, kIconToy0 = 23, kIconSlot0 = 33, kIconHeadGreen = 36, kIconSkull = 39, kIconDigit0 = 40, kIconStar = 50;
 const char* const kStatzTools[] = {"BOMB",   "BOOMERANG", "BRICK", "CLUB", "GAUNTLETZ", "GLOVEZ",   "GOOBER", "GRAVITYBOOTZ", "GUNHAT", "NERFGUN", "ROCK",
                                    "SHIELD", "SHOVEL",    "SPRING", "SPY", "SWORD",     "TIMEBOMB", "TOOB",    "WAND",  "WARPSTONE",    "WELDER", "WINGZ"};
@@ -132,42 +142,77 @@ bool SideBar::take_drop(int& slot, int& x, int& y) {
     return true;
 }
 
-int SideBar::bar_row_y(int i, bool statz) const { return kMidY + (statz ? kStatzFirstY : kBattleFirstY) + i * kBarRowStep; }
+int SideBar::bar_row_y(int i, bool statz) const {
+    return kMidY + (statz ? kStatzFirstY + i * kStatzRowStep : kBattleFirstY + i * kBattleRowStep);
+}
 
-// Zeilen der Gruntz eines Teams: Statz (statz = true) mit Gruppe und Auswahl, Battlez ohne beides.
-void SideBar::draw_grunt_bars(Surface& s, const Game& game, int team, bool statz) {
+void SideBar::sync(const Game& game) {
+    std::vector<int32_t> own;
+    for (const GruntInfo& g : game.grunts())
+        if (g.team == 0) own.push_back(g.id);
+    for (int32_t& id : rows_)
+        if (id && std::find(own.begin(), own.end(), id) == own.end()) id = 0;
+    std::sort(own.begin(), own.end(), std::greater<int32_t>());
+    for (const int32_t id : own) {
+        if (std::find(rows_.begin(), rows_.end(), id) != rows_.end()) continue;
+        const auto free_row = std::find(rows_.begin(), rows_.end(), 0);
+        if (free_row == rows_.end()) break;
+        *free_row = id;
+    }
+}
+
+void SideBar::put_grunt(Surface& s, int32_t head_x, int y, int tool_x, int health, bool alive, const std::string& tool,
+                        const std::string& toy) {
+    const int head = !alive ? kIconSkull : health > 13 ? kIconHeadGreen : health > 6 ? kIconHeadGreen + 1 : kIconHeadGreen + 2;
+    put(s, "TABZ/STATZTAB/SMALLICONZ", head, head_x, y);
+    if (const int t = tool_icon(tool)) put(s, "TABZ/STATZTAB/SMALLICONZ", t, tool_x, y);
+    if (const int t = toy_icon(toy)) put(s, "TABZ/STATZTAB/SMALLICONZ", t, tool_x + 20, y);
+}
+
+void SideBar::draw_statz(Surface& s, const Game& game) {
+    sync(game);
     const std::vector<int32_t> sel = game.selection();
+    for (int row = 0; row < kStatzRows; ++row) {
+        const int y = bar_row_y(row, true) - kMidY;
+        // Leere Zeile: linkes Ende, zweimal Mitte, rechtes Ende; links davor der Pfeil des Seitenreiters.
+        put(s, "TABZ/STATZTAB/ARROW", kStatzArrowFrame, kStatzArrowX, y);
+        put(s, "TABZ/STATZTAB/SMALLICONZ", kIconSlot0, -30, y);
+        put(s, "TABZ/STATZTAB/SMALLICONZ", kIconSlot0 + 1, -10, y);
+        put(s, "TABZ/STATZTAB/SMALLICONZ", kIconSlot0 + 1, 10, y);
+        put(s, "TABZ/STATZTAB/SMALLICONZ", kIconSlot0 + 2, 30, y);
+        GruntInfo g;
+        if (!rows_[size_t(row)] || !game.grunt(rows_[size_t(row)], g)) continue;
+        if (std::find(sel.begin(), sel.end(), g.id) != sel.end())
+            put(s, "TABZ/STATZTAB/SELECTEDBAR", 1 + int(game.time_ms() / 100 % 10), 0, y);
+        put_grunt(s, -29, y, -10, g.health, g.alive, g.tool, g.toy);
+        const auto it = groups_.find(g.id);
+        if (it == groups_.end()) continue;
+        int bits = 0, first = 0;
+        for (int b = 0; b < 9; ++b)
+            if (it->second & (1 << b)) {
+                ++bits;
+                if (!first) first = b + 1;
+            }
+        put(s, "TABZ/STATZTAB/SMALLICONZ", bits > 1 ? kIconStar : kIconDigit0 + first, 30, y);
+    }
+}
+
+// Battlez-Seite: Gruntz eines Teams ohne Gruppe und Auswahl.
+void SideBar::draw_battle_bars(Surface& s, const Game& game, int team) {
     int row = 0;
     for (const GruntInfo& g : game.grunts()) {
         if (g.team != team) continue;
-        if (row >= kBarRows) break;
-        const int y = bar_row_y(row, statz) - kMidY;
-        const int x0 = statz ? -30 : -20;  // Mitte des ersten Platzes
-        const bool selected = statz && std::find(sel.begin(), sel.end(), g.id) != sel.end();
-        if (selected) put(s, "TABZ/STATZTAB/SELECTEDBAR", 1 + int(game.time_ms() / 100 % 10), 0, y);
-        const int head = !g.alive ? kIconSkull : g.health > 13 ? kIconHeadGreen : g.health > 6 ? kIconHeadGreen + 1 : kIconHeadGreen + 2;
-        put(s, "TABZ/STATZTAB/SMALLICONZ", head, x0, y);
-        for (int slot = 0; slot < (statz ? 3 : 2); ++slot) put(s, "TABZ/STATZTAB/SMALLICONZ", kIconSlot0 + slot, x0 + 20 * (slot + 1), y);
-        if (const int t = tool_icon(g.tool)) put(s, "TABZ/STATZTAB/SMALLICONZ", t, x0 + 20, y);
-        if (const int t = toy_icon(g.toy)) put(s, "TABZ/STATZTAB/SMALLICONZ", t, x0 + 40, y);
-        if (statz) {
-            const auto it = groups_.find(g.id);
-            if (it != groups_.end()) {
-                int bits = 0, first = 0;
-                for (int b = 0; b < 9; ++b)
-                    if (it->second & (1 << b)) {
-                        ++bits;
-                        if (!first) first = b + 1;
-                    }
-                put(s, "TABZ/STATZTAB/SMALLICONZ", bits > 1 ? kIconStar : kIconDigit0 + first, x0 + 60, y);
-            }
-        }
+        if (row >= kBattleRows) break;
+        const int y = bar_row_y(row, false) - kMidY;
+        for (int slot = 0; slot < 2; ++slot) put(s, "TABZ/STATZTAB/SMALLICONZ", kIconSlot0 + slot, 20 * slot, y);
+        put_grunt(s, -20, y, 0, g.health, g.alive, g.tool, g.toy);
         ++row;
     }
 }
 
 SideBar::Action SideBar::update(const PointerInput& p, int left, const Game& game) {
     left_ = left;
+    sync(game);
     mouse_x_ = p.x;
     mouse_y_ = p.y;
     const bool press = p.left && !was_left_, release = !p.left && was_left_;
@@ -203,25 +248,24 @@ SideBar::Action SideBar::update(const PointerInput& p, int left, const Game& gam
                     return Action::None;
                 }
         }
-        const int team = statz ? 0 : view_team_;
-        int row = 0;
-        for (const GruntInfo& g : game.grunts()) {
-            if (g.team != team) continue;
-            if (row >= kBarRows) break;
+        std::vector<int32_t> ids;
+        if (statz) ids.assign(rows_.begin(), rows_.end());
+        else
+            for (const GruntInfo& g : game.grunts())
+                if (g.team == view_team_ && int(ids.size()) < kBattleRows) ids.push_back(g.id);
+        for (int row = 0; row < int(ids.size()); ++row) {
             const int y = bar_row_y(row, statz), half = statz ? 40 : 30;
             if (p.x >= left + kMidX - half && p.x < left + kMidX + half && p.y >= y - 9 && p.y < y + 9) {
-                if (g.alive) center_id_ = g.id;
+                GruntInfo g;
+                if (ids[size_t(row)] && game.grunt(ids[size_t(row)], g) && g.alive) center_id_ = g.id;
                 return Action::None;
             }
-            ++row;
         }
         return Action::None;
     }
     if (tab_ != Tab::Game) return Action::None;
-    if (hit(kButtons[0].dir, 0, kButtons[0].dy, p.x, p.y)) return Action::Pause;
-    if (hit(kButtons[1].dir, 0, kButtons[1].dy, p.x, p.y)) return Action::Save;
-    if (hit(kButtons[2].dir, 0, kButtons[2].dy, p.x, p.y)) return Action::Load;
-    if (hit(kButtons[3].dir, 0, kButtons[3].dy, p.x, p.y)) return Action::Quit;
+    for (const ButtonInfo& b : kButtons)
+        if (hit(b.dir, 0, b.dy, p.x, p.y)) return b.action;
     return Action::None;
 }
 
@@ -236,18 +280,19 @@ void SideBar::draw(Surface& s, int left, const Game& game, int warpstones) {
 
     switch (tab_) {
     case Tab::Gruntz: {
-        put(s, "TABZ/GRUNTZTAB/WELLGOO", 2, 41, 200, kTeam);
+        put(s, "TABZ/GRUNTZTAB/WELLGOO", 2, 40, 199, kTeam);
         // Goo im Brunnen: das obere Bild je aufgesaugter Pfütze 45 Pixel höher (Dizgruntled schneidet es auf
         // diese Höhe zu; hier steht es ganz, nur höher, eigene Vereinfachung).
-        if (const int goo = game.goo(); goo > 0) put(s, "TABZ/GRUNTZTAB/WELLGOO", 1, 41, 198 - goo * 45 / 2, kTeam);
+        if (const int goo = game.goo(); goo > 0) put(s, "TABZ/GRUNTZTAB/WELLGOO", 1, 40, 197 - goo * 45 / 2, kTeam);
         // Battlez: der Brunnen füllt sich von selbst, 0 bis 100 (bei 100 backt ein Grunt); volle Höhe wie vier Pfützen.
         else if (game.is_battle())
-            if (const int well = game.battle_team(0).well; well > 0) put(s, "TABZ/GRUNTZTAB/WELLGOO", 1, 41, 198 - well * 90 / 100, kTeam);
-        for (int i = 0; i < 4; ++i) put(s, "TABZ/GRUNTZTAB/GRUNTOVEN", game.oven(i) ? 26 : 1, -32, 20 + i * 60, kTeam);
-        put(s, "TABZ/GRUNTZTAB/WELLTEXT", 1, 32, 114);
-        put(s, "TABZ/GRUNTZTAB/WELL", 1, 35, 92);
-        put(s, "TABZ/GRUNTZTAB/TITLETEXT", 1, -20, -57);
-        put(s, "TABZ/GRUNTZTAB/OVENZTEXT", 1, -50, -20);
+            if (const int well = game.battle_team(0).well; well > 0) put(s, "TABZ/GRUNTZTAB/WELLGOO", 1, 40, 197 - well * 90 / 100, kTeam);
+        // Fünf Öfen wie im Original; die Spiellogik backt bisher nur in vieren, der unterste bleibt leer.
+        for (int i = 0; i < 5; ++i) put(s, "TABZ/GRUNTZTAB/GRUNTOVEN", i < 4 && game.oven(i) ? 26 : 1, -32, -7 + i * 54, kTeam);
+        put(s, "TABZ/GRUNTZTAB/WELL", 1, 34, 91);
+        put(s, "TABZ/GRUNTZTAB/WELLTEXT", 1, 40, 228);
+        put(s, "TABZ/GRUNTZTAB/TITLETEXT", 1, kTitleX, kTitleY);
+        put(s, "TABZ/GRUNTZTAB/OVENZTEXT", 1, -34, -39);
         break;
     }
     case Tab::Resource: {
@@ -256,7 +301,7 @@ void SideBar::draw(Surface& s, int left, const Game& game, int warpstones) {
         put(s, "TABZ/RESOURCETAB/MAINBACKGROUND", 1, 0, 140);
         put(s, "TABZ/RESOURCETAB/MACHINEBACKGROUND", 1, -56, -15);
         put(s, "TABZ/RESOURCETAB/TOPSHREDDER", 1, 0, 214);
-        put(s, "TABZ/RESOURCETAB/TITLETEXT", 1, -20, -57);
+        put(s, "TABZ/RESOURCETAB/TITLETEXT", 1, kTitleX, kTitleY);
         put(s, "TABZ/RESOURCETAB/WINDOWBACKGROUND", 1, kNextDx, kNextDy);
         const std::string next = game.next_megaphone_item();
         if (!next.empty()) put(s, chip("GREYCHIPZ", next), 1, kNextDx, kNextDy);
@@ -275,24 +320,27 @@ void SideBar::draw(Surface& s, int left, const Game& game, int warpstones) {
         break;
     }
     case Tab::Game: {
-        put(s, "TABZ/GAMETAB/WARPSTONE", 1, 0, -177);
-        const int stones[4][2] = {{-27, -199}, {26, -204}, {-26, -152}, {26, -157}};
+        put(s, "TABZ/GAMETAB/WARPSTONE", 1, 0, -176);
+        const int stones[4][2] = {{-27, -198}, {26, -203}, {-26, -151}, {26, -156}};
         for (int i = 0; i < 4 && i < warpstones; ++i) put(s, "TABZ/GAMETAB/WARPSTONE", 2 + i, stones[i][0], stones[i][1]);
-        put(s, "TABZ/GAMETAB/TITLETEXT", 1, -20, -57);
-        for (const ButtonInfo& b : kButtons) put(s, b.dir, hit(b.dir, 0, b.dy, mouse_x_, mouse_y_) ? 2 : 1, 0, b.dy);
-        put(s, "TABZ/GAMETAB/DESTRUCT", 1, 0, 218);
+        put(s, "TABZ/GAMETAB/TITLETEXT", 1, kTitleX, kTitleY);
+        for (const ButtonInfo& b : kButtons) {
+            const char* dir = b.action == Action::Pause && paused_ ? "TABZ/GAMETAB/RESUME" : b.dir;
+            put(s, dir, hit(dir, 0, b.dy, mouse_x_, mouse_y_) ? 2 : 1, 0, b.dy);
+        }
+        put(s, "TABZ/GAMETAB/DESTRUCT", 1, 0, 220);
         break;
     }
     case Tab::Statz:
-        put(s, "TABZ/STATZTAB/TITLETEXT", 1, -20, -57);
-        draw_grunt_bars(s, game, 0, true);
+        put(s, "TABZ/STATZTAB/TITLETEXT", 1, kTitleX, kTitleY);
+        draw_statz(s, game);
         break;
     case Tab::Multiplayer: {
         // Battlez-Seite: vier Warlord-Köpfe, der gewählte Team dahinter heller; darunter die Gruntz dieses Teams.
-        put(s, "TABZ/MULTIPLAYERTAB/TITLETEXT", 1, -20, -57);
+        put(s, "TABZ/MULTIPLAYERTAB/TITLETEXT", 1, kTitleX, kTitleY);
         for (int t = 0; t < 4; ++t)
             if (game.battle_team(t).in_game) put(s, std::string("TABZ/MULTIPLAYERTAB/HEAD") + char('1' + t), t == view_team_ ? 2 : 1, -32 + 64 * (t % 2), -35 + 62 * (t / 2));
-        draw_grunt_bars(s, game, view_team_, false);
+        draw_battle_bars(s, game, view_team_);
         break;
     }
     default:

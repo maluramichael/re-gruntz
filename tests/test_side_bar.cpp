@@ -51,8 +51,9 @@ long long region_sum(const Surface& s, int x0, int y0, int w, int h) {
 
 }  // namespace
 
-// Interface | In-game menu: Reiter Game der Seitenleiste, Pause hält das Spiel an und lässt es weiterlaufen, Quit
-// führt ins Menü. Die Leiste nimmt 160 Pixel, Klicks darauf gehen nicht ins Spielfeld.
+// Interface | In-game menu: Ein Level beginnt auf dem Reiter Game; Pause hält das Spiel an ("Game Paused", Knopf
+// "Resume Game") und lässt es weiterlaufen, Optionz und Help öffnen die Menüseiten über dem Level, Quit führt ins Menü.
+// Die Leiste nimmt 160 Pixel, Klicks darauf gehen nicht ins Spielfeld.
 GRUNTZ_TEST_DATA(ui_side_bar_game_tab) {
     const GameData data(game_dir);
     Session s(data, 640, 480, nullptr);
@@ -61,17 +62,63 @@ GRUNTZ_TEST_DATA(ui_side_bar_game_tab) {
     for (int t = 0; t < 1000; t += 20) s.update(20, idle);
     LevelPlay& lp = *s.level();
     check(lp.play_w() == 480 && lp.side_bar() != nullptr, "Spielfeld 480 Pixel breit, Leiste rechts");
-    check(lp.side_bar()->tab() == SideBar::Tab::Gruntz, "erst Reiter Gruntz");
+    check(lp.side_bar()->tab() == SideBar::Tab::Game, "Start auf dem Reiter Game");
+    check(click_button(s, "TAB:GRUNTZTAB") && lp.side_bar()->tab() == SideBar::Tab::Gruntz, "Klick auf den Reiter Gruntz");
     check(!click_button(s, "PAUSE") || !s.paused(), "Pause wirkt nur im Reiter Game");
     check(click_button(s, "TAB:GAMETAB") && lp.side_bar()->tab() == SideBar::Tab::Game, "Klick auf den Reiter Game");
 
+    // Gelbe Pixel der Meldung "Game Paused" mitten im Spielfeld.
+    auto paused_text = [&] {
+        Surface sh(640, 480);
+        s.draw(sh);
+        int n = 0;
+        for (int y = 218; y < 262; ++y)
+            for (int x = 150; x < 330; ++x) n += sh.pixels()[size_t(y) * 640 + size_t(x)] == rgb(255, 255, 0);
+        return n;
+    };
+    const int running = paused_text();
+    Surface pause_off(640, 480), pause_on(640, 480);
+    s.draw(pause_off);
     check(click_button(s, "PAUSE") && s.paused(), "Pause angeklickt: angehalten");
+    s.draw(pause_on);
+    check(paused_text() > running + 800, "\"Game Paused\" gelb im Spielfeld (" + num(paused_text()) + " Pixel)");
+    check(region_sum(pause_off, 480, 213, 160, 24) != region_sum(pause_on, 480, 213, 160, 24), "Knopf wird zu \"Resume Game\"");
     const uint32_t t0 = lp.game().time_ms();
     for (int t = 0; t < 1000; t += 20) s.update(20, idle);
     check(lp.game().time_ms() == t0, "in der Pause steht die Spielzeit");
     check(click_button(s, "PAUSE") && !s.paused(), "nochmal Pause: weiter");
     for (int t = 0; t < 1000; t += 20) s.update(20, idle);
     check(lp.game().time_ms() - t0 >= 980, "Spielzeit läuft wieder (" + num(lp.game().time_ms() - t0) + ")");
+
+    // Optionz: die Optionsseite des Menüs über dem Level, das Spiel steht; "Back" führt zurück.
+    check(click_button(s, "OPTIONZ") && s.frontend().over_level() && s.frontend().page() == Frontend::Page::Options &&
+              !s.game_cursor(),
+          "Optionz: Optionsseite über dem Level");
+    const uint32_t t1 = lp.game().time_ms();
+    for (int t = 0; t < 500; t += 20) s.update(20, idle);
+    check(lp.game().time_ms() == t1, "solange steht das Spiel");
+    const int sound = s.frontend().options().sound;
+    check(click_button(s, "SOUND-") && s.frontend().options().sound == sound - 1, "Einstellung wirkt");
+    check(click_button(s, "BACK") && !s.frontend().over_level() && s.mode() == Session::Mode::Level, "Back: zurück ins Level");
+    // Help: die Hilfeseite, ein Klick schließt sie.
+    for (int t = 0; t < 100; t += 20) s.update(20, idle);
+    check(click_button(s, "HELP") && s.frontend().over_level() && s.frontend().state() == Frontend::State::Help,
+          "Help: Hilfeseite über dem Level");
+    for (int t = 0; t < 100; t += 20) s.update(20, idle);
+    click(s, 100, 100);
+    check(!s.frontend().over_level() && s.mode() == Session::Mode::Level && lp.game().selection().empty(),
+          "Klick: zurück ins Level, ohne Befehl");
+    SessionInput f1;
+    f1.keys = {112};  // F1
+    s.update(20, f1);
+    check(s.frontend().over_level(), "F1 öffnet die Hilfe ebenso");
+    for (int t = 0; t < 100; t += 20) s.update(20, idle);
+    SessionInput esc;
+    esc.escape = true;
+    s.update(20, esc);
+    s.update(20, idle);
+    check(!s.frontend().over_level() && !lp.quit_dialog() && s.level(), "Esc schließt die Seite, ohne Rückfrage");
+    for (int t = 0; t < 100; t += 20) s.update(20, idle);
 
     // Rahmen über die ganze Leiste: wählt nichts aus (die Maus über der Leiste geht nicht ans Spielfeld).
     lp.game().clear_selection();
@@ -229,22 +276,37 @@ GRUNTZ_TEST_DATA(ui_help_book) {
     check(lp.game().time_ms() > t0, "Spiel läuft weiter");
 }
 
-// Interface | Minimap oben in der Leiste: Kachelfarben, Klick setzt den Ausschnitt.
+// Interface | Minimap oben in der Leiste: auf allen Seiten außer Game; Teamfarben, Maßstab und Rahmen wie im Original
+// (Level 1: 3 Pixel je Kachel ab (512, 17)), Klick setzt den Ausschnitt.
 GRUNTZ_TEST_DATA(ui_minimap) {
     const GameData data(game_dir);
     LevelPlay lp(data, "AREA1/WORLDZ/LEVEL1.WWD", 640, 480, nullptr, true);
-    Surface s(640, 480);
-    lp.draw(s);
-    // Fenster der Leiste: x 500 bis 619, y 3 bis 121. Die Karte füllt es mit mehr als einer Farbe.
-    uint32_t first = s.pixels()[60 * 640 + 560];
-    bool varied = false;
-    for (int y = 10; y < 115; ++y)
-        for (int x = 505; x < 615; ++x) varied |= s.pixels()[y * 640 + x] != first;
-    check(varied, "Minimap zeigt das Level");
-    const int cx = lp.cam_x(), cy = lp.cam_y();
     PointerInput p;
     p.x = 600;
     p.y = 105;
+    p.left = true;
+    const int cx = lp.cam_x(), cy = lp.cam_y();
+    LevelPlay::MinimapRect m;
+    check(!lp.minimap_rect(m), "Reiter Game: keine Karte");
+    lp.bar_input(p);
+    check(lp.cam_x() == cx && lp.cam_y() == cy, "dort setzt ein Klick den Ausschnitt nicht");
+    p.left = false;
+    lp.bar_input(p);
+    lp.side_bar()->set_tab(SideBar::Tab::Gruntz);
+    check(lp.minimap_rect(m) && m.x == 512 && m.y == 17 && m.w == 96 && m.h == 96 && m.scale == 3, "Lage und Maßstab");
+    Surface s(640, 480);
+    lp.draw(s);
+    auto at = [&](int tx, int ty) { return s.pixels()[size_t(17 + 3 * ty + 1) * 640 + size_t(512 + 3 * tx + 1)]; };
+    // Farben aus der Aufnahme des Originals: Boden, Wasser, eigener Grunt (orange), Gegner (violett), Fläche des Forts.
+    check((at(0, 0) >> 16 & 0xFF) > (at(0, 0) & 0xFF) && (at(31, 0) & 0xFF) > (at(31, 0) >> 16 & 0xFF),
+          "Boden rötlich, Wasser bläulich (mittlere Kachelfarbe)");
+    check(at(15, 14) == 0xC06000 && at(2, 4) == 0xC06000 && at(4, 23) == 0x600060, "Gruntz als Kachel in der Teamfarbe");
+    check(at(29, 27) == 0, "Fort: schwarze Fläche");
+    // Kamera (220, 220): Kacheln 6 bis 21 sind angeschnitten, der Rahmen liegt bei x 530 und 577, y 35 und 82.
+    const uint32_t white = rgb(255, 255, 255);
+    check(s.pixels()[50 * 640 + 530] == white && s.pixels()[50 * 640 + 577] == white && s.pixels()[35 * 640 + 550] == white &&
+              s.pixels()[82 * 640 + 550] == white,
+          "Rahmen um die sichtbaren Kacheln");
     p.left = true;
     lp.bar_input(p);
     check(lp.cam_x() > cx && lp.cam_y() > cy, "Klick unten rechts in die Minimap: Ausschnitt nach unten rechts (" +
@@ -345,6 +407,20 @@ GRUNTZ_TEST_DATA(ui_side_bar_statz_page) {
         if (g.team == 0 && g.alive) own.push_back(g);
     check(!own.empty(), "Level 1 hat eigene Gruntz");
     check(click_button(s, "TAB:STATZTAB") && lp.side_bar()->tab() == SideBar::Tab::Statz, "Klick auf den Reiter Statz");
+    // Wie im Original: der Grunt mit der Keule steht in der ersten Zeile, darunter der andere; 15 Zeilen, auch leere.
+    GruntInfo top;
+    check(lp.game().grunt(lp.side_bar()->statz_grunt(0), top) && top.tool == "CLUB" && lp.side_bar()->statz_grunt(1) != 0 &&
+              lp.side_bar()->statz_grunt(2) == 0,
+          "Zeilen: erst der Grunt mit der Keule, dann der andere");
+    std::reverse(own.begin(), own.end());
+    {
+        Surface sh(640, 480);
+        lp.draw(sh);
+        // Leere Zeilen 3 bis 15 sehen aus wie die dritte (Pfeil links und vier dunkle Plätze).
+        check(region_sum(sh, 490, 200 + 14 * 18, 24, 18) > 0 &&
+                  sh.pixels()[size_t(209 + 14 * 18) * 640 + 550] == sh.pixels()[size_t(209 + 2 * 18) * 640 + 550],
+              "15 Zeilen gezeichnet");
+    }
     // Kopf der ersten Zeile: bei voller Gesundheit grün, bei wenig Schaden gelb, bei viel rot.
     auto head_rgb = [&](int row) {
         Surface sh(640, 480);

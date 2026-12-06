@@ -123,6 +123,7 @@ void LevelView::set_tile(int tx, int ty, int32_t tile) {
     tile_sprite(pv, tile);
 }
 
+
 uint32_t LevelView::tile_color(int32_t t) {
     if (t < 0 || planes_.empty()) return 0;
     if (size_t(t) >= tile_colors_.size()) tile_colors_.resize(size_t(t) + 1, -1);

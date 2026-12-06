@@ -77,6 +77,27 @@ public:
     // Maus an die Seitenleiste (jedes Bild, auch in der Pause); None ohne Leiste.
     SideBar::Action bar_input(const PointerInput& p);
     SideBar* side_bar() { return bar_.get(); }
+    // Pause (die Session hält das Spiel an): "Game Paused" über dem Spielfeld, Knopf "Resume Game" (Karte 3465).
+    void set_paused(bool on) {
+        paused_ = on;
+        if (bar_) bar_->set_paused(on);
+    }
+    // Rückfrage "Quit, are you sure?" (Esc im Level, Karte 3465) mitten im Spielfeld. Solange sie offen ist, ruft die
+    // Session nur quit_dialog_input; sie ist für Leiste und Spielfeld gesperrt (so im Original).
+    enum class Answer { None, Yes, No };
+    void open_quit_dialog(const PointerInput& p);
+    void close_quit_dialog();
+    bool quit_dialog() const { return dialog_open_; }
+    Answer quit_dialog_input(const PointerInput& p);
+    // Mitte von "YES" oder "NO" in Bildpixeln (Skripte und Tests); false ohne offene Rückfrage.
+    bool quit_dialog_button(const std::string& name, int& x, int& y) const;
+    // Lage der Übersichtskarte in Bildpixeln und Pixel je Kachel; false, wenn sie nicht zu sehen ist (ohne Leiste und
+    // auf der Game-Seite).
+    struct MinimapRect {
+        int x = 0, y = 0, w = 0, h = 0;
+        double scale = 0;
+    };
+    bool minimap_rect(MinimapRect& m) const;
     // Ordner des Mauszeigers unter GAME/IMAGEZ/CURSORZ: Werkzeug des ersten gewählten Grunts, sonst POINTER.
     std::string cursor_set() const;
     int cam_y() const { return int(cam_y_); }
@@ -179,6 +200,10 @@ private:
     void object_animation_sounds();
     void update_ambient();
     std::string help_string(uint32_t id);
+    void load_texts();  // Gruntz.exe und die Schriften, einmal
+    void dialog_origin(int& x, int& y) const;
+    void draw_pause(Surface& target);
+    void draw_quit_dialog(Surface& target);
     void draw_help(Surface& target);
     void draw_minimap(Surface& target);
     void draw_action_box(Surface& target);
@@ -211,11 +236,10 @@ private:
     bool help_armed_ = false;  // Taste seit dem Erscheinen losgelassen
     bool exe_read_ = false;
     std::vector<uint8_t> exe_;
-    std::unique_ptr<BitmapFont> help_font_;
-    struct MinimapRect {
-        int x = 0, y = 0, w = 0, h = 0;
-        double scale = 0;  // Pixel je Kachel
-    } minimap_;
+    std::unique_ptr<BitmapFont> help_font_, big_font_;
+    bool paused_ = false;
+    bool dialog_open_ = false;
+    bool dialog_was_left_ = true;
     std::vector<GruntPose> poses_;
     // Tasten (Karte 3442)
     std::vector<std::string> requests_;

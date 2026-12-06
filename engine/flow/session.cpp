@@ -108,8 +108,37 @@ bool Session::load_game_from(const std::string& path) {
     enter_level(s.level_path);
     if (!level_) return false;
     level_->restore_from(s);
-    paused_ = false;
+    set_paused(false);
     return true;
+}
+
+void Session::set_paused(bool on) {
+    paused_ = on;
+    if (level_) level_->set_paused(on);
+}
+
+void Session::open_over_level(bool help) {
+    frontend_.open_over_level(help);
+    input_armed_ = false;
+}
+
+FrontendResult Session::step_frontend(int ms, const SessionInput& in) {
+    FrontendInput fi;
+    fi.mouse_x = in.pointer.x;
+    fi.mouse_y = in.pointer.y;
+    fi.mouse_left = in.pointer.left;
+    fi.mouse_right = in.pointer.right;
+    fi.escape = in.escape;
+    fi.key = !in.keys.empty();
+    const FrontendResult r = frontend_.update(ms, fi);
+    for (const std::string& s : frontend_.take_sounds())
+        if (sink_) sink_->play(s, 1.0f, 0.0f, false);
+    if (frontend_.take_options_changed()) {
+        apply_options();
+        if (!options_path_.empty() && !write_game_options(options_path_, frontend_.options()))
+            log_line("Optionen nicht schreibbar: %s", options_path_.c_str());
+    }
+    return r;
 }
 
 // Strg+M / Strg+S (Hilfe "Hot Keyz"): Musik bzw. Geräusche an und aus; der alte Wert kommt beim nächsten Druck zurück.
@@ -170,14 +199,13 @@ bool Session::restart_level() {
     if (sink_) sink_->stop_all();
     level_.reset();
     music_.clear();
-    paused_ = false;
     enter_level(path);
     return true;
 }
 
 bool Session::restart_from_checkpoint() {
     if (!level_ || !level_->restore_checkpoint()) return false;
-    paused_ = false;
+    set_paused(false);
     end_timer_ms_ = -1;
     return true;
 }
@@ -217,6 +245,9 @@ void Session::enter_level(const std::string& level_path) {
     }
     input_armed_ = false;
     escape_was_down_ = false;
+    paused_ = false;
+    // Eine Taste, die den Ladebildschirm geschlossen hat und noch gedrückt ist, löst im Level nichts aus.
+    pause_was_down_ = restart_was_down_ = checkpoint_was_down_ = true;
     end_timer_ms_ = -1;
 }
 
@@ -237,7 +268,7 @@ void Session::leave_level(bool booty) {
                  last_booty_.coins_total, last_booty_.secrets, last_booty_.secrets_total, last_booty_.deaths);
         frontend_.show_booty(last_booty_);
     } else {
-        log_line("Level %s mit Esc verlassen", level_->path().c_str());
+        log_line("Level %s verlassen", level_->path().c_str());
         frontend_.show_menu();
     }
     level_.reset();
@@ -245,6 +276,13 @@ void Session::leave_level(bool booty) {
     music_.clear();
     input_armed_ = false;
     if (final_level) play_movies({"FINAL"});
+}
+
+int Session::screen_id() const {
+    if (level_ || movie_) return -1;
+    const int state = int(frontend_.state());
+    if (frontend_.state() != Frontend::State::Menu) return state * 1000;
+    return state * 1000 + int(frontend_.page()) * 10 + (frontend_.page() == Frontend::Page::Area ? frontend_.area() : 0);
 }
 
 void Session::update_music() {
@@ -288,17 +326,40 @@ void Session::update(int ms, const SessionInput& in) {
     }
 
     if (level_) {
+        if (frontend_.over_level()) {
+            // Optionz oder Hilfe über dem Level: das Spiel steht, bis die Seite zu ist.
+            step_frontend(ms, eff);
+            if (!frontend_.over_level()) input_armed_ = false;
+            return;
+        }
         const bool esc_press = eff.escape && !escape_was_down_;
         escape_was_down_ = eff.escape;
+        if (level_->quit_dialog()) {
+            // Rückfrage offen: nur Yes und No; Esc zählt als No (vermutet).
+            const LevelPlay::Answer a = level_->quit_dialog_input(eff.pointer);
+            if (a == LevelPlay::Answer::Yes) {
+                leave_level(false);
+            } else if (a == LevelPlay::Answer::No || esc_press) {
+                level_->close_quit_dialog();
+                input_armed_ = false;
+            }
+            return;
+        }
         if (esc_press && level_->close_overlay()) {
             // Esc schließt erst Hilfetext, Action Optionz oder Vormerkung
         } else if (esc_press) {
-            leave_level(false);
+            level_->open_quit_dialog(eff.pointer);
+            log_line("Esc: Rückfrage zum Verlassen");
             return;
         }
         const SideBar::Action bar = level_->bar_input(eff.pointer);
         if (bar == SideBar::Action::Quit) {
+            // Ob das Original auch hier nachfragt, ist nicht geprüft.
             leave_level(false);
+            return;
+        }
+        if (bar == SideBar::Action::Options || bar == SideBar::Action::Help) {
+            open_over_level(bar == SideBar::Action::Help);
             return;
         }
         if (bar == SideBar::Action::Save) save_game();
@@ -306,7 +367,7 @@ void Session::update(int ms, const SessionInput& in) {
         const bool pause_press = eff.pause && !pause_was_down_;
         pause_was_down_ = eff.pause;
         if (pause_press || bar == SideBar::Action::Pause) {
-            paused_ = !paused_;
+            set_paused(!paused_);
             log_line(paused_ ? "Pause" : "weiter");
         }
         const bool restart_press = eff.restart && !restart_was_down_, checkpoint_press = eff.checkpoint && !checkpoint_was_down_;
@@ -331,6 +392,7 @@ void Session::update(int ms, const SessionInput& in) {
             if (r == "save") save_game();
             else if (r == "load" && load_game()) return;
             else if (r == "music" || r == "sfx") toggle_sound(r == "music");
+            else if (r == "help") open_over_level(true);
             else log_line("Taste: %s (nicht umgesetzt)", r.c_str());
         }
         const std::string secret = level_->take_secret_level();
@@ -352,19 +414,7 @@ void Session::update(int ms, const SessionInput& in) {
         return;
     }
 
-    FrontendInput fi;
-    fi.mouse_x = eff.pointer.x;
-    fi.mouse_y = eff.pointer.y;
-    fi.mouse_left = eff.pointer.left;
-    fi.escape = eff.escape;
-    const FrontendResult r = frontend_.update(ms, fi);
-    for (const std::string& s : frontend_.take_sounds())
-        if (sink_) sink_->play(s, 1.0f, 0.0f, false);
-    if (frontend_.take_options_changed()) {
-        apply_options();
-        if (!options_path_.empty() && !write_game_options(options_path_, frontend_.options()))
-            log_line("Optionen nicht schreibbar: %s", options_path_.c_str());
-    }
+    const FrontendResult r = step_frontend(ms, eff);
     if (r.action == FrontendResult::Action::Quit) quit_ = true;
     if (r.action == FrontendResult::Action::PlayMovie) play_movies({r.level_path});
     if (r.action == FrontendResult::Action::LoadGame) {
@@ -383,12 +433,8 @@ void Session::draw(Surface& target) {
         movie_->draw(target);
         return;
     }
-    if (level_ && pending_level_.empty()) {
+    if (level_ && pending_level_.empty() && !frontend_.over_level()) {
         level_->draw(target);
-        // Pause: Schriftzug "PAUSED" aus GAME/IMAGEZ/MESSAGEZ mittig über dem Spielfeld (Lage vermutet).
-        if (paused_)
-            if (const Sprite* p = sprites_.image("GAME/IMAGEZ/MESSAGEZ/PAUSE2.PID"))
-                target.blit(*p, (level_->play_w() - p->width) / 2, (height_ - p->height) / 2);
         return;
     }
     target.clear(rgb(0, 0, 0));
@@ -400,7 +446,10 @@ bool Session::locate(const ScriptStep& step, int& x, int& y) {
     switch (step.kind) {
     case ScriptStep::Kind::Button:
         // Im Level: Knöpfe und Reiter der Seitenleiste ("PAUSE", "QUIT", "TAB:GAMETAB").
-        if (level_) return level_->side_bar() && level_->side_bar()->button_center(step.text, level_->play_w(), x, y);
+        if (level_ && !frontend_.over_level()) {
+            if (level_->quit_dialog()) return level_->quit_dialog_button(step.text, x, y);
+            return level_->side_bar() && level_->side_bar()->button_center(step.text, level_->play_w(), x, y);
+        }
         if (!frontend_.button_center(step.text, x, y)) return false;
         // Knöpfe liegen in 640x480, das Frontend zeichnet diese Fläche mittig.
         x += (width_ - kFrontendW) / 2;

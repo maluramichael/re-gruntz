@@ -13,4 +13,11 @@ namespace gruntz {
 // Text mit der Nummer id als Latin-1 (Zeichen über 255 werden '?'), "" wenn die Exe ihn nicht hat oder kein PE ist.
 std::string exe_string(const std::vector<uint8_t>& exe, uint32_t id);
 
+// Dateiversion aus der Versionsressource (RT_VERSION, VS_FIXEDFILEINFO), z. B. {1, 0, 1, 77} bei Gruntz 1.01.
+// false, wenn die Exe keine hat. Das Original baut daraus "Gruntz v1.01" (Format "Gruntz v%d.%d%d").
+bool exe_file_version(const std::vector<uint8_t>& exe, uint16_t (&v)[4]);
+
+// Gruntz.exe aus dem Spielordner (neben GRUNTZ.REZ); leer, wenn sie fehlt (Log).
+std::vector<uint8_t> read_game_exe(const std::string& game_dir);
+
 }  // namespace gruntz

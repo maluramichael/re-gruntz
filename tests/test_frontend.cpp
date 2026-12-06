@@ -143,6 +143,8 @@ GRUNTZ_TEST_DATA(frontend_menu_flow) {
 
     FrontendResult r;
     for (int i = 0; i < 200 && r.action == FrontendResult::Action::None; ++i) r = f.update(16, idle);
+    check(r.action == FrontendResult::Action::None && f.loading_waits(), "Balken voll: wartet auf Klick oder Taste");
+    r = f.update(16, press);
     check(r.action == FrontendResult::Action::StartLevel && r.level_path == "AREA8/WORLDZ/LEVEL30.WWD",
           "Ergebnis: Level starten AREA8/WORLDZ/LEVEL30.WWD (" + r.level_path + ")");
     check(data.find(r.level_path) != nullptr, "gemeldeter Levelpfad liegt im Archiv");

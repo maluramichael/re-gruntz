@@ -1,6 +1,7 @@
 #include "flow/level_play.h"
 
 #include "flow/keys.h"
+#include "flow/minimap_colors.h"
 
 #include <algorithm>
 #include <cmath>
@@ -75,11 +76,13 @@ LevelPlay::LevelPlay(const GameData& data, const std::string& level_path, int vi
       view_h_(view_h) {
     view_ = std::make_unique<LevelView>(sprites_, level_);
     if (side_bar) bar_ = std::make_unique<SideBar>(sprites_);
+
     // Nummer des Questz-Levels aus dem Archivpfad ("AREAn/WORLDZ/LEVELk.WWD"), für das Warpstein-Teil.
     const size_t number_at = path_.rfind("LEVEL");
     const bool quest = data.find(level_path) && number_at != std::string::npos;
     game_.load(data, level_, quest ? std::atoi(path_.c_str() + number_at + 5) : 0);
     if (game_.is_battle()) game_.start_battle(battle ? *battle : Game::BattleSetup{});  // Karte 3406: ohne Angabe Mensch gegen drei Computer (normal)
+    if (bar_) bar_->sync(game_);  // Zeilen der Statz-Seite mit den Gruntz des Levelstarts
     area_ = game_.rules().area();
     totals_ = count_level_totals(level_);
     set_camera(level_.start_x - play_w() / 2, level_.start_y - view_h / 2);
@@ -414,11 +417,11 @@ SideBar::Action LevelPlay::bar_input(const PointerInput& p) {
     last_pointer_ = p;
     if (!bar_) return SideBar::Action::None;
     // Gedrückt auf der Minimap: Ausschnitt dorthin (mittig), auch beim Ziehen.
-    const MinimapRect& m = minimap_;
-    if (p.left && m.scale > 0 && p.x >= m.x && p.y >= m.y && p.x < m.x + m.w && p.y < m.y + m.h && bar_->dragging() < 0)
+    MinimapRect m;
+    if (p.left && minimap_rect(m) && p.x >= m.x && p.y >= m.y && p.x < m.x + m.w && p.y < m.y + m.h && bar_->dragging() < 0)
         set_camera(int((p.x - m.x) / m.scale * 32) - play_w() / 2, int((p.y - m.y) / m.scale * 32) - view_h_ / 2);
     const SideBar::Action a = bar_->update(p, play_w(), game_);
-    static const char* const kNames[] = {"", "Pause", "Quit", "Save", "Load"};
+    static const char* const kNames[] = {"", "Pause", "Quit", "Save", "Load", "Optionz", "Help"};
     if (a != SideBar::Action::None) log_line("Seitenleiste: %s", kNames[int(a)]);
     // Chip aus der Maschine auf einen eigenen, ruhenden Grunt gezogen (Dizgruntled InputController.pickupChip).
     int32_t center = 0;
@@ -889,7 +892,11 @@ void LevelPlay::draw(Surface& target) {
     }
     draw_action_box(target);
     if (!help_text_.empty()) draw_help(target);
-    if (!bar_) return;
+    if (paused_) draw_pause(target);
+    if (!bar_) {
+        if (dialog_open_) draw_quit_dialog(target);
+        return;
+    }
     // Warpsteine der Leiste: Stufe im Gebiet - 1 (vier Level je Gebiet; Dizgruntled zählt die im Level gefundenen
     // dazu, die gibt es hier noch nicht).
     int level_no = 0;
@@ -897,6 +904,7 @@ void LevelPlay::draw(Surface& target) {
     if (at != std::string::npos) level_no = std::atoi(path_.c_str() + at + 5);
     bar_->draw(target, play_w(), game_, level_no > 0 ? (level_no - 1) % 4 : 0);
     draw_minimap(target);
+    if (dialog_open_) draw_quit_dialog(target);
     // Eigener Mauszeiger (der System-Zeiger ist im Level aus, Window::set_system_cursor). Erstes Bild des Ordners,
     // 32x32 ohne Versatz im PID; Klickpunkt links oben wie bei Windows-Zeigern (vermutet, die Fingerspitze der Hand
     // liegt dort, am Original nicht gemessen).
@@ -946,10 +954,7 @@ bool LevelPlay::restore_checkpoint() {
     return true;
 }
 
-void LevelPlay::ensure_notice_font() {
-    if (exe_read_) return;
-    help_string(0);  // lädt Exe und Schrift einmal
-}
+void LevelPlay::ensure_notice_font() { load_texts(); }
 
 void LevelPlay::draw_notice(Surface& target) {
     if (notice_.empty()) return;
@@ -962,23 +967,95 @@ void LevelPlay::draw_notice(Surface& target) {
     help_font_->draw_centered(target, play_w() / 2, 14, notice_, rgb(255, 216, 0), 2);
 }
 
-std::string LevelPlay::help_string(uint32_t id) {
+void LevelPlay::load_texts() {
+    if (exe_read_) return;
+    exe_read_ = true;
     std::string dir = data_.rez().file_path();
     const size_t cut = dir.find_last_of("/\\");
     dir = cut == std::string::npos ? std::string(".") : dir.substr(0, cut);
-    if (!exe_read_) {
-        exe_read_ = true;
-        try {
-            exe_ = read_file(path_join(dir, "Gruntz.exe"));
-        } catch (const std::exception& ex) {
-            log_line("Hilfetexte nicht lesbar: %s", ex.what());
-        }
-        try {
-            help_font_ = std::make_unique<BitmapFont>(BitmapFont::load(path_join(dir, "SMALL.FNT")));
-        } catch (const std::exception& ex) {
-            log_line("Schrift für Hilfetexte fehlt: %s", ex.what());
-        }
+    exe_ = read_game_exe(dir);
+    try {
+        help_font_ = std::make_unique<BitmapFont>(BitmapFont::load(path_join(dir, "SMALL.FNT")));
+        big_font_ = std::make_unique<BitmapFont>(BitmapFont::load(path_join(dir, "MEDIUM.FNT")));
+    } catch (const std::exception& ex) {
+        log_line("Schrift für Texte im Level fehlt: %s", ex.what());
     }
+}
+
+void LevelPlay::draw_pause(Surface& target) {
+    load_texts();
+    const std::string text = exe_string(exe_, 33068);  // "Game Paused"
+    if (big_font_ && !text.empty()) {
+        draw_prompt_line(target, *big_font_, text, (play_w() - big_font_->text_width(text)) / 2,
+                         (view_h_ - big_font_->height()) / 2 - 1);
+        return;
+    }
+    // Ohne Exe: der Schriftzug "PAUSED" aus dem Archiv.
+    if (const Sprite* p = sprites_.image("GAME/IMAGEZ/MESSAGEZ/PAUSE2.PID"))
+        target.blit(*p, (play_w() - p->width) / 2, (view_h_ - p->height) / 2);
+}
+
+namespace {
+// Rückfrage (STATUSBAR/TABZ/DIALOG): Kasten 188x121 mit Text, darin Yes und No 52x24, am Original gemessen.
+const char kDialog[] = "GAME/IMAGEZ/STATUSBAR/TABZ/DIALOG/";
+constexpr int kDialogW = 188, kDialogH = 121, kDialogButtonY = 77, kYesX = 25, kNoX = 107, kDialogButtonW = 52,
+              kDialogButtonH = 24;
+
+bool in_dialog_button(int x, int y, int bx) {
+    return x >= bx && x < bx + kDialogButtonW && y >= kDialogButtonY && y < kDialogButtonY + kDialogButtonH;
+}
+}  // namespace
+
+void LevelPlay::dialog_origin(int& x, int& y) const {
+    x = (play_w() - kDialogW) / 2 - 1;
+    y = (view_h_ - kDialogH) / 2;
+}
+
+void LevelPlay::open_quit_dialog(const PointerInput& p) {
+    dialog_open_ = true;
+    dialog_was_left_ = p.left;
+    last_pointer_ = p;
+}
+
+void LevelPlay::close_quit_dialog() {
+    dialog_open_ = false;
+    pointer_.reset();  // der Klick auf Yes oder No ist kein Befehl
+}
+
+LevelPlay::Answer LevelPlay::quit_dialog_input(const PointerInput& p) {
+    last_pointer_ = p;
+    const bool press = p.left && !dialog_was_left_;
+    dialog_was_left_ = p.left;
+    if (!dialog_open_ || !press) return Answer::None;
+    int ox = 0, oy = 0;
+    dialog_origin(ox, oy);
+    if (in_dialog_button(p.x - ox, p.y - oy, kYesX)) return Answer::Yes;
+    if (in_dialog_button(p.x - ox, p.y - oy, kNoX)) return Answer::No;
+    return Answer::None;
+}
+
+bool LevelPlay::quit_dialog_button(const std::string& name, int& x, int& y) const {
+    if (!dialog_open_ || (name != "YES" && name != "NO")) return false;
+    dialog_origin(x, y);
+    x += (name == "YES" ? kYesX : kNoX) + kDialogButtonW / 2;
+    y += kDialogButtonY + kDialogButtonH / 2;
+    return true;
+}
+
+void LevelPlay::draw_quit_dialog(Surface& target) {
+    int ox = 0, oy = 0;
+    dialog_origin(ox, oy);
+    const std::string dir = kDialog;
+    if (const Sprite* s = sprites_.frame(dir + "AREYOUSURE", 1)) target.blit(*s, ox, oy);
+    const int mx = last_pointer_.x - ox, my = last_pointer_.y - oy;
+    if (const Sprite* s = sprites_.frame(dir + "YES", in_dialog_button(mx, my, kYesX) ? 2 : 1))
+        target.blit(*s, ox + kYesX, oy + kDialogButtonY);
+    if (const Sprite* s = sprites_.frame(dir + "NO", in_dialog_button(mx, my, kNoX) ? 2 : 1))
+        target.blit(*s, ox + kNoX, oy + kDialogButtonY);
+}
+
+std::string LevelPlay::help_string(uint32_t id) {
+    load_texts();
     const std::string text = exe_string(exe_, id);
     if (text.empty()) log_line("Hilfetext %u fehlt in Gruntz.exe", id);
     return text;
@@ -1007,18 +1084,30 @@ void LevelPlay::draw_help(Surface& target) {
     }
 }
 
-void LevelPlay::draw_minimap(Surface& target) {
-    // Minimap im dunklen Fenster oben in der Leiste (MAINBAR, ausgemessen: x 20 bis 139, y 3 bis 121 ab der linken
-    // Kante), wie im Original nach Projektinhabers Aufnahme: Kacheln in ihrer mittleren Farbe, Grunts als Punkte, weißer
-    // Rahmen um den sichtbaren Ausschnitt. Maßstab, Farben der Punkte und Rand von 2 Pixeln sind eigene Wahl.
-    const int box_x = play_w() + 22, box_y = 5, box_w = 116, box_h = 115;
+bool LevelPlay::minimap_rect(MinimapRect& m) const {
+    // Rechteck des Originals (FUN_004a3810 und seine Aufrufer): x 500 bis 620 bei 640 Breite, y 5 bis 125. Ganze Pixel
+    // je Kachel, höchstens 3, darin mittig. Karten über 121 Kacheln (gibt es nicht) würden verkleinert.
+    if (!bar_ || bar_->tab() == SideBar::Tab::Game) return false;
+    constexpr int kBox = 121, kBoxX = 20, kBoxY = 5;
     const int tw = level_.main_plane().tiles_x, th = level_.main_plane().tiles_y;
-    if (tw <= 0 || th <= 0) return;
-    // Ganze Pixel je Kachel, solange es passt (Level 1: 32 x 32 Kacheln -> 3 Pixel), sonst unter einem Pixel.
-    const double scale = (std::min)(double(box_w) / tw, double(box_h) / th);
-    const double s = scale >= 1.0 ? std::floor(scale) : scale;
-    const int mw = int(tw * s), mh = int(th * s);
-    const int ox = box_x + (box_w - mw) / 2, oy = box_y + (box_h - mh) / 2;
+    if (tw <= 0 || th <= 0) return false;
+    const int whole = (std::min)(3, (std::min)(kBox / tw, kBox / th));
+    m.scale = whole >= 1 ? double(whole) : (std::min)(double(kBox) / tw, double(kBox) / th);
+    m.w = int(tw * m.scale);
+    m.h = int(th * m.scale);
+    m.x = play_w() + kBoxX + kBox / 2 - m.w / 2;
+    m.y = kBoxY + kBox / 2 - m.h / 2;
+    return true;
+}
+
+void LevelPlay::draw_minimap(Surface& target) {
+    // Übersichtskarte wie im Original (Karte 3465): jede Kachel in der mittleren Farbe
+    // ihres Bilds (die festen Farbtabellen des Originals stehen nicht im Repo), Gruntz als Kachel in der Teamfarbe, weißer Rahmen um die sichtbaren Kacheln.
+    MinimapRect m;
+    if (!minimap_rect(m)) return;
+    const double s = m.scale;
+    const int mw = m.w, mh = m.h, ox = m.x, oy = m.y;
+    const int tw = level_.main_plane().tiles_x, th = level_.main_plane().tiles_y;
     uint32_t* px = target.pixels();
     const int W = target.width(), H = target.height();
     for (int y = 0; y < mh; ++y) {
@@ -1029,20 +1118,26 @@ void LevelPlay::draw_minimap(Surface& target) {
             px[sy * W + sx] = view_->tile_color(view_->tile(int(x / s), ty));
         }
     }
-    auto dot = [&](int wx, int wy, uint32_t c) {
-        const int x = ox + int(wx / 32.0 * s), y = oy + int(wy / 32.0 * s);
-        target.fill_rect(x - 1, y - 1, 3, 3, c);
+    const int cell = (std::max)(1, int(s));
+    auto tile_box = [&](int tx, int ty, uint32_t c) {
+        if (tx >= 0 && ty >= 0 && tx < tw && ty < th) target.fill_rect(ox + int(tx * s), oy + int(ty * s), cell, cell, c);
     };
+    // Die Fläche 3 x 3 unter dem Fort bleibt im Original schwarz (an Level 1 gesehen).
+    for (const TilePos& f : forts_)
+        for (int dy = -1; dy <= 1; ++dy)
+            for (int dx = -1; dx <= 1; ++dx) tile_box(f.x + dx, f.y + dy, rgb(0, 0, 0));
+    const std::vector<int32_t> sel = game_.selection();
     for (const GruntPose& p : poses_) {
         GruntInfo g;
-        if (game_.grunt(p.id, g) && g.alive) dot(p.x, p.y, g.team == 0 ? rgb(255, 160, 0) : rgb(255, 40, 40));
+        if (game_.grunt(p.id, g) && g.alive)
+            tile_box(g.tile.x, g.tile.y, minimap_grunt_color(p.color, std::find(sel.begin(), sel.end(), p.id) != sel.end()));
     }
-    minimap_ = MinimapRect{ox, oy, mw, mh, s};
-    // Rahmen um den Ausschnitt, auf die Karte begrenzt.
-    const int x0 = (std::max)(ox, ox + int(cam_x() / 32.0 * s)), y0 = (std::max)(oy, oy + int(cam_y() / 32.0 * s));
-    const int x1 = (std::min)(ox + mw, ox + int((cam_x() + play_w()) / 32.0 * s));
-    const int y1 = (std::min)(oy + mh, oy + int((cam_y() + view_h_) / 32.0 * s));
-    const int rx = x0, ry = y0, rw = (std::max)(2, x1 - x0), rh = (std::max)(2, y1 - y0);
+    // Rahmen um alle angeschnittenen Kacheln, auf die Karte begrenzt.
+    const int left_tile = (std::max)(0, cam_x() / Game::kTileSize), top_tile = (std::max)(0, cam_y() / Game::kTileSize);
+    const int right_tile = (std::min)(tw - 1, (cam_x() + play_w() - 1) / Game::kTileSize);
+    const int bottom_tile = (std::min)(th - 1, (cam_y() + view_h_ - 1) / Game::kTileSize);
+    const int rx = ox + int(left_tile * s), ry = oy + int(top_tile * s);
+    const int rw = (std::max)(2, ox + int(right_tile * s) + cell - rx), rh = (std::max)(2, oy + int(bottom_tile * s) + cell - ry);
     const uint32_t white = rgb(255, 255, 255);
     target.fill_rect(rx, ry, rw, 1, white);
     target.fill_rect(rx, ry + rh - 1, rw, 1, white);

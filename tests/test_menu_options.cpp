@@ -138,6 +138,7 @@ GRUNTZ_TEST_DATA(feature_menu_custom_levels) {
     check(press(s, "CUSTOMLEVELZ") && s.frontend().page() == Frontend::Page::Custom, "Einzelspieler CUSTOMLEVELZ öffnet die Seite");
     const std::vector<std::string>& list = s.frontend().custom_levels();
     check(list.size() == 1 && list[0].find("MyQuest.wwd") != std::string::npos, "nur das Questz-Level gelistet (" + num(static_cast<long long>(list.size())) + ")");
+    s.frontend().set_loading_auto_ms(0);
     check(press(s, "CUSTOM1"), "Eintrag angeklickt");
     for (int t = 0; t < 3000 && !s.level(); t += 20) s.update(20, idle);
     check(s.level() && s.level()->path().find("MyQuest.wwd") != std::string::npos, "Level von der Platte gestartet");
@@ -147,7 +148,7 @@ GRUNTZ_TEST_DATA(feature_menu_custom_levels) {
     for (int t = 0; t < 200; t += 20) s.update(20, idle);
     s.update(20, esc);
     s.update(20, idle);
-    check(!s.level() && s.frontend().page() == Frontend::Page::Custom, "Esc: zurück zu den eigenen Leveln");
+    check(press(s, "YES") && !s.level() && s.frontend().page() == Frontend::Page::Custom, "Esc, Yes: zurück zu den eigenen Leveln");
     check(!s.frontend().level_won(path_join(dir, "MyQuest.wwd")) && s.frontend().unlocked() == 1, "eigenes Level schaltet nichts frei");
     std::remove(path_join(dir, "MyQuest.wwd").c_str());
     std::remove(path_join(dir, "MyBattle.wwd").c_str());
@@ -210,6 +211,7 @@ GRUNTZ_TEST_DATA(flow_save_load_game) {
     for (int t = 0; t < 100; t += 20) s.update(20, idle);
     s.update(20, esc);
     s.update(20, idle);
+    check(press(s, "YES") && !s.level(), "Level verlassen");
     s.jump_to("single");
     s.update(16, idle);
     const bool clicked = press(s, "LOADGAME");

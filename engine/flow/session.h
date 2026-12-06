@@ -64,6 +64,10 @@ public:
 
     bool quit() const { return quit_; }
     Mode mode() const { return level_ ? Mode::Level : Mode::Frontend; }
+    // Kennung des gezeigten Menübildschirms für den punktweisen Übergang (gfx/dissolve.h), -1 im Level und im Film.
+    int screen_id() const;
+    // true, wenn die Engine den Mauszeiger selbst zeichnet (Level ohne Menüseite darüber).
+    bool game_cursor() const { return level_ && !frontend_.over_level(); }
     Frontend& frontend() { return frontend_; }
     LevelPlay* level() { return level_.get(); }
     // Letzte Ergebnisse (für Tests und Log).
@@ -109,6 +113,10 @@ private:
     void enter_level(const std::string& level_path);
     void leave_level(bool booty);
     void update_music();
+    // Ein Schritt des Frontends samt Tönen und geänderten Optionen (Menü, oder Optionz und Hilfe über dem Level).
+    FrontendResult step_frontend(int ms, const SessionInput& in);
+    void open_over_level(bool help);
+    void set_paused(bool on);
 
     const GameData& data_;
     int width_, height_;

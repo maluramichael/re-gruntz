@@ -60,6 +60,7 @@ GRUNTZ_TEST_DATA(feature_menu_battlez) {
     check(press_button(s, "OPPONENT1") && s.frontend().options().battle_opponent[0] == 0, "Gegner 1: none (nach difficult)");
     check(press_button(s, "MAXGRUNTZ") && s.frontend().options().battle_max_gruntz == 9, "MaxGruntz 9");
     check(press_button(s, "OPPONENT2") && press_button(s, "OPPONENT2") && press_button(s, "OPPONENT2") && s.frontend().options().battle_opponent[1] == 1, "Gegner 2 easy");
+    s.frontend().set_loading_auto_ms(0);
     check(press_button(s, "START"), "START");
     for (int t = 0; t < 4000 && !s.level(); t += 20) s.update(20, idle);
     check(s.level() && s.level()->path() == "GAME/BATTLEZ/TRAINING.WWD", "Karte aus dem Archiv gestartet");
@@ -74,7 +75,8 @@ GRUNTZ_TEST_DATA(feature_menu_battlez) {
     for (int t = 0; t < 200; t += 20) s.update(20, idle);
     s.update(20, esc);
     s.update(20, idle);
-    check(!s.level() && s.frontend().page() == Frontend::Page::Battlez, "Esc: zurück zu den Battlez-Karten");
+    check(press_button(s, "YES") && !s.level() && s.frontend().page() == Frontend::Page::Battlez,
+          "Esc, Yes: zurück zu den Battlez-Karten");
     check(!s.frontend().level_won("GAME/BATTLEZ/TRAINING.WWD"), "Battlez schaltet keine Questz-Level frei");
 }
 
@@ -294,6 +296,7 @@ GRUNTZ_TEST_DATA(flow_battlez_booty) {
     SessionInput idle;
     s.update(16, idle);
     check(press_button(s, "BATTLEZ"), "Battlez-Seite");
+    s.frontend().set_loading_auto_ms(0);
     check(press_button(s, "BATTLE2") && press_button(s, "START"), "Rumble in the Rockz gewählt, START");
     for (int t = 0; t < 4000 && !s.level(); t += 20) s.update(20, idle);
     check(s.level() != nullptr, "Karte läuft");

@@ -31,6 +31,7 @@ public:
     // Neue Kachelnummer der Hauptebene an (tx, ty) in Kacheln; das Bild wird bei Bedarf nachgeladen.
     void set_tile(int tx, int ty, int32_t tile);
     int32_t tile(int tx, int ty) const;  // aktuelle Kachel der Hauptebene, -1 außerhalb
+
     // Mittlere Farbe der deckenden Pixel einer Kachel der Hauptebene (Minimap), schwarz ohne Bild.
     uint32_t tile_color(int32_t tile);
     // WWD-Objekt der Hauptebene (Index in main_plane().objects) aus- oder wieder einblenden (aufgehobener Gegenstand).

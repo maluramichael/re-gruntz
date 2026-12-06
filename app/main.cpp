@@ -22,7 +22,9 @@
 // per Autopilot zum Sieg (Exitcode 2, wenn nicht), -record/-replay schreibt bzw. spielt den Befehlsstand eines Levels.
 // Mit -headless oder -speed zählt -quit in Ablaufzeit statt in Uhrzeit.
 // Steuerung im Level: Linksklick wählt einen eigenen Grunt oder benutzt das Werkzeug, Ziehen wählt im Rahmen,
-// Umschalt fügt hinzu, Rechtsklick läuft. Pfeiltasten/WASD oder Maus am Bildrand scrollen, Esc zurück ins Menü.
+// Umschalt fügt hinzu, Rechtsklick läuft. Pfeiltasten oder Maus am Bildrand scrollen, Esc fragt nach und führt mit
+// "Yes" zurück ins Menü. Nach dem Laden wartet der Ladebildschirm auf Klick oder Taste; unbeaufsichtigt (-script, -shot,
+// -headless, Hintergrundmodus) geht er nach 2 s von selbst weiter.
 #include <windows.h>
 
 #include <algorithm>
@@ -40,6 +42,7 @@
 #include "flow/pointer.h"
 #include "flow/script.h"
 #include "flow/session.h"
+#include "gfx/dissolve.h"
 #include "gfx/surface.h"
 #include "platform/window.h"
 
@@ -57,7 +60,7 @@ int run_session(const Options& opt, const GameData& data) {
 
     Surface screen(opt.width, opt.height);
     Window window("Gruntz (re-gruntz)", opt.width * opt.scale, opt.height * opt.scale);
-    window.set_escape_closes(false);  // Esc: im Level zurück ins Menü, im Menü eine Seite zurück
+    window.set_escape_closes(false);  // Esc: im Level Rückfrage zum Verlassen, im Menü eine Seite zurück
     window.set_fullscreen_size(opt.width, opt.height);
     window.set_fullscreen_mode(opt.fullscreen_mode == "fullscreen" ? Window::Mode::Fullscreen : Window::Mode::Borderless);
     if (opt.mode == "borderless" || opt.mode == "fullscreen") window.set_fullscreen_mode(opt.mode == "fullscreen" ? Window::Mode::Fullscreen : Window::Mode::Borderless);
@@ -110,10 +113,13 @@ int run_session(const Options& opt, const GameData& data) {
 
     // Unbeaufsichtigt (Skript, Bildaufnahme, kopflos): keine echte Maus, damit Bilder nicht vom Mauszeiger abhängen.
     const bool automated = script || !opt.shot_path.empty() || opt.headless;
+    // Niemand klickt: der Ladebildschirm darf nicht stehen bleiben.
+    if (automated || background_mode()) session.frontend().set_loading_auto_ms(2000);
     Clock clock;
     double last = clock.seconds();
     int32_t run_ms = 0;  // Ablaufzeit: Summe der Schritte an die Session (Zeitbasis des Skripts)
     bool shot_done = false;
+    Dissolve dissolve;  // Bildschirmwechsel im Menü punktweise, nur im bedienten Fenster
     while (window.pump_messages()) {
         const double now = clock.seconds();
         // Ganze Millisekunden weitergeben, den Rest im nächsten Schritt; lange Pausen (Laden, Fenster verschoben)
@@ -158,7 +164,7 @@ int run_session(const Options& opt, const GameData& data) {
             // Maus nur im Level einfangen, im Menü frei.
             window.set_mouse_capture(session.mode() == Session::Mode::Level);
             // Im Level zeichnet die Engine den Mauszeiger selbst (Seitenleiste, Karte 3263).
-            window.set_system_cursor(session.mode() != Session::Mode::Level);
+            window.set_system_cursor(!session.game_cursor());
         }
         SessionInput in;
         if (script) {
@@ -241,6 +247,7 @@ int run_session(const Options& opt, const GameData& data) {
         if (stop) break;
         if (opt.headless) continue;
         session.draw(screen);
+        if (!automated) dissolve.apply(screen, session.screen_id(), ms);
         window.present(screen, fit.dest_x, fit.dest_y, fit.dest_w, fit.dest_h);
         Sleep(10);
     }

@@ -362,8 +362,13 @@ GRUNTZ_TEST_DATA(integration_session_flow) {
 
     ScriptPlayer menu(parse_script("t=100:click 320 240; t=400:button SINGLEPLAYER; t=700:button QUICKSTART"));
     run_frames(s, &menu, clock, 5000, [&] { return s.mode() == Session::Mode::Level; });
+    check(s.mode() == Session::Mode::Frontend && s.frontend().loading_waits() && s.levels_started() == 0,
+          "Quick Start: Ladebildschirm wartet auf Klick oder Taste");
+    ScriptPlayer go(parse_script("t=" + num(clock + 50) + ":click 320 240"));
+    run_frames(s, &go, clock, 1000, [&] { return s.mode() == Session::Mode::Level; });
     check(s.mode() == Session::Mode::Level && s.levels_started() == 1 && s.level()->path() == "AREA1/WORLDZ/LEVEL1.WWD",
-          "Titel -> Hauptmenü -> Single Player -> Quick Start -> Laden -> Level 1 nach " + num(clock) + " ms");
+          "Titel -> Hauptmenü -> Single Player -> Quick Start -> Laden -> Klick -> Level 1 nach " + num(clock) + " ms");
+    if (!s.level()) return;
     bool menu_music = false, level_music = false;
     for (const auto& m : sink.musics) {
         if (m.second == "STATEZ/MENU/SOUNDZ/MENU.WAV") menu_music = true;
@@ -411,12 +416,30 @@ GRUNTZ_TEST_DATA(integration_session_flow) {
         if (p.id == id) end = p;
     check(end.x == start.x + 4 * 32 && end.y == start.y + 32 && end.color == "ORANGE", "Pose am Ziel, Spielerfarbe ORANGE");
 
-    // Esc: zurück zur Levelwahl von Gebiet 1, Tasten danach erst nach dem Loslassen.
+    // Esc fragt nach; "No" und ein zweites Esc lassen das Level weiterlaufen.
     ScriptPlayer esc(parse_script("t=" + num(clock + 50) + ":esc"));
     run_frames(s, &esc, clock, 200, [] { return false; });
+    check(s.mode() == Session::Mode::Level && lp.quit_dialog(), "Esc im Level: Rückfrage \"Quit, are you sure?\"");
+    const uint32_t asked = lp.game().time_ms();
+    // Gesperrt ist solange alles andere: ein Klick auf einen Reiter tut nichts.
+    int tx = 0, ty = 0;
+    lp.side_bar()->button_center("TAB:STATZTAB", lp.play_w(), tx, ty);
+    ScriptPlayer tab(parse_script("t=" + num(clock + 50) + ":click " + num(tx) + " " + num(ty)));
+    run_frames(s, &tab, clock, 500, [] { return false; });
+    check(lp.side_bar()->tab() == SideBar::Tab::Game && lp.quit_dialog() && lp.game().time_ms() == asked,
+          "Rückfrage offen: Spiel steht, Reiter gesperrt");
+    ScriptPlayer no(parse_script("t=" + num(clock + 50) + ":button NO"));
+    run_frames(s, &no, clock, 500, [] { return false; });
+    check(s.mode() == Session::Mode::Level && !lp.quit_dialog() && lp.game().time_ms() > asked, "No: weiter im Level");
+    ScriptPlayer twice(parse_script("t=" + num(clock + 50) + ":esc; +300:esc"));
+    run_frames(s, &twice, clock, 600, [] { return false; });
+    check(s.mode() == Session::Mode::Level && !lp.quit_dialog(), "Esc, Esc: Rückfrage wieder zu");
+    // Yes: zurück zur Levelwahl von Gebiet 1, Tasten danach erst nach dem Loslassen.
+    ScriptPlayer yes(parse_script("t=" + num(clock + 50) + ":esc; +300:button YES"));
+    run_frames(s, &yes, clock, 800, [] { return false; });
     check(s.mode() == Session::Mode::Frontend && s.frontend().state() == Frontend::State::Menu &&
               s.frontend().page() == Frontend::Page::Area && s.frontend().area() == 1,
-          "Esc im Level: zurück zur Levelwahl Gebiet 1");
+          "Yes: zurück zur Levelwahl Gebiet 1");
     check(sink.stop_alls > 0, "Leveltöne beim Verlassen gestoppt");
     s.draw(screen);
     check(lit_pixels(screen) > 10000, "Menü gezeichnet");
@@ -564,6 +587,7 @@ GRUNTZ_TEST_DATA(flow_unlock_levels) {
     t.set_progress_file(file);
     std::remove(file.c_str());
     check(t.frontend().unlocked() == 6, "progress.ini: Level 1 bis 6 frei");
+    t.frontend().set_loading_auto_ms(0);  // der Ladebildschirm selbst ist anderswo geprüft
     ScriptPlayer quick(parse_script("t=100:click 320 240; t=400:button SINGLEPLAYER; t=700:button QUICKSTART"));
     int32_t clock = 0;
     run_frames(t, &quick, clock, 5000, [&] { return t.mode() == Session::Mode::Level; });

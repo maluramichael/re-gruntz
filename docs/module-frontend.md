@@ -31,6 +31,8 @@ frontend.jump_to("area3");                        // Sprungziel für Bildbelege 
 frontend.buttons(); frontend.button_center("STAGE2", x, y);  // Knöpfe der aktuellen Seite
 ```
 
+- Ist der Ladebalken voll, wartet das Frontend auf Maustaste, Esc oder `FrontendInput::key`; `set_loading_auto_ms` (>= 0) geht von selbst weiter (unbeaufsichtigte Läufe).
+- `open_over_level(help)` zeigt Optionz bzw. Hilfe über einem laufenden Level, `over_level()` wird nach "Back", Esc bzw. Klick wieder false.
 - `StartLevel` kommt genau einmal, danach bleibt der Ladebildschirm stehen, bis der Aufrufer `show_booty` oder `show_menu` ruft. So kann der Aufrufer während des Ladens weiter `draw` aufrufen.
 - Klicks lösen beim Loslassen über demselben Knopf aus, auf dem gedrückt wurde. Tasten, die beim Start schon gedrückt sind, lösen nichts aus.
 - Esc führt eine Seite zurück, im Hauptmenü meldet es `Quit`. Auf Titelbild, Hilfe, Abspann und Booty wirkt Esc wie ein Klick.
@@ -100,14 +102,14 @@ Zustände: `Attract` (Titelbilder) → `Menu` (Seiten) → `Loading` → Ergebni
 | Zustand/Seite | Verhalten |
 |---|---|
 | Attract | TITLE1 bis TITLE14 wechseln alle 5 s, Klick oder Esc: Hauptmenü |
-| Hauptmenü | Single Player, Optionz, Moviez, Help, Quit aktiv; Multiplayer gesperrt |
-| Single Player | Quick Start, Questz, Custom Levelz aktiv; Load Game, Battlez gesperrt |
+| Hauptmenü | Single Player, Optionz, Moviez, Help, Quit aktiv; Multiplayer gesperrt; unten links auf allen Menüseiten "Gruntz v1.01" (Versionsressource der `Gruntz.exe`, `TINY.FNT`) |
+| Single Player | Quick Start, Questz, Battlez, Load Game (mit Spielstand), Custom Levelz, Back (Reihenfolge wie im Original) |
 | Optionz | Sound Effectz und Music 0 bis 10, Scroll Speed 1 bis 5, je mit "-" und "+", vierte Zeile "Skip Intro Movies" ON/OFF (Karte 3424); jede Änderung gilt sofort (Ton über `SoundSink::set_levels`, Scrollen über `LevelPlay::set_scroll_speed`) und steht in `options.ini` neben der Exe (`core/game_options.h`) |
 | Custom Levelz | Questz-Level aus `<Spielordner>/Custom/*.wwd` als Schriftknöpfe mit dem Dateinamen (höchstens 8), Klick startet über den Ladebildschirm; Esc und Booty führen zurück auf diese Seite, Booty mit `CUSTOMLEVEL.PCX` |
 | Questz | Training und 8 Gebiete |
 | Gebiet | Stage 1 bis 4 (gesperrt, wenn das Level fehlt), darunter der Levelname des gewählten Stage |
 | Moviez | Creditz (Abspann aus `STATEZ/CREDITZ/CREDITZ.TXT` über `CREDITS.PCX`); Intro, Final, Logo spielen die Smacker-Filme, wenn `MOVIEZ/GRUNTZ.FEC` im Spielordner liegt, sonst gesperrt (`docs/module-movies.md`) |
-| Loading | Gebietsbild, Levelname, Ladebalken füllt sich in 1,5 s, dann `StartLevel` |
+| Loading | Gebietsbild, oben Gebietsname und "Stage n", unten Levelname, Ladebalken (1,5 s), "Loading..."; danach auf halbe Helligkeit mit "Click a mouse button or press any key to continue...", Maus oder Taste ergibt `StartLevel`. Lagen und Schriften pixelgenau am Original gemessen (Karte 3465); die Überschriften für Training, eigene Level und Battlez sind vermutet |
 | Booty | `BG.PCX`, "Booty!", Levelname, Time, Coinz, Secretz, Deathz, "PERFECT!" wenn alles gefunden, Münze im Loch |
 
 Töne: `SELECT.WAV` beim Wechsel auf einen anderen Knopf, `ACTIVATE.WAV` beim Auslösen, `PERFECT.WAV` oder `FANFARE.WAV` beim Bootybildschirm. Musik (`music()`): Titel `ATTRACT/SOUNDZ/TITLE.WAV`, Menü `MENU/SOUNDZ/MENU.WAV`, Abspann `CREDITZ/MIDIZ/PLAY.XMI`, Booty `BOOTY/SOUNDZ/LOOP.WAV`.
@@ -119,16 +121,17 @@ Belegt: Bildinhalte und Frame-Bedeutung (gesichtet), Levelpfade, Gebietsbilder, 
 Vermutet (nicht aus dem Original belegt, Dizgruntled baut das Originalmenü nicht nach, gruntz-unityverse nutzt Textknöpfe):
 
 - Hintergrund: abgedunkeltes Titelbild (35 % Helligkeit). Der Unity-Nachbau zeigt TITLE1 als Menühintergrund (`Scenez/Menuz/MainMenu.unity`, Bild `MenuBackground_01.png`). Im Archiv gibt es kein eigenes Menühintergrundbild.
-- Lage: Überschrift oben mittig, Knöpfe als Spalte mittig. Reihenfolge der Einträge.
+- Lage eigener Seiten (Optionz, Custom, Battlez): Überschrift oben mittig, Knöpfe als Spalte mittig. Die Seiten des Originals sind gemessen: Überschrift bei y 8, erster Knopf 20 darunter, dann je 10 Abstand (Höhen auf gerade Zahlen abgerundet). Reihenfolge auf Moviez vermutet.
 - Münze aus `CURSOR` als Markierung links neben dem gewählten Knopf und im Loch des Bootybildschirms. `CURSOR.ANI` nennt Bilder bis 19, es gibt 15: die Nummer wird umgebrochen.
 - Gedrückt: kein eigenes Bild, der hervorgehobene Knopf rückt um 2 Pixel.
 - Gesperrt ohne `FRAME003`: `FRAME001` auf 45 % abgedunkelt.
-- Ladebalken: überlappende Füllstücke von links; Mindestdauer 1,5 s (das Original lädt, so lange es dauert).
+- Ladebalken: Lage gemessen, die Schrittweite der überlappenden Füllstücke und die Dauer von 1,5 s sind vermutet (das Original lädt, so lange es dauert).
+- Punktweiser Übergang zwischen Menübildschirmen (`gfx/dissolve.h`, 300 ms): im Original gesehen, Dauer und Pixelreihenfolge eigene Wahl; nur im bedienten Fenster, Aufnahmen bleiben unberührt.
 - Bootybildschirm: Anordnung und Beschriftung (englisch wie das Spiel, die Schriften haben keine Umlaute); die Buchstaben W, A, R, P (Geheimnisse) sind noch nicht eingebaut.
 - Abspann: Zeilen ohne Einrückung als Überschrift (MEDIUM, gelb), eingerückte als Namen (SMALL, weiß), 40 Pixel je Sekunde.
 - Töne und Musik je Zustand wie oben.
 - Optionz und Custom Levelz: das Original öffnete dafür Windows-Dialoge der Exe (Ressourcen in `Gruntz.exe` 1.01: "Sound Effectz", "Music", "Scroll Speed", "Disable Sound Effectz", "Disable Music", "Load Custom Level"; Zeichenketten "\custom\*.wwd", "Custom Questz Level: "). Projektinhaber wollte am 06.12.2026 Menüseiten im Stil des Spiels; Anordnung, Wertebereiche und die Geschwindigkeiten 200, 300, 400, 550, 700 Pixel je Sekunde sind eigene Wahl. Titel ist jeweils das Knopfbild, das zur Seite führt (`MAINMENU/OPTIONZ`, `SINGLEPLAYER/CUSTOMLEVELZ`). "<", ">" und "%" zeichnen die Spielschriften als leere Kästchen, deshalb "-", "+" und Zahlen ohne Prozent. Battlez-Karten erkennt die Liste am Namen im Kopf ("Gruntz - Battlez n", vermutet, alle Beispielkarten des Editors heißen so) und lässt sie weg (Karte 3406). Ein eigenes Level schaltet nichts frei; Musik: erste Stufe seines Gebiets.
-- Levelnamen: die WWD-Köpfe tragen nur "Gruntz - Level Set n" (alle 37 Questlevel in `GRUNTZ.REZ` und die 7 im Patch, Feld bei 0x10), die Schlachtfelder "Gruntz - Battlez n". Die angezeigten Namen ("The giant rock" ...) stammen aus Dizgruntled `client/src/ui/Menu.tsx` (MIT) und sind nicht am Archiv belegt.
+- Levelnamen: die WWD-Köpfe tragen nur "Gruntz - Level Set n" (alle 37 Questlevel in `GRUNTZ.REZ` und die 7 im Patch, Feld bei 0x10), die Schlachtfelder "Gruntz - Battlez n". Die angezeigten Namen ("the giant rock" ...) stehen in der Stringtabelle von `Gruntz.exe` (33143 bis 33178); die Liste aus Dizgruntled `client/src/ui/Menu.tsx` (MIT) ist nur noch der Ersatz ohne Exe.
 
 ## Beweisbilder
 

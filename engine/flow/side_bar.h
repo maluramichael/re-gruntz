@@ -1,12 +1,14 @@
 #pragma once
 // Seitenleiste im Level (Karte 3263): 160 Pixel breit am rechten Bildrand, oben fünf Reiter (Gruntz, Resource, Statz,
-// Multiplayer, Game). Bilder aus GAME/IMAGEZ/STATUSBAR, Lage und Inhalt der Reiter nach Dizgruntled draw/SideBar.ts
-// (Stellen relativ zur Mitte der Leiste, Bilder um ihren Anker gezeichnet). Gruntz: Öfen und Brunnen mit Goo;
-// Resource: Grunt-Maschine mit den 12 Plätzen und dem nächsten Megaphon-Gegenstand; Game: Warpsteine, Pause, Quit
-// (Save und Load speichern bzw. laden den Spielstand über die Session, Karte 3262). Statz (Karte 3441): je eigenem Grunt
-// eine Zeile (Kopf auf grünem, gelbem oder rotem Grund nach Schaden, Totenkopf, Werkzeug, Spielzeug, Gruppe, roter Rahmen
-// bei Auswahl), Linksklick meldet den Grunt zum Zentrieren. Multiplayer ist in Battlez die Battlez-Seite: die vier
-// Warlord-Köpfe wählen ein Team, darunter dessen Gruntz ohne Gruppe und Auswahl.
+// Multiplayer, Game). Bilder aus GAME/IMAGEZ/STATUSBAR (Stellen relativ zur Mitte der Leiste, Bilder um ihren Anker
+// gezeichnet). Die Lagen von Gruntz-, Statz- und Game-Seite sind pixelgenau an Aufnahmen des Originals gemessen
+// (Karte 3465), der Rest folgt Dizgruntled draw/SideBar.ts. Ein Level beginnt auf der Game-Seite. Gruntz: fünf Öfen und
+// Brunnen mit Goo; Resource: Grunt-Maschine mit den 12 Plätzen und dem nächsten Megaphon-Gegenstand; Game: Warpsteine,
+// Pause bzw. Resume, Save, Load, Optionz, Help, Quit. Statz (Karte 3441): 15 Zeilen, je eigenem Grunt eine (Kopf auf
+// grünem, gelbem oder rotem Grund nach Schaden, Totenkopf, Werkzeug, Spielzeug, Gruppe, roter Rahmen bei Auswahl),
+// Linksklick meldet den Grunt zum Zentrieren. Multiplayer ist in Battlez die Battlez-Seite: die vier Warlord-Köpfe
+// wählen ein Team, darunter dessen Gruntz ohne Gruppe und Auswahl.
+#include <array>
 #include <cstdint>
 #include <map>
 #include <string>
@@ -24,8 +26,9 @@ class SideBar {
 public:
     static constexpr int kWidth = 160;
     static constexpr int kHeight = 480;
+    static constexpr int kStatzRows = 15;
     enum class Tab { Gruntz, Resource, Statz, Multiplayer, Game };
-    enum class Action { None, Pause, Quit, Save, Load };
+    enum class Action { None, Pause, Quit, Save, Load, Options, Help };
 
     explicit SideBar(SpriteCache& sprites) : sprites_(sprites) {}
 
@@ -39,6 +42,13 @@ public:
     // Chipbild eines Gegenstands (NORMCHIPZ, für den Zeiger beim Ziehen).
     static std::string chip_set(const std::string& item);
     void draw(Surface& s, int left, const Game& game, int warpstones);
+    // In der Pause heißt der Knopf "Resume Game".
+    void set_paused(bool on) { paused_ = on; }
+    // Statz-Seite: eigene Gruntz auf festen Zeilen. sync gibt neuen die erste freie Zeile; die beim Start schon
+    // vorhandenen kommen in absteigender Nummer (im Original stand in Level 1 der zweite Grunt oben, die Regel ist
+    // vermutet).
+    void sync(const Game& game);
+    int32_t statz_grunt(int row) const { return row >= 0 && row < kStatzRows ? rows_[size_t(row)] : 0; }
 
     // Karte 3441: Grunt-Zeile angeklickt (einmal abholen); Gruppen je Grunt als Bitmaske, Bit n - 1 = Gruppe n (1 bis 9).
     bool take_center(int32_t& grunt_id) {
@@ -55,7 +65,7 @@ public:
 
     Tab tab() const { return tab_; }
     void set_tab(Tab t) { tab_ = t; }
-    // Mitte eines Knopfs des Game-Reiters ("PAUSE", "QUIT") bzw. eines Reiters ("TAB:GAME") in Bildpixeln, für
+    // Mitte eines Knopfs des Game-Reiters ("PAUSE", "OPTIONZ", "HELP", "QUIT") bzw. eines Reiters ("TAB:GAME") in Bildpixeln, für
     // Skripte und Tests; false, wenn unbekannt.
     bool button_center(const std::string& name, int left, int& x, int& y);
 
@@ -65,7 +75,9 @@ private:
     bool hit(const std::string& path, int dx, int dy, int x, int y);
 
     SpriteCache& sprites_;
-    Tab tab_ = Tab::Gruntz;
+    Tab tab_ = Tab::Game;
+    bool paused_ = false;
+    std::array<int32_t, kStatzRows> rows_ = {};
     int left_ = 0;  // linke Kante beim letzten update/draw
     int mouse_x_ = -1, mouse_y_ = -1;
     bool was_left_ = true;  // erst nach dem Loslassen scharf
@@ -75,7 +87,10 @@ private:
     int view_team_ = 0;  // Battlez-Seite: Team, dessen Gruntz zu sehen sind
     std::map<int32_t, uint16_t> groups_;
     // Zeilen der Statz- und Battlez-Seite: Mitte der Zeile i (Bildpixel) und Breite.
-    void draw_grunt_bars(Surface& s, const Game& game, int team, bool statz);
+    void draw_statz(Surface& s, const Game& game);
+    void draw_battle_bars(Surface& s, const Game& game, int team);
+    void put_grunt(Surface& s, int32_t head_x, int y, int tool_x, int health, bool alive, const std::string& tool,
+                   const std::string& toy);
     int bar_row_y(int i, bool statz) const;
 };
 

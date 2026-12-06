@@ -6,6 +6,7 @@
 #include <cstdio>
 #include <exception>
 
+#include "assets/exe_strings.h"
 #include "assets/rez_archive.h"
 #include "assets/world.h"
 #include "core/file.h"
@@ -16,9 +17,10 @@
 
 // Menüaufbau: Die Bilder unter STATEZ/MENU/IMAGEZ sind belegt (je Seite ein Bildersatz TITLE und je Knopf ein
 // Bildersatz mit FRAME001 = normal, FRAME002 = hervorgehoben, FRAME003 = gesperrt, gesichtet als PNG,
-// docs/module-frontend.md). Nicht belegt und deshalb vermutet sind Reihenfolge und Lage der Knöpfe, der Hintergrund
-// (abgedunkeltes Titelbild wie im Unity-Nachbau gruntz-unityverse, MainMenu.unity mit MenuBackground_01 = TITLE1),
-// die Münze als Zeiger neben dem gewählten Knopf, Zeiten und die Zuordnung der Töne.
+// docs/module-frontend.md). Reihenfolge und Lage der Knöpfe sind für Hauptmenü, Einzelspieler, Questz, Gebiet und
+// Mehrspieler an Aufnahmen des Originals gemessen (Karte 3465), ebenso Ladebildschirm und Versionsangabe. Vermutet
+// sind der Hintergrund (abgedunkeltes Titelbild wie im Unity-Nachbau gruntz-unityverse, MainMenu.unity mit
+// MenuBackground_01 = TITLE1), die Münze als Zeiger neben dem gewählten Knopf, Zeiten und die Zuordnung der Töne.
 
 namespace gruntz {
 
@@ -34,7 +36,12 @@ namespace {
 constexpr int kScreenW = 640;
 constexpr int kScreenH = 480;
 constexpr int kTitleMs = 5000;      // Wechsel der Titelbilder (vermutet)
-constexpr int kLoadingMs = 1500;    // Mindestdauer des Ladebildschirms (vermutet, das Original lädt so lange es dauert)
+// Lage der Überschrift und Abstände der Knöpfe (an fünf Seiten des Originals pixelgenau gemessen): Überschrift bei
+// y 8, erster Knopf 20 darunter, danach je 10 Abstand; Höhen zählen auf gerade Zahlen abgerundet.
+constexpr int kTitleTop = 8, kTitleGap = 20, kButtonGap = 10;
+// Texte in Gruntz.exe (Stringtabelle).
+constexpr uint32_t kTextContinue = 33064, kTextLevel1 = 33143, kTextTraining1 = 33175, kTextLoading = 33179,
+                   kTextBattlez = 33182, kTextCustom = 33184, kTextTrainingStage1 = 33186, kTextArea1 = 33198;
 constexpr int kBootyLockMs = 500;   // Bootybildschirm nimmt erst danach Klicks an (vermutet)
 constexpr int kCreditsSpeed = 40;   // Abspann in Pixel je Sekunde (vermutet)
 constexpr int kBackgroundPercent = 35;  // Helligkeit des Titelbilds hinter dem Menü (vermutet)
@@ -67,10 +74,9 @@ std::string format_time(int ms) {
     return buf;
 }
 
-// Levelnamen, wie das Spiel sie zeigt. Die WWD-Köpfe tragen nur "Gruntz - Level Set n" (alle 37 Questlevel in
-// GRUNTZ.REZ und die 7 im Patch, Feld bei 0x10 gelesen), die Namen stehen also woanders (vermutlich in der Exe,
-// nicht untersucht). Herkunft der Liste: Dizgruntled
-// client/src/ui/Menu.tsx (MIT), Reihenfolge Training 1 bis 4, dann Level 1 bis 32. Nicht am Archiv belegt.
+// Levelnamen, wie das Spiel sie zeigt. Die WWD-Köpfe tragen nur "Gruntz - Level Set n"; die Namen stehen in der
+// Stringtabelle von Gruntz.exe (33143 bis 33174 Level 1 bis 32, 33175 bis 33178 Training). Diese Liste ist nur der
+// Ersatz ohne Exe: Dizgruntled client/src/ui/Menu.tsx (MIT), Reihenfolge Training 1 bis 4, dann Level 1 bis 32.
 const char* const kLevelNames[36] = {
     "Basic Controlz", "Toolz and Toyz", "Combat Exercisez", "Pyramidz, Bridgez, and Switchez",
     "The giant rock", "Holy shovelz!", "Gruntz, start your enginez", "I get by with a little help from my friendz",
@@ -135,6 +141,11 @@ Frontend::Frontend(const GameData& data, SpriteCache& sprites) : data_(data), sp
     font_large_ = load_font("LARGE.FNT");
     font_medium_ = load_font("MEDIUM.FNT");
     font_small_ = load_font("SMALL.FNT");
+    font_tiny_ = load_font("TINY.FNT");
+    exe_ = read_game_exe(dir);
+    uint16_t ver[4] = {};
+    if (exe_file_version(exe_, ver))
+        version_ = "Gruntz v" + std::to_string(ver[0]) + "." + std::to_string(ver[1]) + std::to_string(ver[2]);
 
     if (const RezEntry* e = data_.find("STATEZ/MENU/ANIZ/CURSOR.ANI")) {
         try {
@@ -172,6 +183,20 @@ Frontend::Frontend(const GameData& data, SpriteCache& sprites) : data_(data), sp
 
 Frontend::~Frontend() = default;
 
+std::string Frontend::exe_text(uint32_t id) const { return exe_string(exe_, id); }
+
+void Frontend::open_over_level(bool help) {
+    over_level_ = true;
+    input_armed_ = false;  // der Klick, der die Seite geöffnet hat, löst auf ihr nichts aus
+    if (help) {
+        state_ = State::Help;
+        time_ms_ = 0;
+        buttons_.clear();
+    } else {
+        enter_page(Page::Options);
+    }
+}
+
 // ---------------------------------------------------------------------------------------------------------------
 // Zustände
 
@@ -184,6 +209,7 @@ void Frontend::enter_attract() {
 }
 
 void Frontend::enter_page(Page p, int area) {
+    if (p != Page::Options) over_level_ = false;
     state_ = State::Menu;
     page_ = p;
     if (p == Page::Area) area_ = area;
@@ -327,8 +353,11 @@ std::string Frontend::level_name(const std::string& path) {
     std::string name;
     const int index = level_name_index(key);
     if (index >= 0) {
-        level_names_[key] = kLevelNames[index];
-        return kLevelNames[index];
+        // kLevelNames: erst Training 1 bis 4, dann Level 1 bis 32.
+        name = exe_text(index < 4 ? kTextTraining1 + uint32_t(index) : kTextLevel1 + uint32_t(index - 4));
+        if (name.empty()) name = kLevelNames[index];
+        level_names_[key] = name;
+        return name;
     }
     try {
         if (data_.find(key)) name = WwdLevel::decode(data_.load(key)).name;
@@ -451,10 +480,10 @@ void Frontend::layout_page() {
     case Page::SinglePlayer:
         add_button("QUICKSTART", true);
         add_button("QUESTZ", true);
-        add_button("LOADGAME", can_load_);
-        add_button("CUSTOMLEVELZ", true);
         scan_battlez_levels();
         add_button("BATTLEZ", !battlez_paths_.empty());
+        add_button("LOADGAME", can_load_);
+        add_button("CUSTOMLEVELZ", true);
         add_button("BACK", true);
         break;
     case Page::Questz:
@@ -515,13 +544,24 @@ void Frontend::layout_page() {
     }
     }
 
-    // Überschrift oben mittig, darunter die Knöpfe als Spalte, mittig im freien Raum (vermutet).
     const Sprite* t = sprites_.frame(title_dir(), 1);
     title_rect_ = Rect{};
-    const int margin = page_ == Page::Area ? 10 : 16;
+    // Seiten des Originals: feste Abstände ab der Überschrift.
+    if (page_ != Page::Custom && page_ != Page::Battlez && page_ != Page::BattleSetup) {
+        if (t) title_rect_ = Rect{(kScreenW - t->width) / 2, kTitleTop, t->width, t->height};
+        int y = kTitleTop + title_rect_.h / 2 * 2 + kTitleGap;
+        for (Button& b : buttons_) {
+            b.r.x = (kScreenW - b.r.w) / 2;
+            b.r.y = y;
+            y += b.r.h / 2 * 2 + kButtonGap;
+        }
+        return;
+    }
+    // Eigene Seiten (das Original nutzte Dialoge): Überschrift oben, Knöpfe als Spalte mittig im freien Raum.
+    const int margin = 16;
     if (t) title_rect_ = Rect{(kScreenW - t->width) / 2, margin, t->width, t->height};
     const int top = title_rect_.y + title_rect_.h + margin;
-    const int bottom = kScreenH - (page_ == Page::Area ? 52 : 16);  // Gebietsseite: Platz für den Levelnamen
+    const int bottom = kScreenH - 16;
     int total = 0;
     for (const Button& b : buttons_) total += b.r.h;
     const int n = int(buttons_.size());
@@ -701,7 +741,10 @@ void Frontend::go_back() {
     case Page::SinglePlayer:
     case Page::Multiplayer:
     case Page::Moviez:
-    case Page::Options: enter_page(Page::Main); break;
+    case Page::Options:
+        if (over_level_) over_level_ = false;
+        else enter_page(Page::Main);
+        break;
     case Page::Custom:
     case Page::Battlez: enter_page(Page::SinglePlayer); break;
     case Page::BattleSetup: enter_page(Page::Battlez); break;
@@ -729,6 +772,8 @@ FrontendResult Frontend::update(int ms, const FrontendInput& in) {
     const bool press = input_armed_ && down && !mouse_was_down_;
     const bool release = input_armed_ && !down && mouse_was_down_;
     const bool esc_press = input_armed_ && esc && !escape_was_down_;
+    const bool right_press = input_armed_ && in.mouse_right && !right_was_down_;
+    right_was_down_ = in.mouse_right;
     mouse_was_down_ = down;
     escape_was_down_ = esc;
     const int mx = in.mouse_x < 0 ? -1 : in.mouse_x - origin_x_;
@@ -767,7 +812,10 @@ FrontendResult Frontend::update(int ms, const FrontendInput& in) {
         break;
     }
     case State::Help:
-        if (press || esc_press) enter_page(Page::Main);
+        if (press || esc_press) {
+            if (over_level_) over_level_ = false;
+            else enter_page(Page::Main);
+        }
         break;
     case State::Credits: {
         const int scrolled = int(int64_t(time_ms_) * kCreditsSpeed / 1000);
@@ -775,7 +823,9 @@ FrontendResult Frontend::update(int ms, const FrontendInput& in) {
         break;
     }
     case State::Loading:
-        if (!loading_reported_ && time_ms_ >= kLoadingMs) {
+        if (!loading_reported_ && time_ms_ >= kLoadingMs &&
+            (press || right_press || esc_press || (input_armed_ && in.key) ||
+             (loading_auto_ms_ >= 0 && time_ms_ >= kLoadingMs + loading_auto_ms_))) {
             loading_reported_ = true;
             result.action = FrontendResult::Action::StartLevel;
             result.level_path = loading_path_;
@@ -873,6 +923,9 @@ void Frontend::draw_menu(Surface& s, int ox, int oy) {
         if (hot) draw_cursor_coin(s, ox + b.r.x - 30, oy + b.r.y + b.r.h / 2);
     }
 
+    // Versionsangabe unten links (Original: TINY.FNT, reines Gelb ohne Schatten bei 5, 453).
+    if (font_tiny_ && !version_.empty()) font_tiny_->draw(s, ox + 5, oy + 453, version_, rgb(255, 255, 0));
+
     // Gebietsseite: Name des gewählten (sonst des ersten) Levels unter den Knöpfen.
     if (page_ == Page::Area && font_medium_) {
         int stage = 1;
@@ -901,21 +954,63 @@ void Frontend::draw_loading(Surface& s, int ox, int oy) {
     const std::string bg = area_ == 0 ? std::string("AREA1/SCREENZ/TRAINING.PCX")
                                       : "AREA" + std::to_string(area_) + "/SCREENZ/AREA" + std::to_string(area_) + ".PCX";
     if (const Sprite* b = pcx(bg)) s.blit(*b, ox, oy);
-    draw_name(s, ox + kScreenW / 2, oy + 372, level_name(loading_path_), rgb(40, 32, 24), 0);
+    // Schrift schwarz auf dem weißen Rand, Lagen pixelgenau aus der Aufnahme des Originals.
+    const uint32_t black = rgb(0, 0, 0);
+    std::string stage;
+    const std::string title = loading_title(stage);
+    if (font_medium_) font_medium_->draw(s, ox + (kScreenW - font_medium_->text_width(title)) / 2, oy + 7, title, black);
+    if (font_small_) {
+        auto centered = [&](const std::string& text, int y) {
+            font_small_->draw(s, ox + (kScreenW - font_small_->text_width(text)) / 2, oy + y, text, black);
+        };
+        if (!stage.empty()) centered(stage, 50);
+        centered(level_name(loading_path_), 380);
+        centered(exe_text(kTextLoading), 444);
+    }
 
-    // Balken: FRAME001 ist die leere Rinne (272x21), FRAME002 ein rotes Füllstück (40x21). Füllen mit
-    // überlappenden Stücken von links (vermutet).
+    // Balken: FRAME001 ist die Rinne mit linker Kappe (272x21), FRAME002 ein Füllstück, FRAME003 das rechte Ende (40x21).
+    // Die Füllstücke überlappen von links (Schrittweite vermutet).
     const Sprite* frame = sprites_.frame(kLoadingBar, 1);
     const Sprite* fill = sprites_.frame(kLoadingBar, 2);
-    if (!frame) return;
-    const int bx = ox + (kScreenW - frame->width) / 2, by = oy + 430;
-    s.blit(*frame, bx, by);
-    if (!fill) return;
-    const int progress = (std::min)(1000, time_ms_ * 1000 / kLoadingMs);
-    const int span = frame->width - fill->width;
-    const int reach = span * progress / 1000;
-    for (int x = 0; x <= reach; x += fill->width * 3 / 4) s.blit(*fill, bx + x, by);
-    if (progress >= 1000) s.blit(*fill, bx + span, by);
+    const Sprite* end = sprites_.frame(kLoadingBar, 3);
+    if (frame) {
+        const int bx = ox + (kScreenW - frame->width) / 2, by = oy + 412;
+        s.blit(*frame, bx, by);
+        if (fill && end) {
+            const int progress = (std::min)(1000, time_ms_ * 1000 / kLoadingMs);
+            const int first = 24, last = frame->width - end->width;
+            const int reach = first + (last - first) * progress / 1000;
+            for (int x = first; x < reach; x += 8) s.blit(*fill, bx + x, by);
+            s.blit(progress >= 1000 ? *end : *fill, bx + reach, by);
+        }
+    }
+
+    if (!loading_waits() || !font_medium_) return;
+    // Warten: das ganze Bild auf halbe Helligkeit, darüber die Aufforderung gelb mit Schatten.
+    uint32_t* px = s.pixels();
+    for (int y = (std::max)(0, oy); y < (std::min)(s.height(), oy + kScreenH); ++y)
+        for (int x = (std::max)(0, ox); x < (std::min)(s.width(), ox + kScreenW); ++x) {
+            uint32_t& c = px[size_t(y) * size_t(s.width()) + size_t(x)];
+            c = (c >> 1) & 0x7F7F7F;
+        }
+    draw_prompt(s, *font_medium_, exe_text(kTextContinue), ox, oy, kScreenW, kScreenH);
+}
+
+std::string Frontend::loading_title(std::string& stage) const {
+    stage.clear();
+    if (custom_started_) return exe_text(kTextCustom);
+    if (battlez_started_) return exe_text(kTextBattlez);
+    const std::string path = normalize_rez_path(loading_path_);
+    const size_t training = path.rfind("/TRAINING");
+    if (training != std::string::npos) {
+        // Was das Original über einem Trainingslevel zeigt, ist nicht geprüft.
+        const int n = std::atoi(path.c_str() + training + 9);
+        return exe_text(kTextTrainingStage1 + uint32_t((std::max)(1, n) - 1));
+    }
+    const int area = (std::max)(1, (std::min)(8, area_));
+    const int level = level_number(path);
+    if (level >= 1 && level <= kLevelCount) stage = "Stage " + std::to_string((level - 1) % 4 + 1);  // "Stage %d" der Exe
+    return exe_text(kTextArea1 + uint32_t(area - 1));
 }
 
 void Frontend::draw_battle_booty(Surface& s, int ox, int oy) {

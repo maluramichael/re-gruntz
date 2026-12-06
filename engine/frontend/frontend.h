@@ -20,6 +20,8 @@ struct FrontendInput {
     int mouse_y = -1;
     bool mouse_left = false;  // Taste gedrückt (Zustand, keine Flanke)
     bool escape = false;      // Esc gedrückt (Zustand, keine Flanke)
+    bool mouse_right = false;  // Zustand; zählt nur beim Warten nach dem Laden
+    bool key = false;          // in diesem Schritt eine Taste neu gedrückt (Flanke), ebenso
 };
 
 // Ergebnis eines Schritts an den Aufrufer.
@@ -70,6 +72,18 @@ public:
     void show_booty(const BootyStats& stats);
     // Zurück ins Menü (Levelwahl des zuletzt gestarteten Gebiets, sonst Hauptmenü).
     void show_menu();
+    // Ladebildschirm (Karte 3465, wie im Original): ist der Balken voll, wird das Bild abgedunkelt und wartet mit
+    // "Click a mouse button or press any key to continue...", erst dann kommt StartLevel. auto_ms >= 0 geht nach so
+    // vielen Millisekunden Warten von selbst weiter (unbeaufsichtigte Läufe), -1 (Vorgabe) wartet auf den Spieler.
+    void set_loading_auto_ms(int auto_ms) { loading_auto_ms_ = auto_ms; }
+    bool loading_waits() const { return state_ == State::Loading && time_ms_ >= kLoadingMs; }
+    static constexpr int kLoadingMs = 1500;  // Dauer des Balkens (vermutet, das Original lädt so lange es dauert)
+
+    // Optionz bzw. Hilfe aus dem laufenden Level (Reiter Game, F1): zeigt die Seite des Menüs; "Back", Esc bzw. ein Klick
+    // schließt sie, danach ist over_level() wieder false.
+    void open_over_level(bool help);
+    bool over_level() const { return over_level_; }
+
     // Springt direkt in einen Zustand (für Bildbelege und Tests): "attract", "main", "single", "questz",
     // "training", "area1" bis "area8", "multi", "moviez", "help", "credits", "loading" (Level 1),
     // "booty" (mit Vorführwerten). false, wenn das Ziel unbekannt ist.
@@ -161,6 +175,9 @@ private:
     void go_back();
 
     const Sprite* pcx(const std::string& path);
+    // Text aus der Stringtabelle von Gruntz.exe; leer (nichts gezeichnet), wenn die Exe fehlt oder ihn nicht hat.
+    std::string exe_text(uint32_t id) const;
+    std::string loading_title(std::string& stage) const;
     const Sprite* dimmed(const std::string& key, const Sprite* src, int percent);
     const Sprite* button_frame(const Button& b, int frame);
     std::string page_dir() const;
@@ -176,7 +193,11 @@ private:
 
     const GameData& data_;
     SpriteCache& sprites_;
-    std::unique_ptr<BitmapFont> font_large_, font_medium_, font_small_;
+    std::unique_ptr<BitmapFont> font_large_, font_medium_, font_small_, font_tiny_;
+    std::vector<uint8_t> exe_;
+    std::string version_;  // "Gruntz v1.01" aus der Versionsressource der Exe
+    int loading_auto_ms_ = -1;
+    bool over_level_ = false;
     Animation cursor_anim_;
     std::map<std::string, std::unique_ptr<Sprite>> pcx_cache_;
     std::map<std::string, std::unique_ptr<Sprite>> dim_cache_;
@@ -201,6 +222,7 @@ private:
     int hover_ = -1;
     int pressed_ = -1;
     bool mouse_was_down_ = false;
+    bool right_was_down_ = false;
     bool escape_was_down_ = false;
     bool input_armed_ = false;  // erst nach dem Loslassen aller Tasten reagieren (kein Durchklicken)
     std::string loading_path_;
