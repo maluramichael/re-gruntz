@@ -114,7 +114,7 @@ Eingebunden wie unten beschrieben (`LevelPlay`). Änderungen an diesem Paket dab
 - `int level_area(const WwdLevel&)` heißt jetzt `level_area_number` (`tile_rules.h/.cpp`, `game.cpp`, `tests/test_game.cpp`). Grund: `anim/object_anim.h` deklariert `std::string level_area(const WwdLevel&)`; beide Header in einer Datei (Logik und Ansicht zusammen) ergeben einen Übersetzungsfehler.
 - `use_tool_on` meldet den Schwungton `GRUNTZ/SOUNDZ/GAUNTLETZGRUNT/USEGAUNTLETSWING` und `tool_dig` den Grabton `GRUNTZ/SOUNDZ/SHOVELGRUNT/SHOVELGRUNTUI1` nicht mehr. Beide stehen als Ereignis in `GAUNTLETZGRUNT/ITEM.ANI` bzw. `SHOVELGRUNT/ITEM.ANI`, das die Integration abspielt; mit beiden Quellen klang der Schwung doppelt (Logik bei 0 ms, ANI bei 144 ms, belegt in `integration_tool_use`).
 - Mausumrechnung wie unten, Bildzeit je Schritt höchstens 100 ms. `Lost` führt nach 2 s zum Bootybildschirm, `Won` sofort.
-- `items.h` und `audio/sound_table.h` definieren beide `struct VoiceSet`; sie lassen sich nicht in dieselbe Datei einbinden. Die Integration umgeht das (`flow/level_totals.cpp` eigene Datei), aufgelöst ist es nicht.
+- `VoiceSet` steht nur noch in `audio/sound_table.h`, `items.h` bindet ihn ein (Karte 3268). `tools/check-names.ps1` hatte die Doppelung übersehen, weil es nach `namespace music { }` den Rest des Headers für `music::` hielt; es führt jetzt einen Stapel der Namensräume.
 
 ### app/main.cpp: Maus und Zeit
 

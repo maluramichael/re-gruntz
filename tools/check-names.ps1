@@ -12,11 +12,15 @@ $pattern = '^(?:struct|class|union|enum(?:\s+class)?)\s+([A-Za-z_][A-Za-z0-9_]*)
 $seen = @{}
 Get-ChildItem (Join-Path $repo "engine") -Recurse -Filter *.h | ForEach-Object {
 	$rel = $_.FullName.Substring($repo.Length + 1).Replace('\', '/')
-	# Namensraum: der zuletzt geöffnete "namespace a::b {" in Spalte 0 (Unterräume wie spiel::flow kollidieren nicht).
-	$ns = ""
+	# Namensraum: Stapel aus "namespace a::b {" in Spalte 0, geschlossen von "}  // namespace ..." (Schreibweise aller
+	# Header hier). Nur der zuletzt geöffnete reichte nicht: nach "namespace music { ... }" galt der Rest von
+	# audio/sound_table.h als music::, und VoiceSet dort fiel neben game/items.h nicht auf (Karte 3268).
+	$stack = New-Object System.Collections.Generic.List[string]
 	foreach ($line in Get-Content $_.FullName) {
-		if ($line -match '^namespace\s+([A-Za-z_][A-Za-z0-9_:]*)\s*\{') { $ns = $Matches[1]; continue }
+		if ($line -match '^namespace\s+([A-Za-z_][A-Za-z0-9_:]*)\s*\{') { $stack.Add($Matches[1]); continue }
+		if ($line -match '^\}\s*//\s*namespace' -and $stack.Count) { $stack.RemoveAt($stack.Count - 1); continue }
 		if ($line -match $pattern) {
+			$ns = $stack -join "::"
 			$name = if ($ns) { "${ns}::$($Matches[1])" } else { $Matches[1] }
 			if (-not $seen.ContainsKey($name)) { $seen[$name] = New-Object System.Collections.Generic.List[string] }
 			if (-not $seen[$name].Contains($rel)) { $seen[$name].Add($rel) }

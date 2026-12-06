@@ -77,4 +77,4 @@ Level 1 ganz per Skript (nach der Reihenfolge von `game_win_level1`): `integrati
 - ANI-Ereignisse der Levelobjekte (Vögel, Fallen, Warlord) werden nicht abgespielt, nur die der Grunts.
 - Kein Mauszeiger aus dem Spiel (Windows-Pfeil), keine Seitenleiste, kein Hilfetext bei Hilfebüchern (Ereignis `Help` wird nicht angezeigt), keine Pause.
 - Nach Niederlage gibt es kein "Nochmal", der Bootybildschirm kommt wie nach einem Sieg.
-- Laden blockiert die Schleife (Level 1: unter einer Sekunde auf dem Entwicklungsrechner).
+- Laden blockiert die Schleife, ist aber kurz: `LevelPlay` samt erstem Bild braucht für das langsamste der 54 Level (AREA8 LEVEL32) 23 ms auf beast (gemessen 06.12.2026, Karte 3268). Der Ladebalken füllt sich vorher zeitgesteuert über 1500 ms und steht während des Ladens voll. Ein Lade-Thread lohnt sich daher nicht; auf usagi (XP) ist die Zeit nicht gemessen.

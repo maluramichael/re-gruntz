@@ -6,6 +6,8 @@
 #include <string>
 #include <vector>
 
+#include "audio/sound_table.h"  // VoiceSet
+
 namespace gruntz {
 
 enum class ItemType : uint8_t { None, Tool, Toy, Powerup, Curse, Reward, Utility };
@@ -64,11 +66,7 @@ const char* ai_name(int32_t index);            // AI[index], "" für 0 oder auß
 // Werkzeug, das ein KI-Typ immer trägt (Dizgruntled buildLogic.ts AI_TOOLS), "" sonst.
 const char* ai_tool(const std::string& ai);
 
-// Sprachvarianten (Dizgruntled GruntVoices.ts). Pfad = Präfix + Variante + ".WAV".
-struct VoiceSet {
-    const char* prefix;
-    std::vector<const char*> variants;
-};
+// Sprachvarianten (Dizgruntled GruntVoices.ts). Pfad = Präfix + Variante + ".WAV", VoiceSet aus audio/sound_table.h.
 const VoiceSet& voices_select();         // VOICES/ACKNOWLEDGE/SELECTGRUNT
 const VoiceSet& voices_good_command();   // VOICES/ACKNOWLEDGE/GOODCOMMAND
 const VoiceSet& voices_bad_command();    // VOICES/ACKNOWLEDGE/BADCOMMAND
