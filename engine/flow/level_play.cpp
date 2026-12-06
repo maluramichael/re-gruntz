@@ -167,6 +167,7 @@ void LevelPlay::update(int ms, const LevelInput& in) {
         log_line("Kontrollpunkt gesichert (Levelzeit %u ms)", game_.time_ms());
     }
     grunt_animation_sounds();
+    object_animation_sounds();
     update_ambient();
 }
 
@@ -336,6 +337,32 @@ void LevelPlay::grunt_animation_sounds() {
         if (logged_events_.insert(r.ani + "|" + event).second)
             log_line("ANI-Ereignis %s Bild %d: %s", r.ani.c_str(), frame, event.c_str());
         play_at(sounds[random() % sounds.size()], p.x, p.y);
+    }
+}
+
+void LevelPlay::object_animation_sounds() {
+    // Wie bei den Grunts: Ereignis im Bild der ANI eines Levelobjekts oder Effekts (Fackeln, Fallen, Felsbruch ...)
+    // spielt seinen Ton; nur für Objekte im Bild und eine Kachel darum (play_at dämpft nach Abstand).
+    const int m = 2 * Game::kTileSize;
+    for (const LevelView::AnimatedObject& o :
+         view_->animated_in(cam_x() - m, cam_y() - m, cam_x() + view_w_ + m, cam_y() + view_h_ + m, int32_t(game_.time_ms()))) {
+        const AniInfo& info = ani_info(o.ani);
+        if (!info.ok) continue;
+        const int frame = frame_at_time(info.timing, o.local_ms, o.mode);
+        std::pair<std::string, int>& seen = object_frames_[o.key];
+        if (seen.first != o.ani) seen = {o.ani, -1};
+        if (frame == seen.second) continue;
+        seen.second = frame;
+        if (frame < 0 || size_t(frame) >= info.anim.frames.size()) continue;
+        const std::string& event = info.anim.frames[size_t(frame)].event;
+        if (event.empty()) continue;
+        const std::vector<std::string> sounds = animation_event_sounds(event, area_);
+        if (sounds.empty()) continue;
+        ++animation_sounds_;
+        ++object_sounds_;
+        if (logged_events_.insert(o.ani + "|" + event).second)
+            log_line("ANI-Ereignis %s Bild %d: %s", o.ani.c_str(), frame, event.c_str());
+        play_at(sounds[random() % sounds.size()], o.x, o.y);
     }
 }
 

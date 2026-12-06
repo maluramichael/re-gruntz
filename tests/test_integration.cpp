@@ -673,3 +673,28 @@ GRUNTZ_TEST_DATA(feature_ambient_sounds) {
     check(levels >= 2 && missing.empty(), "Umgebungsgeräusche in " + num(long long(levels)) + " Leveln: " + num(long long(loops)) +
                                              " Schleifen, " + num(long long(timed)) + " nach Pause gespielt" + missing);
 }
+
+// Sound | Object and tool sounds (Karte 3267): Werkzeugtöne kommen aus den Grunt-ANIs und der Logik (bestehende Fälle
+// in test_audio), Levelobjekte und Effekte spielen jetzt auch die Töne ihrer ANI-Ereignisse. Über alle 32 Level an der
+// Startkamera, je 6 Sekunden: Objekttöne kommen vor, und jeder gespielte Ton liegt in den Spieldaten.
+GRUNTZ_TEST_DATA(feature_object_sounds) {
+    const GameData data(game_dir);
+    size_t object_sounds = 0, levels_with = 0, missing = 0;
+    std::string missing_list;
+    for (int n = 1; n <= 32; ++n) {
+        RecordingSink sink;
+        LevelPlay lp(data, find_level_path(data, std::to_string(n)), 640, 480, &sink);
+        for (int t = 0; t < 6000; t += 20) lp.update(20, LevelInput());
+        object_sounds += lp.object_sounds();
+        levels_with += lp.object_sounds() > 0;
+        for (const RecordingSink::Play& p : sink.plays) {
+            std::string path = p.path;
+            if (path.size() < 4 || path.compare(path.size() - 4, 4, ".WAV") != 0) path += ".WAV";
+            if (!data.find(path) && ++missing <= 3) missing_list += " " + path;
+        }
+    }
+    std::printf("     Objekttöne %zu in %zu Leveln\n", object_sounds, levels_with);
+    check(object_sounds > 0 && levels_with >= 3, "Levelobjekte spielen ANI-Ereignistöne (" + num(long long(object_sounds)) + " in " +
+                                                 num(long long(levels_with)) + " Leveln)");
+    check(missing == 0, "alle gespielten Töne liegen in den Daten (" + num(long long(missing)) + " fehlen:" + missing_list + ")");
+}
