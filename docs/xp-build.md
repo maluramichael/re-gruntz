@@ -100,7 +100,7 @@ Abnahme XP-Testrechner (XP SP3, Gruntz 1.00 ohne Patch, 30.11.2026): `pwsh -File
 - game: Werkzeuge außer Gauntletz und Schaufel und alle Spielzeuge nur tragbar, nicht anwendbar; Kampf und KI vereinfacht (keine Fernwaffen, Teleporter, Rollkugeln, Fallen, UFOs, Schleim); schwarze und goldene Ziegel, Pfützen, Goober, Megafon, Zeitstopp, Kontrollpunkt speichern fehlen; Warpstein unter Fels immer Stufe 1; Toob ohne Ein- und Aussteigezeit.
 - audio: Hörprobe auf dem XP-Testrechner; Instrumente (TIMB, DLS) nicht ausgewertet; Pause zwischen Thema-Wiederholungen offen; Zuordnung der Menü- und Abspannmusik nach Namen vermutet.
 - frontend: Optionen, Laden/Speichern, eigene Level, Battlez, Mehrspieler, Filme (Smacker) gesperrt; kein Freischalten; Bootybildschirm ohne Geheimbuchstaben-Bilder und Glitzern; FNT-Werte als Deckkraft vermutet.
-- Integration: Tonlage nach Kamera eigene Festlegung; ANI-Ereignistöne nur für Grunts, nicht für Levelobjekte; kein Spiel-Mauszeiger, keine Seitenleiste, keine Hilfetexte, keine Pause; nach Niederlage kein "Nochmal"; Laden blockiert die Schleife; `struct VoiceSet` doppelt in `game/items.h` und `audio/sound_table.h` (nicht in einer Datei einbindbar); Spielerfarbe ORANGE und viele Werte nach Dizgruntled, nicht am Original gesehen.
+- Integration: Tonlage nach Kamera eigene Festlegung; ANI-Ereignistöne nur für Grunts, nicht für Levelobjekte; kein Spiel-Mauszeiger, keine Seitenleiste, keine Hilfetexte, keine Pause; nach Niederlage kein "Nochmal"; Spielerfarbe ORANGE und viele Werte nach Dizgruntled, nicht am Original gesehen.
 
 ## Parallele Arbeit
 
