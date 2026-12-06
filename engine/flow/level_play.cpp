@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
 
 #include "assets/rez_archive.h"
 #include "audio/sound_table.h"
@@ -49,7 +50,8 @@ float ambient_rect_volume(float base, const WwdRect& rect, int mid_x, int mid_y)
     return (std::min)(1.0f, base * offset);
 }
 
-LevelPlay::LevelPlay(const GameData& data, const std::string& level_path, int view_w, int view_h, SoundSink* sink)
+LevelPlay::LevelPlay(const GameData& data, const std::string& level_path, int view_w, int view_h, SoundSink* sink,
+                     bool side_bar)
     : data_(data),
       path_(level_path),
       level_(WwdLevel::decode(data.load(level_path))),
@@ -58,10 +60,11 @@ LevelPlay::LevelPlay(const GameData& data, const std::string& level_path, int vi
       view_w_(view_w),
       view_h_(view_h) {
     view_ = std::make_unique<LevelView>(sprites_, level_);
+    if (side_bar) bar_ = std::make_unique<SideBar>(sprites_);
     game_.load(data, level_);
     area_ = game_.rules().area();
     totals_ = count_level_totals(level_);
-    set_camera(level_.start_x - view_w / 2, level_.start_y - view_h / 2);
+    set_camera(level_.start_x - play_w() / 2, level_.start_y - view_h / 2);
     log_line("Level %s: \"%s\", Gebiet %d, %zu Grunts, %d Münzen, %d Geheimbuchstaben, %zu Objekte animiert",
              level_path.c_str(), level_.name.c_str(), area_, game_.grunts().size(), totals_.coins, totals_.secrets,
              view_->animated_objects());
@@ -125,16 +128,16 @@ double clamp_camera(double v, int level_size, int view_size) {
 }  // namespace
 
 void LevelPlay::set_camera(int x, int y) {
-    cam_x_ = clamp_camera(x, view_->width(), view_w_);
+    cam_x_ = clamp_camera(x, view_->width(), play_w());
     cam_y_ = clamp_camera(y, view_->height(), view_h_);
 }
 
 void LevelPlay::set_view_size(int w, int h) {
     if (w == view_w_ && h == view_h_) return;
-    const int mid_x = cam_x() + view_w_ / 2, mid_y = cam_y() + view_h_ / 2;
+    const int mid_x = cam_x() + play_w() / 2, mid_y = cam_y() + view_h_ / 2;
     view_w_ = w;
     view_h_ = h;
-    set_camera(mid_x - w / 2, mid_y - h / 2);
+    set_camera(mid_x - play_w() / 2, mid_y - h / 2);
 }
 
 void LevelPlay::update(int ms, const LevelInput& in) {
@@ -149,7 +152,7 @@ void LevelPlay::update(int ms, const LevelInput& in) {
     if (in.scroll_right || (edge && p.x >= view_w_ - kEdge)) cx += step;
     if (in.scroll_up || (edge && p.y < kEdge)) cy -= step;
     if (in.scroll_down || (edge && p.y >= view_h_ - kEdge)) cy += step;
-    cam_x_ = clamp_camera(cx, view_->width(), view_w_);
+    cam_x_ = clamp_camera(cx, view_->width(), play_w());
     cam_y_ = clamp_camera(cy, view_->height(), view_h_);
 
     handle_pointer(in);
@@ -185,8 +188,29 @@ void LevelPlay::show_target(int wx, int wy, bool use_tool) {
                       enemy ? "#AA0000" : use_tool ? "#0066FF" : "#00AA00");
 }
 
+SideBar::Action LevelPlay::bar_input(const PointerInput& p) {
+    last_pointer_ = p;
+    if (!bar_) return SideBar::Action::None;
+    const SideBar::Action a = bar_->update(p, play_w());
+    if (a != SideBar::Action::None) log_line("Seitenleiste: %s", a == SideBar::Action::Pause ? "Pause" : "Quit");
+    return a;
+}
+
+std::string LevelPlay::cursor_set() const {
+    GruntInfo g;
+    const std::vector<int32_t> sel = game_.selection();
+    if (!sel.empty() && game_.grunt(sel.front(), g) && !g.tool.empty()) {
+        const std::string dir = "GAME/IMAGEZ/CURSORZ/" + g.tool;
+        if (data_.has_directory(dir)) return dir;
+        if (data_.has_directory(dir + "Z")) return dir + "Z";
+    }
+    return "GAME/IMAGEZ/CURSORZ/POINTER";
+}
+
 void LevelPlay::handle_pointer(const LevelInput& in) {
-    for (const PointerAction& a : pointer_.update(in.pointer)) {
+    PointerInput p = in.pointer;
+    if (p.x >= play_w()) p.left = p.right = false;  // über der Seitenleiste: kein Befehl ins Spielfeld
+    for (const PointerAction& a : pointer_.update(p)) {
         int wx0 = 0, wy0 = 0, wx1 = 0, wy1 = 0;
         surface_to_world(a.x0, a.y0, cam_x(), cam_y(), wx0, wy0);
         surface_to_world(a.x1, a.y1, cam_x(), cam_y(), wx1, wy1);
@@ -405,6 +429,18 @@ void LevelPlay::draw(Surface& target) {
         target.fill_rect(x0, y0, 1, y1 - y0 + 1, c);
         target.fill_rect(x1, y0, 1, y1 - y0 + 1, c);
     }
+    if (!bar_) return;
+    // Warpsteine der Leiste: Stufe im Gebiet - 1 (vier Level je Gebiet; Dizgruntled zählt die im Level gefundenen
+    // dazu, die gibt es hier noch nicht).
+    int level_no = 0;
+    const size_t at = path_.rfind("LEVEL");
+    if (at != std::string::npos) level_no = std::atoi(path_.c_str() + at + 5);
+    bar_->draw(target, play_w(), game_, level_no > 0 ? (level_no - 1) % 4 : 0);
+    // Eigener Mauszeiger (der System-Zeiger ist im Level aus, Window::set_system_cursor). Erstes Bild des Ordners,
+    // 32x32 ohne Versatz im PID; Klickpunkt links oben wie bei Windows-Zeigern (vermutet, die Fingerspitze der Hand
+    // liegt dort, am Original nicht gemessen).
+    if (last_pointer_.x >= 0 && last_pointer_.y >= 0)
+        if (const Sprite* s = sprites_.frame(cursor_set(), 1)) target.blit(*s, last_pointer_.x, last_pointer_.y);
 }
 
 bool LevelPlay::own_grunt_screen(int n, int& x, int& y) const {

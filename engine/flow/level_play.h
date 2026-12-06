@@ -3,6 +3,7 @@
 // Nimmt Eingaben in Bildpixeln, rechnet sie mit der Kamera in Weltpixel um und gibt Befehle an Game; reicht Kachel-
 // und Objektwechsel und Effekte an LevelView weiter und spielt Spielereignisse, ANI-Ereignistöne der Grunts und
 // Ambient-Geräusche ab. Aufbau und Belege: docs/module-flow.md.
+#include <algorithm>
 #include <cstdint>
 #include <map>
 #include <memory>
@@ -14,6 +15,7 @@
 #include "assets/world.h"
 #include "flow/level_totals.h"
 #include "flow/pointer.h"
+#include "flow/side_bar.h"
 #include "flow/sound_sink.h"
 #include "frontend/frontend.h"
 #include "game/game.h"
@@ -43,7 +45,9 @@ float ambient_rect_volume(float base, const WwdRect& rect, int mid_x, int mid_y)
 class LevelPlay {
 public:
     // Lädt das Level (Archivpfad mit .WWD) und baut Logik und Ansicht. sink darf nullptr sein (stumm).
-    LevelPlay(const GameData& data, const std::string& level_path, int view_w, int view_h, SoundSink* sink);
+    // side_bar: Seitenleiste rechts und eigener Mauszeiger (Karte 3263); das Spielfeld ist dann 160 Pixel schmaler.
+    LevelPlay(const GameData& data, const std::string& level_path, int view_w, int view_h, SoundSink* sink,
+              bool side_bar = false);
     ~LevelPlay();
     LevelPlay(const LevelPlay&) = delete;
     LevelPlay& operator=(const LevelPlay&) = delete;
@@ -56,6 +60,13 @@ public:
     // Neue Bildgröße (Fenster geändert), die Bildmitte bleibt an derselben Weltstelle.
     void set_view_size(int w, int h);
     int cam_x() const { return int(cam_x_); }
+    // Breite des Spielfelds in Bildpixeln (ohne Seitenleiste).
+    int play_w() const { return bar_ ? (std::max)(0, view_w_ - SideBar::kWidth) : view_w_; }
+    // Maus an die Seitenleiste (jedes Bild, auch in der Pause); None ohne Leiste.
+    SideBar::Action bar_input(const PointerInput& p);
+    SideBar* side_bar() { return bar_.get(); }
+    // Ordner des Mauszeigers unter GAME/IMAGEZ/CURSORZ: Werkzeug des ersten gewählten Grunts, sonst POINTER.
+    std::string cursor_set() const;
     int cam_y() const { return int(cam_y_); }
 
     // Bildpixel des n-ten eigenen Grunts (1 = erster, lebend), false wenn es ihn nicht gibt.
@@ -126,6 +137,8 @@ private:
     int area_ = 1;
     double cam_x_ = 0, cam_y_ = 0;
     PointerTracker pointer_;
+    std::unique_ptr<SideBar> bar_;
+    PointerInput last_pointer_;
     std::vector<GruntPose> poses_;
     std::map<int32_t, std::string> pickup_anim_;  // Grunt -> Name der Aufhebe-Animation (PICKUPS/<NAME>)
     std::map<int32_t, GruntSound> grunt_sounds_;

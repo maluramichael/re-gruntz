@@ -167,7 +167,11 @@
   "toy_pogostick",
   "toy_scroll",
   "toy_squeaktoy",
-  "toy_yoyo"
+  "toy_yoyo",
+  "ui_side_bar_game_tab",
+  "ui_side_bar_machine_icons",
+  "ui_tool_cursor",
+  "zz_probe_bar"
  ],
  "progress": {}
 }

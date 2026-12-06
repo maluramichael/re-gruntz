@@ -200,6 +200,12 @@ LRESULT Window::handle_message(UINT msg, WPARAM wp, LPARAM lp) {
     case WM_CLOSE:
         closed_ = true;
         return 0;
+    case WM_SETCURSOR:
+        if (!system_cursor_ && LOWORD(lp) == HTCLIENT) {
+            SetCursor(nullptr);
+            return TRUE;
+        }
+        break;
     case WM_SIZE:
         if (wp == SIZE_MINIMIZED) {
             disarm();
