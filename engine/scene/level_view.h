@@ -35,6 +35,8 @@ public:
     uint32_t tile_color(int32_t tile);
     // WWD-Objekt der Hauptebene (Index in main_plane().objects) aus- oder wieder einblenden (aufgehobener Gegenstand).
     void set_object_hidden(int wwd_index, bool hidden);
+    // Neue Teamfarbe (und, wenn gesetzt, neuer Bildersatz) eines Objekts der Hauptebene (Battlez: Fort erobert).
+    void set_object_look(int wwd_index, const std::string& images, const std::string& color);
     bool object_hidden(int wwd_index) const;
     // Neuer Gegenstand am Boden (freigelegt unter Fels oder Ziegel): alle Bilder des Bildersatzes je 100 ms wie ein
     // InGameIcon, Bodenreihenfolge der Pickups. remove_item blendet ihn über dieselbe Nummer wieder aus.
@@ -95,6 +97,8 @@ private:
         int32_t start_ms = 0;   // Effekt: Beginn in Levelzeit
         int32_t end_ms = -1;    // Effekt: Ende in Levelzeit, -1 = bleibt
         std::string ani;        // ANI-Pfad (für die Ereignistöne), leer bei Bildfolgen ohne ANI
+        std::string images;     // Bildersatz des Hauptbilds (für set_object_look)
+        bool animated = false;
     };
 
     const Sprite* tile_sprite(PlaneView& pv, int32_t t);

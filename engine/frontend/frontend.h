@@ -38,6 +38,13 @@ struct BootyStats {
     int secrets = 0, secrets_total = 0;
     int deaths = 0;
     std::string letters;     // gefundene Geheimbuchstaben, z. B. "WA"
+    // Battlez (Karte 3406): Battle Statz je Team (Hilfe "Completing a Battlez Game"): Fortz, Killz, Gruntz, Toolz, Toyz,
+    // Powerupz, Cursez; winner = als einziges nicht besiegt.
+    bool battle = false;
+    struct TeamStats {
+        bool in_game = false, winner = false;
+        int forts = 0, kills = 0, gruntz = 0, tools = 0, toys = 0, powerups = 0, curses = 0;
+    } teams[4];
 };
 
 // Menüs und Zwischenbildschirme von Gruntz: Titelbilder, Hauptmenü mit Untermenüs, Levelwahl,
@@ -145,6 +152,7 @@ private:
     void layout_options();
     void scan_custom_levels();
     void scan_battlez_levels();
+    void draw_battle_booty(Surface& s, int ox, int oy);
     void draw_options(Surface& s, int ox, int oy);
     std::string title_dir() const;
     FrontendResult click(const Button& b);

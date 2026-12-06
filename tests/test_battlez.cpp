@@ -1,4 +1,5 @@
 // Battlez (Karte 3406): Menüseite mit den Schlachtfeldern aus GAME/BATTLEZ, Laden einer Karte.
+#include <cstdlib>
 #include <string>
 
 #include "assets/rez_archive.h"
@@ -39,6 +40,11 @@ GRUNTZ_TEST_DATA(feature_menu_battlez) {
     SessionInput idle;
     s.update(16, idle);
     check(press_button(s, "BATTLEZ") && s.frontend().page() == Frontend::Page::Battlez, "Einzelspieler BATTLEZ öffnet die Seite");
+    if (const char* dir = std::getenv("GRUNTZ_SHOT_DIR")) {
+        Surface shot(640, 480);
+        s.draw(shot);
+        shot.save_bmp(std::string(dir) + "/battlez-menue.bmp");
+    }
     const std::vector<std::string>& list = s.frontend().battlez_levels();
     check(list.size() == 9 && list[0] == "GAME/BATTLEZ/TRAINING.WWD", "9 Karten, Übung zuerst (" + std::to_string(list.size()) + ")");
     check(list.size() == 9 && list[1] == "GAME/BATTLEZ/RUMBLE IN THE ROCKZ.WWD" && list[8] == "GAME/BATTLEZ/STAR WARZ.WWD",
@@ -261,4 +267,89 @@ GRUNTZ_TEST_DATA(rules_stopwatch) {
     check(b.game.time_left_ms() > 66900, "Stoppuhr addiert 60 s (" + std::to_string(b.game.time_left_ms()) + " ms)");
     run_ms(b.game, 68000);
     check(b.game.time_left_ms() == 0 && b.game.battle_team(0).grunts == 0, "Zeit abgelaufen: die eigenen Gruntz sind tot");
+}
+
+// Flow | Battlez: Sieg im Spiel führt auf die Battle-Statz-Seite (MULTI.PCX, eine Spalte je Team), Klick zurück zur Kartenliste.
+GRUNTZ_TEST_DATA(flow_battlez_booty) {
+    const GameData data(game_dir);
+    Session s(data, 640, 480, nullptr);
+    s.frontend().jump_to("single");
+    SessionInput idle;
+    s.update(16, idle);
+    check(press_button(s, "BATTLEZ"), "Battlez-Seite");
+    check(press_button(s, "BATTLE2"), "Rumble in the Rockz gewählt");
+    for (int t = 0; t < 4000 && !s.level(); t += 20) s.update(20, idle);
+    check(s.level() != nullptr, "Karte läuft");
+    if (!s.level()) return;
+    Game& g = s.level()->game();
+    for (int t = 1; t <= 3; ++t) {
+        TilePos f;
+        for (const WwdObject& o : s.level()->level().main_plane().objects)
+            if (o.logic == "ExitTrigger" && o.smarts == t) f = tile_at(o.x, o.y);
+        int32_t raider = 0;
+        for (const GruntInfo& gi : g.grunts())
+            if (gi.team == 0 && gi.alive) raider = gi.id;
+        g.place_grunt(raider, TilePos{f.x - 1, f.y - 1}, true);
+        for (int ms = 0; ms < 2500; ms += 100) g.tick(100);
+    }
+    for (int t = 0; t < 8000 && s.frontend().state() != Frontend::State::Booty; t += 100) s.update(100, idle);
+    check(s.frontend().state() == Frontend::State::Booty, "Battle-Statz-Seite nach dem Sieg");
+    Surface shot(640, 480);
+    s.draw(shot);
+    int lit = 0;
+    for (size_t i = 0; i < size_t(640) * 480; ++i) lit += (shot.pixels()[i] & 0xFFFFFF) != 0;
+    check(lit > 200000, "Seite gezeichnet (" + std::to_string(lit) + " Bildpunkte)");
+    if (const char* dir = std::getenv("GRUNTZ_SHOT_DIR")) shot.save_bmp(std::string(dir) + "/battlez-statz.bmp");
+}
+
+// Display | Battlez: Mit dem Fort wechseln Pads und Fahnen des Verlierers die Farbe (Recolor, Teamfarbe des Siegers, Fahnen
+// dazu das Bild des Siegers). Rumble in the Rockz: Team 0 hat 5 Pads und 5 Fahnen.
+GRUNTZ_TEST_DATA(display_battlez_conquer_recolor) {
+    const GameData data(game_dir);
+    Battle b(data);
+    b.game.take_object_changes();
+    const TilePos f = b.fort(0);
+    b.game.place_grunt(b.any_grunt(2), TilePos{f.x + 1, f.y + 1}, true);
+    int pads = 0, flags = 0;
+    for (const ObjectChange& c : b.game.take_object_changes()) {
+        if (c.kind != ObjectChange::Kind::Recolor) continue;
+        check(c.color == "BLUE", "Teamfarbe des Siegers (Team 2: BLUE)");
+        if (c.image_set.empty()) ++pads;
+        else {
+            ++flags;
+            check(c.image_set == "GAME/IMAGEZ/FORTRESSFLAGZ/PATTON", "Fahne mit dem Bild von PATTON");
+        }
+    }
+    check(pads == 5 && flags == 5, "5 Pads und 5 Fahnen umgefärbt (" + std::to_string(pads) + " / " + std::to_string(flags) + ")");
+}
+
+// Display | Battlez: Die Meldung "<Verlierer> was conquered by <Sieger>!" erscheint oben im Spielfeld und verschwindet nach 5 s.
+GRUNTZ_TEST_DATA(display_battlez_conquer_notice) {
+    const GameData data(game_dir);
+    LevelPlay lp(data, kRumble, 640, 480, nullptr, true);
+    LevelInput idle;
+    lp.update(16, idle);
+    auto yellow_top = [&] {
+        Surface s(640, 480);
+        lp.draw(s);
+        int n = 0;
+        for (int y = 4; y < 40; ++y)
+            for (int x = 40; x < 440; ++x) {
+                const uint32_t c = s.pixels()[size_t(y) * 640 + size_t(x)];
+                n += ((c >> 16) & 0xFF) > 230 && ((c >> 8) & 0xFF) > 190 && (c & 0xFF) < 60;
+            }
+        return n;
+    };
+    const int before = yellow_top();
+    TilePos f;
+    for (const WwdObject& o : lp.level().main_plane().objects)
+        if (o.logic == "ExitTrigger" && o.smarts == 0) f = tile_at(o.x, o.y);
+    int32_t raider = 0;
+    for (const GruntInfo& g : lp.game().grunts())
+        if (g.team == 1) raider = g.id;
+    lp.game().place_grunt(raider, TilePos{f.x + 1, f.y + 1}, true);
+    lp.update(16, idle);
+    check(yellow_top() > before + 80, "Meldung zeichnet gelbe Schrift oben (" + std::to_string(before) + " -> " + std::to_string(yellow_top()) + ")");
+    for (int t = 0; t < 5200; t += 100) lp.update(100, idle);
+    check(yellow_top() <= before + 20, "Meldung nach 5 s weg");
 }

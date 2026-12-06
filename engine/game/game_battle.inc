@@ -240,10 +240,26 @@ void conquer(FortObj& f, Grunt& by) {
     f.active = false;
     bt[loser].defeated = true;
     ++bt[winner].forts;
+    static const char* const kWarlords[4] = {"KING", "NAPOLEAN", "PATTON", "VIKING"};
     for (CreationPointObj& c : creation_points)
-        if (c.team == loser) c.team = winner;
+        if (c.team == loser) {
+            c.team = winner;
+            ObjectChange ch;
+            ch.kind = ObjectChange::Kind::Recolor;
+            ch.wwd_index = c.wwd_index;
+            ch.color = team_color_name(winner);
+            object_changes.push_back(ch);
+        }
     for (FlagObj& fl : flags)
-        if (fl.owner == loser) fl.owner = winner;
+        if (fl.owner == loser) {
+            fl.owner = winner;
+            ObjectChange ch;
+            ch.kind = ObjectChange::Kind::Recolor;
+            ch.wwd_index = fl.wwd_index;
+            ch.color = team_color_name(winner);
+            ch.image_set = std::string("GAME/IMAGEZ/FORTRESSFLAGZ/") + kWarlords[winner];
+            object_changes.push_back(ch);
+        }
     for (Grunt& g : grunts)
         if (g.team == loser && g.alive() && !g.exiting) explode(g);
     interrupt(by);

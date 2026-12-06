@@ -489,6 +489,8 @@ void LevelPlay::apply_changes() {
     for (const ObjectChange& c : game_.take_object_changes()) {
         if (c.kind == ObjectChange::Kind::Moved) {
             view_->move_item(c.item_id, c.x, c.y);
+        } else if (c.kind == ObjectChange::Kind::Recolor) {
+            view_->set_object_look(c.wwd_index, c.image_set, c.color);
         } else if (c.kind == ObjectChange::Kind::Added) {
             view_->add_item(c.item_id, c.image_set, c.x, c.y, c.ani, c.color, c.layer);
         } else if (c.wwd_index >= 0) {
@@ -535,6 +537,17 @@ void LevelPlay::handle_events() {
             if (!view_->add_effect(e.animation, e.images, e.x, e.y, int32_t(e.time_ms)))
                 log_line("Effekt nicht ladbar: %s (%s)", e.animation.c_str(), e.images.c_str());
             break;
+        case GameEventKind::Conquered: {
+            // detail "<Verlierer> <Sieger>": Platzname wie im Setup (FUN_00415dc0), Meldung FUN_0043f510.
+            static const char* const kNames[4] = {"Player", "Zed", "Serra", "Jebediah"};
+            const int loser = e.detail.size() >= 1 ? e.detail[0] - '0' : 0;
+            const int winner = e.detail.size() >= 3 ? e.detail[2] - '0' : 0;
+            if (loser >= 0 && loser < 4 && winner >= 0 && winner < 4) {
+                notice_ = std::string(kNames[loser]) + " was conquered by " + kNames[winner] + "!";
+                notice_until_ms_ = int64_t(e.time_ms) + 5000;
+            }
+            break;
+        }
         case GameEventKind::Help:
             help_pending_ = help_string(uint32_t(std::strtoul(e.detail.c_str(), nullptr, 10)));
             if (!help_pending_.empty()) help_due_ms_ = int64_t(e.time_ms) + kHelpDelayMs;
@@ -682,6 +695,7 @@ void LevelPlay::draw(Surface& target) {
     }
     view_->draw(target, cam_x() + shake_x, cam_y() + shake_y, int32_t(game_.time_ms()), poses_);
     if (game_.is_battle()) draw_curses(target);
+    draw_notice(target);
     if (pointer_.dragging()) {
         int x0 = 0, y0 = 0, x1 = 0, y1 = 0;
         pointer_.drag_rect(x0, y0, x1, y1);
@@ -750,6 +764,22 @@ bool LevelPlay::restore_checkpoint() {
     update_poses();
     log_line("zurück zum Kontrollpunkt (Levelzeit %u ms)", game_.time_ms());
     return true;
+}
+
+void LevelPlay::ensure_notice_font() {
+    if (exe_read_) return;
+    help_string(0);  // lädt Exe und Schrift einmal
+}
+
+void LevelPlay::draw_notice(Surface& target) {
+    if (notice_.empty()) return;
+    if (int64_t(game_.time_ms()) >= notice_until_ms_) {
+        notice_.clear();
+        return;
+    }
+    ensure_notice_font();
+    if (!help_font_) return;
+    help_font_->draw_centered(target, play_w() / 2, 14, notice_, rgb(255, 216, 0), 2);
 }
 
 std::string LevelPlay::help_string(uint32_t id) {
@@ -850,6 +880,22 @@ BootyStats LevelPlay::booty() const {
     b.letters = game_.secret_letters();
     b.secrets_total = totals_.secrets;
     b.deaths = deaths_;
+    if (game_.is_battle()) {
+        b.battle = true;
+        for (int t = 0; t < 4; ++t) {
+            const Game::BattleTeamInfo i = game_.battle_team(t);
+            BootyStats::TeamStats& s = b.teams[t];
+            s.in_game = i.in_game;
+            s.winner = i.in_game && !i.defeated && game_.state() == GameState::Won && i.difficulty < 0;
+            s.forts = i.forts;
+            s.kills = i.kills;
+            s.gruntz = i.made;
+            s.tools = i.tools;
+            s.toys = i.toys;
+            s.powerups = i.powerups;
+            s.curses = i.curses;
+        }
+    }
     return b;
 }
 

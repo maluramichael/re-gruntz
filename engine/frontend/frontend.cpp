@@ -865,7 +865,37 @@ void Frontend::draw_loading(Surface& s, int ox, int oy) {
     if (progress >= 1000) s.blit(*fill, bx + span, by);
 }
 
+void Frontend::draw_battle_booty(Surface& s, int ox, int oy) {
+    // Battle Statz (Hilfe "Completing a Battlez Game"): eine Spalte je Team im Spiel, sieben Zeilen. Lage und Farben eigene Wahl.
+    if (const Sprite* b = pcx("STATEZ/BOOTY/SCREENZ/MULTI.PCX")) s.blit(*b, ox, oy);
+    const uint32_t yellow = rgb(255, 216, 0), white = rgb(255, 255, 255);
+    if (font_large_) font_large_->draw_shadowed(s, ox + 60, oy + 24, booty_.teams[0].winner ? "Victory!" : "Battle Statz", yellow);
+    if (!font_medium_) return;
+    static const char* const kNames[4] = {"Player", "Zed", "Serra", "Jebediah"};
+    static const uint32_t kColors[4] = {rgb(255, 150, 0), rgb(40, 210, 40), rgb(90, 130, 255), rgb(240, 50, 50)};
+    int cols = 0;
+    for (const BootyStats::TeamStats& t : booty_.teams) cols += t.in_game;
+    const int left = ox + 40, first = ox + 215, width = cols > 0 ? (kScreenW - 215 - 10) / cols : 90;
+    int c = 0;
+    for (int t = 0; t < 4; ++t) {
+        const BootyStats::TeamStats& st = booty_.teams[t];
+        if (!st.in_game) continue;
+        const int x = first + c * width;
+        font_medium_->draw_shadowed(s, x, oy + 110, kNames[t], kColors[t]);
+        if (st.winner) font_medium_->draw_shadowed(s, x, oy + 135, "Winner", yellow);
+        const int values[7] = {st.forts, st.kills, st.gruntz, st.tools, st.toys, st.powerups, st.curses};
+        for (int r = 0; r < 7; ++r) font_medium_->draw_shadowed(s, x, oy + 180 + r * 36, std::to_string(values[r]), white);
+        ++c;
+    }
+    static const char* const kRows[7] = {"Fortz", "Killz", "Gruntz", "Toolz", "Toyz", "Powerupz", "Cursez"};
+    for (int r = 0; r < 7; ++r) font_medium_->draw_shadowed(s, left, oy + 180 + r * 36, kRows[r], yellow);
+}
+
 void Frontend::draw_booty(Surface& s, int ox, int oy) {
+    if (booty_.battle) {
+        draw_battle_booty(s, ox, oy);
+        return;
+    }
     // Eigenes Level: CUSTOMLEVEL.PCX statt BG.PCX (liegt daneben im Archiv, Zuordnung vermutet).
     if (const Sprite* b = pcx(custom_started_ ? "STATEZ/BOOTY/SCREENZ/CUSTOMLEVEL.PCX" : "STATEZ/BOOTY/SCREENZ/BG.PCX")) s.blit(*b, ox, oy);
     // Münze dreht sich im Loch oben rechts (Lage aus dem Bild gemessen, Verwendung vermutet).

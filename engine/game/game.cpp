@@ -321,6 +321,7 @@ struct Game::Impl {
     struct CreationPointObj {
         TilePos tile;
         int team = 0;
+        int wwd_index = -1;
     };
     std::vector<CreationPointObj> creation_points;
     struct WormholeObj {
@@ -3277,7 +3278,7 @@ struct Game::Impl {
                 t.duration = uint32_t(o.speed);
                 wormhole_triggers.push_back(t);
             } else if (logic == "GruntCreationPoint") {
-                creation_points.push_back(CreationPointObj{p, battle ? o.smarts : o.points});  // buildLogic.ts: team = points; Battlez: smarts
+                creation_points.push_back(CreationPointObj{p, battle ? o.smarts : o.points, int(i)});  // buildLogic.ts: team = points; Battlez: smarts
             } else if (logic == "WayPoint") {
                 waypoints.push_back(BattlePointObj{p, o.smarts});
             } else if (logic == "GuardPoint") {

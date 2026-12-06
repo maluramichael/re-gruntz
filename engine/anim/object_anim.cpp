@@ -32,7 +32,12 @@ std::string last_component(const std::string& path) {
 }
 
 // Teamfarbe eines Teams: in Dizgruntled hat nur das Spielerteam 0 eine Farbe (game/Game.ts getTeam: ORANGE).
-std::string team_color(int team) { return team == 0 ? "ORANGE" : ""; }
+std::string team_color(int team, bool battle = false) {
+    // Battlez (Karte 3406): vier Teams, Standardfarben ORANGE, GREEN, BLUE, RED (FUN_004e2430).
+    static const char* const kBattleColors[] = {"ORANGE", "GREEN", "BLUE", "RED"};
+    if (battle) return team >= 0 && team < 4 ? kBattleColors[team] : "";
+    return team == 0 ? "ORANGE" : "";
+}
 
 ObjectVisual still(const std::string& images, const WwdObject& o) {
     ObjectVisual v;
@@ -90,6 +95,7 @@ std::vector<ObjectVisual> describe_object(const WwdLevel& level, const WwdObject
     std::vector<ObjectVisual> out;
     if (o.draw_flags & WwdObject::kNoDraw) return out;
     const std::string& logic = o.logic;
+    const bool battle = level.name.find("Battlez") != std::string::npos;
 
     // Pfützen haben im Level nur eine Editor-Marke als Bild (Dizgruntled views/GruntPuddleView.ts).
     if (logic == "GruntPuddle") {
@@ -144,18 +150,18 @@ std::vector<ObjectVisual> describe_object(const WwdLevel& level, const WwdObject
         if (team) {
             ObjectVisual w = cycle(std::string("GRUNTZ/IMAGEZ/WARLORDZ/") + team + "/IDLE",
                                    std::string("GRUNTZ/ANIZ/WARLORDZ/") + team + "/IDLE1.ANI");
-            w.color = team_color(o.smarts);
+            w.color = team_color(o.smarts, battle);
             out.push_back(w);
         }
     } else if (logic == "FortressFlag") {
         ObjectVisual v = cycle(images);  // Dizgruntled views/FortressFlagView.ts, Team in smarts
-        v.color = team_color(o.smarts);
+        v.color = team_color(o.smarts, battle);
         out.push_back(v);
     } else if (logic == "GruntCreationPoint") {
         ObjectVisual v = cycle(images);  // Dizgruntled views/GruntCreationPointView.ts, Team in points, zIndex 50
         v.layer = DrawLayer::Floor;
         v.floor_order = floor_order::kCreationPoint;
-        v.color = team_color(o.points);
+        v.color = battle ? team_color(o.smarts, true) : team_color(o.points);
         out.push_back(v);
     } else if (logic == "InGameText" || logic == "RollingBall" || logic == "KitchenSlime" || logic == "ToobSpikez") {
         // Hilfebuch, rollende Kugel im Leerlauf (rollt auf der Stelle), Schleim, Röhrenstacheln: alle Bilder im Kreis.

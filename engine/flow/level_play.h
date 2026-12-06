@@ -201,6 +201,11 @@ private:
     std::string level_intro_, level_theme_;
     bool curse_music_ = false;
     void update_curses();
+    // Meldung oben im Spielfeld (Battlez: "X was conquered by Y!", 5 s), erst ab dem zweiten Bild Schrift.
+    std::string notice_;
+    int64_t notice_until_ms_ = -1;
+    void ensure_notice_font();
+    void draw_notice(Surface& target);
     void draw_curses(Surface& target);
     std::map<int32_t, std::string> pickup_anim_;  // Grunt -> Name der Aufhebe-Animation (PICKUPS/<NAME>)
     std::map<int32_t, GruntSound> grunt_sounds_;

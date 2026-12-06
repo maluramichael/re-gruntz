@@ -54,6 +54,8 @@ LevelView::LevelView(SpriteCache& sprites, const WwdLevel& level) : sprites_(spr
                 p.layer = v.layer;
                 p.order = v.layer == DrawLayer::Floor ? v.floor_order : o.z;
                 p.mode = v.mode;
+                p.images = v.images;
+                p.animated = v.animated;
                 const Sprite* first = nullptr;
                 if (v.animated) {
                     p.clip = sprites.clip(v.images, v.ani, v.color);
@@ -71,6 +73,7 @@ LevelView::LevelView(SpriteCache& sprites, const WwdLevel& level) : sprites_(spr
                 }
                 if (!p.clip) {
                     const std::string still_set = v.animated ? level.resolve_image_set(o.image_set) : v.images;
+                    p.images = still_set;
                     if (!still_set.empty() && !is_editor_only_image(still_set))
                         p.still = sprites.frame(still_set, v.still_frame, v.color);
                     first = p.still;
@@ -149,6 +152,22 @@ int32_t LevelView::tile(int tx, int ty) const {
 void LevelView::set_object_hidden(int wwd_index, bool hidden) {
     for (Placed& o : objects_)
         if (o.wwd_index == wwd_index && wwd_index >= 0) o.hidden = hidden;
+}
+
+void LevelView::set_object_look(int wwd_index, const std::string& images, const std::string& color) {
+    for (Placed& o : objects_) {
+        if (o.wwd_index != wwd_index || wwd_index < 0) continue;
+        const std::string set = images.empty() ? o.images : images;
+        if (o.clip) {
+            if (const SpriteClip* c = sprites_.clip(set, o.ani, color)) {
+                if (c->first()) o.clip = c;
+            }
+        } else if (const Sprite* s = sprites_.frame(set, 1, color)) {
+            o.still = s;
+        }
+        if (!images.empty()) o.images = images;
+        break;  // das Hauptbild; Zusatzbilder (Warlord auf dem Fort) bleiben
+    }
 }
 
 bool LevelView::object_hidden(int wwd_index) const {

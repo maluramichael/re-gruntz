@@ -76,7 +76,7 @@ struct TileChange {
 
 // Gegenstand am Boden verschwindet (aufgehoben) oder erscheint (unter Fels oder Ziegel freigelegt).
 struct ObjectChange {
-    enum class Kind : uint8_t { Removed, Added, Moved } kind = Kind::Removed;  // Moved: item_id an (x, y)
+    enum class Kind : uint8_t { Removed, Added, Moved, Recolor } kind = Kind::Removed;  // Moved: item_id an (x, y); Recolor: wwd_index bekommt color (und image_set, wenn gesetzt)
     int32_t wwd_index = -1;   // Index in WwdLevel::main_plane().objects, -1 für neue Gegenstände
     int32_t item_id = 0;      // eigene Nummer des Gegenstands
     int32_t x = 0, y = 0;     // Weltpixel (Kachelmitte)
