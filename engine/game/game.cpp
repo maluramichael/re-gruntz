@@ -337,6 +337,15 @@ struct Game::Impl {
         uint32_t duration = 0;
     };
     std::vector<WormholeTriggerObj> wormhole_triggers;
+    // SecretLevelTrigger (Karte 3262): je Level einer, powerup = Werkzeugnummer, damage = Pickup-Nummer eines
+    // Spielzeugs (gelesen an allen 32 Leveln: Gebiet 1 Jo-Jo, Gebiet 2 Schwert ...). Ziel vermutet
+    // AREA<n>/WORLDZ/LEVEL<100+n>.WWD; im Archiv liegt nur LEVEL101 (Gebiet 1), was zum Fanwissen passt, dass es
+    // nur ein Geheimlevel ins Spiel geschafft hat (gooroosgruntz.info/secret_level.html).
+    struct SecretLevelObj {
+        TilePos tile;
+        std::string tool, toy;
+    };
+    std::vector<SecretLevelObj> secret_levels;
     // Fallen (StaticHazardController) und Scheinwerfer (SpotLightController); visual = gezeichnetes Bild.
     struct HazardObj {
         int wwd_index = -1;
@@ -1637,6 +1646,16 @@ struct Game::Impl {
     }
     // TileController.checkTile für Wurmloch und geheimen Auslöser. true, wenn der Grunt teleportiert wird.
     bool check_wormholes(Grunt& g, TilePos p) {
+        for (size_t i = 0; i < secret_levels.size(); ++i) {
+            const SecretLevelObj& s = secret_levels[i];
+            if (!(s.tile == p) || g.team != 0 || (!s.tool.empty() && g.tool != s.tool) || (!s.toy.empty() && g.toy != s.toy)) continue;
+            const int area = rules->area();
+            GameEvent& e = push_event(GameEventKind::SecretLevel, tile_center(p.x), tile_center(p.y), g.id);
+            e.detail = "AREA" + std::to_string(area) + "/WORLDZ/LEVEL" + std::to_string(100 + area) + ".WWD";
+            voice(g, "VOICES/SECRETSPOT/SECRETSPOT", {"A", "B", "C", "D", "E", "F", "G"});
+            secret_levels.erase(secret_levels.begin() + std::ptrdiff_t(i));
+            break;
+        }
         for (size_t i = 0; i < wormhole_triggers.size(); ++i)
             if (wormhole_triggers[i].tile == p) {
                 const WormholeTriggerObj t = wormhole_triggers[i];
@@ -3214,6 +3233,8 @@ struct Game::Impl {
                 wh.target = TilePos{o.speed_x, o.speed_y};
                 wh.type = o.smarts == 1 ? "Blue" : "Green";
                 wormholes.push_back(wh);
+            } else if (logic == "SecretLevelTrigger") {
+                secret_levels.push_back(SecretLevelObj{p, tool_from_index(o.powerup), o.damage ? pickup_item(o.damage) : ""});
             } else if (logic == "SecretTeleporterTrigger") {
                 // buildLogic.ts: Eingang (score, points), Ausgang (powerup, damage), Ziel (speedX, speedY), Dauer speed.
                 WormholeTriggerObj t;

@@ -186,7 +186,7 @@ Flow | Restart from checkpoint | flow_restart_from_checkpoint
 Flow | Save and load game | flow_save_load_game,game_win_level1
 Flow | Pause | flow_pause
 Flow | Restart level | flow_restart_level
-Flow | Secret levels via warp letters | -
+Flow | Secret levels via warp letters | flow_secret_level
 Flow | Cutscenes (Smacker) | -
 
 # Ton

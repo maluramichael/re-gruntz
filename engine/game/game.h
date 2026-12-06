@@ -40,6 +40,7 @@ enum class GameEventKind : uint8_t {
     LevelExit,   // Grunt mit Warpstein am Ausgang: alle eigenen Grunts gehen ab
     Won,         // Level geschafft (nach dem Abgang)
     Lost,        // kein eigener Grunt mehr am Leben
+    SecretLevel, // eigener Grunt mit dem verlangten Werkzeug/Spielzeug auf dem SecretLevelTrigger: detail = Levelpfad
 };
 
 // Befehl des Spielers mit Levelzeit (Karte 3262, Speichern). Die Logik läuft in festen Schritten mit eigenem

@@ -3,6 +3,7 @@
 #include <string>
 
 #include "check.h"
+#include "flow/session.h"
 #include "mini_level.h"
 
 using namespace gruntz;
@@ -257,4 +258,31 @@ GRUNTZ_TEST_DATA(feature_object_dropper) {
     long long at = 0;
     const std::string kind = death_of(m, g, 10000, at);
     check(kind == "SQUASH", "Fracht trifft (" + kind + ", " + num(at) + " ms)");
+}
+
+// Flow | Secret levels: ein eigener Grunt mit dem Spielzeug des SecretLevelTrigger (Gebiet 1: Jo-Jo) auf dessen Kachel
+// führt in AREA1/WORLDZ/LEVEL101.WWD; ohne das Spielzeug passiert nichts.
+GRUNTZ_TEST_DATA(flow_secret_level) {
+    const GameData data(game_dir);
+    // Level 1: Auslöser auf der Pfeilreihe (13,2); der Grunt wird gleich weitergeschoben, deshalb je Fall ein frischer
+    // Lauf, in dem er einmal direkt auf die Kachel gesetzt wird.
+    auto run = [&](bool yoyo) {
+        Session s(data, 640, 480, nullptr);
+        s.start_level("AREA1/WORLDZ/LEVEL1.WWD");
+        SessionInput idle;
+        for (int t = 0; t < 4000; t += 20) s.update(20, idle);
+        Game& g = s.level()->game();
+        int32_t id = 0;
+        for (const GruntInfo& i : g.grunts())
+            if (i.team == 0 && !id) id = i.id;
+        TilePos trig{-1, -1};
+        for (const WwdObject& o : s.level()->level().main_plane().objects)
+            if (o.logic == "SecretLevelTrigger") trig = tile_at(o.x, o.y);
+        const bool placed = trig.x >= 0 && (!yoyo || g.give_toy(id, "YOYO")) && g.place_grunt(id, trig, true);
+        for (int t = 0; t < 400 && s.level() && s.level()->path() == "AREA1/WORLDZ/LEVEL1.WWD"; t += 20) s.update(20, idle);
+        return placed ? (s.level() ? s.level()->path() : std::string("kein Level")) : std::string("nicht gesetzt");
+    };
+    const std::string without = run(false), with = run(true);
+    check(without == "AREA1/WORLDZ/LEVEL1.WWD", "ohne Jo-Jo auf dem Auslöser: bleibt in Level 1 (" + without + ")");
+    check(with == "AREA1/WORLDZ/LEVEL101.WWD", "mit Jo-Jo: Geheimlevel LEVEL101 geladen (" + with + ")");
 }
