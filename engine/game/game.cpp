@@ -449,6 +449,7 @@ struct Game::Impl {
     // (Werkzeuge, Spielzeuge, Rest).
     std::map<int32_t, std::string> megaphone_items;
     std::string slots[12];
+    uint32_t slot_time[12] = {};  // Levelzeit, zu der der Gegenstand in den Platz kam (Seitenleiste lässt ihn fallen)
     // Archivwissen
     std::set<std::string> wav_paths;
     std::map<std::string, std::string> item_images;
@@ -1363,6 +1364,7 @@ struct Game::Impl {
         for (int s = 0; s < 4; ++s)
             if (slots[row * 4 + s].empty()) {
                 slots[row * 4 + s] = item;
+                slot_time[row * 4 + s] = now;
                 return;
             }
     }
@@ -3470,6 +3472,7 @@ std::vector<std::string> Game::machine_slots() const {
     return std::vector<std::string>(std::begin(impl_->slots), std::end(impl_->slots));
 }
 
+uint32_t Game::machine_slot_time(int slot) const { return slot >= 0 && slot < 12 ? impl_->slot_time[slot] : 0; }
 std::string Game::next_megaphone_item() const { return impl_->next_megaphone_item(); }
 int Game::goo(int team) const { return impl_->goo_count[team & 3]; }
 bool Game::oven(int index, int team) const { return impl_->ovens[team & 3][index & 3]; }

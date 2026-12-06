@@ -2,7 +2,9 @@
 // draw/SideBar.ts; geprüft wird die Bedienung über Session und LevelPlay und dass die Leiste den Spielstand zeigt.
 #include <string>
 
+#include "assets/exe_strings.h"
 #include "check.h"
+#include "core/file.h"
 #include "flow/level_play.h"
 #include "flow/session.h"
 #include "flow/side_bar.h"
@@ -106,6 +108,7 @@ GRUNTZ_TEST_DATA(ui_side_bar_machine_icons) {
     const int cx = 560 - 39, cy = 240 + 188;
     m.order(g, 5, 2);
     check(m.run_until(5000, [&] { return !m.game.machine_slots()[0].empty(); }) >= 0, "Schaufel in der Maschine");
+    m.run(1000);  // Chip fällt 1000 ms auf seinen Platz
     bar.draw(after, 480, m.game, 0);
     const long long a = region_sum(before, cx - 12, cy - 12, 24, 24), z = region_sum(after, cx - 12, cy - 12, 24, 24);
     check(a != z, "Chip der Schaufel auf Platz 0 gezeichnet (" + num(a) + " -> " + num(z) + ")");
@@ -139,4 +142,86 @@ GRUNTZ_TEST_DATA(ui_tool_cursor) {
           "Zeiger über der Leiste gezeichnet (Schaufel " + num(ptr->width) + "x" + num(ptr->height) + " Versatz " +
               num(ptr->offset_x) + "," + num(ptr->offset_y) + ", Hand " + num(hand->width) + "x" + num(hand->height) +
               " Versatz " + num(hand->offset_x) + "," + num(hand->offset_y) + ")");
+}
+
+// Interface | Chip aus der Maschine ziehen: Drücken auf den Chip, Loslassen im Spielfeld meldet Platz und Stelle.
+GRUNTZ_TEST_DATA(ui_side_bar_chip_drag) {
+    Mini m(game_dir, 16, 8);
+    m.grunt(2, 2);
+    m.set(13, 6, "ROCK");
+    WwdObject& b = m.add("CoveredPowerup", 13, 6);
+    b.powerup = pickup_index("COIN");
+    b.points = pickup_index("SHOVEL");
+    b.score = 0;
+    m.icon(5, 2, "GAME_INGAMEICONZ_MEGAPHONEZ");
+    m.start();
+    const int32_t g = m.ready(2, 2);
+    m.order(g, 5, 2);
+    m.run_until(5000, [&] { return !m.game.machine_slots()[0].empty(); });
+    SpriteCache sprites(m.data);
+    SideBar bar(sprites);
+    bar.set_tab(SideBar::Tab::Resource);
+    PointerInput p;
+    p.x = 560 - 39;
+    p.y = 240 + 188;
+    bar.update(p, 480, m.game);  // scharf machen (Taste los)
+    p.left = true;
+    bar.update(p, 480, m.game);
+    check(bar.dragging() < 0, "fallender Chip lässt sich noch nicht greifen");
+    m.run(1000);
+    p.left = false;
+    bar.update(p, 480, m.game);
+    p.left = true;
+    bar.update(p, 480, m.game);
+    check(bar.dragging() == 0, "Chip auf Platz 0 gegriffen");
+    p.x = 100;
+    p.y = 120;
+    bar.update(p, 480, m.game);
+    p.left = false;
+    bar.update(p, 480, m.game);
+    int slot = -1, x = 0, y = 0;
+    check(bar.take_drop(slot, x, y) && slot == 0 && x == 100 && y == 120 && bar.dragging() < 0, "abgelegt bei (100, 120)");
+    check(!bar.take_drop(slot, x, y), "Ablage nur einmal gemeldet");
+}
+
+// Interface | Help books with in-game text: Text aus der Stringtabelle von Gruntz.exe (Nummer = smarts des
+// InGameText), erscheint 1160 ms nach dem Aufheben, hält das Spiel an, ein Klick schließt ihn.
+GRUNTZ_TEST_DATA(ui_help_book) {
+    const std::vector<uint8_t> exe = read_file(path_join(game_dir, "Gruntz.exe"));
+    check(exe_string(exe, 32771) == "Gruntz", "Stringtabelle: 32771 ist der Spielname");
+    check(exe_string(exe, 1).empty() && exe_string(std::vector<uint8_t>(64, 0), 32771).empty(), "unbekannt oder kein PE: leer");
+
+    const GameData data(game_dir);
+    LevelPlay lp(data, "AREA1/WORLDZ/LEVEL1.WWD", 640, 480, nullptr, true);
+    const WwdObject* book = nullptr;
+    for (const WwdObject& o : lp.level().main_plane().objects)
+        if (o.logic == "InGameText" && !book) book = &o;
+    check(book != nullptr, "Level 1 hat ein Hilfebuch" + (book ? " (Kachel " + num(book->x / 32) + "," + num(book->y / 32) + ")" : std::string()));
+    if (!book) return;
+    check(!exe_string(exe, uint32_t(book->smarts)).empty(), "Text " + num(book->smarts) + " steht in der Exe");
+    int32_t id = 0;
+    for (const GruntInfo& g : lp.game().grunts())
+        if (g.team == 0 && !id) id = g.id;
+    LevelInput idle;
+    for (int t = 0; t < 3000; t += 20) lp.update(20, idle);  // Eintritt abwarten
+    check(lp.game().place_grunt(id, tile_at(book->x, book->y), true), "Grunt aufs Hilfebuch gesetzt");
+    int waited = 0;
+    while (lp.help_text().empty() && waited < 3000) {
+        lp.update(20, idle);
+        waited += 20;
+    }
+    check(!lp.help_text().empty(), "Hilfetext erscheint nach " + num(waited) + " ms");
+    check(waited >= 1140 && waited <= 1200, "nach rund 1160 ms (Dizgruntled HELP_DELAY)");
+    const uint32_t t0 = lp.game().time_ms();
+    for (int t = 0; t < 1000; t += 20) lp.update(20, idle);
+    check(lp.game().time_ms() == t0, "Spiel steht, solange der Text offen ist");
+    LevelInput click = idle;
+    click.pointer.x = 200;
+    click.pointer.y = 200;
+    click.pointer.left = true;
+    lp.update(20, click);
+    check(lp.help_text().empty(), "Klick schließt den Text");
+    click.pointer.left = false;
+    lp.update(20, click);
+    check(lp.game().time_ms() > t0, "Spiel läuft weiter");
 }

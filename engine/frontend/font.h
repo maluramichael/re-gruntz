@@ -24,6 +24,10 @@ class Surface;
 // Vermutet: der Wert ist die Deckkraft, das Spiel färbt die Schrift selbst ein. Belegt ist nur die Lage der Werte.
 // Hinweis: tomalla5120x/gruntz gruntz/font.cpp beschreibt denselben Aufbau; gelesen, nichts übernommen, der Befund
 // oben stammt aus den Dateien selbst.
+class BitmapFont;
+// Bricht Text an Leerzeichen um, sodass jede Zeile höchstens max_width breit ist (Abspann, Levelnamen, Hilfetexte).
+std::vector<std::string> wrap_text(const BitmapFont& f, const std::string& text, int max_width);
+
 class BitmapFont {
 public:
     struct Glyph {

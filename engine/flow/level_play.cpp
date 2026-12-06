@@ -4,8 +4,10 @@
 #include <cmath>
 #include <cstdlib>
 
+#include "assets/exe_strings.h"
 #include "assets/rez_archive.h"
 #include "audio/sound_table.h"
+#include "core/file.h"
 #include "core/log.h"
 #include "gfx/surface.h"
 
@@ -20,6 +22,8 @@ const char kTargetAni[] = "GAME/ANIZ/TARGETCURSOR";
 const char kTargetImages[] = "GAME/IMAGEZ/LIGHTING/TARGETCURSOR";
 // Stimmen der eigenen Grunts sind Rückmeldung auf Befehle: nie leiser als die Hälfte (eigene Festlegung).
 constexpr float kVoiceMinVolume = 0.5f;
+// Hilfetext erscheint so lange nach dem Aufheben (Dizgruntled PickupController HELP_DELAY, wie kHelpDelay in game.cpp).
+constexpr int64_t kHelpDelayMs = 1160;
 
 std::string last_component(const std::string& path) {
     const size_t slash = path.find_last_of('/');
@@ -143,6 +147,12 @@ void LevelPlay::set_view_size(int w, int h) {
 void LevelPlay::update(int ms, const LevelInput& in) {
     ms = (std::max)(0, ms);
     frame_sounds_.clear();
+    if (!help_text_.empty()) {
+        // Hilfetext offen: Spiel steht, ein Klick schließt ihn (erst nach dem Loslassen der Taste, die ihn auslöste).
+        if (!in.pointer.left && !in.pointer.right) help_armed_ = true;
+        else if (help_armed_) close_help();
+        return;
+    }
     // Scrollen: Tasten oder Maus am Bildrand.
     const double step = kScrollSpeed * ms / 1000.0;
     const PointerInput& p = in.pointer;
@@ -160,6 +170,12 @@ void LevelPlay::update(int ms, const LevelInput& in) {
     apply_changes();
     handle_events();
     update_poses();
+    if (help_due_ms_ >= 0 && int64_t(game_.time_ms()) >= help_due_ms_) {
+        help_due_ms_ = -1;
+        help_text_ = help_pending_;
+        help_armed_ = false;
+        log_line("Hilfebuch: %zu Zeichen", help_text_.size());
+    }
     if (checkpoint_pending_) {
         checkpoint_pending_ = false;
         checkpoint_.game = game_.snapshot();
@@ -191,8 +207,17 @@ void LevelPlay::show_target(int wx, int wy, bool use_tool) {
 SideBar::Action LevelPlay::bar_input(const PointerInput& p) {
     last_pointer_ = p;
     if (!bar_) return SideBar::Action::None;
-    const SideBar::Action a = bar_->update(p, play_w());
+    const SideBar::Action a = bar_->update(p, play_w(), game_);
     if (a != SideBar::Action::None) log_line("Seitenleiste: %s", a == SideBar::Action::Pause ? "Pause" : "Quit");
+    // Chip aus der Maschine auf einen eigenen, ruhenden Grunt gezogen (Dizgruntled InputController.pickupChip).
+    int slot = 0, x = 0, y = 0;
+    if (bar_->take_drop(slot, x, y) && x >= 0 && x < play_w() && help_text_.empty()) {
+        int wx = 0, wy = 0;
+        surface_to_world(x, y, cam_x(), cam_y(), wx, wy);
+        const int32_t id = game_.grunt_at(tile_at(wx, wy));
+        const std::string item = game_.machine_slots()[size_t(slot)];
+        log_line("Seitenleiste: %s auf Grunt %d %s", item.c_str(), id, id && game_.give_slot(slot, id) ? "gegeben" : "nicht möglich");
+    }
     return a;
 }
 
@@ -209,7 +234,8 @@ std::string LevelPlay::cursor_set() const {
 
 void LevelPlay::handle_pointer(const LevelInput& in) {
     PointerInput p = in.pointer;
-    if (p.x >= play_w()) p.left = p.right = false;  // über der Seitenleiste: kein Befehl ins Spielfeld
+    // Über der Seitenleiste oder beim Ziehen eines Chips: kein Befehl ins Spielfeld.
+    if (p.x >= play_w() || (bar_ && bar_->dragging() >= 0)) p.left = p.right = false;
     for (const PointerAction& a : pointer_.update(p)) {
         int wx0 = 0, wy0 = 0, wx1 = 0, wy1 = 0;
         surface_to_world(a.x0, a.y0, cam_x(), cam_y(), wx0, wy0);
@@ -285,8 +311,11 @@ void LevelPlay::handle_events() {
             if (!view_->add_effect(e.animation, e.images, e.x, e.y, int32_t(e.time_ms)))
                 log_line("Effekt nicht ladbar: %s (%s)", e.animation.c_str(), e.images.c_str());
             break;
-        case GameEventKind::Pickup:
         case GameEventKind::Help:
+            help_pending_ = help_string(uint32_t(std::strtoul(e.detail.c_str(), nullptr, 10)));
+            if (!help_pending_.empty()) help_due_ms_ = int64_t(e.time_ms) + kHelpDelayMs;
+            // fall through: Aufhebe-Animation wie bei Pickup
+        case GameEventKind::Pickup:
             // Aufhebe-Animation GRUNTZ/ANIZ/PICKUPS/<NAME> steht im Ereignis, nicht in der Pose (siehe update_poses).
             if (!e.animation.empty()) pickup_anim_[e.grunt_id] = last_component(e.animation);
             break;
@@ -429,6 +458,7 @@ void LevelPlay::draw(Surface& target) {
         target.fill_rect(x0, y0, 1, y1 - y0 + 1, c);
         target.fill_rect(x1, y0, 1, y1 - y0 + 1, c);
     }
+    if (!help_text_.empty()) draw_help(target);
     if (!bar_) return;
     // Warpsteine der Leiste: Stufe im Gebiet - 1 (vier Level je Gebiet; Dizgruntled zählt die im Level gefundenen
     // dazu, die gibt es hier noch nicht).
@@ -439,8 +469,14 @@ void LevelPlay::draw(Surface& target) {
     // Eigener Mauszeiger (der System-Zeiger ist im Level aus, Window::set_system_cursor). Erstes Bild des Ordners,
     // 32x32 ohne Versatz im PID; Klickpunkt links oben wie bei Windows-Zeigern (vermutet, die Fingerspitze der Hand
     // liegt dort, am Original nicht gemessen).
-    if (last_pointer_.x >= 0 && last_pointer_.y >= 0)
-        if (const Sprite* s = sprites_.frame(cursor_set(), 1)) target.blit(*s, last_pointer_.x, last_pointer_.y);
+    if (last_pointer_.x < 0 || last_pointer_.y < 0) return;
+    if (bar_->dragging() >= 0) {
+        // Gezogener Chip hängt mittig am Zeiger.
+        const std::string item = game_.machine_slots()[size_t(bar_->dragging())];
+        if (const Sprite* s = sprites_.frame(SideBar::chip_set(item), 1)) target.blit_anchored(*s, last_pointer_.x, last_pointer_.y);
+    } else if (const Sprite* s = sprites_.frame(cursor_set(), 1)) {
+        target.blit(*s, last_pointer_.x, last_pointer_.y);
+    }
 }
 
 bool LevelPlay::own_grunt_screen(int n, int& x, int& y) const {
@@ -477,6 +513,51 @@ bool LevelPlay::restore_checkpoint() {
     update_poses();
     log_line("zurück zum Kontrollpunkt (Levelzeit %u ms)", game_.time_ms());
     return true;
+}
+
+std::string LevelPlay::help_string(uint32_t id) {
+    std::string dir = data_.rez().file_path();
+    const size_t cut = dir.find_last_of("/\\");
+    dir = cut == std::string::npos ? std::string(".") : dir.substr(0, cut);
+    if (!exe_read_) {
+        exe_read_ = true;
+        try {
+            exe_ = read_file(path_join(dir, "Gruntz.exe"));
+        } catch (const std::exception& ex) {
+            log_line("Hilfetexte nicht lesbar: %s", ex.what());
+        }
+        try {
+            help_font_ = std::make_unique<BitmapFont>(BitmapFont::load(path_join(dir, "SMALL.FNT")));
+        } catch (const std::exception& ex) {
+            log_line("Schrift für Hilfetexte fehlt: %s", ex.what());
+        }
+    }
+    const std::string text = exe_string(exe_, id);
+    if (text.empty()) log_line("Hilfetext %u fehlt in Gruntz.exe", id);
+    return text;
+}
+
+void LevelPlay::close_help() {
+    if (help_text_.empty()) return;
+    help_text_.clear();
+    pointer_.reset();  // der schließende Klick ist kein Befehl
+}
+
+void LevelPlay::draw_help(Surface& target) {
+    // Eigene Gestaltung (das Aussehen im Original ist nicht geprüft): Spielfeld halb abgedunkelt, Text in SMALL.FNT
+    // gelb und mittig, umbrochen auf die Spielfeldbreite.
+    const int w = play_w(), h = target.height();
+    uint32_t* px = target.pixels();
+    for (int y = 0; y < h; ++y)
+        for (int x = 0; x < w && x < target.width(); ++x) px[y * target.width() + x] = (px[y * target.width() + x] >> 1) & 0x7F7F7F;
+    if (!help_font_) return;
+    const std::vector<std::string> lines = wrap_text(*help_font_, help_text_, (std::max)(100, w - 60));
+    const int lh = help_font_->height();
+    int y = (h - int(lines.size()) * lh) / 2;
+    for (const std::string& l : lines) {
+        help_font_->draw_centered(target, w / 2, y, l, rgb(255, 216, 0), 2);
+        y += lh;
+    }
 }
 
 BootyStats LevelPlay::booty() const {

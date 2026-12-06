@@ -101,30 +101,6 @@ int level_name_index(const std::string& normalized) {
     return -1;
 }
 
-// Bricht Text an Leerzeichen um, sodass jede Zeile höchstens max_width breit ist.
-std::vector<std::string> wrap(const BitmapFont& f, const std::string& text, int max_width) {
-    std::vector<std::string> lines;
-    std::string line, word;
-    auto flush_word = [&]() {
-        if (word.empty()) return;
-        const std::string candidate = line.empty() ? word : line + " " + word;
-        if (!line.empty() && f.text_width(candidate) > max_width) {
-            lines.push_back(line);
-            line = word;
-        } else {
-            line = candidate;
-        }
-        word.clear();
-    };
-    for (char c : text) {
-        if (c == ' ') flush_word();
-        else word += c;
-    }
-    flush_word();
-    if (!line.empty() || lines.empty()) lines.push_back(line);
-    return lines;
-}
-
 // Levelnummer aus "AREAn/WORLDZ/LEVELk.WWD" -> k, 0 bei Training oder fremden Pfaden.
 int level_number(const std::string& path) {
     const std::string p = normalize_rez_path(path);
@@ -671,7 +647,7 @@ void Frontend::draw_name(Surface& s, int cx, int y, const std::string& text, uin
     }
     const BitmapFont* f = font_small_ ? font_small_.get() : font_medium_.get();
     if (!f) return;
-    for (const std::string& line : wrap(*f, text, kTextWidth)) {
+    for (const std::string& line : wrap_text(*f, text, kTextWidth)) {
         f->draw_centered(s, cx, y, line, color, shadow);
         y += f->height() * 3 / 4;
     }
@@ -762,7 +738,7 @@ void Frontend::draw_credits(Surface& s, int ox, int oy) {
             y += f->height() / 3;
             continue;
         }
-        for (const std::string& line : wrap(*f, l.text, kTextWidth)) {
+        for (const std::string& line : wrap_text(*f, l.text, kTextWidth)) {
             if (y > -f->height() && y < kScreenH)
                 f->draw_centered(s, ox + kScreenW / 2, oy + y, line, l.heading ? rgb(255, 216, 0) : rgb(255, 255, 255));
             y += step;
