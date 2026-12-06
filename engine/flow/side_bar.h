@@ -33,12 +33,27 @@ public:
     explicit SideBar(SpriteCache& sprites) : sprites_(sprites) {}
 
     // Maus in Bildpixeln, left = linke Kante der Leiste. Ein Linksklick (beim Drücken) in der Leiste wechselt den
-    // Reiter oder löst einen Knopf aus; Drücken auf einen Chip der Maschine (Reiter Resource) beginnt ihn zu ziehen.
+    // Reiter oder löst einen Knopf aus; Drücken auf einen Chip der Maschine (Reiter Resource) beginnt ihn zu ziehen,
+    // Drücken auf einen vollen Ofen (Reiter Gruntz) meldet ihn (take_oven).
     // Läuft jedes Bild, auch in der Pause.
     Action update(const PointerInput& p, int left, const Game& game);
     // Gezogener Platz der Maschine (-1: keiner) und, nach dem Loslassen einmal, wo er abgelegt wurde.
     int dragging() const { return drag_slot_; }
     bool take_drop(int& slot, int& x, int& y);
+    // Liegt (x, y) auf dem Schredder? Er ist nur auf dem Reiter Resource zu sehen.
+    bool shredder_at(int x, int y);
+    // Reiter Gruntz: auf einen vollen Ofen gedrückt (einmal abholen). Solange der Zeiger einen Grunt trägt, ist sein
+    // Ofen leer gezeichnet (oven -1: der erste volle, wie beim Absetzen).
+    bool take_oven(int& oven) {
+        if (oven_press_ < 0) return false;
+        oven = oven_press_;
+        oven_press_ = -1;
+        return true;
+    }
+    void set_carried_oven(bool carried, int oven) {
+        carried_ = carried;
+        carried_oven_ = oven;
+    }
     // Chipbild eines Gegenstands (NORMCHIPZ, für den Zeiger beim Ziehen).
     static std::string chip_set(const std::string& item);
     void draw(Surface& s, int left, const Game& game, int warpstones);
@@ -83,6 +98,9 @@ private:
     bool was_left_ = true;  // erst nach dem Loslassen scharf
     int drag_slot_ = -1;
     int drop_slot_ = -1, drop_x_ = 0, drop_y_ = 0;
+    int oven_press_ = -1;
+    bool carried_ = false;
+    int carried_oven_ = -1;
     int32_t center_id_ = 0;
     int view_team_ = 0;  // Battlez-Seite: Team, dessen Gruntz zu sehen sind
     std::map<int32_t, uint16_t> groups_;

@@ -225,6 +225,7 @@ struct Grunt {
     int walk_retries = 0;
     int alert_distance = 0;
     bool walk_use_toy = false;
+    bool cast_wand = false;  // Zauberstab-Befehl: zaubert, sobald der laufende Schritt zu Ende ist
     // KI (Dizgruntled Grunt.guardPoint, FollowTask, FleeTask)
     TilePos guard;              // Startkachel, beim ObjectGuard das bewachte Objekt (minX, maxX)
     int32_t follow_id = 0;      // hat mich getroffen: zurückschlagen (Move.follow)
@@ -899,6 +900,10 @@ struct Game::Impl {
             run_step(g);
             return;
         }
+        if (g.cast_wand) {
+            g.cast_wand = false;
+            if (g.tool == "WAND" && use_tool_on(g, g.tile)) return;
+        }
         if (g.flee_id && continue_flee(g)) return;
         if (g.walking && continue_walk(g)) return;
         if (g.follow_id) {
@@ -957,15 +962,20 @@ struct Game::Impl {
                 g.enemy_id = 0;
                 return false;
             }
-            if (lights_at_once(g) && use_tool_on(g, target)) {
-                g.walking = false;
-                return true;
-            }
-            if (use_ranged(g, target, e)) return true;
-            if (chebyshev(g.tile, target) == 1) {
-                if (g.walk_use_toy && !g.toy.empty()) return use_toy(g, *e);
-                if (g.tool == "BOMB" || g.tool == "TIMEBOMB") return use_tool_on(g, target);
-                return start_attack(g, *e);
+            // Spielhilfe "Toyz": wer ein Spielzeug übergibt, geht dafür neben den Gegner, statt zu schießen oder die
+            // Bombe zu zünden (Dizgruntled AttackController.engage schießt zuerst).
+            if (g.walk_use_toy && !g.toy.empty() && g.toy != "SCROLL") {
+                if (chebyshev(g.tile, target) == 1) return use_toy(g, *e);
+            } else {
+                if (lights_at_once(g) && use_tool_on(g, target)) {
+                    g.walking = false;
+                    return true;
+                }
+                if (use_ranged(g, target, e)) return true;
+                if (chebyshev(g.tile, target) == 1) {
+                    if (g.tool == "BOMB" || g.tool == "TIMEBOMB") return use_tool_on(g, target);
+                    return start_attack(g, *e);
+                }
             }
             use_tool = true;  // neben den Gegner
         } else {
@@ -1211,12 +1221,17 @@ struct Game::Impl {
     }
     // Kein Gegner am Ziel: Spielzeugkiste auf die Nachbarkachel legen (GruntController.checkToy legt sie auf die
     // Zielkachel, auf der der Grunt dann steht; hier von nebenan, damit er sie nicht gleich wieder aufhebt).
-    bool drop_toybox(Grunt& g, TilePos p) {
-        if (g.toy == "SCROLL") return false;  // Spielhilfe "Scrollz": nicht weitergeben, nicht ablegen
+    // Freie Kachel für eine Kiste. Verdeckte Gegenstände zählen hier nicht, sonst verriete sie der Mauszeiger.
+    bool box_fits(const Grunt& g, TilePos p) const {
         int32_t extra;
         if (!passable(g, p, true, true, extra) || (traits_at(p) & (kTraitDeath | kTraitHole | kTraitWater))) return false;
         for (const ItemObj& it : items)
-            if (it.present && it.tile == p) return false;
+            if (it.present && !it.hidden && it.tile == p) return false;
+        return true;
+    }
+    bool drop_toybox(Grunt& g, TilePos p) {
+        if (g.toy == "SCROLL") return false;  // Spielhilfe "Scrollz": nicht weitergeben, nicht ablegen
+        if (!box_fits(g, p) || hidden_item_at(p)) return false;
         face(g, p);
         ItemObj& box = add_item(p, "TOYBOX", g.team);
         box.toy = g.toy;
@@ -1679,19 +1694,80 @@ struct Game::Impl {
         Task t{TaskKind::Charge, g.id, ++g.charge_gen, {}, 0};
         schedule(uint32_t(g.charge_step), t);
     }
+    // Passt das Werkzeug auf die Kachel? Nur die Werkzeuge mit einer Bedingung; use_tool_on und der Mauszeiger
+    // (can_act) fragen hier. Ändert nichts.
+    bool tool_fits(const Grunt& g, TilePos p) {
+        const uint64_t tr = traits_at(p);
+        if (g.tool == "GAUNTLETZ") return (tr & kTraitBreak) != 0;
+        if (g.tool == "SHOVEL") return (tr & kTraitDig) != 0;
+        if (g.tool == "TIMEBOMB") return !(tr & (kTraitSolid | kTraitNogo | kTraitWater | kTraitHole));
+        if (g.tool == "BRICK") {
+            // ToolController.useBrick: nur auf Ziegelboden, höchstens 3 Ziegel, nicht unter sich selbst
+            if (!(tr & kTraitBrickz) || p == g.tile) return false;
+            const BrickzObj* b = brickz_at(p);
+            return !b || b->value.size() < 3;
+        }
+        if (g.tool == "GOOBER") {
+            // ToolController.useGoober: nur auf eine Pfütze, die noch niemand aussaugt.
+            const PuddleObj* d = puddle_at(p);
+            return d && !d->sucking;
+        }
+        return false;
+    }
+    // Spielhilfe "Toolz": Zauberstab und Warpstein taugen nicht zum Angriff. Gilt hier für die Gruntz des Spielers;
+    // Computergegner schlagen damit weiter zu (Schaden 0, Dizgruntled).
+    static bool harmless(const Grunt& g) {
+        if (g.team != 0 || !g.ai.empty()) return false;
+        const std::string tool = combat_tool(g);
+        return tool == "WAND" || starts_with(tool, "WARPSTONE");
+    }
+    // Siehe Game::can_act.
+    bool can_act(const Grunt& g, TilePos p, Game::Aim aim) {
+        if (state != GameState::Running || g.team != 0 || !g.alive() || g.exiting || !valid(p)) return false;
+        const Grunt* o = grunt_on(p);
+        const bool enemy = o && o->team != 0 && o->alive() && o->powerup != "GHOST";
+        if (aim == Game::Aim::Toy) {
+            if (g.toy.empty() || g.toy == "SCROLL") return false;
+            if (p == g.tile) return !busy(g);  // selbst spielen (Dizgruntled InputController.useDragItem)
+            return o ? enemy : box_fits(g, p);
+        }
+        // Eigene Gruntz sind kein Ziel: ein Klick auf sie wählt sie.
+        if (g.tool.empty() || harmless(g) || p == g.tile || (o && !enemy)) return false;
+        const std::string tool = combat_tool(g);
+        if (aim == Game::Aim::Tool) {
+            // Fernwaffe: nur in Reichweite (Spielhilfe "Weapon Range Line"), Tornados nur auf Gegner ("Wingz").
+            if (ranged_info(tool)) return can_use_ranged(g, p) && (enemy || tool != "WINGZ");
+            if (enemy || g.tool == "BOMB" || g.tool == "SPY") return true;  // Spion überall: er leuchtet ringsum (vermutet)
+            if (g.tool == "SPRING") {
+                int32_t extra;
+                return passable(g, p, true, false, extra);
+            }
+            return tool_fits(g, p);
+        }
+        // Ohne Vormerkung: Gegner mit jedem Werkzeug (vermutet), sonst nur die fünf Werkzeuge, bei denen die Hilfe
+        // "left-click when the dynamic mouse pointer changes" sagt.
+        if (enemy) return true;
+        if (g.tool == "SPY") {
+            // Spielhilfe "Spyz": Ziegel, Brechbares, Erdhügel und Spielzeugkisten (Zuordnung zu den Kacheln vermutet).
+            if (brickz_at(p) || has(p, kTraitBreak | kTraitDig)) return true;
+            for (const ItemObj& it : items)
+                if (it.present && !it.hidden && it.item == "TOYBOX" && it.tile == p) return true;
+            return false;
+        }
+        return g.tool != "TIMEBOMB" && tool_fits(g, p);
+    }
     bool use_tool_on(Grunt& g, TilePos target) {
         face(g, target);
         if (g.stamina < 20) return false;
-        const uint64_t tr = traits_at(target);
         if (g.tool == "GAUNTLETZ") {
-            if (!(tr & kTraitBreak)) return false;
+            if (!tool_fits(g, target)) return false;
             set_action(g, GruntAction::UseItem);
             item_voice(g, voices_gauntletz());
             // Schwungton USEGAUNTLETSWING kommt aus dem ANI-Ereignis von GAUNTLETZGRUNT/ITEM.ANI (Integration, engine/flow),
             // sonst klänge er doppelt.
             schedule_grunt(g, kGauntletzDelay, TaskKind::ToolBreak, target);
         } else if (g.tool == "SHOVEL") {
-            if (!(tr & kTraitDig)) return false;
+            if (!tool_fits(g, target)) return false;
             set_action(g, GruntAction::UseItem);
             item_voice(g, voices_shovel());
             schedule_grunt(g, kShovelDelays[0], TaskKind::ToolDig, target, 1);
@@ -1703,7 +1779,7 @@ struct Game::Impl {
             sound("GRUNTZ/SOUNDZ/BOMBGRUNT/BOMBZGRUNTI3A", x, y);
             schedule_grunt(g, kBombDelay, TaskKind::LightFuse, target);
         } else if (g.tool == "TIMEBOMB") {
-            if (tr & (kTraitSolid | kTraitNogo | kTraitWater | kTraitHole)) return false;
+            if (!tool_fits(g, target)) return false;
             set_action(g, GruntAction::Attack, 1);
             int32_t x, y;
             position(g, x, y);
@@ -1723,10 +1799,7 @@ struct Game::Impl {
                    "1A", "2D", "1A2", "2D1", "1A3", "2E", "1B", "2E1", "1B1", "2F", "1C", "2F2", "1C1"});
             schedule_grunt(g, kWandDelay, TaskKind::FinishWand);
         } else if (g.tool == "BRICK") {
-            // ToolController.useBrick: nur auf Ziegelboden, höchstens 3 Ziegel, nicht unter sich selbst
-            if (!(tr & kTraitBrickz) || target == g.tile) return false;
-            const BrickzObj* b = brickz_at(target);
-            if (b && b->value.size() >= 3) return false;
+            if (!tool_fits(g, target)) return false;
             set_action(g, GruntAction::UseItem);
             item_voice(g, "VOICES/GRUNTZ/BRICKGRUNT/ITEM",
                   {"J", "K", "L", "M", "N", "O", "P", "Q", "R", "A", "B", "C", "D", "E", "F", "G", "H", "I"});
@@ -1735,9 +1808,8 @@ struct Game::Impl {
             sound("GRUNTZ/SOUNDZ/BRICKGRUNT/BRICKZGRUNTUI1B", x, y);
             schedule_grunt(g, kBrickDelay, TaskKind::FinishBrick, target);
         } else if (g.tool == "GOOBER") {
-            // ToolController.useGoober: nur auf eine Pfütze, die noch niemand aussaugt.
-            PuddleObj* d = puddle_at(target);
-            if (!d || d->sucking) return false;
+            if (!tool_fits(g, target)) return false;
+            const PuddleObj* d = puddle_at(target);
             set_action(g, GruntAction::UseItem);
             item_voice(g, "VOICES/GRUNTZ/GOOBERGRUNT/ITEM",
                   {"N1", "N3", "O2", "O3", "P1", "P2", "P3", "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "M"});
@@ -2633,6 +2705,11 @@ struct Game::Impl {
 
     // ---- Kampf (stark vereinfacht nach AttackController) ----
     bool start_attack(Grunt& g, Grunt& e) {
+        if (harmless(g)) {
+            g.walking = false;
+            g.enemy_id = 0;
+            return false;
+        }
         if (use_ranged(g, e.occupied(), &e)) return true;
         face(g, e.occupied());
         if (g.stamina < 20) {
@@ -2777,11 +2854,12 @@ struct Game::Impl {
             set_action(e, GruntAction::Struck, 1);
             const Grunt* by = find_grunt(by_id);
             if (!e.ai.empty() && by && by->alive()) e.follow_id = by_id;
-            if (e.team == 0 && !e.walking && by && by->alive()) {
+            if (e.team == 0 && !e.walking && by && by->alive() && !harmless(e)) {
                 e.walking = true;
                 e.enemy_id = by->id;
                 e.walk_target = by->tile;
                 e.walk_use_tool = true;
+                e.walk_use_toy = false;
             }
             schedule_grunt(e, uint32_t(tool_info(e.tool).struck_delay), TaskKind::FinishStruck);
         }
@@ -3853,7 +3931,7 @@ bool Game::stop_selection() {
         g->walking = false;
         g->enemy_id = 0;
         g->walk_retries = 0;
-        g->walk_use_tool = g->walk_use_toy = false;
+        g->walk_use_tool = g->walk_use_toy = g->cast_wand = false;
         any = true;
     }
     return any;
@@ -3916,14 +3994,19 @@ bool issue(Game::Impl& m, int32_t x, int32_t y, bool use_tool, bool use_toy = fa
     for (int32_t id : m.selection) {
         Grunt* g = m.find_grunt(id);
         if (!g || !g->alive() || g->exiting) continue;
+        // Zauberstab und Warpstein greifen nicht an: der Grunt geht nur neben den Gegner.
+        const bool no_swing = enemy && !use_toy && Game::Impl::harmless(*g);
+        const Grunt* victim = no_swing ? nullptr : enemy;
+        const bool tool = use_tool && !no_swing;
         bool found = false;
-        m.plan(*g, g->moving ? g->move_to : g->tile, target, use_tool, false, found);
-        if (!found && !(use_tool && (enemy || g->tool != "WINGZ") && m.can_use_ranged(*g, target))) continue;
+        m.plan(*g, g->moving ? g->move_to : g->tile, target, tool, false, found);
+        if (!found && !(tool && !use_toy && (victim || g->tool != "WINGZ") && m.can_use_ranged(*g, target))) continue;
         g->walking = true;
         g->walk_target = target;
-        g->walk_use_tool = use_tool && !use_toy;
+        g->walk_use_tool = tool && !use_toy;
         g->walk_use_toy = use_toy;
-        g->enemy_id = enemy ? enemy->id : 0;
+        g->cast_wand = false;
+        g->enemy_id = victim ? victim->id : 0;
         g->walk_retries = 0;
         if (!first) first = g;
         if (g->action == GruntAction::Play && g->play_own) m.stop_toy(*g);
@@ -3956,7 +4039,8 @@ void Game::apply(const GameCommand& c) {
     case GameCommand::Kind::Use: command_use(c.a, c.b); break;
     case GameCommand::Kind::Toy: command_toy(c.a, c.b); break;
     case GameCommand::Kind::GiveSlot: give_slot(c.a, c.b); break;
-    case GameCommand::Kind::DropGrunt: drop_cooked_grunt(TilePos{c.a, c.b}); break;
+    case GameCommand::Kind::DropGrunt: drop_cooked_grunt(TilePos{c.a, c.b}, c.c - 1); break;
+    case GameCommand::Kind::Cast: command_cast(); break;
     case GameCommand::Kind::Deselect: deselect(c.a); break;
     case GameCommand::Kind::Stop: stop_selection(); break;
     case GameCommand::Kind::Shred: discard_slot(c.a); break;
@@ -3979,6 +4063,42 @@ bool Game::command_toy(int32_t x, int32_t y) {
     }
     if (g->toy == "SCROLL") return false;  // Spielhilfe "Scrollz": nur selbst lesen
     return issue(m, x, y, false, true);
+}
+
+bool Game::command_cast() {
+    Impl& m = *impl_;
+    m.log_command(GameCommand::Kind::Cast);
+    if (m.state != GameState::Running || m.selection.size() != 1) return false;
+    Grunt* g = m.find_grunt(m.selection.front());
+    if (!g || !g->alive() || g->exiting || g->tool != "WAND") return false;
+    if (g->stamina < 20) {
+        m.voice(*g, voices_bad_command());
+        return false;
+    }
+    g->walking = false;
+    g->enemy_id = 0;
+    g->walk_use_tool = g->walk_use_toy = false;
+    g->cast_wand = true;
+    if (g->action == GruntAction::Play && g->play_own) m.stop_toy(*g);
+    if (!m.busy(*g)) m.restart(*g);
+    return true;
+}
+
+bool Game::can_act(int32_t grunt_id, TilePos p, Aim aim) const {
+    const Grunt* g = impl_->find_grunt(grunt_id);
+    return g && impl_->can_act(*g, p, aim);
+}
+
+int Game::tool_range(int32_t grunt_id) const {
+    const Grunt* g = impl_->find_grunt(grunt_id);
+    const RangedInfo* r = g ? ranged_info(Impl::combat_tool(*g)) : nullptr;
+    return r ? r->range : 0;
+}
+
+bool Game::creation_pad(TilePos p) const {
+    for (const Impl::CreationPointObj& c : impl_->creation_points)
+        if (c.tile == p && c.team == 0) return true;
+    return false;
 }
 
 std::vector<std::string> Game::machine_slots() const {
@@ -4209,17 +4329,16 @@ int Game::cooked_grunts(int team) const {
     return n;
 }
 
-int32_t Game::drop_cooked_grunt(TilePos p) {
+int32_t Game::drop_cooked_grunt(TilePos p, int from_oven) {
     Impl& m = *impl_;
-    m.log_command(GameCommand::Kind::DropGrunt, p.x, p.y);
+    m.log_command(GameCommand::Kind::DropGrunt, p.x, p.y, from_oven + 1);  // 0: erster voller (alte Spielstände)
     // InputController.dropGrunt: nur auf einen eigenen Erschaffungspunkt, ein Grunt dort wird zerquetscht.
     if (m.state != GameState::Running || !m.valid(p)) return 0;
-    bool point = false;
-    for (const Impl::CreationPointObj& c : m.creation_points) point |= c.tile == p && c.team == 0;
     bool* oven = nullptr;
+    if (from_oven >= 0 && from_oven < 4 && m.ovens[0][from_oven]) oven = &m.ovens[0][from_oven];
     for (bool& o : m.ovens[0])
         if (o && !oven) oven = &o;
-    if (!point || !oven) return 0;
+    if (!creation_pad(p) || !oven) return 0;
     *oven = false;
     if (Grunt* there = m.grunt_on(p)) m.squash(*there);
     Grunt g;

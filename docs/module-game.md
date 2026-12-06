@@ -18,8 +18,9 @@ Game game;
 game.load(data, level);                 // GameData (nur Pfadprüfung), WwdLevel
 game.select_at(x, y, add);              // Weltpixel; true bei eigenem Grunt, sonst bleibt die Auswahl
 game.select_rect(x0, y0, x1, y1, add);  // Rahmen, liefert Anzahl
-game.command_use(x, y);                 // Linksklick auf Boden: hingehen und Werkzeug anwenden / angreifen
-game.command_move(x, y);                // Rechtsklick: nur hingehen
+game.command_use(x, y);                 // Werkzeug: hingehen und anwenden bzw. angreifen
+game.command_move(x, y);                // nur hingehen, auf einem Gegner angreifen
+game.can_act(id, kachel, art);          // ändert nichts: kann er dort etwas tun (Zeiger, Linksklick)
 game.tick(ms);                          // Zeit vorrücken, intern in Schritten zu 10 ms
 game.poses();                           // std::vector<GruntPose>
 game.take_tile_changes();               // neue Kachelnummern der Hauptebene seit dem letzten Aufruf
@@ -63,7 +64,7 @@ Hauptquelle ist Dizgruntled (MIT, `_extern/gruntz-dizgruntled`, Stand `301536c`)
 | Gauntletz: nur auf `break`, Bruch nach 1200 ms, fertig nach weiteren 600 ms; Riesenfels bricht ganz, Ziegel einzeln, verdeckter Gegenstand erscheint | `grunt/ToolController.ts`, `GiantRockController.ts`, `BrickzController.ts`, `HiddenPickupController.ts` | übernommen |
 | Schaufel: nur auf `dig`, drei Erdwürfe nach 600/1200/1200 ms, Umschalten nach weiteren 800 ms | `ToolController.useShovel` | übernommen |
 | Ausdauer: nach Werkzeug 0, erholt sich in 20 Stufen über `itemRecharge` (sonst `recharge`) | `AttackController.chargeStamina` | übernommen |
-| Werkzeug mit Ausdauer unter 20: Linksklick tut nichts (kein Puffer), der blaue Balken `GAME/IMAGEZ/GRUNTSTAMINASPRITE` (32 Pixel über dem Grunt) zeigt die Wartezeit, bei Gauntletz 2750 ms. Linksklick = Werkzeug benutzen, Rechtsklick = nur hinlaufen (Karte 3381, Test `feature_stamina_blocks_tool`) | `ToolController.useTool`, `views/GruntView.drawStamina`, Hilfetext zur Ausdauer in `data/HelpText.ts` | übernommen; ob das Original den Klick wirklich verwirft, ist am Original nicht geprüft |
+| Werkzeug mit Ausdauer unter 20: Linksklick tut nichts (kein Puffer), der blaue Balken `GAME/IMAGEZ/GRUNTSTAMINASPRITE` (32 Pixel über dem Grunt) zeigt die Wartezeit, bei Gauntletz 2750 ms. Linksklick mit Werkzeugzeiger = Werkzeug benutzen, Rechtsklick = nur hinlaufen (Karte 3381, Test `feature_stamina_blocks_tool`) | `ToolController.useTool`, `views/GruntView.drawStamina`, Hilfetext zur Ausdauer in `data/HelpText.ts` | übernommen; ob das Original den Klick wirklich verwirft, ist am Original nicht geprüft |
 | Grunt-Pfützen: nach dem Glibber-Tod (nicht mit Schweißgerät oder Schwerkraftstiefeln) eine Pfütze in der Farbe des Grunts, nicht auf Wand, Wasser, Tod oder Loch, verschwindet, wenn die Kachel so wird; Goober saugt sie in 800 + 3300 ms (Ausdauer danach leer, 2000 ms Pause); vier Pfützen kochen in 5000 ms einen Grunt (Ofen des Teams), der auf den eigenen Erschaffungspunkt fällt (Eintritt DROP 1840 ms, ein Grunt dort wird zerquetscht). KI Goober sucht Pfützen in Alarmweite + 1. Das Ziehen aus der Seitenleiste fehlt noch (`Game::drop_cooked_grunt`, Karte 3263) | `DeathController.goo/spawnPuddle`, `GruntPuddleController.ts`, `ToolController.useGoober/startSuck/finishSuck/cookGrunt`, `InputController.dropGrunt`, `AIController.suckGoo` | übernommen |
 | Wurmlöcher: Teleporter (Ziel speedX/speedY, smarts 1 blau, sonst grün) bringt den Grunt ans Ziel (Eintritt, landet nach 4600 ms und zerquetscht dort einen Grunt, bereit nach 6370 ms); am Ziel steht 3370 ms ein kurzes Wurmloch, grüne öffnen sich 5370 ms nach der Benutzung neu. SecretTeleporterTrigger öffnet ein rotes Wurmloch am Eingang (score, points) zum Ziel, mit Rückweg vom Ausgang (powerup, damage) und Dauer speed. Darstellung je Zustand (TELEPORTEROPEN, TELEPORTER, TELEPORTERCLOSE) über ObjectChange. Der Schleifenton TELEPORTLOOP fehlt. SecretLevelTrigger liegt in jedem der 32 Level, Geheimlevel-Dateien gibt es aber nicht | `WormholeController.ts`, `WormholeTriggerController.ts`, `GruntController.teleport`, `buildLogic.ts` | übernommen |
 | Fallen (StaticHazard): brechen nach points ms aus, töten in Schritten zu 100 ms ab staticHazardKillTime (sonst 250) bis 250 ms vor Ende auf der eigenen Kachel (Abstand unter 14 Pixel, Todesart des Gebiets, sonst SINK), ruhen damage + 400 ms; Bild wechselt zwischen STATICHAZARDGO und IDLE. Scheinwerfer (SpotLight): kreist mit smarts Kacheln Radius, Umlauf 2 * damage ms, direction 1 im Uhrzeigersinn, Prüfung alle 100 ms, wer bis 16 Pixel nah ist, stirbt mit KAROKE, dann steht das Licht 13650 ms. Darstellung über ObjectChange (Added, Moved) | `StaticHazardController.ts`, `SpotLightController.ts`, `AreaInfo.ts` | übernommen |
@@ -128,8 +129,8 @@ Eingebunden wie unten beschrieben (`LevelPlay`). Änderungen an diesem Paket dab
 - Nach dem Laden des Levels: `Game game; game.load(data, level);`
 - Je Bild: `game.tick(vergangene_ms)` mit der echten Bildzeit (ungleichmäßig ist in Ordnung). Bei Pause nicht ticken. Große Sprünge (Fenster verschoben) auf z. B. 250 ms kappen.
 - Maus in Weltpixel umrechnen: `wx = cam_x + mx / scale`, `wy = cam_y + my / scale` (Hauptebene, ohne Parallaxe).
-- Linksklick: `if (!game.select_at(wx, wy, shift)) game.command_use(wx, wy);` (wie Dizgruntled: Linksklick auf Boden = hingehen und Werkzeug benutzen, auf Gegner = angreifen). Ziehen mit links: `select_rect`.
-- Rechtsklick: `game.command_move(wx, wy)` (nur laufen).
+- Linksklick: `select_at`, sonst `command_use`, wenn `can_act` für den einen gewählten Grunt ja sagt, sonst `command_move` (Einzelheiten in `docs/module-flow.md`, "Linksklick und Mauszeiger"). Ziehen mit links: `select_rect`.
+- Rechtsklick: `game.command_move(wx, wy)` (laufen, auf einem Gegner angreifen).
 - `state()` nach jedem Tick: `Won` -> Bootybildschirm/Menü, `Lost` -> Neustart oder Menü. Das Ereignis `LevelExit` kommt 4960 ms vor `Won` (Abgangsanimation).
 
 ### anim (engine/scene): Posen, Kacheln, Gegenstände

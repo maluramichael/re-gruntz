@@ -50,7 +50,7 @@ enum class GameEventKind : uint8_t {
 // Zufallszahlen.
 struct GameCommand {
     enum class Kind : char { Select = 'S', SelectRect = 'R', ClearSelection = 'C', Move = 'M', Use = 'U', Toy = 'T',
-                             GiveSlot = 'G', DropGrunt = 'D', Deselect = 'X', Stop = 'Z', Shred = 'H' };
+                             GiveSlot = 'G', DropGrunt = 'D', Deselect = 'X', Stop = 'Z', Shred = 'H', Cast = 'W' };
     uint32_t time_ms = 0;
     Kind kind = Kind::Select;
     int32_t a = 0, b = 0, c = 0, d = 0;
@@ -141,6 +141,18 @@ public:
     // Spielzeug des einen ausgewählten Grunts (Dizgruntled ToyController): auf einen Gegner -> er spielt damit,
     // auf eine freie Kachel -> Spielzeugkiste, auf den Grunt selbst -> er spielt selbst. false ohne Spielzeug.
     bool command_toy(int32_t x, int32_t y);
+    // Zauberstab des einen ausgewählten Grunts: er zaubert dort, wo er steht (Spielhilfe "Magic Wandz": Klick auf das
+    // Symbol in den Action Optionz genügt). Ein laufender Schritt wird beendet. false ohne Stab oder ohne Ausdauer.
+    bool command_cast();
+
+    // "Kann der Grunt an dieser Kachel etwas Besonderes tun?" Danach richten sich Mauszeiger und Linksklick
+    // (Spielhilfe "Using the Mouse", "Dynamic Mouse Pointer"). Ändert nichts; Ausdauer und Erreichbarkeit zählen nicht
+    // (vermutet). Pointer: ohne Vormerkung (Gauntletz, Schaufel, Goober, Ziegel, Spion auf passender Kachel, sonst nur
+    // Gegner). Tool und Toy: über die Action Optionz vorgemerkt.
+    enum class Aim : uint8_t { Pointer, Tool, Toy };
+    bool can_act(int32_t grunt_id, TilePos p, Aim aim) const;
+    int tool_range(int32_t grunt_id) const;  // Reichweite der Fernwaffe in Kacheln, 0 = keine
+    bool creation_pad(TilePos p) const;      // eigener Erschaffungspunkt
 
     // Zeit vorrücken (wird in Schritte zu kStepMs zerlegt, Rest bleibt für den nächsten Aufruf).
     void tick(uint32_t ms);
@@ -199,10 +211,10 @@ public:
     // Grunt-Pfützen am Boden (beim Glibber-Tod entstanden oder aus dem Level), Goober saugt sie auf; vier Pfützen
     // kochen in 5 s einen Grunt (Dizgruntled ToolController.cookGrunt). cooked_grunts zählt die fertigen des Teams,
     // drop_cooked_grunt setzt einen davon auf den eigenen Erschaffungspunkt p (Nummer des neuen Grunts, 0 = nicht
-    // möglich). In der Seitenleiste zieht der Spieler ihn dorthin (Karte 3263).
+    // möglich), und zwar den aus Ofen oven, sonst den ersten vollen. In der Seitenleiste zieht der Spieler ihn dorthin.
     std::vector<TilePos> puddles() const;
     int cooked_grunts(int team = 0) const;
-    int32_t drop_cooked_grunt(TilePos p);
+    int32_t drop_cooked_grunt(TilePos p, int oven = -1);
     // Grunt auf eine freie Kachel setzen. arrive = false: ohne Prüfung der Kachel; true: wie angekommen
     // (Gegenstand aufheben, Schalter, Tod), etwa nach einem Teleporter.
     bool place_grunt(int32_t grunt_id, TilePos p, bool arrive = false);

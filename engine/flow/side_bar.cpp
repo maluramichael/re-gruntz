@@ -72,6 +72,8 @@ int toy_icon(const std::string& toy) {
         if (toy == kStatzToys[i]) return kIconToy0 + i;
     return 0;
 }
+// Fünf Öfen untereinander (gebacken wird in vieren), Schredder unten (zwei Bilder übereinander).
+constexpr int kOvenX = -32, kOvenY = -7, kOvenStep = 54, kTopShredderY = 214, kBottomShredderY = 228;
 constexpr int kChipStartY = 38;     // Chips fallen von hier auf ihren Platz (Dizgruntled tween)
 constexpr uint32_t kChipFallMs = 1000;
 // Maschine (MACHINE): Bild 1 bis 42 Grunt am Rad (64x51), 43 bis 68 Glas mit Fächer (116x56). Dizgruntled zeichnet
@@ -140,6 +142,11 @@ bool SideBar::take_drop(int& slot, int& x, int& y) {
     y = drop_y_;
     drop_slot_ = -1;
     return true;
+}
+
+bool SideBar::shredder_at(int x, int y) {
+    return tab_ == Tab::Resource && (hit("TABZ/RESOURCETAB/TOPSHREDDER", 0, kTopShredderY, x, y) ||
+                                     hit("TABZ/RESOURCETAB/BOTTOMSHREDDER", 0, kBottomShredderY, x, y));
 }
 
 int SideBar::bar_row_y(int i, bool statz) const {
@@ -229,6 +236,14 @@ SideBar::Action SideBar::update(const PointerInput& p, int left, const Game& gam
             if (t.tab != Tab::Multiplayer || game.is_battle()) tab_ = t.tab;  // im Einzelspiel grau, in Battlez die Battlez-Seite
             return Action::None;
         }
+    if (tab_ == Tab::Gruntz) {
+        for (int i = 0; i < 4; ++i)
+            if (game.oven(i) && hit("TABZ/GRUNTZTAB/GRUNTOVEN", kOvenX, kOvenY + i * kOvenStep, p.x, p.y)) {
+                oven_press_ = i;
+                break;
+            }
+        return Action::None;
+    }
     if (tab_ == Tab::Resource) {
         const std::vector<std::string> slots = game.machine_slots();
         for (int i = 0; i < int(slots.size()); ++i)
@@ -288,7 +303,14 @@ void SideBar::draw(Surface& s, int left, const Game& game, int warpstones) {
         else if (game.is_battle())
             if (const int well = game.battle_team(0).well; well > 0) put(s, "TABZ/GRUNTZTAB/WELLGOO", 1, 40, 197 - well * 90 / 100, kTeam);
         // Fünf Öfen wie im Original; die Spiellogik backt bisher nur in vieren, der unterste bleibt leer.
-        for (int i = 0; i < 5; ++i) put(s, "TABZ/GRUNTZTAB/GRUNTOVEN", i < 4 && game.oven(i) ? 26 : 1, -32, -7 + i * 54, kTeam);
+        int taken = -1;  // Ofen des Grunts am Zeiger
+        if (carried_) {
+            if (carried_oven_ >= 0 && game.oven(carried_oven_)) taken = carried_oven_;
+            for (int i = 0; i < 4 && taken < 0; ++i)
+                if (game.oven(i)) taken = i;
+        }
+        for (int i = 0; i < 5; ++i)
+            put(s, "TABZ/GRUNTZTAB/GRUNTOVEN", i < 4 && i != taken && game.oven(i) ? 26 : 1, kOvenX, kOvenY + i * kOvenStep, kTeam);
         put(s, "TABZ/GRUNTZTAB/WELL", 1, 34, 91);
         put(s, "TABZ/GRUNTZTAB/WELLTEXT", 1, 40, 228);
         put(s, "TABZ/GRUNTZTAB/TITLETEXT", 1, kTitleX, kTitleY);
@@ -300,7 +322,7 @@ void SideBar::draw(Surface& s, int left, const Game& game, int warpstones) {
         put(s, "TABZ/RESOURCETAB/UPPERBACKGROUND", 1, 0, 42);
         put(s, "TABZ/RESOURCETAB/MAINBACKGROUND", 1, 0, 140);
         put(s, "TABZ/RESOURCETAB/MACHINEBACKGROUND", 1, -56, -15);
-        put(s, "TABZ/RESOURCETAB/TOPSHREDDER", 1, 0, 214);
+        put(s, "TABZ/RESOURCETAB/TOPSHREDDER", 1, 0, kTopShredderY);
         put(s, "TABZ/RESOURCETAB/TITLETEXT", 1, kTitleX, kTitleY);
         put(s, "TABZ/RESOURCETAB/WINDOWBACKGROUND", 1, kNextDx, kNextDy);
         const std::string next = game.next_megaphone_item();
@@ -315,7 +337,7 @@ void SideBar::draw(Surface& s, int left, const Game& game, int warpstones) {
             const int dy = age >= kChipFallMs ? slot_dy(i) : kChipStartY + int((slot_dy(i) - kChipStartY) * int(age) / int(kChipFallMs));
             put(s, chip("NORMCHIPZ", slots[size_t(i)]), 1, slot_dx(i), dy);
         }
-        put(s, "TABZ/RESOURCETAB/BOTTOMSHREDDER", 1, 0, 228);
+        put(s, "TABZ/RESOURCETAB/BOTTOMSHREDDER", 1, 0, kBottomShredderY);
         put(s, "TABZ/RESOURCETAB/FRAMEWORK", 1, 0, 140);
         break;
     }

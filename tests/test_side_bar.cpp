@@ -165,7 +165,8 @@ GRUNTZ_TEST_DATA(ui_side_bar_machine_icons) {
     check(region_sum(after, 0, 0, 480, 480) == 0, "links der Leiste bleibt das Bild unberührt");
 }
 
-// Interface | Mauszeiger: Werkzeug des gewählten Grunts (GAME/IMAGEZ/CURSORZ/<WERKZEUG>Z), sonst der Zeiger.
+// Interface | Mauszeiger: Werkzeug des gewählten Grunts (GAME/IMAGEZ/CURSORZ/<WERKZEUG>Z), wo er damit etwas tun
+// kann, sonst die Hand (mehr dazu in test_mouse.cpp).
 GRUNTZ_TEST_DATA(ui_tool_cursor) {
     const GameData data(game_dir);
     LevelPlay lp(data, "AREA1/WORLDZ/LEVEL1.WWD", 640, 480, nullptr, true);
@@ -174,8 +175,12 @@ GRUNTZ_TEST_DATA(ui_tool_cursor) {
     for (const GruntInfo& g : lp.game().grunts())
         if (g.team == 0 && !id) id = g.id;
     check(lp.game().give_tool(id, "SHOVEL"), "Grunt bekommt eine Schaufel");
-    lp.game().select_rect(0, 0, lp.view().width(), lp.view().height());
-    check(lp.cursor_set() == "GAME/IMAGEZ/CURSORZ/SHOVELZ", "Schaufel gewählt: " + lp.cursor_set());
+    lp.game().select(id);
+    check(lp.cursor_set() == "GAME/IMAGEZ/CURSORZ/POINTER", "Schaufel gewählt, Zeiger unbekannt: Hand");
+    LevelInput t;
+    t.tool_key = true;
+    lp.update(20, t);
+    check(lp.cursor_set() == "GAME/IMAGEZ/CURSORZ/SHOVELZ", "vorgemerkt: " + lp.cursor_set());
     // Gezeichnet über Spielfeld und Leiste.
     Surface a(640, 480), b(640, 480);
     lp.draw(a);

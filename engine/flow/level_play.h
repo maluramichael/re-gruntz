@@ -98,8 +98,11 @@ public:
         double scale = 0;
     };
     bool minimap_rect(MinimapRect& m) const;
-    // Ordner des Mauszeigers unter GAME/IMAGEZ/CURSORZ: Werkzeug des ersten gewählten Grunts, sonst POINTER.
+    // Ordner des Mauszeigers unter GAME/IMAGEZ/CURSORZ (Spielhilfe "Dynamic Mouse Pointer"): Werkzeug des einen
+    // gewählten Grunts, wenn er an der Stelle unter dem Zeiger etwas damit tun kann (Game::can_act), das vorgemerkte
+    // Werkzeug oder Spielzeug immer, sonst POINTER. cursor_animates: er kann es dort, das Symbol bewegt sich.
     std::string cursor_set() const;
+    bool cursor_animates() const;
     int cam_y() const { return int(cam_y_); }
 
     // Bildpixel des n-ten eigenen Grunts (1 = erster, lebend), false wenn es ihn nicht gibt.
@@ -137,8 +140,8 @@ public:
     void close_help();
     // Action Optionz (Karte 3258, nach den Hilfetexten in Gruntz.exe): Rechtsklick auf einen eigenen Grunt öffnet
     // über ihm GAME/IMAGEZ/ACTIONOPTIONZMENUBAR mit Werkzeug und Spielzeug als Chip; Linksklick auf den Chip merkt ihn
-    // vor (Zeiger wird CURSORZ/<NAME>Z), der nächste Linksklick ist das Ziel. Schriftrolle wirkt sofort. T und Y
-    // merken ohne Kasten vor. Kasten zu: Klick daneben, Rechtsklick oder Esc.
+    // vor (Zeiger wird CURSORZ/<NAME>Z), der nächste Linksklick auf eine brauchbare Stelle ist das Ziel. Zauberstab und
+    // Schriftrolle wirken sofort. T und Y merken ohne Kasten vor. Kasten zu: Klick daneben, Rechtsklick oder Esc.
     enum class Armed { None, Tool, Toy };
     int32_t action_grunt() const { return action_grunt_; }
     Armed armed() const { return armed_; }
@@ -232,6 +235,10 @@ private:
     int32_t action_grunt_ = 0;
     int box_x_ = 0, box_y_ = 0;
     Armed armed_ = Armed::None;
+    int32_t armed_grunt_ = 0;  // wechselt die Auswahl, ist die Vormerkung weg
+    int64_t ui_ms_ = 0;        // Uhr der Oberfläche (Zeigerbilder, Doppelklick)
+    TilePos pad_tile_{-1, -1};  // letzter Klick auf einen Erschaffungspunkt (Doppelklick)
+    int64_t pad_click_ms_ = -1000000;
     bool tool_key_was_ = false, toy_key_was_ = false;
     int64_t help_due_ms_ = -1;
     bool help_armed_ = false;  // Taste seit dem Erscheinen losgelassen
@@ -252,7 +259,15 @@ private:
     int map_point_ = -1;
     int32_t follow_id_ = 0;
     int grab_slot_ = -1;
-    bool grab_baked_ = false;
+    bool grab_baked_ = false;  // gebackener Grunt am Zeiger (Ofen oder Ziffernblock 0)
+    int grab_oven_ = -1;       // aus welchem Ofen, -1: erster voller
+    bool grab_dragging_ = false;  // mit gedrückter Taste aus dem Ofen gezogen
+    // Kann der eine gewählte Grunt an der Bildstelle etwas tun? Für Zeiger und Linksklick.
+    bool can_act_at(int x, int y, Game::Aim aim) const;
+    std::string item_cursor(const std::string& item) const;  // Zeigerordner eines Werkzeugs oder Spielzeugs, "" ohne
+    void use_slot(Armed slot, const GruntInfo& g);  // Chip der Action Optionz bzw. T und Y
+    void draw_range_line(Surface& target);
+    void draw_cursor(Surface& target);
     void handle_keys(const LevelInput& in);
     void center_on(int wx, int wy);
     void assign_group(int n);
