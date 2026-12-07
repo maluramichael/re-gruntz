@@ -21,6 +21,7 @@
 #include "flow/session.h"
 #include "flow/sound_sink.h"
 #include "gfx/surface.h"
+#include "original_levels.h"
 
 using namespace gruntz;
 using gruntz::test::check;
@@ -32,7 +33,7 @@ constexpr int kW = 640, kH = 480, kPixels = kW * kH;
 constexpr int kTolerance = 8;         // Abstand je Farbanteil
 constexpr double kMinSame = 0.990;    // Anteil gleicher Pixel unter den verglichenen
 constexpr double kMaxMasked = 0.150;  // Mauszeiger und laufende Animationen zusammen
-constexpr int kLevels = 36;
+constexpr int kLevels = test::kOriginalLevels;
 // Mauszeiger beider Seiten: im leeren Kartenloch der Seitenleiste.
 constexpr int kCursorX = 560, kCursorY = 60;
 constexpr int kCursorBoxX = 552, kCursorBoxY = 52, kCursorBox = 40;
@@ -242,19 +243,6 @@ struct StartSink : SoundSink {
     }
 };
 
-// ---- Level ----
-std::string level_key(int i) {  // 0 bis 3 Training, danach Level 1 bis 32
-    if (i < 4) return "T" + std::to_string(i + 1);
-    const int n = i - 3;
-    return std::string(n < 10 ? "0" : "") + std::to_string(n);
-}
-
-std::string level_path(int i) {
-    if (i < 4) return "AREA1/WORLDZ/TRAINING" + std::to_string(i + 1) + ".WWD";
-    const int n = i - 3;
-    return "AREA" + std::to_string((n - 1) / 4 + 1) + "/WORLDZ/LEVEL" + std::to_string(n) + ".WWD";
-}
-
 // Schritt in Millisekunden wie unbeaufsichtigt in gruntz.exe.
 constexpr int kStepMs = 16;
 
@@ -344,7 +332,7 @@ GRUNTZ_TEST_ORIGINAL(original_level_start) {
 
     int equal = 0, recorded = 0, image_equal = 0, sound_equal = 0;
     for (int i = 0; i < kLevels; ++i) {
-        const std::string key = level_key(i);
+        const std::string key = test::original_key(i);
         std::string dir = ref;
         dir.append("/level/").append(key).append("/");
         if (GetFileAttributesA((dir + "gueltig.txt").c_str()) == INVALID_FILE_ATTRIBUTES) {
@@ -370,7 +358,7 @@ GRUNTZ_TEST_ORIGINAL(original_level_start) {
 
         StartSink sink;
         Session s(data, kW, kH, &sink);
-        s.start_level(level_path(i));
+        s.start_level(test::original_level_path(i));
         run(s, 3 * kStepMs);
         const Image engine = draw(s);
         const Verdict v = compare(still, engine);

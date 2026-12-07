@@ -20,7 +20,7 @@ Die Zahl heißt deshalb "gleich dem Original (Startbild und Ton beim Start)". Si
 
 Zahl `walk_like_original`: "gleich dem Original (erster Laufbefehl)", von 36. Wie bei der Startbild-Zahl wird nicht nachträglich gelockert.
 
-**Befehlsfolge.** Level starten wie für das Startbild, Klick auf den Hinweis, warten bis die Gruntz da sind, Linksklick auf einen eigenen Grunt, Rechtsklick auf eine Kachel. In beiden dieselben Bildpunkte.
+**Befehlsfolge.** Level starten wie für das Startbild, Klick auf den Hinweis, warten bis die Gruntz da sind, Linksklick auf einen eigenen Grunt, Rechtsklick auf eine Kachel. In beiden dieselben Bildpunkte. Die Trainingslevel zeigen beim Start eine Hilfetafel, die das Spiel anhält; dort schließt vorher ein Klick auf die leere Stelle der Seitenleiste die Tafel (ergänzt vor dem ersten Lauf).
 
 **Welcher Grunt, welche Kachel.** Eine feste Regel in der Engine wählt vor dem Lauf des Originals; die Wahl wird bei der Aufnahme gespeichert und danach nicht mehr geändert:
 - der erste eigene Grunt, der mindestens 24 Pixel von den Fensterrändern entfernt im Startbild steht (näher am Rand rollt die Kamera),

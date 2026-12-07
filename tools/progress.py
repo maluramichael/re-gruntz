@@ -18,8 +18,8 @@ Aufzeichnen ist ein eigener Schritt mit Spieldaten: --record liest .local/bin/te
 Testprogramm bei einem Lauf ohne Filter neben sich, re-sacredgold tests/main.cpp) und übernimmt es nur, wenn kein
 Fall übersprungen wurde (ein Lauf ohne Spieldaten zählt nicht).
   {"failures": 0, "cases": {"name": true, ...}, "skipped": [...], "progress": {"schluessel": [erledigt, gesamt]}}
-Die Zahl same_as_original kommt aus Aufnahmen des Originals, die nur lokal liegen (docs/original-vergleich.md).
-Meldet ein Lauf sie nicht, bleibt der zuletzt aufgezeichnete Wert stehen.
+Die Zahlen same_as_original und walk_like_original kommen aus Aufnahmen des Originals, die nur lokal liegen
+(docs/original-vergleich.md). Meldet ein Lauf eine nicht, bleibt der zuletzt aufgezeichnete Wert stehen.
 
 Aufruf:
   uv run --no-project python -I tools/progress.py            Ausgaben aus den Eingaben neu schreiben
@@ -53,7 +53,10 @@ EXTRA = None
 # Commits auf master, an denen --backfill einen Stand rekonstruiert (Betreff beginnt so). Leer: jeder Commit.
 BACKFILL_SUBJECTS: tuple[str, ...] = ()
 # Zahlen aus lokalem Material, das nicht jeder Testlauf hat: (Schlüssel, Zeile für README und docs/progress.md).
-ORIGINAL = ("same_as_original", "Same as the original (start screen and sound at level start): {} of {} levels.")
+ORIGINAL = [
+    ("same_as_original", "Same as the original (start screen and sound at level start): {} of {} levels."),
+    ("walk_like_original", "Same as the original (first walk order, tile reached and travel time): {} of {} levels."),
+]
 
 REPO = Path(__file__).resolve().parent.parent
 FEATURES = REPO / "progress" / "features.txt"
@@ -125,9 +128,9 @@ def pct(a: int, b: int) -> str:
     return f"{100 * a / b:.0f} %" if b else "-"
 
 
-def original_line(results: dict) -> str:
-    value = results.get("progress", {}).get(ORIGINAL[0])
-    return ORIGINAL[1].format(*value) if value else ""
+def original_lines(results: dict) -> list[str]:
+    values = results.get("progress", {})
+    return [line.format(*values[key]) for key, line in ORIGINAL if values.get(key)]
 
 
 def svg(rows: list[dict]) -> str:
@@ -182,9 +185,9 @@ def render(features, results: dict, rows: list[dict]) -> dict[Path, str]:
           "all of its test cases pass (list: `progress/features.txt`, results: `progress/results.json`). History: "
           "`progress/verlauf.csv`.", "",
           f"**Features: {done} of {total} ({pct(done, total)}).{extra}**", ""]
-    original = original_line(results)
-    if original:
-        md += [f"**{original}** How it is measured: [original-vergleich.md](original-vergleich.md) (German).", ""]
+    original = original_lines(results)
+    for line in original:
+        md += [f"**{line}** How it is measured: [original-vergleich.md](original-vergleich.md) (German).", ""]
     md += ["![Progress](progress.svg)", "",
           "| Area | Done | Features |", "|---|---|---|"]
     for area, items in areas.items():
@@ -196,7 +199,7 @@ def render(features, results: dict, rows: list[dict]) -> dict[Path, str]:
     by_area = ", ".join(f"{a} {sum(x for _, x, _ in v)}/{len(v)}" for a, v in areas.items())
     block = (f"**Features: {done} of {total} ({pct(done, total)}).{extra}** {by_area}. As of {as_of}, details in "
              "[docs/progress.md](docs/progress.md).\n\n"
-             + (f"**{original}** See [docs/original-vergleich.md](docs/original-vergleich.md).\n\n" if original else "")
+             + "".join(f"**{x}** See [docs/original-vergleich.md](docs/original-vergleich.md).\n\n" for x in original)
              + "![Progress](docs/progress.svg)")
     text = read_text(README)
     if "<!-- status:start -->" not in text:
@@ -207,7 +210,7 @@ def render(features, results: dict, rows: list[dict]) -> dict[Path, str]:
 
 
 def record(features, rows: list[dict]) -> tuple[dict, list[dict]] | None:
-    before = load_results().get("progress", {}).get(ORIGINAL[0])
+    before = load_results().get("progress", {})
     if not TEST_RESULTS.exists():
         print(f"keine test-results.json: erst {TEST_EXE} ohne Filter mit Spieldaten laufen lassen (oder --run)")
         return None
@@ -219,8 +222,8 @@ def record(features, rows: list[dict]) -> tuple[dict, list[dict]] | None:
         print(f"letzter Lauf mit {raw.get('failures')} Fehlern, Stand wird trotzdem übernommen")
     results = {"cases": sorted(k for k, v in raw.get("cases", {}).items() if v is True),
                "progress": {k: raw["progress"][k] for k in sorted(raw.get("progress", {}))}}
-    if before and ORIGINAL[0] not in results["progress"]:
-        results["progress"] = {k: v for k, v in sorted({**results["progress"], ORIGINAL[0]: before}.items())}
+    kept = {key: before[key] for key, _ in ORIGINAL if key in before and key not in results["progress"]}
+    results["progress"] = dict(sorted({**results["progress"], **kept}.items()))
     m = measure(features, results)
     d, tot = count(m)
     new = {"zeit": datetime.now().astimezone().isoformat(timespec="minutes"),
