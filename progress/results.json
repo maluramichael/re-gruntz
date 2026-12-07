@@ -132,6 +132,7 @@
   "game_pathfinding",
   "game_selection_and_determinism",
   "game_shovel_digs",
+  "game_snapshot_keeps_sounds",
   "game_spikes_hurt",
   "game_switch_bridge_pickup",
   "game_tool_break_rock",
@@ -220,6 +221,8 @@
   "original_level_start",
   "original_walk",
   "original_walk_rules",
+  "playthrough_campaign",
+  "playthrough_uses_only_player_commands",
   "powerup_conversion",
   "powerup_deathtouch",
   "powerup_ghost",
@@ -308,6 +311,10 @@
   "walk_time_per_tool"
  ],
  "progress": {
+  "autopilot_levels": [
+   9,
+   36
+  ],
   "same_as_original": [
    32,
    36

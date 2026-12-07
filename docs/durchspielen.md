@@ -53,7 +53,7 @@ Das belegt "gewinnbar", nicht "so spielt man es": Die Wege enthalten Umwege und 
 
 ## Stand je Level
 
-8 von 36 Leveln gewonnen. Davon 8 am Stück vom Hauptmenü an (Training 1 bis Level 4), 0 direkt gestartet. Ein direkter Start ist eine Hilfe im Sinn von Handbuch 30, weil die Level davor fehlen.
+9 von 36 Leveln gewonnen. Davon 8 am Stück vom Hauptmenü an (Training 1 bis Level 4), 1 direkt gestartet. Ein direkter Start ist eine Hilfe im Sinn von Handbuch 30, weil die Level davor fehlen.
 
 Zu keinem offenen Level ist ein Fehler der Engine belegt. Die Gründe beschreiben, wo der Wegsucher stehen blieb; ob dahinter ein Fehler steckt, ist damit nicht ausgeschlossen. Mehr je Level in [loesungsweg.md](loesungsweg.md).
 
@@ -68,7 +68,7 @@ Zu keinem offenen Level ist ein Fehler der Engine belegt. Die Gründe beschreibe
 | Level 3 | gewonnen | `07_level03.route` |
 | Level 4 | gewonnen | `08_level04.route` |
 | Level 5 | offen: Beide Gruntz mit Gauntletz und Schaufel im Nordosten vor der Taktbrücke (33,12). Dahinter wartet ein Wächter bei (33,14); angreifen kann man ihn nur von der Brücke aus, die nach 3 s sinkt. Es fehlen danach Warpstein (35,24) und die farbigen Ziegel ums Fort (Spion). | |
-| Level 6 | offen: Kontrollpunkt (27,15)/(27,16) geschafft, ein Gauntletz-Grunt war am Warpstein (11,16). Es fehlt der zweite Grunt für den Kontrollpunkt (2,10)/(3,10): sein Weg nach Westen führt über Pfeile und braucht Ziegel gegen die Rollkugeln (Hilfebuch 28,6). | |
+| Level 6 | gewonnen | `10_level06.route` |
 | Level 7 | offen: Taktbrücken am Start geschafft, ein Goober-Grunt erreichte die Mitte (20,11). Der zweite Grunt bleibt unbewaffnet am Start; viele Wächter mit Schwert. | |
 | Level 8 | offen: Kontrollpunkt (16,6)/(16,7) geschafft (Goober und Gauntletz), bis zu vier eigene Gruntz. Es fehlt der Kontrollpunkt (34,26)/(35,26), der Jack-in-the-Box und Wasserball verlangt, danach Warpstein (8,27) und Fort. | |
 | Level 9 | offen: Gauntletz, Goober und ein gebackener Grunt mit Jack-in-the-Box; zwei davon im Osten (um 40,14). Mit 1 bis 14 Leben endet der Weg an den Wächtern mit Schild und Schwert. | |
