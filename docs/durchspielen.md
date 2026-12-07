@@ -34,7 +34,7 @@ $env:GRUNTZ_BACKGROUND='1'
 
 ## Wegsucher
 
-Die meisten Routen hat `tools/route/search.cpp` gefunden, die von Level 5 und 11 sind nach einer veröffentlichten Komplettlösung zu Ende gebaut (Quelle in der ersten Zeile der Routendatei). Er probiert die Befehle eines Spielers durch, auf Kopien des Spielstands, wie jemand, der speichert, probiert und neu lädt. Heraus kommt eine Befehlsliste ab dem Levelstart. Ob sie gilt, entscheidet allein der Läufer, der keine Kopien kennt. Der Wegsucher ist nicht Teil des normalen Builds:
+Die Routen bis Level 6 hat `tools/route/search.cpp` gefunden, die von Level 5 und 11 sind nach einer veröffentlichten Komplettlösung zu Ende gebaut, die von Level 7 bis 10 und 12 bis 14 nach Komplettlösungen von Hand mit `-play` (in Level 8 ein Stück aus der Suche; Quelle in der ersten Zeile der Routendatei). Die Suche probiert die Befehle eines Spielers durch, auf Kopien des Spielstands, wie jemand, der speichert, probiert und neu lädt. Heraus kommt eine Befehlsliste ab dem Levelstart. Ob sie gilt, entscheidet allein der Läufer, der keine Kopien kennt. Der Wegsucher ist nicht Teil des normalen Builds:
 
 ```
 cmake -S tools/route -B .local/build-route -A x64
@@ -56,11 +56,14 @@ Das belegt "gewinnbar", nicht "so spielt man es": Die Wege enthalten Umwege und 
 - Behoben: Jeder Schnappschuss (Kontrollpunkt) kopierte die Liste aller WAV-Pfade der Archive. Sie ist nach dem Laden unveränderlich und wird jetzt geteilt; Kopien sind rund dreimal schneller und viel kleiner.
 - Offen, am Code gelesen und nicht im Spiel nachgestellt: Das Hilfebuch in Level 29 bei (77,64) sagt, ein Grunt auf einem Pfeil werde vom Schwammball trotzdem zurückgestoßen. `Game::Impl::slide` stößt nur Gruntz, die sich nicht bewegen (`!e.moving`), und wer auf einem Pfeil steht, wird gerade geschoben.
 
+- Offen, Verdacht aus Level 13: Die Komplettlösung bekehrt mit dem Konvertierungs-Powerup drei Verfolger und danach noch den Toob-Wächter. Bei uns reicht das Leben nur für die drei (Abzug 1 Punkt je 500 ms, nicht am Original belegt). Für den Sieg wird der Wächter nicht gebraucht.
+- Offen, Verdacht aus Level 10 und 14: Einzelne Kämpfe, die die Komplettlösung vorsieht, überlebt unser Grunt nicht (Boxhandschuh-Verteidiger, zwei Gunhats). Schaden und Nachladezeiten sind nicht am Original geprüft. Die Routen gehen daran vorbei.
+
 ## Stand je Level
 
 18 von 36 Leveln gewonnen. Davon 18 am Stück vom Hauptmenü an (Training 1 bis Level 14), 0 direkt gestartet. Ein direkter Start ist eine Hilfe im Sinn von Handbuch 30, weil die Level davor fehlen.
 
-Zu keinem offenen Level ist ein Fehler der Engine belegt. Die Gründe beschreiben, wo der Wegsucher stehen blieb; ob dahinter ein Fehler steckt, ist damit nicht ausgeschlossen. Mehr je Level in [loesungsweg.md](loesungsweg.md).
+Zu keinem offenen Level ist ein Fehler der Engine belegt. Die Gründe beschreiben, wo der Wegsucher oder die Fahrt nach Komplettlösung stehen blieb; ob dahinter ein Fehler steckt, ist damit nicht ausgeschlossen. Mehr je Level in [loesungsweg.md](loesungsweg.md).
 
 | Level | Stand | Route |
 |---|---|---|
@@ -82,10 +85,10 @@ Zu keinem offenen Level ist ein Fehler der Engine belegt. Die Gründe beschreibe
 | Level 12 | gewonnen | `16_level12.route` |
 | Level 13 | gewonnen | `17_level13.route` |
 | Level 14 | gewonnen | `18_level14.route` |
-| Level 15 | offen: Zwei gebackene Gruntz mit Spielzeug, aber ohne Werkzeug. | |
-| Level 16 | offen: Gruntz mit Feder und Schaufel im Süden und Osten. | |
-| Level 17 | offen: Zwei Schwert-Gruntz im Westen, Bomben- und Zeitbomben-Gegner. | |
-| Level 18 | offen: Nur die ersten Schritte: Schwerter und Schweißbrenner am Start, Weg über Pogostock (Hilfebuch 35,32) und Wingz. | |
+| Level 15 | offen: Nach der Komplettlösung bis Schritt 17 gefahren (beide Gruntz auf den Kontrollpunktschaltern, Gauntletz-Grunt am Cupcake über dem Warpstein). Für die Schritte 18 bis 23 fehlte die Zeit. | |
+| Level 16 | offen: Noch nicht nach der Komplettlösung gefahren. Gruntz mit Feder und Schaufel im Süden und Osten. | |
+| Level 17 | offen: Noch nicht nach der Komplettlösung gefahren. Zwei Schwert-Gruntz im Westen, Bomben- und Zeitbomben-Gegner. | |
+| Level 18 | offen: Noch nicht nach der Komplettlösung gefahren. Schwerter und Schweißbrenner am Start, Weg über Pogostock (Hilfebuch 35,32) und Wingz. | |
 | Level 19 | offen: Ein Grunt mit Gauntletz und Schriftrolle in der Westhälfte (13,28). | |
 | Level 20 | offen: Rollkugel-Rätsel: die 8-Kugel muss über Wechselpfeile gelenkt werden, ohne zu zerbrechen (Hilfebuch 7,8). Der Wegsucher kennt die Lage der Kugel nicht und gibt nach wenigen Zuständen auf. | |
 | Level 21 | offen: Drei Gruntz mit Gauntletz, Toob und Wingz verteilt; Zusammenspiel für die Kontrollpunkte fehlt. | |

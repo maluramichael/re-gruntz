@@ -8,7 +8,7 @@ Belege:
 - **aus Daten gelesen**: Angaben aus der WWD-Datei des Levels (`tools/route/dump.cpp`), kein Weg belegt.
 - **aus Komplettlösung**: Teile des Wegs folgen einer veröffentlichten Lösung (Quelle beim Level, in eigenen Worten). Gefahren ist er trotzdem nur, wenn die Route im Test gewinnt.
 
-Die meisten Wege hat der Wegsucher gefunden, bei Level 2 und 4 mit einem Anfang von Hand, bei Level 5 und 11 mit dem Rest nach einer Komplettlösung. Sie enthalten Umwege; sie belegen, dass das Level gewinnbar ist, nicht den kürzesten oder gedachten Weg. Koordinaten sind Kacheln (Spalte, Zeile).
+Bis Level 6 hat der Wegsucher die Wege gefunden, bei Level 2 und 4 mit einem Anfang von Hand, bei Level 5 mit dem Rest nach einer Komplettlösung. Level 7 bis 14 sind nach Komplettlösungen gefahren (Level 11 mit Suche für den Anfang). Sie enthalten Umwege; sie belegen, dass das Level gewinnbar ist, nicht den kürzesten oder gedachten Weg. Koordinaten sind Kacheln (Spalte, Zeile).
 
 ## Training 1
 
@@ -947,9 +947,9 @@ Die Zeitpyramiden (Schritte 16 und 17) dienen nur dem Buchstaben und entfallen, 
 
 Offen. Aus Daten gelesen: Karte 48x48, 2 eigene Gruntz, 15 Gegner, Fort (43,14), Warpstein (33,9), Kontrollpunkte verlangen BRICK, GAUNTLETZ, 10 selbstschaltende Kacheln, Gefahren und Technik: ObjectDropper, RollingBall, StaticHazard, Teleporter.
 
-Zwei gebackene Gruntz mit Spielzeug, aber ohne Werkzeug.
+Nach der Komplettlösung bis Schritt 17 gefahren: Straw-Verteidiger, Go-Kart, vier Pfützen, gelbe Halteschalter unter den Cupcakes, Bumerang aus den Zeitpyramiden, Bomber und Boxhandschuh-Verteidiger, Maurerzeug, beide Kontrollpunktschalter, Riesen-Cupcake. Der Rest (Rollkugeln im Norden, zwei Durchgänge durch die Pyramidenreihe, Warpstein) ist nicht gefahren, ein Engine-Fehler ist nicht belegt.
 
-Komplettlösung, noch nicht nachgefahren: https://gooroosgruntz.info/4HS3.html
+Komplettlösung, erst teilweise nachgefahren: https://gooroosgruntz.info/4HS3.html
 
 ## Level 16
 
