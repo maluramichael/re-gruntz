@@ -484,11 +484,76 @@ Der rote Schalterweg des zweiten Grunts (Schritt 24) stammt aus dem Wegsucher, d
 
 ## Level 9
 
-Offen. Aus Daten gelesen: Karte 46x46, 2 eigene Gruntz, 10 Gegner, Fort (3,5), Warpstein (7,33), Kontrollpunkte verlangen BIGWHEEL, GAUNTLETZ, GOOBER, JACKINTHEBOX, 6 selbstschaltende Kacheln, Gefahren und Technik: RollingBall, StaticHazard.
+Gefahren, aus Komplettlösung (https://gooroosgruntz.info/3TT1.html). Karte 46x46, 2 eigene Gruntz, 10 Gegner, Fort (3,5), Warpstein (7,33), Kontrollpunkte verlangen BIGWHEEL, GAUNTLETZ, GOOBER, JACKINTHEBOX, 6 selbstschaltende Kacheln, Gefahren und Technik: RollingBall, StaticHazard.
 
-Gauntletz, Goober und ein gebackener Grunt mit Jack-in-the-Box; zwei davon im Osten (um 40,14). Mit 1 bis 14 Leben endet der Weg an den Wächtern mit Schild und Schwert.
+Das Pyramidenfeld schaltet zuerst die Rollkugel im Takt, später ein zweiter Grunt an den beiden Trittschaltern; die Schritte darin sind mit reach und von Hand ausgezählt. Münzen und Geheimnisse sind ausgelassen.
 
-Komplettlösung, noch nicht nachgefahren: https://gooroosgruntz.info/3TT1.html
+1. Grunt 1 zu MEGAPHONEZ (26,19)
+2. Grunt 1 bekommt aus der Maschine GAUNTLETZ
+3. Grunt 1 (GAUNTLETZ) auf Fels oder Ziegel (36,14)
+4. Grunt 1 greift Gegner 8 an (Defender) bei (37,16)
+5. Grunt 1 (GAUNTLETZ) auf Fels oder Ziegel (36,13)
+6. Grunt 1 zu MEGAPHONEZ (36,12)
+7. Grunt 2 bekommt aus der Maschine GOOBER
+8. Grunt 2 (GOOBER) auf Grunt-Pfütze (37,16)
+9. Grunt 2 (GOOBER) auf Grunt-Pfütze (36,21)
+10. Grunt 2 zu Schalter SWITCH_BHOLD (40,14)
+11. Grunt 1 (GAUNTLETZ) auf Fels oder Ziegel (38,2)
+12. Grunt 1 zu Schalter SWITCH_ONE (33,2)
+13. Grunt 1 (GAUNTLETZ) auf Fels oder Ziegel (41,34)
+14. Grunt 1 zu MEGAPHONEZ (42,34)
+15. Grunt 1 zu Schalter SWITCH_ONE (28,23)
+16. Grunt 1 (GAUNTLETZ) auf Fels oder Ziegel (24,20)
+17. Grunt 1 zu Schalter SWITCH_YHOLD (24,19)
+18. Grunt 1 zu Schalter SWITCH_GSTEP (25,22)
+19. Grunt 1 zu Schalter SWITCH_RSTEP (25,24)
+20. Grunt 1 zu Schalter SWITCH_CHECK (25,30)
+21. Grunt 2 (GOOBER) auf Grunt-Pfütze (25,23)
+22. Grunt 2 (GOOBER) auf Grunt-Pfütze (24,18)
+23. Grunt 2 zu Schalter SWITCH_CHECK (26,30)
+24. neuen Grunt auf den Erschaffungspunkt (44,34)
+25. Grunt 13 bekommt aus der Maschine JACKINTHEBOX
+26. Grunt 1 zu Schalter SWITCH_GSTEP (25,22)
+27. Grunt 1 zu Schalter SWITCH_RSTEP (25,24)
+28. Grunt 1 zu Schalter SWITCH_GSTEP (25,22) (2-mal)
+29. Grunt 1 zu Schalter SWITCH_RSTEP (25,24)
+30. Grunt 13 zu Schalter SWITCH_CHECK (27,30)
+31. Grunt 1 zu Schalter SWITCH_CHECK (25,30)
+32. Grunt 1 greift Gegner 3 an (DumbChaser, SHIELD) bei (25,31)
+33. Grunt 13 gibt Spielzeug JACKINTHEBOX an Gegner 9 (Defender) bei (40,37)
+34. Grunt 13 zu Schalter SWITCH_BSTEP (35,43)
+35. Grunt 13 zu SHOVEL (35,41)
+36. Grunt 13 (SHOVEL) auf Loch (23,36)
+37. Grunt 13 zu Schalter SWITCH_YHOLD (22,36)
+38. Grunt 2 (GOOBER) auf Grunt-Pfütze (25,31)
+39. Grunt 2 (GOOBER) auf Grunt-Pfütze (31,34)
+40. Grunt 2 (GOOBER) auf Grunt-Pfütze (22,42)
+41. Grunt 1 zu Grunt-Pfütze (17,39)
+42. Grunt 1 (GAUNTLETZ) auf Fels oder Ziegel (15,40)
+43. Grunt 2 (GOOBER) auf Grunt-Pfütze (17,39)
+44. Grunt 2 zu TOOB (16,43)
+45. neuen Grunt auf den Erschaffungspunkt (1,44)
+46. Grunt 2 zu Schalter SWITCH_GHOLD (4,41)
+47. Grunt 2 zu Schalter SWITCH_BSTEP (4,43)
+48. Grunt 2 zu Schalter SWITCH_ONE (2,41)
+49. Grunt 2 zu WARPSTONEZ1 (7,33)
+50. Grunt 2 zu Schalter SWITCH_BSTEP (9,33)
+51. Grunt 1 zu HEALTH2 (14,37)
+52. Grunt 1 (GAUNTLETZ) auf Fels oder Ziegel (15,31)
+53. Grunt 1 greift Gegner 5 an (Defender, SHIELD) bei (15,31)
+54. Grunt 1 (GAUNTLETZ) auf Fels oder Ziegel (14,31)
+55. Grunt 1 zu Grunt-Pfütze (15,31)
+56. Grunt 1 (GAUNTLETZ) auf Fels oder Ziegel (19,28)
+57. Grunt 14 zu BIGWHEEL (19,28)
+58. Grunt 14 zu Schalter SWITCH_CHECK (16,26)
+59. Grunt 1 zu Schalter SWITCH_CHECK (15,26)
+60. Grunt 14 gibt Spielzeug BIGWHEEL an Gegner 7 (PostGuard) bei (8,27)
+61. Grunt 1 zu HEALTH2 (6,16)
+62. Grunt 1 zu REACTIVEARMOR (8,14)
+63. Grunt 1 greift Gegner 4 an (SmartChaser, SWORD) bei (11,8)
+64. Grunt 1 greift Gegner 6 an (SmartChaser, SWORD) bei (10,11)
+65. Grunt 1 (GAUNTLETZ) auf Fels oder Ziegel (3,3) (3-mal)
+66. Grunt 2 zu Fort (3,5)
 
 ## Level 10
 

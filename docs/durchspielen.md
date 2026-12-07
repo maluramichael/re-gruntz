@@ -45,7 +45,7 @@ cmake --build .local/build-route --config Release
 .local/build-route/Release/route_search.exe .local/game 7 -play .local/work/7.txt -out .local/work/7.route
 ```
 
-Mit `-play` schreibt man eine Route nach einer Komplettlösung von Hand: Zeile für Zeile fahren, dazwischen `show` (Gruntz, Gegenstände, Maschine), `map X0 Y0 X1 Y1` (Kacheln im jetzigen Zustand), `path G X Y` und `trace 1`. `cross G X Y` führt über taktgesteuerte Brücken und steht in der Ausgabedatei als gewöhnliche Befehle. Ein Lauf dauert unter einer Sekunde.
+Mit `-play` schreibt man eine Route nach einer Komplettlösung von Hand: Zeile für Zeile fahren, dazwischen `show` (Gruntz, Gegenstände, Maschine), `map X0 Y0 X1 Y1` (Kacheln im jetzigen Zustand), `path G X Y` und `trace 1`. `cross G X Y` führt über taktgesteuerte Brücken, `reach G X Y` sucht Kachel für Kachel mit Warten einen Weg (Pyramiden im Takt, Pfeile, Löcher); beide stehen in der Ausgabedatei als gewöhnliche Befehle. Ein Lauf dauert unter einer Sekunde.
 
 Das belegt "gewinnbar", nicht "so spielt man es": Die Wege enthalten Umwege und unnötige Befehle. Nach Änderungen an Regeln, KI oder Zeiten kann eine Route brechen, dann neu suchen.
 
@@ -58,7 +58,7 @@ Das belegt "gewinnbar", nicht "so spielt man es": Die Wege enthalten Umwege und 
 
 ## Stand je Level
 
-13 von 36 Leveln gewonnen. Davon 12 am Stück vom Hauptmenü an (Training 1 bis Level 8), 1 direkt gestartet. Ein direkter Start ist eine Hilfe im Sinn von Handbuch 30, weil die Level davor fehlen.
+14 von 36 Leveln gewonnen. Davon 13 am Stück vom Hauptmenü an (Training 1 bis Level 9), 1 direkt gestartet. Ein direkter Start ist eine Hilfe im Sinn von Handbuch 30, weil die Level davor fehlen.
 
 Zu keinem offenen Level ist ein Fehler der Engine belegt. Die Gründe beschreiben, wo der Wegsucher stehen blieb; ob dahinter ein Fehler steckt, ist damit nicht ausgeschlossen. Mehr je Level in [loesungsweg.md](loesungsweg.md).
 
@@ -76,7 +76,7 @@ Zu keinem offenen Level ist ein Fehler der Engine belegt. Die Gründe beschreibe
 | Level 6 | gewonnen | `10_level06.route` |
 | Level 7 | gewonnen | `11_level07.route` |
 | Level 8 | gewonnen | `12_level08.route` |
-| Level 9 | offen: Gauntletz, Goober und ein gebackener Grunt mit Jack-in-the-Box; zwei davon im Osten (um 40,14). Mit 1 bis 14 Leben endet der Weg an den Wächtern mit Schild und Schwert. | |
+| Level 9 | gewonnen | `13_level09.route` |
 | Level 10 | offen: Ein Grunt mit Gauntletz im Osten (36,19), der zweite im Nordwesten mit Dreirad. Kampfschäden begrenzen den Weg. | |
 | Level 11 | gewonnen | `15_level11.route` |
 | Level 12 | offen: Bis zu vier eigene Gruntz, ein gebackener mit Gauntletz (20,16). Endteil nicht gefunden. | |

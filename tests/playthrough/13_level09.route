@@ -1,0 +1,298 @@
+# Level 9. Nach der Komplettlösung https://gooroosgruntz.info/3TT1.html von Hand gebaut. Münzen und Geheimnisse ausgelassen.
+wait 8000
+walk 1 26 19
+give 0 1
+use 1 36 14
+attack 1 8
+use 1 36 13
+walk 1 36 12
+give 0 2
+use 2 37 16
+use 2 36 21
+walk 2 40 14
+walk 1 41 9
+walk 1 41 6
+walk 1 42 6
+walk 1 43 5
+walk 1 43 4
+walk 1 41 4
+walk 1 40 3
+walk 1 39 2
+use 1 38 2
+walk 1 37 2
+wait 500
+walk 1 36 2
+expect at 1 36 2
+walk 1 35 2
+expect at 1 35 2
+walk 1 34 2
+expect at 1 34 2
+walk 1 33 2
+expect at 1 33 2
+walk 1 34 2
+expect at 1 34 2
+wait 4000
+walk 1 35 2
+expect at 1 35 2
+walk 1 36 2
+expect at 1 36 2
+walk 1 37 2
+expect at 1 37 2
+walk 1 39 2
+walk 1 40 3
+walk 1 41 4
+walk 1 43 4
+walk 1 43 5
+walk 1 42 6
+walk 1 41 6
+walk 1 41 9
+walk 1 40 15
+walk 2 40 18
+walk 1 42 20
+walk 1 42 21
+walk 1 42 22
+walk 1 42 23
+walk 1 42 24
+walk 1 42 25
+walk 1 42 26
+walk 1 42 27
+wait 500
+wait 500
+walk 1 42 28
+walk 1 42 29
+walk 1 42 30
+wait 500
+walk 1 43 30
+walk 1 42 31
+walk 1 42 32
+walk 1 42 33
+use 1 41 34
+walk 1 42 34
+walk 1 41 34
+walk 1 40 33
+walk 1 39 32
+wait 500
+wait 500
+walk 1 39 31
+walk 1 39 32
+wait 500
+walk 1 40 32
+wait 500
+wait 500
+wait 500
+wait 500
+wait 500
+wait 500
+wait 500
+wait 500
+wait 500
+wait 500
+wait 500
+wait 500
+walk 1 39 31
+walk 1 39 30
+walk 1 39 29
+walk 1 38 28
+walk 1 37 27
+walk 1 36 26
+wait 500
+walk 1 36 27
+walk 1 36 28
+walk 1 36 29
+walk 1 35 28
+walk 1 34 28
+walk 1 33 28
+wait 500
+wait 500
+wait 500
+wait 500
+walk 1 33 29
+walk 1 33 30
+walk 1 33 31
+walk 1 32 31
+walk 1 31 30
+walk 1 30 29
+walk 1 30 28
+wait 500
+wait 500
+walk 1 30 27
+walk 1 29 26
+walk 1 28 25
+walk 1 28 24
+walk 1 28 23
+walk 1 27 23
+walk 1 26 22
+walk 1 25 21
+walk 1 24 21
+use 1 24 20
+walk 1 24 20
+walk 1 24 19
+wait 10000
+walk 1 25 22
+walk 1 25 24
+walk 1 25 30
+use 2 25 23
+use 2 24 18
+walk 2 26 30
+drop 44 34
+give 4 13
+walk 1 25 23
+walk 13 41 34
+walk 1 25 22
+walk 1 25 23
+walk 13 39 31
+walk 1 25 24
+walk 1 25 23
+walk 13 36 28
+walk 1 25 22
+walk 1 25 23
+walk 13 32 31
+walk 1 25 22
+walk 1 25 23
+walk 13 30 28
+walk 1 25 24
+walk 1 25 23
+walk 13 27 30
+walk 1 25 30
+go 2 26 33
+wait 4000
+go 2 25 31
+go 13 25 31
+attack 1 3
+wait 4000
+walk 13 37 37
+toyon 13 9
+walk 13 39 37
+walk 13 39 39
+walk 13 40 40
+walk 13 40 42
+walk 13 35 42
+walk 13 35 43
+walk 13 35 41
+walk 13 34 42
+walk 13 31 42
+walk 13 29 40
+walk 13 26 39
+walk 13 24 36
+use 13 23 36
+walk 13 22 36
+wait 12000
+use 2 25 31
+use 2 31 34
+use 2 22 42
+walk 1 24 38
+walk 1 21 39
+walk 1 20 39
+walk 1 17 39
+walk 1 16 40
+use 1 15 40
+walk 2 21 39
+walk 2 20 39
+use 2 17 39
+walk 2 16 43
+drop 1 44
+walk 2 4 41
+walk 14 5 42
+walk 2 4 43
+walk 2 2 41
+walk 2 7 33
+walk 2 9 33
+walk 2 8 33
+expect at 2 8 33
+walk 2 7 33
+expect at 2 7 33
+walk 2 6 33
+expect at 2 6 33
+walk 2 5 33
+expect at 2 5 33
+walk 2 4 33
+expect at 2 4 33
+walk 2 3 33
+expect at 2 3 33
+walk 2 2 32
+expect at 2 2 32
+walk 2 2 31
+expect at 2 2 31
+walk 2 2 30
+expect at 2 2 30
+walk 2 2 29
+expect at 2 2 29
+walk 1 13 37
+walk 1 14 37
+walk 1 14 36
+walk 1 14 35
+walk 1 14 34
+walk 1 14 33
+walk 1 14 32
+use 1 15 31
+walk 14 6 41
+attack 1 5
+wait 4000
+use 1 14 31
+walk 1 15 31
+walk 1 16 29
+use 1 19 28
+walk 1 17 28
+walk 14 5 39
+walk 14 5 37
+walk 14 13 37
+walk 14 14 36
+walk 14 14 35
+walk 14 14 34
+wait 500
+wait 500
+wait 500
+walk 14 14 33
+walk 14 14 32
+walk 14 19 28
+walk 14 18 28
+walk 14 17 28
+walk 14 16 26
+walk 1 17 28
+walk 1 16 27
+walk 1 15 26
+walk 14 15 24
+toyon 14 7
+walk 1 15 25
+walk 1 15 24
+walk 1 14 23
+walk 1 13 22
+walk 1 12 21
+walk 1 11 20
+walk 1 10 20
+walk 1 9 20
+walk 1 8 20
+walk 1 7 20
+walk 1 6 20
+walk 1 5 20
+walk 1 4 20
+walk 1 3 20
+walk 1 2 19
+walk 1 2 18
+walk 1 2 17
+walk 1 2 16
+walk 1 3 15
+walk 1 4 14
+walk 1 5 15
+walk 1 6 16
+walk 1 7 15
+walk 1 8 14
+attack 1 4
+attack 1 6
+wait 3000
+walk 1 3 2
+use 1 3 3
+use 1 3 3
+use 1 3 3
+walk 1 7 2
+walk 2 2 21
+walk 2 1 20
+walk 2 1 19
+walk 2 1 18
+walk 2 2 17
+walk 2 8 11
+walk 2 12 5
+walk 2 5 8
+walk 2 3 2
+walk 2 3 5
+until won
