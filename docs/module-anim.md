@@ -106,10 +106,10 @@ Zuordnung nach Dizgruntled `logic/buildLogic.ts` und `views/*View.ts`:
 | BehindCandy, DoNothing | Standbild | Boden 10 |
 | EyeCandy, CheckpointTrigger, übrige | Standbild (wie Meilenstein 2) | sortiert |
 | InGameIcon | alle Bilder; Glitzern GLITTERRED (Powerup), GLITTERGREEN (Fluch), GLITTERGOLD (SECRET), Münze ohne | Boden 150 |
-| ExitTrigger | Fort mit allen Bildern, darüber `GRUNTZ/ANIZ/WARLORDZ/<TEAM>/IDLE1` (Team aus smarts, Team 0 in ORANGE) | sortiert |
+| ExitTrigger | Fort mit allen Bildern, darüber `GRUNTZ/ANIZ/WARLORDZ/<TEAM>/IDLE1` (Team aus smarts, Team 0 in ORANGE), beides auf der Kachelmitte (am Original gemessen, [original-vergleich.md](original-vergleich.md)) | sortiert |
 | FortressFlag | alle Bilder, Team 0 in ORANGE | sortiert |
 | GruntCreationPoint | alle Bilder, Team (points) 0 in ORANGE | Boden 50 |
-| GruntPuddle | `GRUNTZ/ANIZ/GRUNTPUDDLE/GRUNTPUDDLE2` in `COLORS[points]` (im Level nur Editor-Marke als Bild) | Boden 75 |
+| GruntPuddle | `GRUNTZ/ANIZ/GRUNTPUDDLE/GRUNTPUDDLE2` in `palette_color_name(score)`, Farbreihenfolge der Exe (am Original belegt; Dizgruntled nimmt `COLORS[points]`) (im Level nur Editor-Marke als Bild) | Boden 75 |
 | InGameText, RollingBall, KitchenSlime, ToobSpikez | alle Bilder (Kugel rollt auf der Stelle) | sortiert |
 | StaticHazard | `<GEBIET>/ANIZ/STATICHAZARDIDLE` (points > 0) oder `STATICHAZARDGO` | sortiert |
 | UFO | `AREA8/ANIZ/UFO` | sortiert |
