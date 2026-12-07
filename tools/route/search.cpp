@@ -47,7 +47,16 @@ std::string level_path(const std::string& s) {
     return "AREA" + std::to_string((n - 1) / 4 + 1) + "/WORLDZ/LEVEL" + std::to_string(n) + ".WWD";
 }
 
+// Kontrollpunkt-Schalter mit den Pyramiden, die er senkt. Er verlangt oft ein Werkzeug oder Spielzeug.
+struct Check {
+    TilePos tile;
+    std::string need;
+    std::vector<TilePos> pyramids;
+};
+
 struct Level {
+    std::vector<Check> checks;
+    std::vector<TilePos> check_pyramids;
     TilePos fort{-1, -1};
     std::vector<TilePos> pads;
     std::vector<TilePos> switches;
@@ -148,7 +157,7 @@ Judged judge(const Game& game, const Level& lv, size_t depth) {
         if (!g.alive) continue;
         if (enemy(g)) {
             ++foes;
-            mix(key, uint64_t((g.tile.y / 6) * w + g.tile.x / 6) + 1000003u * uint64_t(g.id));
+            mix(key, uint64_t((g.tile.y / 3) * w + g.tile.x / 3) + 1000003u * uint64_t(g.id));
             continue;
         }
         ++own;
@@ -165,6 +174,7 @@ Judged judge(const Game& game, const Level& lv, size_t depth) {
         const bool on_switch = (game.traits(g.tile) & (kTraitSwitch | kTraitLowSwitch)) != 0;
         uint64_t part = 0;
         mix(part, region);
+        mix(part, uint64_t((g.tile.y / 5) * w + g.tile.x / 5));
         mix(part, g.tool);
         mix(part, g.toy);
         mix(part, on_switch ? uint64_t(g.tile.y * w + g.tile.x) + 1 : 0);
@@ -206,11 +216,88 @@ Judged judge(const Game& game, const Level& lv, size_t depth) {
     mix(key, uint64_t(own) * 1000 + uint64_t(foes));
     score +=
         own * 300 - foes * 40 - items * 10 - game.hidden_items() * 5 + game.cooked_grunts() * 200 + game.goo() * 40;
+    // Kontrollpunkte sind bleibender Fortschritt: gesenkte Pyramiden zählen viel, passende Werkzeuge in Reichweite der
+    // noch offenen Schalter auch.
+    for (const TilePos& p : lv.check_pyramids)
+        if (!(game.traits(p) & (kTraitSolid | kTraitNogo))) score += 500;
+    std::set<int> used;
+    for (const Check& c : lv.checks) {
+        bool open = false;
+        for (const TilePos& p : c.pyramids) open |= (game.traits(p) & (kTraitSolid | kTraitNogo)) != 0;
+        if (!open || c.need.empty()) continue;
+        int found = 0, value = 0;
+        for (const GruntInfo& g : game.grunts()) {
+            if (!g.alive || enemy(g) || used.count(g.id)) continue;
+            const bool has = c.need.compare(0, 9, "WARPSTONE") == 0 ? g.tool.compare(0, 9, "WARPSTONE") == 0
+                                                                    : g.tool == c.need || g.toy == c.need;
+            if (!has) continue;
+            const int v = flood(game, g)[size_t(c.tile.y * w + c.tile.x)] >= 0 ? 350 : 150;
+            if (v > value) {
+                value = v;
+                found = g.id;
+            }
+        }
+        if (found) used.insert(found);
+        score += value;
+    }
     score -= double(depth) * 1.5;
     j.key = key;
     j.score = score;
     j.reach = std::move(reach);
     return j;
+}
+
+// Weg eines Grunts, wenn taktgesteuerte Brücken oben wären: von der Startkachel bis to, leer ohne Weg.
+std::vector<TilePos> clock_path(const Game& game, const Level& lv, const GruntInfo& g, TilePos to,
+                                std::vector<int>* dist_out = nullptr) {
+    const int w = game.tiles_x(), h = game.tiles_y();
+    std::vector<int> from(size_t(w) * size_t(h), -1);
+    std::vector<int> todo{g.tile.y * w + g.tile.x};
+    from[size_t(todo[0])] = todo[0];
+    for (size_t i = 0; i < todo.size(); ++i) {
+        const int x = todo[i] % w, y = todo[i] / w;
+        for (int dy = -1; dy <= 1; ++dy)
+            for (int dx = -1; dx <= 1; ++dx) {
+                const int nx = x + dx, ny = y + dy;
+                if ((!dx && !dy) || nx < 0 || ny < 0 || nx >= w || ny >= h || from[size_t(ny * w + nx)] >= 0) continue;
+                if (!lv.clockwork.count(ny * w + nx)) {
+                    const uint64_t t = game.traits(TilePos{nx, ny});
+                    if (t & (kTraitNogo | kTraitSolid | kTraitDeath | kTraitHole)) continue;
+                    if ((t & kTraitWater) && !swims(g)) continue;
+                }
+                from[size_t(ny * w + nx)] = todo[i];
+                todo.push_back(ny * w + nx);
+            }
+    }
+    if (dist_out) *dist_out = from;
+    std::vector<TilePos> path;
+    if (to.x < 0 || from[size_t(to.y * w + to.x)] < 0) return path;
+    for (int at = to.y * w + to.x; at != g.tile.y * w + g.tile.x; at = from[size_t(at)])
+        path.insert(path.begin(), TilePos{at % w, at / w});
+    return path;
+}
+
+// Erste feste Kacheln hinter taktgesteuerten Kacheln, die zu Fuß sonst gerade nicht erreichbar sind.
+std::vector<TilePos> landings(const Game& game, const Level& lv, const GruntInfo& g) {
+    const int w = game.tiles_x();
+    std::vector<int> from;
+    clock_path(game, lv, g, TilePos{-1, -1}, &from);
+    const std::vector<int> now = flood(game, g);
+    std::vector<TilePos> out;
+    for (const int c : lv.clockwork) {
+        if (from[size_t(c)] < 0) continue;
+        for (int dy = -1; dy <= 1; ++dy)
+            for (int dx = -1; dx <= 1; ++dx) {
+                const TilePos n{c % w + dx, c / w + dy};
+                if (n.x < 0 || n.y < 0 || n.x >= w || n.y >= game.tiles_y()) continue;
+                const size_t at = size_t(n.y * w + n.x);
+                if (lv.clockwork.count(int(at)) || from[at] < 0 || now[at] >= 0 || out.size() >= 4) continue;
+                bool near = false;
+                for (const TilePos& o : out) near |= std::max(std::abs(o.x - n.x), std::abs(o.y - n.y)) < 6;
+                if (!near) out.push_back(n);
+            }
+    }
+    return out;
 }
 
 std::vector<std::vector<std::string>> actions(const Game& game, const Level& lv) {
@@ -316,6 +403,8 @@ std::vector<std::vector<std::string>> actions(const Game& game, const Level& lv)
             if (!g.toy.empty() && game.can_act(g.id, e.tile, Game::Aim::Toy)) out.push_back({str("toy", g.id, e.tile)});
         }
         if (g.tool == "WAND") out.push_back({"cast " + std::to_string(g.id)});
+        if (!lv.clockwork.empty())
+            for (const TilePos& p : landings(game, lv, g)) out.push_back({str("cross", g.id, p)});
         const std::vector<std::string> slots = game.machine_slots();
         for (size_t s = 0; s < slots.size(); ++s)
             if (!slots[s].empty()) out.push_back({"give " + std::to_string(s) + " " + std::to_string(g.id)});
@@ -390,12 +479,42 @@ bool careful_walk(GameHost& host, Runner& runner, int id, TilePos to, std::vecto
     return false;
 }
 
-bool play(GameHost& host, Runner& runner, const std::string& line, std::vector<std::string>& lines) {
+// Kachel für Kachel über den Takt: je Schritt die Wartezeit probieren, bei der der Grunt überlebt, sonst zurück.
+bool cross_from(GameHost& host, Runner& runner, int id, const std::vector<TilePos>& path, size_t at,
+                std::vector<std::string>& lines, int& budget) {
+    if (at >= path.size()) return true;
+    const std::shared_ptr<const Game::Impl> here = host.g.snapshot();
+    const size_t size = lines.size();
+    // Nur bis zur nächsten sicheren Kachel zählt der Schritt, danach wird neu gewartet.
+    for (int wait = 0; wait <= 8000 && budget > 0; wait += 500) {
+        --budget;
+        host.g.restore(here);
+        lines.resize(size);
+        if (wait && !play_line(host, runner, "wait " + std::to_string(wait), lines)) continue;
+        const std::string step =
+            "walk " + std::to_string(id) + " " + std::to_string(path[at].x) + " " + std::to_string(path[at].y);
+        GruntInfo g;
+        if (!play_line(host, runner, step, lines) || !host.game() || !host.g.grunt(id, g) || g.tile != path[at])
+            continue;
+        if (cross_from(host, runner, id, path, at + 1, lines, budget)) return true;
+    }
+    host.g.restore(here);
+    lines.resize(size);
+    return false;
+}
+
+bool play(GameHost& host, Runner& runner, const Level& lv, const std::string& line, std::vector<std::string>& lines) {
     std::istringstream in(line);
     std::string verb;
     int id = 0, a = 0, b = 0;
     in >> verb >> id >> a >> b;
     GruntInfo g, e;
+    if (verb == "cross") {
+        if (!host.game() || !host.g.grunt(id, g)) return false;
+        const std::vector<TilePos> path = clock_path(host.g, lv, g, TilePos{a, b});
+        int budget = 300;
+        return !path.empty() && path.size() < 40 && cross_from(host, runner, id, path, 0, lines, budget);
+    }
     if (host.game() && host.g.grunt(id, g)) {
         TilePos goal{-1, -1};
         if (verb == "walk") goal = TilePos{a, b};
@@ -524,6 +643,24 @@ int main(int argc, char** argv) {
         if (o.logic == "TileTrigger" && (first.g.traits(at_object) & kTraitAuto))
             lv.clockwork.insert(at_object.y * first.g.tiles_x() + at_object.x);
     }
+    for (const WwdObject& o : wwd.main_plane().objects) {
+        if (o.logic != "TileTriggerSwitch") continue;
+        Check c;
+        c.tile = tile_at(o.x, o.y);
+        if (first.g.rules().type_name(first.g.tile(c.tile)).compare(0, 12, "SWITCH_CHECK") != 0) continue;
+        c.need = o.smarts ? pickup_item(o.smarts) : std::string();
+        for (const WwdObject& t : wwd.main_plane().objects) {
+            if (t.logic != "TileTrigger") continue;
+            for (const WwdRect* rc : {&t.move_rect, &t.hit_rect, &t.attack_rect})
+                for (const int32_t v : {rc->left, rc->top, rc->right, rc->bottom})
+                    if (v && TilePos{v / 256, v % 256} == c.tile) c.pyramids.push_back(tile_at(t.x, t.y));
+        }
+        for (const TilePos& p : c.pyramids)
+            if (first.g.traits(p) & (kTraitSolid | kTraitNogo))
+                if (std::find(lv.check_pyramids.begin(), lv.check_pyramids.end(), p) == lv.check_pyramids.end())
+                    lv.check_pyramids.push_back(p);
+        lv.checks.push_back(c);
+    }
     for (int y = 0; y < first.g.tiles_y(); ++y)
         for (int x = 0; x < first.g.tiles_x(); ++x)
             if (first.g.creation_pad(TilePos{x, y})) lv.pads.push_back(TilePos{x, y});
@@ -562,7 +699,7 @@ int main(int argc, char** argv) {
             std::vector<std::string> done_lines;
             for (const std::string& line : action) {
                 text += line;
-                if (!play(first, runner, line, done_lines)) {
+                if (!play(first, runner, lv, line, done_lines)) {
                     GruntInfo gi;
                     text += " -> " + runner.error() + " nach " + std::to_string(done_lines.size()) + " Zeilen";
                 }
@@ -629,7 +766,16 @@ int main(int argc, char** argv) {
                 std::vector<std::string> lines = n->lines;
                 bool ok = true;
                 for (const std::string& line : action)
-                    if (ok) ok = play(host, run, line, lines);
+                    if (ok) ok = play(host, run, lv, line, lines);
+                // Gestorben an einer Falle oder Kugel im Takt? Später noch einmal losgehen.
+                for (int wait = 900;
+                     !ok && wait <= 2700 && action.size() == 1 && run.error().find("gestorben") != std::string::npos;
+                     wait += 900) {
+                    host.g.restore(n->state);
+                    lines = n->lines;
+                    ok = play_line(host, run, "wait " + std::to_string(wait), lines) &&
+                         play(host, run, lv, action[0], lines);
+                }
                 if (!ok) continue;
                 if (host.won()) {
                     std::lock_guard<std::mutex> l(lock);
