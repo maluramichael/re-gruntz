@@ -38,6 +38,10 @@ const wchar_t kLinkName[] = L"re-gruntz.lnk";  // zeigt auf den Launcher (docs/l
 const wchar_t kLauncherName[] = L"re-gruntz-launcher.exe";
 const wchar_t kDirectLinkName[] = L"re-gruntz (direct).lnk";  // Engine ohne Launcher, mit -data
 const wchar_t kTitle[] = L"re-gruntz Setup";
+const struct {
+    int id;
+    const wchar_t* name;
+} kLicenseFiles[] = {{IDR_LICENSE, L"LICENSE.txt"}, {IDR_NOTICE, L"NOTICE.txt"}, {IDR_THIRD_PARTY, L"THIRD_PARTY.txt"}};
 
 std::wstring widen(const char* s) {
     std::wstring w;
@@ -188,6 +192,13 @@ bool install(const std::wstring& game, bool desktop, std::wstring& err) {
         err = L"Could not write " + launcher + L". Is the launcher still running? Close it and try again.";
         return false;
     }
+    for (const auto& file : kLicenseFiles) {
+        const std::wstring path = dir + L"\\" + file.name;
+        if (!write_payload(file.id, path)) {
+            err = L"Could not write " + path + L".";
+            return false;
+        }
+    }
     copy_movies(game, dir);
     // Kopie des Setups zum Deinstallieren (Apps-Eintrag). Läuft das Setup schon von dort, bleibt es.
     const std::wstring setup = dir + L"\\" + kSetupName;
@@ -241,6 +252,7 @@ bool uninstall(std::wstring& err) {
         }
     }
     DeleteFileW((dir + L"\\gruntz.log").c_str());
+    for (const auto& file : kLicenseFiles) DeleteFileW((dir + L"\\" + file.name).c_str());
     for (const wchar_t* name : {L"GRUNTZ.FEC", L"GRUNTZLO.FEC"}) DeleteFileW((dir + L"\\MOVIEZ\\" + name).c_str());
     RemoveDirectoryW((dir + L"\\MOVIEZ").c_str());
     DeleteFileW((start_menu_dir() + L"\\" + kLinkName).c_str());

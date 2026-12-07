@@ -10,3 +10,7 @@
 #define IDR_PAYLOAD 2000
 // re-gruntz-launcher.exe (launcher/, docs/launcher.md)
 #define IDR_LAUNCHER 2001
+// LICENSE, NOTICE und THIRD_PARTY.md, installiert als .txt
+#define IDR_LICENSE 2002
+#define IDR_NOTICE 2003
+#define IDR_THIRD_PARTY 2004

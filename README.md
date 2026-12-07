@@ -4,6 +4,7 @@
 [![Support me on Ko-fi](https://malura.de/assets/badge/kofi.svg)](https://malura.de/go/kofi?ref=re-gruntz)
 [![Check out my page](https://malura.de/assets/badge/malura.svg)](https://malura.de/go/site?ref=re-gruntz)
 <!-- links:end -->
+[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
 A new engine for Gruntz (Monolith Productions, 1999), written from scratch in C++17 and built to run on Windows XP. It reads the data files of an original installation (`GRUNTZ.REZ`, the 1.01 patch `GRUNTZ.ZZZ` and the voice archive `GRUNTZ.VRZ`) and plays the game without any code from the original executable, without hooks and without the original DLLs.
 
@@ -67,7 +68,7 @@ File formats and rules were worked out from the game data and from open projects
 
 ## License
 
-MIT, see [`LICENSE`](LICENSE). Gruntz is a trademark of its respective owners.
+Apache-2.0, see [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE). Please credit Michael Malura (malura.de) when you use this code. Gruntz is a trademark of its respective owners.
 
 ## Screenshots
 

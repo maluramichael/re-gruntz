@@ -4,7 +4,7 @@ Nach re-sacredgold `setup/` und `docs/installer.md` (Playbook HANDBUCH.md Abschn
 
 ## Was das Setup tut
 
-`re-gruntz-setup.exe` (Quellen in `setup/`) ist ein Dialog, gebaut wie die Engine (v141_xp, statische Runtime, Subsystem 5.01, Manifest `asInvoker`). Es enthält `gruntz.exe` als `RCDATA` 2000 und `re-gruntz-launcher.exe` als 2001, keine Spieldateien.
+`re-gruntz-setup.exe` (Quellen in `setup/`) ist ein Dialog, gebaut wie die Engine (v141_xp, statische Runtime, Subsystem 5.01, Manifest `asInvoker`). Es enthält `gruntz.exe` als `RCDATA` 2000 und `re-gruntz-launcher.exe` als 2001, keine Spieldateien. Dazu `LICENSE`, `NOTICE` und `THIRD_PARTY.md` (2002 bis 2004), installiert als `LICENSE.txt`, `NOTICE.txt` und `THIRD_PARTY.txt` neben dem Programm.
 
 1. Gruntz-Ordner: vorbelegt aus dem eigenen Apps-Eintrag (Wert `GruntzDir`), sonst leer, "Browse..." wählt ihn. Keine Händler-Registry: ob und unter welcher Kennung Gruntz bei GOG oder Steam liegt, ist nicht geprüft.
 2. Prüfung (`setup/game_check.cpp`): `GRUNTZ.REZ` und `GRUNTZ.VRZ` müssen da sein, sonst bleibt Installieren aus. Danach SHA256 von `Gruntz.exe` und `GRUNTZ.REZ` gegen die bekannten Fassungen. Unbekannt: Hinweis mit beiden Hashes, Installieren erst nach Rückfrage.

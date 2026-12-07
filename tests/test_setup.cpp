@@ -113,6 +113,22 @@ GRUNTZ_TEST(launcher_settings_and_play) {
     RemoveDirectoryA(empty.c_str());
 }
 
+// Das Setup bringt LICENSE, NOTICE und THIRD_PARTY.md mit (Karte 3639): Ressourcen 2002 bis 2004, nicht leer.
+GRUNTZ_TEST(setup_ships_license_texts) {
+    char self[MAX_PATH] = {};
+    GetModuleFileNameA(nullptr, self, MAX_PATH);
+    std::string exe = self;
+    exe = exe.substr(0, exe.find_last_of("\\/") + 1) + "re-gruntz-setup.exe";
+    HMODULE setup = LoadLibraryExA(exe.c_str(), nullptr, LOAD_LIBRARY_AS_DATAFILE);
+    check(setup != nullptr, "re-gruntz-setup.exe liegt neben dem Test");
+    if (!setup) return;
+    for (int id : {2002, 2003, 2004}) {
+        HRSRC res = FindResourceA(setup, MAKEINTRESOURCEA(id), MAKEINTRESOURCEA(10));  // RT_RCDATA
+        check(res && SizeofResource(setup, res) > 100, "Lizenztext als Ressource " + std::to_string(id));
+    }
+    FreeLibrary(setup);
+}
+
 GRUNTZ_TEST_DATA(launcher_play_starts_engine) {
     char full[MAX_PATH] = {};
     GetFullPathNameA(game_dir.c_str(), MAX_PATH, full, nullptr);
