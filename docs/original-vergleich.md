@@ -77,7 +77,10 @@ Das vierte Warpstein-Teil ist beim Levelstart nie zu sehen, seine Lage ist ungep
 | Nur das Verfahren: Der ziehende Hintergrund bedeckt mehr als 15 % des Bilds. Von den übrigen Pixeln stimmen 99,46, 99,70 und 99,94 % | 15, 17, 18 | 16,7, 19,2 und 17,9 % ausgeblendet |
 | Nur das Verfahren: Ziehende Wolkenschatten bedecken mehr als 15 % des Bilds. Die Engine bewegt sie gleich (rund 60 Pixel je Sekunde), 99,82 % der übrigen Pixel stimmen | 28 | 21,3 % ausgeblendet |
 
-In 15 liegen außerdem zwei Pfützen gegenüber dem Original um rund 5 Pixel nach rechts und 11 nach oben bei gleicher Form (an den Vergleichsbildern gesehen, Ursache nicht untersucht).
+Daneben gesehen, Ursache nicht untersucht, an der Zahl ändern sie nichts:
+
+- In 15 liegen zwei Pfützen gegenüber dem Original um rund 5 Pixel nach rechts und 11 nach oben bei gleicher Form.
+- In 17 ist neben dem Hintergrund auch an Lichtkreisen ausgeblendet. An vielen dieser Stellen ändert sich in der Engine binnen 3 s nichts (6,0 % des Bilds). Ob die Kreise dort anders, langsamer oder gar nicht wandern, ist offen.
 
 Mit den jetzigen Regeln sind höchstens 32 von 36 erreichbar, und die sind erreicht: Die Maske kommt aus den Bildern des Originals, 15, 17, 18 und 28 bleiben also über 15 %, auch bei richtiger Engine. Möglich wäre, wandernde Flächen im selben Zeitpunkt zu vergleichen statt auszublenden; das wäre strenger, nicht lockerer, und ist offen.
 
