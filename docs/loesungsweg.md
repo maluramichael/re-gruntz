@@ -975,11 +975,9 @@ Gewonnen mit `23_level19.route`, nach https://gooroosgruntz.info/5HR3.html, dire
 
 ## Level 20
 
-Offen. Aus Daten gelesen: Karte 32x32, 1 eigene Gruntz, 0 Gegner, Fort (3,28), Warpstein (12,27), Gefahren und Technik: RollingBall, SpotLight, StaticHazard, Teleporter.
+Aus Daten gelesen: Karte 32x32, 1 eigene Gruntz, 0 Gegner, Fort (3,28), Warpstein (12,27), Gefahren und Technik: RollingBall, SpotLight, StaticHazard, Teleporter.
 
-Rollkugel-Rätsel: die 8-Kugel muss über Wechselpfeile gelenkt werden, ohne zu zerbrechen (Hilfebuch 7,8). Der Wegsucher kennt die Lage der Kugel nicht und gibt nach wenigen Zuständen auf.
-
-Komplettlösung, noch nicht nachgefahren: https://gooroosgruntz.info/5HR4.html
+Gewonnen mit `24_level20.route`, nach https://gooroosgruntz.info/5HR4.html; die Schritte stehen in [loesungsweg-19-32.md](loesungsweg-19-32.md).
 
 ## Level 21
 
