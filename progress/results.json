@@ -48,7 +48,6 @@
   "display_mouse_roundtrip",
   "display_scale_table",
   "display_window_modes",
-  "exe_minimap_made_exe",
   "feature_ambient_sounds",
   "feature_booty_letters",
   "feature_brickz_break",
@@ -240,13 +239,11 @@
   "ui_hotkeys_numpad_grab",
   "ui_hotkeys_save_and_sound",
   "ui_minimap",
-  "ui_minimap_exe_colors",
   "ui_side_bar_chip_drag",
   "ui_side_bar_game_tab",
   "ui_side_bar_machine_icons",
   "ui_side_bar_statz_page",
-  "ui_tool_cursor",
-  "x86_mini_own_code"
+  "ui_tool_cursor"
  ],
  "progress": {}
 }
