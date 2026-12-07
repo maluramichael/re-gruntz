@@ -1,0 +1,4 @@
+{
+  "description": "A new engine for Gruntz (Monolith Productions, 1999), written from scratch in C++17 and built to run on Windows XP. It reads the data files of an original installation (GRUNTZ.REZ, the 1.01 patch GRUNTZ.ZZZ and the voice archive GRUNTZ.VRZ) and plays the game without any code from the original executable, without hooks and without the original DLLs.",
+  "discord": "https://discord.gg/uquETQfWzK"
+}
