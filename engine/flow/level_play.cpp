@@ -1211,10 +1211,11 @@ void LevelPlay::draw(Surface& target) {
     draw_grunt_cam(target);
     if (bar_shown()) {
         // Warpsteine der Leiste: Stufe im Gebiet - 1 (vier Level je Gebiet; Dizgruntled zählt die im Level gefundenen
-        // dazu, die gibt es hier noch nicht).
+        // dazu, die gibt es hier noch nicht). Training zählt seine Stage ebenso (am Original gesehen, Karte 3521).
         int level_no = 0;
-        const size_t at = path_.rfind("LEVEL");
+        const size_t at = path_.rfind("LEVEL"), training = path_.rfind("/TRAINING");
         if (at != std::string::npos) level_no = std::atoi(path_.c_str() + at + 5);
+        if (training != std::string::npos) level_no = std::atoi(path_.c_str() + training + 9);
         bar_->set_carried_oven(grab_baked_, grab_oven_);
         bar_->draw(target, bar_x(), game_, level_no > 0 ? (level_no - 1) % 4 : 0);
         bar_->draw_side_tabs(target, game_);

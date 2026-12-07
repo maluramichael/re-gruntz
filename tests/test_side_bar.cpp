@@ -507,24 +507,27 @@ GRUNTZ_TEST_DATA(ui_side_bar_tab_position) {
 }
 
 // Warpstein-Teile im Reiter Game wie im Original (Karte 3521): in Stage 4 liegen die Teile 1 bis 3 an den gemessenen
-// Stellen. Dieselben Bilder dort noch einmal darüber gezeichnet ändern nichts.
+// Stellen, im Training ebenso. Dieselben Bilder dort noch einmal darüber gezeichnet ändern nichts.
 GRUNTZ_TEST_DATA(ui_side_bar_warpstone_position) {
     const GameData data(game_dir);
-    Session s(data, 640, 480, nullptr);
-    s.start_level("AREA1/WORLDZ/LEVEL4.WWD");
-    s.update(16, SessionInput{});
-    Surface screen(640, 480);
-    s.draw(screen);
-    Surface again = screen;
     SpriteCache sprites(data);
     const char* dir = "GAME/IMAGEZ/STATUSBAR/TABZ/GAMETAB/WARPSTONE";
     const int at[3][2] = {{503, 14}, {556, 15}, {507, 59}};
-    for (int i = 0; i < 3; ++i) {
-        const Sprite* sp = sprites.frame(dir, 2 + i);
-        check(sp != nullptr, "Warpstein-Teil " + std::to_string(i + 1));
-        if (sp) again.blit(*sp, at[i][0], at[i][1]);
+    for (const char* path : {"AREA1/WORLDZ/LEVEL4.WWD", "AREA1/WORLDZ/TRAINING4.WWD"}) {
+        Session s(data, 640, 480, nullptr);
+        s.start_level(path);
+        s.update(16, SessionInput{});
+        Surface screen(640, 480);
+        s.draw(screen);
+        Surface again = screen;
+        for (int i = 0; i < 3; ++i) {
+            const Sprite* sp = sprites.frame(dir, 2 + i);
+            check(sp != nullptr, "Warpstein-Teil " + std::to_string(i + 1));
+            if (sp) again.blit(*sp, at[i][0], at[i][1]);
+        }
+        int changed = 0;
+        for (int p = 0; p < 640 * 480; ++p) changed += again.pixels()[p] != screen.pixels()[p];
+        check(changed == 0, std::string(path) + ": Teile 1 bis 3 an den Stellen des Originals, " +
+                                std::to_string(changed) + " Pixel anders");
     }
-    int changed = 0;
-    for (int p = 0; p < 640 * 480; ++p) changed += again.pixels()[p] != screen.pixels()[p];
-    check(changed == 0, "Teile 1 bis 3 an den Stellen des Originals, " + std::to_string(changed) + " Pixel anders");
 }
