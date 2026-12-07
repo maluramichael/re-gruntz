@@ -5,6 +5,7 @@
 #include <stdexcept>
 
 #include "core/background.h"
+#include <re/background.h>
 #include "gfx/surface.h"
 
 namespace gruntz {
@@ -50,9 +51,10 @@ Window::Window(const std::string& title, int client_width, int client_height, bo
     background_ = background_mode();
     if (!visible_) return;  // Testfenster bleibt unsichtbar
     if (background_) {
-        // Hintergrundmodus: nie Fokus, hinter allen anderen Fenstern (HANDBUCH.md Abschnitt 18).
+        // Hintergrundmodus: nie Fokus und außerhalb aller Bildschirme, sonst blitzt das Fenster bei jedem Testlauf auf
+        // (HANDBUCH.md Abschnitt 18). Erst verschieben, dann zeigen.
+        SetWindowPos(hwnd_, HWND_BOTTOM, re::kBackgroundPos, re::kBackgroundPos, 0, 0, SWP_NOSIZE | SWP_NOACTIVATE);
         ShowWindow(hwnd_, SW_SHOWNOACTIVATE);
-        SetWindowPos(hwnd_, HWND_BOTTOM, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
     } else {
         ShowWindow(hwnd_, SW_SHOW);
     }

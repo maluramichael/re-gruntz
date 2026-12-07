@@ -16,6 +16,7 @@
 #include <shlobj.h>
 
 #include <cstdio>
+#include <cstdlib>
 #include <string>
 #include <vector>
 
@@ -438,6 +439,8 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, LPWSTR, int) {
         rc = run_quiet(game, desktop, force, remove);
     else if (remove)
         on_uninstall(nullptr);
+    else if (const char* bg = std::getenv("GRUNTZ_BACKGROUND"); bg && *bg && std::string(bg) != "0")
+        rc = 1;  // Testlauf (HANDBUCH.md Abschnitt 18): nie ein Setup-Fenster, ohne Fenster geht nur /S
     else
         DialogBoxW(inst, MAKEINTRESOURCEW(IDD_SETUP), nullptr, dialog_proc);
     note(L"Ende, Code " + std::to_wstring(rc));

@@ -21,6 +21,7 @@
 #include <vector>
 
 #include "core/background.h"
+#include <re/background.h>
 #include "core/display_ini.h"
 #include "core/game_options.h"
 #include "game_check.h"
@@ -477,11 +478,12 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, LPWSTR, int) {
     const LPARAM param = reinterpret_cast<LPARAM>(&st);
     if (background_mode()) {
         st.modeless = true;
-        // Unsichtbar anlegen, dann hinten ohne Aktivierung zeigen (HANDBUCH.md Abschnitt 18).
+        // Unsichtbar anlegen, dann außerhalb aller Bildschirme ohne Aktivierung zeigen (HANDBUCH.md Abschnitt 18).
         HWND dlg = CreateDialogParamW(inst, MAKEINTRESOURCEW(IDD_LAUNCHER), nullptr, dialog_proc, param);
         if (!dlg) return st.play_now ? st.exit_code : 1;
         if (IsWindow(dlg))
-            SetWindowPos(dlg, HWND_BOTTOM, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW);
+            SetWindowPos(dlg, HWND_BOTTOM, re::kBackgroundPos, re::kBackgroundPos, 0, 0,
+                         SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW);
         MSG m;
         while (GetMessageW(&m, nullptr, 0, 0) > 0) {
             if (!IsDialogMessageW(dlg, &m)) {
