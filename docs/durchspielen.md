@@ -46,6 +46,11 @@ cmake --build .local/build-route --config Release
 
 Das belegt "gewinnbar", nicht "so spielt man es": Die Wege enthalten Umwege und unnötige Befehle. Nach Änderungen an Regeln, KI oder Zeiten kann eine Route brechen, dann neu suchen.
 
+## Befunde an der Engine
+
+- Behoben: Jeder Schnappschuss (Kontrollpunkt) kopierte die Liste aller WAV-Pfade der Archive. Sie ist nach dem Laden unveränderlich und wird jetzt geteilt; Kopien sind rund dreimal schneller und viel kleiner.
+- Offen, am Code gelesen und nicht im Spiel nachgestellt: Das Hilfebuch in Level 29 bei (77,64) sagt, ein Grunt auf einem Pfeil werde vom Schwammball trotzdem zurückgestoßen. `Game::Impl::slide` stößt nur Gruntz, die sich nicht bewegen (`!e.moving`), und wer auf einem Pfeil steht, wird gerade geschoben.
+
 ## Stand je Level
 
 8 von 36 Leveln gewonnen. Davon 8 am Stück vom Hauptmenü an (Training 1 bis Level 4), 0 direkt gestartet. Ein direkter Start ist eine Hilfe im Sinn von Handbuch 30, weil die Level davor fehlen.

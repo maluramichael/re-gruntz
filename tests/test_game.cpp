@@ -586,6 +586,26 @@ GRUNTZ_TEST_DATA(game_win_level1) {
           "nachgespielt mit " + num(static_cast<long long>(g.commands().size())) + " Befehlen: gleicher Ausgang");
 }
 
+// Karte 3544: Schnappschüsse teilen die Liste der WAV-Pfade. Nach dem Wiederherstellen, auch wenn das Spiel mit der
+// ursprünglichen Liste schon weg ist, nennt die Logik weiter Töne und vermisst keinen.
+GRUNTZ_TEST_DATA(game_snapshot_keeps_sounds) {
+    std::shared_ptr<const Game::Impl> copy;
+    int32_t id = 0;
+    {
+        Level1 first(game_dir);
+        id = first.ready_player();
+        copy = first.game.snapshot();
+    }
+    Level1 l(game_dir);
+    l.game.restore(copy);
+    l.game.take_events();
+    l.walk(id, TilePos{20, 13});
+    bool heard = false;
+    for (const GameEvent& e : l.game.take_events())
+        if (e.kind == GameEventKind::Sound && e.sound == "GAME/SOUNDZ/SWITCHDOWN.WAV") heard = true;
+    check(heard && l.game.missing_assets() == 0, "Schalterton nach dem Wiederherstellen eines Schnappschusses");
+}
+
 GRUNTZ_TEST_DATA(game_selection_and_determinism) {
     std::string runs[2];
     for (std::string& out : runs) {
