@@ -352,6 +352,13 @@ GRUNTZ_TEST_DATA(flow_battlez_booty) {
     for (size_t i = 0; i < size_t(640) * 480; ++i) lit += (shot.pixels()[i] & 0xFFFFFF) != 0;
     check(lit > 200000, "Seite gezeichnet (" + std::to_string(lit) + " Bildpunkte)");
     if (const char* dir = std::getenv("GRUNTZ_SHOT_DIR")) shot.save_bmp(std::string(dir) + "/battlez-statz.bmp");
+    for (int t = 0; t < 3000; t += 100) s.update(100, idle);  // die Seite nimmt den Klick erst nach einer Sperre an
+    SessionInput click;
+    click.pointer.left = true;
+    s.update(20, click);
+    s.update(20, idle);
+    check(s.frontend().state() == Frontend::State::Menu && s.frontend().page() == Frontend::Page::Battlez,
+          "Klick auf der Statistik: zurück zur Kartenliste (Seite " + std::to_string(int(s.frontend().page())) + ")");
 }
 
 // Display | Battlez: Mit dem Fort wechseln Pads und Fahnen des Verlierers die Farbe (Recolor, Teamfarbe des Siegers,

@@ -126,7 +126,8 @@ public:
     // Zeichnet den aktuellen Zustand, 640x480 mittig im Surface.
     void draw(Surface& s);
 
-    // Nach dem Level: Bootybildschirm, ein Klick führt zurück zur Levelwahl des Gebiets.
+    // Nach dem Level: Bootybildschirm, ein Klick führt zurück zur Levelwahl des Gebiets (eigenes Level: Seite Custom,
+    // Battlez: Kartenliste, Netzspiel: Mehrspieler).
     void show_booty(const BootyStats& stats);
     // Zurück ins Menü (Levelwahl des zuletzt gestarteten Gebiets, sonst Hauptmenü).
     void show_menu();

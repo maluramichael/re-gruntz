@@ -1119,6 +1119,8 @@ FrontendResult Frontend::update(int ms, const FrontendInput& in) {
                     enter_page(Page::Multiplayer);
                 else if (custom_started_)
                     enter_page(Page::Custom);
+                else if (booty_.battle)  // Battlez-Einzelspiel (Karte 3511)
+                    enter_page(Page::Battlez);
                 else
                     enter_page(Page::Area, area_);
             }
