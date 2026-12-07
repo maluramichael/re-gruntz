@@ -24,14 +24,45 @@ struct FrontendInput {
     bool key = false;          // in diesem Schritt eine Taste neu gedrückt (Flanke), ebenso
     // Spielhilfe "Menu Navigation": Pfeil hoch, Pfeil runter und Enter, in diesem Schritt neu gedrückt (Flanke).
     bool up = false, down = false, enter = false;
+    std::string typed;  // in diesem Schritt getippte Zeichen (Felder NAME und ADDRESS im Mehrspieler)
+    bool backspace = false;
 };
 
 // Ergebnis eines Schritts an den Aufrufer.
 struct FrontendResult {
-    enum class Action { None, StartLevel, Quit, LoadGame, PlayMovie };
+    // Ab HostGame: Mehrspieler (Karte 3440), die Verbindung führt die Session.
+    enum class Action {
+        None,
+        StartLevel,
+        Quit,
+        LoadGame,
+        PlayMovie,
+        HostGame,  // level_path: Karte
+        JoinGame,  // level_path: Adresse
+        NetStart,
+        NetLeave,
+        NetSeat,  // value: Platz 0 bis 3
+        NetMap,
+        NetMaxGruntz
+    };
     Action action = Action::None;
     std::string
         level_path;  // bei StartLevel: Archivpfad mit Endung, z. B. "AREA1/WORLDZ/LEVEL1.WWD"; bei PlayMovie der Film
+    int value = 0;
+};
+
+// Was die Lobby-Seite zeigt (die Session füllt es aus der Verbindung).
+struct NetLobbyView {
+    bool host = false, can_start = false, connecting = false;
+    int max_gruntz = 8;
+    std::string map;       // Anzeigename der Karte
+    std::string seats[4];  // eine Zeile je Platz
+    std::string info;      // Zeile unter den Knöpfen
+    bool operator==(const NetLobbyView& o) const {
+        return host == o.host && can_start == o.can_start && connecting == o.connecting && max_gruntz == o.max_gruntz &&
+               map == o.map && seats[0] == o.seats[0] && seats[1] == o.seats[1] && seats[2] == o.seats[2] &&
+               seats[3] == o.seats[3] && info == o.info;
+    }
 };
 
 // Werte für den Bootybildschirm nach einem Level (liefert die Spiellogik).
@@ -52,6 +83,9 @@ struct BootyStats {
     // Battlez (Karte 3406): Battle Statz je Team (Hilfe "Completing a Battlez Game"): Fortz, Killz, Gruntz, Toolz,
     // Toyz, Powerupz, Cursez; winner = als einziges nicht besiegt.
     bool battle = false;
+    int local_team = 0;    // "Victory!" gilt für dieses Team
+    std::string names[4];  // Platznamen, leer: die der Computergegner
+    bool net = false;      // Netzspiel: Klick führt zur Mehrspieler-Seite
     struct TeamStats {
         bool in_game = false, winner = false;
         int forts = 0, kills = 0, gruntz = 0, tools = 0, toys = 0, powerups = 0, curses = 0;
@@ -64,7 +98,22 @@ struct BootyStats {
 class Frontend {
 public:
     enum class State { Attract, Menu, Help, Credits, Loading, Booty };
-    enum class Page { Main, SinglePlayer, Questz, Area, Multiplayer, Moviez, Options, Custom, Battlez, BattleSetup };
+    // NetHost, NetJoin, NetLobby: eigene Seiten des Mehrspielers (das Original nutzte Dialoge), sie stehen am Ende.
+    enum class Page {
+        Main,
+        SinglePlayer,
+        Questz,
+        Area,
+        Multiplayer,
+        Moviez,
+        Options,
+        Custom,
+        Battlez,
+        BattleSetup,
+        NetHost,
+        NetJoin,
+        NetLobby
+    };
 
     // Schriften liegen neben GRUNTZ.REZ (LARGE.FNT ...). Fehlt eine, bleibt Text dieser Größe aus (Log).
     Frontend(const GameData& data, SpriteCache& sprites);
@@ -93,8 +142,22 @@ public:
     void open_over_level(bool help);
     bool over_level() const { return over_level_; }
 
+    // Mehrspieler (Karte 3440): HOST (Name, Karte), JOIN (Name, Adresse) und die Lobby. Die Verbindung führt die
+    // Session; die Seiten zeigen, was sie bekommen, und melden Klicks.
+    void set_net_name(const std::string& name) { net_name_ = name; }
+    const std::string& net_name() const { return net_name_; }
+    void set_net_address(const std::string& address) { net_address_ = address; }
+    const std::string& net_address() const { return net_address_; }
+    void set_net_lobby(const NetLobbyView& v);  // zeigt die Lobby bzw. frischt sie auf
+    const NetLobbyView& net_lobby() const { return lobby_; }
+    // Zurück auf die Mehrspieler-Seite, mit Meldung darunter (z. B. warum die Verbindung weg ist).
+    void show_multiplayer(const std::string& message);
+    const std::string& net_message() const { return net_message_; }
+    // Karten aus GAME/MULTI, Reihenfolge wie bei Battlez.
+    const std::vector<std::string>& net_maps();
+
     // Springt direkt in einen Zustand (für Bildbelege und Tests): "attract", "main", "single", "questz",
-    // "training", "area1" bis "area8", "multi", "moviez", "help", "credits", "loading" (Level 1),
+    // "training", "area1" bis "area8", "multi", "host", "join", "moviez", "help", "credits", "loading" (Level 1),
     // "booty" (mit Vorführwerten). false, wenn das Ziel unbekannt ist.
     bool jump_to(const std::string& target);
 
@@ -183,6 +246,8 @@ private:
     void layout_options();
     void scan_custom_levels();
     void scan_battlez_levels();
+    void scan_maps(const char* dir, std::vector<std::string>& paths, std::vector<int>& areas);
+    void type_text(const std::string& typed, bool backspace);
     void draw_battle_booty(Surface& s, int ox, int oy);
     void draw_options(Surface& s, int ox, int oy);
     std::string title_dir() const;
@@ -257,6 +322,11 @@ private:
     std::vector<std::string> battlez_paths_;  // Archivpfade der Einträge BATTLE1 ...
     std::vector<int> battlez_areas_;
     bool battlez_started_ = false;
+    std::vector<std::string> net_maps_;  // Archivpfade unter GAME/MULTI
+    std::vector<int> net_map_areas_;
+    std::string net_name_ = "Player", net_address_, net_message_;
+    std::string focus_;  // Feld, in das getippt wird: "NAME" oder "ADDRESS"
+    NetLobbyView lobby_;
     std::string battle_pending_;  // gewählte Karte auf der Seite Battlez Setup
     int battle_pending_area_ = 1;
     bool can_load_ = false;

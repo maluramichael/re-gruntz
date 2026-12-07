@@ -12,11 +12,13 @@
 #include "flow/script.h"
 #include "flow/sound_sink.h"
 #include "frontend/frontend.h"
+#include "net/match.h"
 #include "scene/sprite_cache.h"
 
 namespace gruntz {
 
 class GameData;
+class NetSim;
 class Surface;
 
 struct SessionInput {
@@ -106,6 +108,17 @@ public:
     bool restart_level();
     bool restart_from_checkpoint();
 
+    // Netzspiel (Karte 3440, session_net.cpp). Name und Port für HOST und JOIN; loopback: nur auf 127.0.0.1 lauschen
+    // (Hintergrundmodus). host_game: Karte aus GAME/MULTI, leer = die erste; join_game: "adresse[:port]". Die Fassungen
+    // mit fertiger Verbindung sind für Tests.
+    void set_net(const std::string& name, int port, bool loopback);
+    bool host_game(const std::string& map);
+    bool host_game(std::unique_ptr<net::Acceptor> door, const std::string& map);
+    bool join_game(const std::string& address);
+    void join_game(std::unique_ptr<net::Link> link);
+    bool start_net_game();  // Host in der Lobby
+    net::Match* match() { return match_.get(); }
+
     // Bildpixel eines Skriptziels (button, grunt, tile, rtile), für ScriptPlayer.
     bool locate(const ScriptStep& step, int& x, int& y);
 
@@ -121,6 +134,13 @@ private:
     FrontendResult step_frontend(int ms, const SessionInput& in);
     void open_over_level(bool help);
     void set_paused(bool on);
+    void check_level_end(int ms);  // Sieg sofort, Niederlage nach kLostDelayMs
+    void net_idle(int ms);         // Netzspiel läuft weiter, während Rückfrage oder Menüseite offen ist
+    void update_net(int ms);
+    void enter_net_level();
+    void net_action(const FrontendResult& r);
+    void close_match();
+    NetLobbyView lobby_view() const;
 
     const GameData& data_;
     int width_, height_;
@@ -157,6 +177,13 @@ private:
     bool next_movie();
     int end_timer_ms_ = -1;
     bool quit_ = false;
+    // Netzspiel: match_ steht von HOST bzw. JOIN bis zum Verlassen der Statistik; net_sim_ gehört zum Level.
+    std::unique_ptr<net::Match> match_;
+    net::MatchHost* host_ = nullptr;  // zeigt in match_, wenn man selbst Host ist
+    std::unique_ptr<NetSim> net_sim_;
+    bool net_finished_ = false;
+    int net_port_ = 28800;
+    bool net_loopback_ = false;
     BootyStats last_booty_;
     int levels_started_ = 0;
 };

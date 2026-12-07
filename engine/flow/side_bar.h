@@ -80,6 +80,7 @@ public:
             groups_.erase(grunt_id);
     }
     int view_team() const { return view_team_; }
+    void set_view_team(int team) { view_team_ = team; }
 
     Tab tab() const { return tab_; }
     void set_tab(Tab t) { tab_ = t; }

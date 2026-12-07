@@ -342,9 +342,10 @@ GRUNTZ_TEST_DATA(hilfe_menu_arrow_keys) {
     s.jump_to("main");
     tap(0, -1, -1);
     tap(key::Down, -1, -1);
-    tap(key::Down, -1, -1);  // MULTIPLAYER ist gesperrt und wird übersprungen
+    tap(key::Down, -1, -1);  // MULTIPLAYER
+    tap(key::Down, -1, -1);
     tap(key::Enter, -1, -1);
-    check(f.page() == Frontend::Page::Options, "zweimal runter, Enter: Optionz");
+    check(f.page() == Frontend::Page::Options, "dreimal runter, Enter: Optionz");
     s.jump_to("main");
     tap(0, -1, -1);
     tap(key::Up, -1, -1);

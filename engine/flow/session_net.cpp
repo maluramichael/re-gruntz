@@ -1,0 +1,318 @@
+// Netzspiel in der Session (Karte 3440, docs/module-netz.md): HOST und JOIN, Lobby, Start, die laufende Partie und ihr
+// Ende. Die Verbindung selbst ist engine/net.
+#include <algorithm>
+#include <cstdlib>
+#include <exception>
+
+#include "assets/rez_archive.h"
+#include "core/log.h"
+#include "flow/net_game.h"
+#include "flow/session.h"
+#include "net/tcp.h"
+
+namespace gruntz {
+
+namespace {
+
+const char* const kComputerNames[4] = {"Player", "Zed", "Serra", "Jebediah"};  // wie im Setup des Originals
+
+std::string map_title(const std::string& path) {
+    std::string name = path.substr(path.find_last_of('/') + 1);
+    if (name.size() > 4) name.resize(name.size() - 4);
+    return name;
+}
+
+std::string reason_text(net::Reason r) {
+    switch (r) {
+        case net::Reason::ConnectFailed:
+            return "Could not connect.";
+        case net::Reason::Lost:
+            return "Connection lost.";
+        case net::Reason::HostLeft:
+            return "The host closed the game.";
+        case net::Reason::Full:
+            return "The game is full.";
+        case net::Reason::InGame:
+            return "That game has already started.";
+        case net::Reason::Version:
+            return "The host runs a different version.";
+        case net::Reason::Kicked:
+            return "The host removed you.";
+        case net::Reason::Map:
+            return "Your copy of the map differs.";
+        case net::Reason::Desync:
+            return "Out of sync. The game was ended.";
+        case net::Reason::Protocol:
+            return "Network error: bad data.";
+        case net::Reason::Timeout:
+            return "Connection timed out.";
+        default:
+            return std::string();
+    }
+}
+
+}  // namespace
+
+void Session::set_net(const std::string& name, int port, bool loopback) {
+    if (!name.empty()) frontend_.set_net_name(net::clean_name(name, "Player"));
+    if (port > 0 && port < 65536) net_port_ = port;
+    net_loopback_ = loopback;
+}
+
+bool Session::host_game(const std::string& map) {
+    std::string error;
+    std::unique_ptr<net::TcpListener> listener = net::TcpListener::open(uint16_t(net_port_), net_loopback_, error);
+    if (!listener) {
+        log_line("Netz: Host nicht möglich, Port %d: %s", net_port_, error.c_str());
+        frontend_.show_multiplayer("Cannot host on port " + std::to_string(net_port_) + ".");
+        return false;
+    }
+    log_line("Netz: lausche auf Port %d%s", net_port_, net_loopback_ ? " (nur 127.0.0.1)" : "");
+    return host_game(std::move(listener), map);
+}
+
+bool Session::host_game(std::unique_ptr<net::Acceptor> door, const std::string& map) {
+    close_match();
+    const std::vector<std::string>& maps = frontend_.net_maps();
+    const std::string path = map.empty() && !maps.empty() ? maps.front() : map;
+    if (!net_map_allowed(data_, path)) {
+        log_line("Netz: keine Karte für das Netzspiel: %s", path.c_str());
+        frontend_.show_multiplayer("That map is not a multiplayer map.");
+        return false;
+    }
+    auto host = std::make_unique<net::MatchHost>(std::move(door), frontend_.net_name());
+    host->set_map(path);
+    host->set_max_gruntz(frontend_.options().battle_max_gruntz);
+    host_ = host.get();
+    match_ = std::move(host);
+    frontend_.set_net_lobby(lobby_view());
+    return true;
+}
+
+bool Session::join_game(const std::string& address) {
+    std::string host = address;
+    int port = net_port_;
+    const size_t colon = host.rfind(':');
+    if (colon != std::string::npos) {
+        port = std::atoi(host.c_str() + colon + 1);
+        host.resize(colon);
+    }
+    std::string error = "ungültige Adresse";
+    std::unique_ptr<net::Link> link;
+    if (!host.empty() && port > 0 && port < 65536) link = net::tcp_connect(host, uint16_t(port), error);
+    if (!link) {
+        log_line("Netz: Beitritt zu %s nicht möglich: %s", address.c_str(), error.c_str());
+        frontend_.show_multiplayer("Cannot connect to that address.");
+        return false;
+    }
+    log_line("Netz: verbinde mit %s, Port %d", host.c_str(), port);
+    frontend_.set_net_address(address);
+    join_game(std::move(link));
+    return true;
+}
+
+void Session::join_game(std::unique_ptr<net::Link> link) {
+    close_match();
+    match_ = std::make_unique<net::MatchClient>(std::move(link), frontend_.net_name());
+    frontend_.set_net_lobby(lobby_view());
+}
+
+void Session::close_match() {
+    if (!match_) return;
+    match_->leave();
+    // Das Level darf die Verbindung nicht mehr benutzen.
+    if (level_ && level_->networked()) {
+        level_->set_ticker(nullptr);
+        level_->game().set_command_sink(nullptr);
+    }
+    net_sim_.reset();
+    host_ = nullptr;
+    match_.reset();
+    net_finished_ = false;
+}
+
+NetLobbyView Session::lobby_view() const {
+    NetLobbyView v;
+    if (!match_) return v;
+    const net::LobbyInfo& l = match_->lobby();
+    v.host = host_ != nullptr;
+    v.connecting = match_->phase() == net::Phase::Connecting;
+    v.can_start = host_ && host_->can_start();
+    v.max_gruntz = l.max_gruntz;
+    v.map = map_title(l.map);
+    for (int i = 0; i < net::kSeats; ++i) {
+        const net::Seat& s = l.seats[i];
+        switch (s.kind) {
+            case net::SeatKind::Human:
+                v.seats[i] = s.name + (i == match_->seat() ? " - YOU" : i == 0 ? " - HOST" : "");
+                break;
+            case net::SeatKind::Open:
+                v.seats[i] = "OPEN";
+                break;
+            case net::SeatKind::None:
+                v.seats[i] = "NONE";
+                break;
+            case net::SeatKind::Easy:
+                v.seats[i] = "COMPUTER EASY";
+                break;
+            case net::SeatKind::Normal:
+                v.seats[i] = "COMPUTER NORMAL";
+                break;
+            case net::SeatKind::Hard:
+                v.seats[i] = "COMPUTER DIFFICULT";
+                break;
+        }
+    }
+    v.info = v.connecting ? "Connecting..."
+             : v.host     ? "Click a seat to change or remove it."
+                          : "Waiting for the host to start.";
+    return v;
+}
+
+void Session::net_action(const FrontendResult& r) {
+    switch (r.action) {
+        case FrontendResult::Action::HostGame:
+            host_game(r.level_path);
+            break;
+        case FrontendResult::Action::JoinGame:
+            join_game(r.level_path);
+            break;
+        case FrontendResult::Action::NetLeave:
+            close_match();
+            break;
+        case FrontendResult::Action::NetStart:
+            start_net_game();
+            break;
+        case FrontendResult::Action::NetSeat: {
+            if (!host_ || r.value < 1 || r.value >= net::kSeats) break;
+            const net::SeatKind kind = host_->lobby().seats[r.value].kind;
+            if (kind == net::SeatKind::Human) {
+                host_->kick(r.value);
+                break;
+            }
+            // Reihum: offen, Computer leicht, normal, schwer, niemand.
+            host_->set_seat(r.value, kind == net::SeatKind::Open     ? net::SeatKind::Easy
+                                     : kind == net::SeatKind::Easy   ? net::SeatKind::Normal
+                                     : kind == net::SeatKind::Normal ? net::SeatKind::Hard
+                                     : kind == net::SeatKind::Hard   ? net::SeatKind::None
+                                                                     : net::SeatKind::Open);
+            break;
+        }
+        case FrontendResult::Action::NetMap: {
+            const std::vector<std::string>& maps = frontend_.net_maps();
+            if (!host_ || maps.empty()) break;
+            const auto at = std::find(maps.begin(), maps.end(), host_->lobby().map);
+            const size_t next = at == maps.end() ? 0 : (size_t(at - maps.begin()) + 1) % maps.size();
+            host_->set_map(maps[next]);
+            break;
+        }
+        case FrontendResult::Action::NetMaxGruntz:
+            if (host_) host_->set_max_gruntz(host_->lobby().max_gruntz % 15 + 1);
+            break;
+        default:
+            break;
+    }
+}
+
+bool Session::start_net_game() {
+    uint32_t size = 0, hash = 0;
+    if (!host_ || !net_map_identity(data_, host_->lobby().map, size, hash)) return false;
+    return host_->start(size, hash);
+}
+
+void Session::enter_net_level() {
+    const net::LobbyInfo lobby = match_->lobby();
+    uint32_t size = 0, hash = 0;
+    // Die Karte kommt aus dem eigenen Archiv und muss zu der des Hosts passen; vom Host wird nichts übernommen.
+    if (!net_map_identity(data_, lobby.map, size, hash) || size != lobby.map_size || hash != lobby.map_hash) {
+        log_line("Netz: eigene Karte weicht ab oder fehlt: %s", lobby.map.c_str());
+        match_->reject(net::Reason::Map);
+        return;  // die Phase ist Closed, update_net meldet es
+    }
+    Game::BattleSetup setup;
+    for (int t = 0; t < net::kSeats; ++t) {
+        const net::SeatKind kind = lobby.seats[t].kind;
+        setup.active[t] = kind != net::SeatKind::None && kind != net::SeatKind::Open;
+        setup.difficulty[t] = kind == net::SeatKind::Human  ? -1
+                              : kind == net::SeatKind::Easy ? 0
+                              : kind == net::SeatKind::Hard ? 2
+                                                            : 1;
+        setup.max_gruntz[t] = lobby.max_gruntz;
+    }
+    try {
+        level_.reset();
+        if (sink_) sink_->stop_all();
+        music_.clear();
+        level_ =
+            std::make_unique<LevelPlay>(data_, lobby.map, width_, height_, sink_, side_bar_, &setup, match_->seat());
+    } catch (const std::exception& ex) {
+        log_line("Netz: Karte %s nicht ladbar: %s", lobby.map.c_str(), ex.what());
+        level_.reset();
+        match_->reject(net::Reason::Map);
+        return;
+    }
+    for (int t = 0; t < net::kSeats; ++t)
+        level_->set_team_name(
+            t, lobby.seats[t].kind == net::SeatKind::Human ? lobby.seats[t].name : std::string(kComputerNames[t]));
+    level_->set_scroll_speed(frontend_.options().scroll_speed());
+    net_sim_ = std::make_unique<NetSim>(level_->game());
+    level_->set_ticker([this](int ms) {
+        if (match_ && net_sim_) match_->run(ms, *net_sim_);
+    });
+    level_->game().set_command_sink([this](const GameCommand& c) {
+        // Unmögliches (Klick neben das Level) gar nicht erst schicken: der Host würde dafür trennen.
+        if (match_ && level_ && level_->game().valid_command(c)) match_->command(to_net(c));
+    });
+    ++levels_started_;
+    input_armed_ = false;
+    escape_was_down_ = false;
+    paused_ = false;
+    end_timer_ms_ = -1;
+    log_line("Netz: Partie auf %s, Platz %d", lobby.map.c_str(), match_->seat() + 1);
+    match_->ready(level_->game().checksum());
+}
+
+void Session::update_net(int ms) {
+    match_->poll(ms);
+    for (const int seat : match_->take_left()) {
+        const std::string name = match_->lobby().seats[seat].name;
+        log_line("Netz: Platz %d ist gegangen", seat + 1);
+        if (level_ && !name.empty()) level_->set_notice(name + " left the game", 5000);
+    }
+    if (net_finished_) {
+        // Die Verbindung bleibt bis zum Verlassen der Statistik: wer langsamer ist, bekommt so noch alle Züge.
+        if (frontend_.state() != Frontend::State::Booty) close_match();
+        return;
+    }
+    if (match_->phase() == net::Phase::Starting && !level_) enter_net_level();
+    if (match_->phase() == net::Phase::Closed) {
+        // Steht das Ergebnis schon, kommt gleich die Statistik; sonst zurück ins Menü mit dem Grund.
+        if (level_ && level_->state() != GameState::Running) return;
+        const std::string text = reason_text(match_->reason());
+        log_line("Netz: beendet (%s, Zug %u)", text.c_str(), match_->desync_turn());
+        close_match();
+        if (level_) {
+            level_.reset();
+            if (sink_) sink_->stop_all();
+            music_.clear();
+            input_armed_ = false;
+        }
+        frontend_.show_multiplayer(text);
+        return;
+    }
+    if (!level_) {
+        frontend_.set_net_lobby(lobby_view());
+        return;
+    }
+    std::string status;
+    const Game& game = level_->game();
+    if (match_->phase() == net::Phase::Starting || match_->stalled_ms() > 1000) {
+        const std::string who = match_->waiting_for();
+        status = who.empty() ? "Waiting..." : "Waiting for " + who + "...";
+    } else if (game.state() == GameState::Running && game.battle_team(game.local_team()).defeated) {
+        status = "You are out. Press Esc to leave.";
+    }
+    level_->set_status(status);
+}
+
+}  // namespace gruntz

@@ -4518,6 +4518,10 @@ void Game::set_local_team(int team) {
     local_team_ = std::max(0, std::min(3, team));
 }
 
+int Game::winner() const {
+    return impl_->battle_winner;
+}
+
 bool Game::is_human(int team) const {
     return impl_->human(team);
 }

@@ -1,0 +1,405 @@
+// Netzspiel von Menü bis Statistik (Karte 3440): zwei Sessions in einem Prozess, über Verbindungen im Speicher und über
+// TCP auf 127.0.0.1. Braucht die Spieldaten. Nie auf 0.0.0.0 lauschen.
+#include <windows.h>
+
+#include <cstdlib>
+#include <memory>
+#include <string>
+#include <vector>
+
+#include "assets/rez_archive.h"
+#include "check.h"
+#include "flow/keys.h"
+#include "flow/net_game.h"
+#include "flow/session.h"
+#include "gfx/surface.h"
+#include "net/memory_link.h"
+#include "net/tcp.h"
+#include "net_bot.h"
+
+using namespace gruntz;
+using gruntz::test::check;
+using gruntz::test::kNetMap;
+
+namespace {
+
+bool click(Session& s, const std::string& id) {
+    ScriptStep st;
+    st.kind = ScriptStep::Kind::Button;
+    st.text = id;
+    SessionInput in;
+    if (!s.locate(st, in.pointer.x, in.pointer.y)) return false;
+    s.update(16, in);
+    in.pointer.left = true;
+    s.update(16, in);
+    in.pointer.left = false;
+    s.update(16, in);
+    return true;
+}
+
+struct Two {
+    explicit Two(const std::string& dir) : data(dir), host(data, 640, 480, nullptr), guest(data, 640, 480, nullptr) {
+        host.set_net("Ann", 0, true);
+        guest.set_net("Bob", 0, true);
+    }
+    GameData data;
+    Session host, guest;
+    bool sockets = false;
+
+    void step(int ms = 20) {
+        SessionInput idle;
+        host.update(ms, idle);
+        guest.update(ms, idle);
+        if (sockets) Sleep(0);
+    }
+    template <class F>
+    bool until(F done, int ms = 20, int rounds = 4000) {
+        for (int i = 0; i < rounds; ++i) {
+            if (done()) return true;
+            step(ms);
+            if (sockets && i > 100) Sleep(1);
+        }
+        return done();
+    }
+    bool in_lobby() {
+        return until([&] { return guest.match() && guest.match()->phase() == net::Phase::Lobby; });
+    }
+    bool playing() {
+        return until([&] {
+            return host.level() && guest.level() && host.match() && guest.match() && host.match()->turns_done() > 2 &&
+                   guest.match()->turns_done() > 2;
+        });
+    }
+    // Beide auf dieselbe Spielzeit bringen und die Prüfsummen vergleichen.
+    bool same_state() {
+        SessionInput idle;
+        for (int i = 0; i < 2000; ++i) {
+            if (!host.level() || !guest.level()) return false;
+            const uint32_t a = host.level()->game().time_ms(), b = guest.level()->game().time_ms();
+            if (a == b) return host.level()->game().checksum() == guest.level()->game().checksum();
+            (a < b ? host : guest).update(10, idle);
+            if (sockets) Sleep(1);
+        }
+        return false;
+    }
+};
+
+// Befehle des Testspielers durch die öffentlichen Befehlsfunktionen: im Netzspiel gehen sie an die Senke.
+void play_commands(Session& s, uint32_t turn) {
+    if (!s.level()) return;
+    Game& g = s.level()->game();
+    for (const GameCommand& c : test::net_bot(g, s.level()->level(), turn)) {
+        switch (c.kind) {
+            case GameCommand::Kind::Select:
+                g.select(c.a, c.add);
+                break;
+            case GameCommand::Kind::SelectRect:
+                g.select_rect(c.a, c.b, c.c, c.d, c.add);
+                break;
+            case GameCommand::Kind::Move:
+                g.command_move(c.a, c.b);
+                break;
+            case GameCommand::Kind::Use:
+                g.command_use(c.a, c.b);
+                break;
+            case GameCommand::Kind::GiveSlot:
+                g.give_slot(c.a, c.b);
+                break;
+            case GameCommand::Kind::DropGrunt:
+                g.drop_cooked_grunt(TilePos{c.a, c.b}, c.c - 1);
+                break;
+            default:
+                break;
+        }
+    }
+}
+
+void play(Two& t, uint32_t turns) {
+    uint32_t seen = 0;
+    t.until(
+        [&] {
+            if (!t.host.match() || !t.guest.match()) return true;
+            const uint32_t now = t.guest.match()->turns_done();
+            for (; seen < now; ++seen) {
+                play_commands(t.host, seen);
+                play_commands(t.guest, seen);
+            }
+            return now >= turns;
+        },
+        50, 20000);
+}
+
+void shot(Session& s, const char* name) {
+    const char* dir = std::getenv("GRUNTZ_SHOT_DIR");
+    if (!dir) return;
+    Surface screen(640, 480);
+    s.draw(screen);
+    screen.save_bmp(std::string(dir) + "/" + name);
+}
+
+}  // namespace
+
+// Lobby über die Menüknöpfe, Partie mit Befehlen beider Seiten und Computern, gleiche Stände, dann Aufgabe: beide
+// kommen auf die Statistik und von dort zurück zur Mehrspieler-Seite.
+GRUNTZ_TEST_DATA(flow_net_game_memory) {
+    Two t(game_dir);
+    auto door = std::make_unique<net::MemoryAcceptor>();
+    net::MemoryAcceptor* d = door.get();
+    check(t.host.host_game(std::move(door), kNetMap), "Host mit Karte aus GAME/MULTI");
+    check(t.host.frontend().page() == Frontend::Page::NetLobby, "Host steht in der Lobby");
+    t.guest.join_game(d->connect());
+    check(t.in_lobby(), "Mitspieler in der Lobby");
+    t.step();
+    check(t.guest.frontend().net_lobby().seats[0] == "Ann - HOST" &&
+              t.guest.frontend().net_lobby().seats[1] == "Bob - YOU" && !t.guest.frontend().net_lobby().host,
+          "der Mitspieler sieht beide Namen");
+    // Platz 3 Computer leicht (offen -> easy), Platz 4 niemand (viermal).
+    check(click(t.host, "SEAT3"), "Platz 3 angeklickt");
+    for (int i = 0; i < 4; ++i) click(t.host, "SEAT4");
+    check(click(t.host, "MAXGRUNTZ"), "MaxGruntz erhöht");
+    t.step();
+    t.step();
+    check(t.host.frontend().net_lobby().seats[2] == "COMPUTER EASY" &&
+              t.guest.frontend().net_lobby().seats[2] == "COMPUTER EASY" &&
+              t.guest.frontend().net_lobby().seats[3] == "NONE" && t.guest.frontend().net_lobby().max_gruntz == 9,
+          "die Plätze kommen beim Mitspieler an");
+    shot(t.host, "lobby-host.bmp");
+    shot(t.guest, "lobby-mitspieler.bmp");
+    check(click(t.host, "START"), "START");
+    check(t.playing(), "beide im Level, Züge laufen");
+    if (!t.host.level() || !t.guest.level()) return;
+    check(t.host.level()->game().local_team() == 0 && t.guest.level()->game().local_team() == 1,
+          "Host ist Team 0, Mitspieler Team 1");
+    const Game& hg = t.host.level()->game();
+    check(hg.is_human(0) && hg.is_human(1) && !hg.is_human(2) && !hg.battle_team(3).in_game &&
+              hg.battle_team(2).difficulty == 0 && hg.battle_team(1).max_gruntz == 9,
+          "Aufstellung wie in der Lobby");
+
+    // Der Mitspieler schickt einen seiner Gruntz mit der Maus: erst Linksklick auf ihn, dann Rechtsklick.
+    for (int i = 0; i < 100; ++i) t.step(50);
+    int32_t mine = 0;
+    TilePos from;
+    for (const GruntInfo& g : hg.grunts())
+        if (g.team == 1 && g.alive && !mine) {
+            mine = g.id;
+            from = g.tile;
+        }
+    LevelPlay& gl = *t.guest.level();
+    gl.set_camera(tile_center(from.x) - 240, tile_center(from.y) - 240);
+    int x = 0, y = 0;
+    gl.tile_screen(from.x, from.y, x, y);
+    SessionInput in;
+    in.pointer.x = x;
+    in.pointer.y = y;
+    const auto press = [&](bool right) {
+        t.guest.update(16, in);
+        (right ? in.pointer.right : in.pointer.left) = true;
+        t.guest.update(16, in);
+        (right ? in.pointer.right : in.pointer.left) = false;
+        t.guest.update(16, in);
+    };
+    press(false);
+    check(t.until([&] { return gl.game().selection() == std::vector<int32_t>{mine}; }),
+          "Auswahl kommt über das Netz an");
+    check(hg.selection().empty(), "die Auswahl des Hosts bleibt leer");
+    bool moved = false;
+    for (int dir = 0; dir < 4 && !moved; ++dir) {
+        gl.tile_screen(from.x + (dir == 0) - (dir == 1), from.y + (dir == 2) - (dir == 3), in.pointer.x, in.pointer.y);
+        press(true);
+        moved = t.until(
+            [&] {
+                GruntInfo g;
+                return hg.grunt(mine, g) && g.tile != from;
+            },
+            20, 60);
+    }
+    check(moved, "der Grunt des Mitspielers läuft auch beim Host");
+
+    play(t, 900);
+    check(t.host.match() && t.guest.match() && t.guest.match()->turns_done() >= 900,
+          "900 Züge ohne Abbruch (" + std::to_string(t.guest.match() ? t.guest.match()->turns_done() : 0) + ")");
+    check(t.same_state(), "gleiche Prüfsumme auf beiden Seiten");
+    shot(t.guest, "partie-mitspieler.bmp");
+
+    // Rückfrage und Optionz offen: das Netzspiel läuft weiter.
+    const uint32_t before = t.guest.match()->turns_done();
+    SessionInput esc;
+    esc.escape = true;
+    t.host.update(20, esc);
+    for (int i = 0; i < 100; ++i) t.step(50);
+    check(t.host.level()->quit_dialog() && t.guest.match()->turns_done() > before + 30,
+          "mit offener Rückfrage laufen die Züge weiter");
+    check(click(t.host, "NO") && !t.host.level()->quit_dialog(), "No schließt sie");
+    check(!t.host.restart_level() && !t.host.restart_from_checkpoint() && !t.host.save_game(),
+          "kein Neustart, kein Kontrollpunkt, kein Speichern im Netzspiel");
+
+    // Der Mitspieler gibt auf. Mit einem Computer läuft die Partie weiter, dann gibt auch der Host auf.
+    t.guest.level()->game().resign();
+    check(t.until([&] { return t.host.level() && t.host.level()->game().battle_team(1).defeated; }),
+          "Aufgabe kommt beim Host an");
+    check(t.until([&] { return t.guest.level() && t.guest.level()->status().find("You are out") == 0; }),
+          "der Ausgeschiedene schaut zu");
+    shot(t.guest, "ausgeschieden.bmp");
+    t.host.level()->game().resign();
+    check(t.until([&] { return !t.host.level() && !t.guest.level(); }, 50), "beide verlassen das Level");
+    check(t.host.frontend().state() == Frontend::State::Booty && t.guest.frontend().state() == Frontend::State::Booty,
+          "beide auf der Statistik");
+    check(t.host.last_booty().net && t.host.last_booty().names[1] == "Bob" && t.guest.last_booty().local_team == 1,
+          "mit den Namen der Spieler");
+    shot(t.guest, "statistik.bmp");
+    for (int i = 0; i < 40; ++i) t.step(20);
+    SessionInput press_left;
+    press_left.pointer.x = 300;
+    press_left.pointer.y = 300;
+    press_left.pointer.left = true;
+    t.guest.update(20, press_left);
+    press_left.pointer.left = false;
+    for (int i = 0; i < 3; ++i) t.guest.update(20, press_left);
+    check(t.guest.frontend().page() == Frontend::Page::Multiplayer && !t.guest.match(),
+          "Klick führt zur Mehrspieler-Seite, Verbindung zu");
+}
+
+// Abweichender Stand wird erkannt; verlässt ein Spieler die Partie, gewinnt der andere; geht der Host, endet sie.
+GRUNTZ_TEST_DATA(flow_net_game_desync_and_leaving) {
+    const auto start = [](Two& t) {
+        auto door = std::make_unique<net::MemoryAcceptor>();
+        net::MemoryAcceptor* d = door.get();
+        t.host.host_game(std::move(door), kNetMap);
+        t.guest.join_game(d->connect());
+        if (!t.in_lobby()) return false;
+        // Nur die beiden Menschen: Plätze 3 und 4 niemand.
+        for (int seat = 2; seat < 4; ++seat)
+            for (int i = 0; i < 4; ++i) click(t.host, "SEAT" + std::to_string(seat + 1));
+        return t.host.start_net_game() && t.playing();
+    };
+    {
+        Two t(game_dir);
+        check(start(t), "Partie zu zweit");
+        play(t, 100);
+        check(t.same_state(), "gleich nach 100 Zügen");
+        // An der Senke vorbei ändern: ab jetzt laufen die Stände auseinander.
+        for (const GruntInfo& g : t.guest.level()->game().grunts())
+            if (g.alive) {
+                t.guest.level()->game().give_tool(g.id, "SHOVEL");
+                break;
+            }
+        check(t.until([&] { return !t.host.level() && !t.guest.level(); }, 50), "beide Seiten brechen ab");
+        check(t.host.frontend().net_message().find("Out of sync") == 0 &&
+                  t.guest.frontend().net_message().find("Out of sync") == 0 && !t.host.match() && !t.guest.match(),
+              "Meldung Out of sync auf beiden");
+        shot(t.guest, "out-of-sync.bmp");
+    }
+    {
+        Two t(game_dir);
+        check(start(t), "Partie zu zweit");
+        // Der Mitspieler verlässt die Partie über Esc und Yes: sein Team scheidet aus, der Host gewinnt.
+        SessionInput esc;
+        esc.escape = true;
+        t.guest.update(20, SessionInput());
+        t.guest.update(20, esc);
+        check(click(t.guest, "YES") && !t.guest.level() && !t.guest.match() &&
+                  t.guest.frontend().page() == Frontend::Page::Multiplayer,
+              "Mitspieler zurück im Menü");
+        check(t.until([&] { return t.host.frontend().state() == Frontend::State::Booty; }, 50),
+              "der Host kommt auf die Statistik");
+        check(t.host.last_booty().teams[0].winner, "und hat gewonnen");
+    }
+    {
+        Two t(game_dir);
+        check(start(t), "Partie zu zweit");
+        SessionInput esc;
+        esc.escape = true;
+        t.host.update(20, SessionInput());
+        t.host.update(20, esc);
+        check(click(t.host, "YES") && !t.host.match(), "Host verlässt die Partie");
+        check(t.until([&] { return !t.guest.level(); }) &&
+                  t.guest.frontend().net_message() == "The host closed the game.",
+              "Mitspieler zurück im Menü mit Grund");
+    }
+}
+
+// Die Karte des Hosts muss zur eigenen passen, und nur Battlez-Karten aus dem Archiv werden geladen.
+GRUNTZ_TEST_DATA(flow_net_map_checks) {
+    const GameData data(game_dir);
+    uint32_t size = 0, hash = 0;
+    check(net_map_identity(data, kNetMap, size, hash) && size > 1000, "eigene Karte erkannt");
+    check(!net_map_allowed(data, "AREA1/WORLDZ/LEVEL1.WWD") && !net_map_allowed(data, "C:/WINDOWS/WIN.INI") &&
+              !net_map_allowed(data, "GAME/MULTI/../../AREA1/WORLDZ/LEVEL1.WWD") &&
+              !net_map_allowed(data, "GAME/MULTI/GIBT ES NICHT.WWD") && !net_map_allowed(data, "game/multi/x.wwd"),
+          "andere Pfade werden abgelehnt");
+    for (const std::string& map :
+         {std::string(kNetMap), std::string("GAME/MULTI/GIBT ES NICHT.WWD"), std::string("AREA1/WORLDZ/LEVEL1.WWD")}) {
+        auto door = std::make_unique<net::MemoryAcceptor>();
+        net::MemoryAcceptor* d = door.get();
+        net::MatchHost fake(std::move(door), "Eve");
+        Session guest(data, 640, 480, nullptr);
+        guest.join_game(d->connect());
+        const SessionInput idle;
+        for (int i = 0; i < 10; ++i) {
+            fake.poll(20);
+            guest.update(20, idle);
+        }
+        fake.set_map(map);
+        fake.start(size, map == kNetMap ? hash + 1 : hash);  // falsche Prüfsumme bzw. falsche Karte
+        for (int i = 0; i < 20; ++i) {
+            fake.poll(20);
+            guest.update(20, idle);
+        }
+        check(!guest.level() && !guest.match() && guest.frontend().net_message() == "Your copy of the map differs." &&
+                  fake.take_left() == std::vector<int>{1},
+              "abgelehnt: " + map);
+    }
+}
+
+// Menüseiten: HOST und JOIN sind wählbar, die Felder nehmen Tasten an.
+GRUNTZ_TEST_DATA(flow_net_menu) {
+    const GameData data(game_dir);
+    Session s(data, 640, 480, nullptr);
+    s.set_net("Ann", 0, true);
+    s.jump_to("main");
+    const SessionInput idle;
+    s.update(16, idle);
+    check(click(s, "MULTIPLAYER") && s.frontend().page() == Frontend::Page::Multiplayer, "MULTIPLAYER wählbar");
+    shot(s, "mehrspieler.bmp");
+    check(click(s, "JOIN") && s.frontend().page() == Frontend::Page::NetJoin, "JOIN");
+    const auto type = [&](std::initializer_list<int> keys, bool shift = false) {
+        for (const int k : keys) {
+            SessionInput in;
+            in.keys = {k};
+            in.pointer.shift = shift;
+            s.update(16, in);
+        }
+    };
+    type({'1', '2', '7', 0xBE, key::Num0, key::NumDecimal, '0', 0xBE, '1', 'X', key::Back});
+    check(s.frontend().net_address() == "127.0.0.1", "Adresse getippt: " + s.frontend().net_address());
+    check(click(s, "NAME"), "Feld Name");
+    type({key::Back, key::Back, key::Back});
+    type({'Z'}, true);
+    type({'E', 'D'});
+    check(s.frontend().net_name() == "Zed", "Name getippt: " + s.frontend().net_name());
+    shot(s, "join.bmp");
+    check(click(s, "BACK") && click(s, "HOST") && s.frontend().page() == Frontend::Page::NetHost, "HOST");
+    check(s.frontend().net_maps().size() == 8 && s.frontend().net_maps().front().find("GAME/MULTI/") == 0,
+          "acht Karten aus GAME/MULTI");
+    shot(s, "host.bmp");
+    // Beitritt zu einem Port, auf dem niemand lauscht (nur 127.0.0.1): sauber zurück ins Menü.
+    check(!s.join_game(std::string("127.0.0.1:99999")) && !s.match(), "unmöglicher Port abgelehnt");
+}
+
+// Derselbe Ablauf über echte Sockets auf 127.0.0.1.
+GRUNTZ_TEST_DATA(flow_net_game_tcp) {
+    Two t(game_dir);
+    t.sockets = true;
+    std::string error;
+    std::unique_ptr<net::TcpListener> door = net::TcpListener::open(0, true, error);
+    check(door != nullptr, "lauscht auf 127.0.0.1 " + error);
+    if (!door) return;
+    const uint16_t port = door->port();
+    check(t.host.host_game(std::move(door), kNetMap), "Host");
+    check(t.guest.join_game("127.0.0.1:" + std::to_string(port)), "Beitritt über TCP");
+    check(t.in_lobby(), "Lobby");
+    check(t.host.start_net_game() && t.playing(), "Partie läuft");
+    play(t, 600);
+    check(t.guest.match() && t.guest.match()->turns_done() >= 600, "600 Züge über TCP");
+    check(t.same_state(), "gleiche Prüfsumme");
+}

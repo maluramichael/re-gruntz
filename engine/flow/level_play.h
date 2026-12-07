@@ -5,6 +5,7 @@
 // Ambient-Geräusche ab. Aufbau und Belege: docs/module-flow.md.
 #include <algorithm>
 #include <cstdint>
+#include <functional>
 #include <map>
 #include <memory>
 #include <set>
@@ -55,14 +56,25 @@ public:
     // Lädt das Level (Archivpfad mit .WWD, oder eine Datei auf der Platte, die nicht im Archiv liegt: eigene Level
     // aus <Spielordner>/Custom) und baut Logik und Ansicht. sink darf nullptr sein (stumm).
     // side_bar: Seitenleiste rechts und eigener Mauszeiger (Karte 3263); das Spielfeld ist dann 160 Pixel schmaler.
+    // local_team: das Team, das hier spielt und angezeigt wird (Netzspiel, sonst 0).
     LevelPlay(const GameData& data, const std::string& level_path, int view_w, int view_h, SoundSink* sink,
-              bool side_bar = false, const Game::BattleSetup* battle = nullptr);
+              bool side_bar = false, const Game::BattleSetup* battle = nullptr, int local_team = 0);
     ~LevelPlay();
     LevelPlay(const LevelPlay&) = delete;
     LevelPlay& operator=(const LevelPlay&) = delete;
 
     void update(int ms, const LevelInput& in);
     void draw(Surface& target);
+    // Netzspiel (Karte 3440): statt game().tick rechnet ticker (der Lockstep der Session). Mit ticker hält nichts mehr
+    // das Spiel an. idle_step ist ein Bild ohne Eingaben, während eine Rückfrage oder Menüseite offen ist.
+    void set_ticker(std::function<void(int)> ticker) { ticker_ = std::move(ticker); }
+    bool networked() const { return bool(ticker_); }
+    void idle_step(int ms);
+    // Namen der Plätze für Meldungen und Statistik; Meldung oben im Spielfeld für ms, Status steht bis zur Änderung.
+    void set_team_name(int team, const std::string& name);
+    void set_notice(const std::string& text, int ms);
+    void set_status(const std::string& text) { status_ = text; }
+    const std::string& status() const { return status_; }
 
     // Kamera (Weltpixel der linken oberen Bildecke), wird auf das Level begrenzt.
     void set_camera(int x, int y);
@@ -194,6 +206,7 @@ private:
     };
 
     void handle_pointer(const LevelInput& in);
+    void advance(int ms);  // Spiel weiterrechnen und alles Sichtbare und Hörbare nachziehen
     void show_target(int wx, int wy, bool use_tool);
     void apply_changes();
     void settle();  // nach game_.tick: Ansicht, Ereignisse, Posen, Hilfetext, Kontrollpunkt
@@ -276,6 +289,10 @@ private:
     std::string level_intro_, level_theme_;
     bool curse_music_ = false;
     void update_curses();
+    std::function<void(int)> ticker_;
+    std::string team_names_[4] = {"Player", "Zed", "Serra", "Jebediah"};  // Platznamen wie im Setup (FUN_00415dc0)
+    std::string status_;
+    int64_t armed_ms_ = 0;  // wann vorgemerkt wurde (im Netzspiel kommt die Auswahl erst später an)
     // Meldung oben im Spielfeld (Battlez: "X was conquered by Y!", 5 s), erst ab dem zweiten Bild Schrift.
     std::string notice_;
     int64_t notice_until_ms_ = -1;

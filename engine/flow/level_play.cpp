@@ -74,7 +74,7 @@ float ambient_rect_volume(float base, const WwdRect& rect, int mid_x, int mid_y)
 }
 
 LevelPlay::LevelPlay(const GameData& data, const std::string& level_path, int view_w, int view_h, SoundSink* sink,
-                     bool side_bar, const Game::BattleSetup* battle)
+                     bool side_bar, const Game::BattleSetup* battle, int local_team)
     : data_(data),
       path_(level_path),
       level_(load_level(data, level_path)),
@@ -89,17 +89,21 @@ LevelPlay::LevelPlay(const GameData& data, const std::string& level_path, int vi
     const size_t number_at = path_.rfind("LEVEL");
     const bool quest = data.find(level_path) && number_at != std::string::npos;
     game_.load(data, level_, quest ? std::atoi(path_.c_str() + number_at + 5) : 0);
+    game_.set_local_team(local_team);
     if (game_.is_battle())
         game_.start_battle(
             battle ? *battle : Game::BattleSetup{});  // Karte 3406: ohne Angabe Mensch gegen drei Computer (normal)
-    if (bar_) bar_->sync(game_);                      // Zeilen der Statz-Seite mit den Gruntz des Levelstarts
+    if (bar_) {
+        bar_->set_view_team(game_.local_team());
+        bar_->sync(game_);  // Zeilen der Statz-Seite mit den Gruntz des Levelstarts
+    }
     area_ = game_.rules().area();
     totals_ = count_level_totals(level_);
     set_camera(level_.start_x - play_w() / 2, level_.start_y - view_h / 2);
     if (game_.is_battle()) {
         // Battlez-Karten haben keinen Startpunkt: die Kamera beginnt bei den eigenen Gruntz.
         for (const GruntInfo& g : game_.grunts())
-            if (g.team == 0) {
+            if (g.team == game_.local_team()) {
                 set_camera(g.tile.x * Game::kTileSize - play_w() / 2, g.tile.y * Game::kTileSize - view_h / 2);
                 break;
             }
@@ -108,10 +112,11 @@ LevelPlay::LevelPlay(const GameData& data, const std::string& level_path, int vi
              level_path.c_str(), level_.name.c_str(), area_, game_.grunts().size(), totals_.coins, totals_.letters,
              view_->animated_objects());
 
-    // Forts: Heimatfort (H) und Tab; in Battlez zuerst das eigene (Team 0), sonst in Levelreihenfolge.
+    // Forts: Heimatfort (H) und Tab; in Battlez zuerst das eigene, sonst in Levelreihenfolge.
     for (int pass = 0; pass < 2; ++pass)
         for (const WwdObject& o : level_.main_plane().objects)
-            if (o.logic == "ExitTrigger" && ((o.smarts == 0) == (pass == 0))) forts_.push_back(tile_at(o.x, o.y));
+            if (o.logic == "ExitTrigger" && ((o.smarts == game_.local_team()) == (pass == 0)))
+                forts_.push_back(tile_at(o.x, o.y));
     if (sink_) {
         // Levelmusik: Intro einmal, dann Thema (audio/sound_table.h, Dizgruntled Game.ts getMap).
         // Eigene Level haben keinen Archivpfad: Musik der ersten Stufe ihres Gebiets (eigene Wahl).
@@ -237,7 +242,14 @@ void LevelPlay::update(int ms, const LevelInput& in) {
         if (!found) follow_id_ = 0;
     }
     handle_pointer(in);
-    game_.tick(uint32_t(ms));
+    advance(ms);
+}
+
+void LevelPlay::advance(int ms) {
+    if (ticker_)
+        ticker_(ms);
+    else
+        game_.tick(uint32_t(ms));
     update_curses();
     settle();
     grunt_animation_sounds();
@@ -245,11 +257,26 @@ void LevelPlay::update(int ms, const LevelInput& in) {
     update_ambient();
 }
 
+void LevelPlay::idle_step(int ms) {
+    ui_ms_ += (std::max)(0, ms);
+    frame_sounds_.clear();
+    advance((std::max)(0, ms));
+}
+
+void LevelPlay::set_team_name(int team, const std::string& name) {
+    if (team >= 0 && team < 4 && !name.empty()) team_names_[team] = name;
+}
+
+void LevelPlay::set_notice(const std::string& text, int ms) {
+    notice_ = text;
+    notice_until_ms_ = int64_t(game_.time_ms()) + ms;
+}
+
 // Flüche (docs/module-battlez.md): solange einer läuft, spielt CURSE.XMI; danach kommt die Levelmusik zurück.
 void LevelPlay::update_curses() {
     if (!game_.is_battle() || !sink_) return;
     bool any = false;
-    for (int k = 0; k < 4; ++k) any |= game_.curse_remaining(0, k) > 0;
+    for (int k = 0; k < 4; ++k) any |= game_.curse_remaining(game_.local_team(), k) > 0;
     if (any == curse_music_) return;
     curse_music_ = any;
     if (any)
@@ -262,7 +289,7 @@ void LevelPlay::update_curses() {
 // Gegenstände bleiben sichtbar), Minikamera (nur ein Ausschnitt von 192 x 192 Pixeln, FUN_004d8a30: Halbmaß 0x60).
 void LevelPlay::draw_curses(Surface& target) {
     const int pw = play_w();
-    if (game_.curse_remaining(0, Game::MiniCam) > 0) {
+    if (game_.curse_remaining(game_.local_team(), Game::MiniCam) > 0) {
         const int bw = (std::min)(192, pw), bh = (std::min)(192, view_h_);
         const int x0 = (pw - bw) / 2, y0 = (view_h_ - bh) / 2;
         const uint32_t black = rgb(0, 0, 0);
@@ -271,7 +298,7 @@ void LevelPlay::draw_curses(Surface& target) {
         target.fill_rect(0, y0, x0, bh, black);
         target.fill_rect(x0 + bw, y0, pw - x0 - bw, bh, black);
     }
-    if (game_.curse_remaining(0, Game::BlackScreen) > 0) {
+    if (game_.curse_remaining(game_.local_team(), Game::BlackScreen) > 0) {
         struct Box {
             int x, y, w, h;
         };
@@ -468,7 +495,7 @@ void LevelPlay::show_target(int wx, int wy, bool use_tool) {
     if (game_.tile(t) < 0) return;
     GruntInfo g;
     const int32_t id = game_.grunt_at(t);
-    const bool enemy = id && game_.grunt(id, g) && g.team != 0 && g.alive;
+    const bool enemy = id && game_.grunt(id, g) && g.team != game_.local_team() && g.alive;
     view_->add_effect(kTargetAni, kTargetImages, tile_center(t.x), tile_center(t.y), int32_t(game_.time_ms()),
                       enemy      ? "#AA0000"
                       : use_tool ? "#0066FF"
@@ -686,6 +713,7 @@ void LevelPlay::use_slot(Armed slot, const GruntInfo& g) {
     } else {
         armed_ = slot;
         armed_grunt_ = g.id;
+        armed_ms_ = ui_ms_;
     }
 }
 
@@ -722,7 +750,7 @@ void LevelPlay::handle_pointer(const LevelInput& in) {
                 armed_ = Armed::None;
         }
     }
-    if (armed_ != Armed::None) {
+    if (armed_ != Armed::None && (!ticker_ || ui_ms_ - armed_ms_ > 600)) {
         const std::vector<int32_t> sel = game_.selection();
         if (sel.size() != 1 || sel.front() != armed_grunt_) armed_ = Armed::None;
     }
@@ -815,7 +843,7 @@ void LevelPlay::handle_pointer(const LevelInput& in) {
                 // Spiel).
                 GruntInfo g;
                 const int32_t id = bar_ ? game_.grunt_at(tile_at(wx0, wy0)) : 0;
-                if (id && game_.grunt(id, g) && g.team == 0 && g.alive) {
+                if (id && game_.grunt(id, g) && g.team == game_.local_team() && g.alive) {
                     game_.select(id);
                     action_grunt_ = id;
                     box_x_ = (std::max)(0, (std::min)(play_w() - kActionW, a.x0 - kActionW / 2));
@@ -834,6 +862,7 @@ void LevelPlay::apply_changes() {
     // Mehrere Änderungen derselben Kachel in einem Bild der Reihe nach (docs/module-game.md).
     for (const TileChange& c : game_.take_tile_changes()) view_->set_tile(c.x, c.y, c.tile);
     for (const ObjectChange& c : game_.take_object_changes()) {
+        if (c.only_team >= 0 && c.only_team != game_.local_team()) continue;
         if (c.kind == ObjectChange::Kind::Moved) {
             view_->move_item(c.item_id, c.x, c.y);
         } else if (c.kind == ObjectChange::Kind::Recolor) {
@@ -866,6 +895,7 @@ void LevelPlay::play_at(const std::string& path, int x, int y, float gain) {
 
 void LevelPlay::handle_events() {
     for (const GameEvent& e : game_.take_events()) {
+        if (e.only_team >= 0 && e.only_team != game_.local_team()) continue;  // Antwort an ein anderes Team
         switch (e.kind) {
             case GameEventKind::Sound:
                 play_at(e.sound, e.x, e.y);
@@ -878,7 +908,8 @@ void LevelPlay::handle_events() {
                 float volume = 0, pan = 0;
                 sound_position(e.x, e.y, cam_x(), cam_y(), view_w_, view_h_, volume, pan);
                 GruntInfo info;
-                if (game_.grunt(e.grunt_id, info) && info.team == 0) volume = (std::max)(volume, kVoiceMinVolume);
+                if (game_.grunt(e.grunt_id, info) && info.team == game_.local_team())
+                    volume = (std::max)(volume, kVoiceMinVolume);
                 gs.voice = volume >= 0.01f ? sink_->play(e.sound, volume, pan, false) : 0;
                 break;
             }
@@ -887,18 +918,19 @@ void LevelPlay::handle_events() {
                     log_line("Effekt nicht ladbar: %s (%s)", e.animation.c_str(), e.images.c_str());
                 break;
             case GameEventKind::Conquered: {
-                // detail "<Verlierer> <Sieger>": Platzname wie im Setup (FUN_00415dc0), Meldung FUN_0043f510.
-                static const char* const kNames[4] = {"Player", "Zed", "Serra", "Jebediah"};
+                // detail "<Verlierer> <Sieger>": Meldung FUN_0043f510.
                 const int loser = e.detail.size() >= 1 ? e.detail[0] - '0' : 0;
                 const int winner = e.detail.size() >= 3 ? e.detail[2] - '0' : 0;
                 if (loser >= 0 && loser < 4 && winner >= 0 && winner < 4) {
-                    notice_ = std::string(kNames[loser]) + " was conquered by " + kNames[winner] + "!";
+                    notice_ = team_names_[loser] + " was conquered by " + team_names_[winner] + "!";
                     notice_until_ms_ = int64_t(e.time_ms) + 5000;
                 }
                 break;
             }
             case GameEventKind::Help:
-                help_pending_ = help_string(uint32_t(std::strtoul(e.detail.c_str(), nullptr, 10)));
+                // Ein Hilfetext hält das Spiel an, das geht im Netzspiel nicht.
+                help_pending_ =
+                    ticker_ ? std::string() : help_string(uint32_t(std::strtoul(e.detail.c_str(), nullptr, 10)));
                 if (!help_pending_.empty()) help_due_ms_ = int64_t(e.time_ms) + kHelpDelayMs;
                 // fall through: Aufhebe-Animation wie bei Pickup
             case GameEventKind::Pickup:
@@ -908,7 +940,7 @@ void LevelPlay::handle_events() {
                 break;
             case GameEventKind::Death: {
                 GruntInfo info;
-                if (game_.grunt(e.grunt_id, info) && info.team == 0) ++deaths_;
+                if (game_.grunt(e.grunt_id, info) && info.team == game_.local_team()) ++deaths_;
                 break;
             }
             case GameEventKind::SecretLevel:
@@ -1037,7 +1069,7 @@ void LevelPlay::update_ambient() {
 void LevelPlay::draw(Surface& target) {
     target.clear(rgb(0, 0, 0));
     int shake_x = 0, shake_y = 0;
-    if (game_.curse_remaining(0, Game::ScreenShake) > 0) {
+    if (game_.curse_remaining(game_.local_team(), Game::ScreenShake) > 0) {
         // Zufälliger Versatz bis 6 Pixel, alle 45 ms neu (FUN_004ec2f0(30000, 6, 6, 0, 45)); aus der Levelzeit
         // abgeleitet.
         const uint32_t n = (game_.time_ms() / 45u) * 2654435761u;
@@ -1095,7 +1127,7 @@ void LevelPlay::draw_cursor(Surface& target) {
     } else if (grab_baked_) {
         // Der gegriffene Grunt zappelt am Zeiger (Dizgruntled dragGrunt: CURSORZ/FLAILINGGRUNT).
         const std::string dir = "GAME/IMAGEZ/CURSORZ/FLAILINGGRUNT";
-        if (const Sprite* s = sprites_.frame(dir, frame_of(dir), "ORANGE"))
+        if (const Sprite* s = sprites_.frame(dir, frame_of(dir), team_color_name(game_.local_team())))
             target.blit_anchored(*s, last_pointer_.x, last_pointer_.y);
     } else {
         const std::string dir = cursor_set();
@@ -1127,7 +1159,7 @@ void LevelPlay::draw_range_line(Surface& target) {
 bool LevelPlay::own_grunt_screen(int n, int& x, int& y) const {
     std::vector<int32_t> ids;
     for (const GruntInfo& g : game_.grunts())
-        if (g.team == 0 && g.alive) ids.push_back(g.id);
+        if (g.team == game_.local_team() && g.alive) ids.push_back(g.id);
     std::sort(ids.begin(), ids.end());
     if (n < 1 || size_t(n) > ids.size()) return false;
     for (const GruntPose& p : poses_) {
@@ -1166,14 +1198,13 @@ void LevelPlay::ensure_notice_font() {
 }
 
 void LevelPlay::draw_notice(Surface& target) {
-    if (notice_.empty()) return;
-    if (int64_t(game_.time_ms()) >= notice_until_ms_) {
-        notice_.clear();
-        return;
-    }
+    if (!notice_.empty() && int64_t(game_.time_ms()) >= notice_until_ms_) notice_.clear();
+    if (notice_.empty() && status_.empty()) return;
     ensure_notice_font();
     if (!help_font_) return;
-    help_font_->draw_centered(target, play_w() / 2, 14, notice_, rgb(255, 216, 0), 2);
+    if (!notice_.empty()) help_font_->draw_centered(target, play_w() / 2, 14, notice_, rgb(255, 216, 0), 2);
+    if (!status_.empty())
+        help_font_->draw_centered(target, play_w() / 2, 20 + help_font_->height(), status_, rgb(255, 255, 255), 2);
 }
 
 void LevelPlay::load_texts() {
@@ -1377,11 +1408,13 @@ BootyStats LevelPlay::booty() const {
     b.deaths = deaths_;
     if (game_.is_battle()) {
         b.battle = true;
+        b.local_team = game_.local_team();
+        for (int t = 0; t < 4; ++t) b.names[t] = team_names_[t];
         for (int t = 0; t < 4; ++t) {
             const Game::BattleTeamInfo i = game_.battle_team(t);
             BootyStats::TeamStats& s = b.teams[t];
             s.in_game = i.in_game;
-            s.winner = i.in_game && !i.defeated && game_.state() == GameState::Won && i.difficulty < 0;
+            s.winner = game_.winner() == t && i.difficulty < 0;
             s.forts = i.forts;
             s.kills = i.kills;
             s.gruntz = i.made;

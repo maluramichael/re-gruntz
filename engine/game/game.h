@@ -158,6 +158,7 @@ public:
     bool valid_command(const GameCommand& c) const;
     // Prüfsumme über den Spielzustand (ohne Ereignisse und alles Lokale), gegen Auseinanderlaufen im Netzspiel.
     uint32_t checksum() const;
+    int winner() const;  // Battlez: Team, das übrig ist; -1 offen oder keines
     // Spielt in diesem Level ein Mensch dieses Team? Questz: Team 0. Battlez: ein Platz ohne Computer.
     bool is_human(int team) const;
     // Das lokale Team gibt auf: seine Gruntz sprengen sich, es scheidet aus (nur Battlez).

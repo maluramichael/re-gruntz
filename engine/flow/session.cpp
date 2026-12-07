@@ -11,6 +11,7 @@
 #include "core/log.h"
 #include "flow/autopilot.h"
 #include "flow/keys.h"
+#include "flow/net_game.h"
 #include "flow/save_game.h"
 #include "gfx/surface.h"
 #include "scene/sprite_cache.h"
@@ -96,7 +97,7 @@ void Session::set_save_file(const std::string& path) {
 }
 
 bool Session::save_game() {
-    if (!level_ || save_path_.empty()) return false;
+    if (!level_ || level_->networked() || save_path_.empty()) return false;
     const bool ok = write_save_game(save_path_, level_->save_state());
     log_line(ok ? "Spielstand gespeichert: %s" : "Spielstand nicht schreibbar: %s", save_path_.c_str());
     if (ok) frontend_.set_can_load(true);
@@ -108,6 +109,7 @@ bool Session::load_game() {
 }
 
 bool Session::load_game_from(const std::string& path) {
+    if (match_) return false;  // im Netzspiel wird nicht geladen
     SaveGame s;
     if (!read_save_game(path, s)) return false;
     enter_level(s.level_path);
@@ -139,6 +141,25 @@ FrontendResult Session::step_frontend(int ms, const SessionInput& in) {
         fi.up |= k == key::Up;
         fi.down |= k == key::Down;
         fi.enter |= k == key::Enter;
+        // Tasten zu Zeichen für die Felder im Mehrspieler (Windows-Tastencodes).
+        if (k == key::Back)
+            fi.backspace = true;
+        else if (k >= '0' && k <= '9')
+            fi.typed += char(k);
+        else if (k >= 'A' && k <= 'Z')
+            fi.typed += char(in.pointer.shift ? k : k - 'A' + 'a');
+        else if (k >= key::Num0 && k <= key::Num9)
+            fi.typed += char('0' + (k - key::Num0));
+        else if (k == 0xBE)  // VK_OEM_PERIOD, mit Umschalt ':' (deutsche Tastatur)
+            fi.typed += in.pointer.shift ? ':' : '.';
+        else if (k == 0xBA && in.pointer.shift)  // VK_OEM_1, US-Tastatur ':'
+            fi.typed += ':';
+        else if (k == key::NumDecimal)
+            fi.typed += '.';
+        else if (k == key::Minus || k == 0x6D)  // 0x6D VK_SUBTRACT
+            fi.typed += '-';
+        else if (k == key::Space)
+            fi.typed += ' ';
     }
     const FrontendResult r = frontend_.update(ms, fi);
     for (const std::string& s : frontend_.take_sounds())
@@ -179,12 +200,12 @@ void Session::apply_options() {
 }
 
 void Session::record() {
-    if (level_ && !record_path_.empty() && !write_save_game(record_path_, level_->save_state()))
+    if (level_ && !level_->networked() && !record_path_.empty() && !write_save_game(record_path_, level_->save_state()))
         log_line("Aufnahme nicht schreibbar: %s", record_path_.c_str());
 }
 
 bool Session::script_action(const ScriptStep& step) {
-    if (!level_) return false;
+    if (!level_ || level_->networked()) return false;  // Entwicklerhilfen würden die Stände auseinanderlaufen lassen
     if (step.kind == ScriptStep::Kind::Teleport) return teleport_first_grunt(*level_, TilePos{step.v[0], step.v[1]});
     const int32_t id = first_own_grunt(level_->game());
     return id && level_->game().give_tool(id, step.text);
@@ -192,6 +213,7 @@ bool Session::script_action(const ScriptStep& step) {
 
 Session::~Session() {
     record();
+    close_match();
     level_.reset();
     if (sink_) sink_->stop_all();
 }
@@ -207,11 +229,12 @@ bool Session::jump_to(const std::string& target) {
 }
 
 void Session::start_level(const std::string& level_path) {
+    close_match();
     enter_level(level_path);
 }
 
 bool Session::restart_level() {
-    if (!level_) return false;
+    if (!level_ || level_->networked()) return false;
     const std::string path = level_->path();
     log_line("Level %s neu", path.c_str());
     if (sink_) sink_->stop_all();
@@ -222,7 +245,7 @@ bool Session::restart_level() {
 }
 
 bool Session::restart_from_checkpoint() {
-    if (!level_ || !level_->restore_checkpoint()) return false;
+    if (!level_ || level_->networked() || !level_->restore_checkpoint()) return false;
     set_paused(false);
     end_timer_ms_ = -1;
     return true;
@@ -325,6 +348,7 @@ void Session::enter_level(const std::string& level_path) {
 void Session::leave_level(bool booty) {
     if (!level_) return;
     paused_ = false;
+    const bool net = level_->networked();
     if (level_->state() == GameState::Won) level_completed();
     // Nach dem letzten Level das Finale (danach der Bootybildschirm; Reihenfolge vermutet).
     const bool final_level = level_->state() == GameState::Won && level_->path() == "AREA8/WORLDZ/LEVEL32.WWD";
@@ -334,6 +358,7 @@ void Session::leave_level(bool booty) {
             last_booty_.stage = (n - 1) % 4 + 1;
             last_booty_.warp_letters = warp_letters((n - 1) / 4 + 1);
         }
+        last_booty_.net = net;
         log_line("Level %s beendet (%s): %d ms, Münzen %d von %d, Geheimnisse %d von %d, %d Tode",
                  level_->path().c_str(), level_->state() == GameState::Won ? "geschafft" : "verloren",
                  last_booty_.time_ms, last_booty_.coins, last_booty_.coins_total, last_booty_.secrets,
@@ -341,7 +366,18 @@ void Session::leave_level(bool booty) {
         frontend_.show_booty(last_booty_);
     } else {
         log_line("Level %s verlassen", level_->path().c_str());
-        frontend_.show_menu();
+        if (net)
+            frontend_.show_multiplayer(std::string());
+        else
+            frontend_.show_menu();
+    }
+    if (net && booty) {
+        // Die Verbindung bleibt bis zum Verlassen der Statistik (update_net).
+        net_finished_ = true;
+        net_sim_.reset();
+        level_->set_ticker(nullptr);
+    } else if (net) {
+        close_match();
     }
     level_.reset();
     if (sink_) sink_->stop_all();
@@ -367,6 +403,7 @@ void Session::update_music() {
 
 void Session::update(int ms, const SessionInput& in) {
     if (quit_) return;
+    if (match_) update_net(ms);
     // Nach einem Wechsel zwischen Level und Menü zählen Tasten erst nach dem Loslassen (kein Durchklicken, Esc im
     // Level führt nicht gleich eine Menüseite zurück).
     if (!input_armed_ && !in.pointer.left && !in.pointer.right && !in.escape) input_armed_ = true;
@@ -399,10 +436,12 @@ void Session::update(int ms, const SessionInput& in) {
     }
 
     if (level_) {
+        const bool net = level_->networked();
         if (frontend_.over_level()) {
-            // Optionz oder Hilfe über dem Level: das Spiel steht, bis die Seite zu ist.
+            // Optionz oder Hilfe über dem Level: das Spiel steht, bis die Seite zu ist (im Netzspiel läuft es weiter).
             step_frontend(ms, eff);
             if (!frontend_.over_level()) input_armed_ = false;
+            net_idle(ms);
             return;
         }
         const bool esc_press = eff.escape && !escape_was_down_;
@@ -412,10 +451,13 @@ void Session::update(int ms, const SessionInput& in) {
             const LevelPlay::Answer a = level_->quit_dialog_input(eff.pointer);
             if (a == LevelPlay::Answer::Yes) {
                 leave_level(false);
-            } else if (a == LevelPlay::Answer::No || esc_press) {
+                return;
+            }
+            if (a == LevelPlay::Answer::No || esc_press) {
                 level_->close_quit_dialog();
                 input_armed_ = false;
             }
+            net_idle(ms);
             return;
         }
         if (esc_press && level_->close_overlay()) {
@@ -423,6 +465,7 @@ void Session::update(int ms, const SessionInput& in) {
         } else if (esc_press) {
             level_->open_quit_dialog(eff.pointer);
             log_line("Esc: Rückfrage zum Verlassen");
+            net_idle(ms);
             return;
         }
         const SideBar::Action bar = level_->bar_input(eff.pointer);
@@ -433,14 +476,17 @@ void Session::update(int ms, const SessionInput& in) {
         }
         if (bar == SideBar::Action::Options || bar == SideBar::Action::Help) {
             open_over_level(bar == SideBar::Action::Help);
+            net_idle(ms);
             return;
         }
+        // Im Netzspiel gibt es weder Pause noch Speichern, Laden oder Neustart.
         if (bar == SideBar::Action::Save) save_game();
         if (bar == SideBar::Action::Load && load_game()) return;
-        if (bar == SideBar::Action::Destruct && !paused_ && level_->game().command_destruct()) log_line("Destruct");
+        if (bar == SideBar::Action::Destruct && !paused_ && !net && level_->game().command_destruct())
+            log_line("Destruct");
         const bool pause_press = eff.pause && !pause_was_down_;
         pause_was_down_ = eff.pause;
-        if (pause_press || bar == SideBar::Action::Pause) {
+        if (!net && (pause_press || bar == SideBar::Action::Pause)) {
             set_paused(!paused_);
             log_line(paused_ ? "Pause" : "weiter");
         }
@@ -466,6 +512,8 @@ void Session::update(int ms, const SessionInput& in) {
         for (const std::string& r : level_->take_requests()) {
             if (r == "save")
                 save_game();
+            else if (r == "load" && net)
+                continue;
             else if (r == "load" && load_game())
                 return;
             else if (r == "music" || r == "sfx" || r == "voice")
@@ -484,17 +532,12 @@ void Session::update(int ms, const SessionInput& in) {
             }
             log_line("Geheimlevel %s liegt nicht im Archiv", secret.c_str());
         }
-        if (level_->state() == GameState::Won) {
-            leave_level(true);
-        } else if (level_->state() == GameState::Lost) {
-            if (end_timer_ms_ < 0) end_timer_ms_ = 0;
-            end_timer_ms_ += ms;
-            if (end_timer_ms_ >= kLostDelayMs) leave_level(true);
-        }
+        check_level_end(ms);
         return;
     }
 
     const FrontendResult r = step_frontend(ms, eff);
+    net_action(r);
     if (r.action == FrontendResult::Action::Quit) quit_ = true;
     if (r.action == FrontendResult::Action::PlayMovie) play_movies({r.level_path});
     if (r.action == FrontendResult::Action::LoadGame) {
@@ -506,6 +549,23 @@ void Session::update(int ms, const SessionInput& in) {
         pending_level_ = r.level_path;
     }
     update_music();
+}
+
+void Session::check_level_end(int ms) {
+    if (!level_) return;
+    if (level_->state() == GameState::Won) {
+        leave_level(true);
+    } else if (level_->state() == GameState::Lost) {
+        if (end_timer_ms_ < 0) end_timer_ms_ = 0;
+        end_timer_ms_ += ms;
+        if (end_timer_ms_ >= kLostDelayMs) leave_level(true);
+    }
+}
+
+void Session::net_idle(int ms) {
+    if (!level_ || !level_->networked()) return;
+    level_->idle_step(ms);
+    check_level_end(ms);
 }
 
 void Session::draw(Surface& target) {

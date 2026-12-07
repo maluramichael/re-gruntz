@@ -18,7 +18,6 @@ const char kBar[] = "GAME/IMAGEZ/STATUSBAR/";
 // Mitte der Leiste: 80 Pixel rechts der linken Kante, 240 von oben (Dizgruntled: Leiste bei 1104/240, Bild 1184 breit).
 constexpr int kMidX = SideBar::kWidth / 2, kMidY = 240;
 // Teamfarbe der Öfen, des Brunnens und der Maschine (Dizgruntled palette 'ORANGE').
-const char kTeam[] = "ORANGE";
 
 struct TabInfo {
     SideBar::Tab tab;
@@ -175,7 +174,7 @@ int SideBar::bar_row_y(int i, bool statz) const {
 void SideBar::sync(const Game& game) {
     std::vector<int32_t> own;
     for (const GruntInfo& g : game.grunts())
-        if (g.team == 0) own.push_back(g.id);
+        if (g.team == game.local_team()) own.push_back(g.id);
     // Wer stirbt, behält seine Zeile mit Totenkopf (Spielhilfe "Statz Page").
     for (int32_t& id : rows_)
         if (id && std::find(own.begin(), own.end(), id) == own.end() && !game.fallen(id)) id = 0;
@@ -329,19 +328,18 @@ void SideBar::draw(Surface& s, int left, const Game& game, int warpstones) {
     for (const TabInfo& t : kTabs)
         put(s, t.dir, t.tab == Tab::Multiplayer && !game.is_battle() ? 4 : t.tab == tab_ ? 3 : 1, t.dx, kTabY);
 
+    const std::string team = team_color_name(game.local_team());  // Teile in der Farbe des eigenen Teams
     switch (tab_) {
         case Tab::Gruntz: {
-            put(s, "TABZ/GRUNTZTAB/WELLGOO", 2, 40, 199, kTeam);
+            put(s, "TABZ/GRUNTZTAB/WELLGOO", 2, 40, 199, team);
             // Goo im Brunnen: das obere Bild je aufgesaugter Pfütze 45 Pixel höher (Dizgruntled schneidet es auf
             // diese Höhe zu; hier steht es ganz, nur höher, eigene Vereinfachung).
-            // Mehr als voll (4) zeigt der Brunnen nicht, auch wenn während des Kochens schon neues Goo dazukam.
-            if (const int goo = (std::min)(game.goo(), 4); goo > 0)
-                put(s, "TABZ/GRUNTZTAB/WELLGOO", 1, 40, 197 - goo * 45 / 2, kTeam);
+            if (const int goo = game.goo(); goo > 0) put(s, "TABZ/GRUNTZTAB/WELLGOO", 1, 40, 197 - goo * 45 / 2, team);
             // Battlez: der Brunnen füllt sich von selbst, 0 bis 100 (bei 100 backt ein Grunt); volle Höhe wie vier
             // Pfützen.
             else if (game.is_battle())
-                if (const int well = game.battle_team(0).well; well > 0)
-                    put(s, "TABZ/GRUNTZTAB/WELLGOO", 1, 40, 197 - well * 90 / 100, kTeam);
+                if (const int well = game.battle_team(game.local_team()).well; well > 0)
+                    put(s, "TABZ/GRUNTZTAB/WELLGOO", 1, 40, 197 - well * 90 / 100, team);
             int taken = -1;  // Ofen des Grunts am Zeiger
             if (carried_) {
                 if (carried_oven_ >= 0 && game.oven(carried_oven_)) taken = carried_oven_;
@@ -350,7 +348,7 @@ void SideBar::draw(Surface& s, int left, const Game& game, int warpstones) {
             }
             for (int i = 0; i < Game::kOvens; ++i)
                 put(s, "TABZ/GRUNTZTAB/GRUNTOVEN", i != taken && game.oven(i) ? 26 : 1, kOvenX, kOvenY + i * kOvenStep,
-                    kTeam);
+                    team);
             put(s, "TABZ/GRUNTZTAB/WELL", 1, 34, 91);
             put(s, "TABZ/GRUNTZTAB/WELLTEXT", 1, 40, 228);
             put(s, "TABZ/GRUNTZTAB/TITLETEXT", 1, kTitleX, kTitleY);
@@ -367,8 +365,8 @@ void SideBar::draw(Surface& s, int left, const Game& game, int warpstones) {
             put(s, "TABZ/RESOURCETAB/WINDOWBACKGROUND", 1, kNextDx, kNextDy);
             const std::string next = game.next_megaphone_item();
             if (!next.empty()) put(s, chip("GREYCHIPZ", next), 1, kNextDx, kNextDy);
-            put(s, "TABZ/RESOURCETAB/MACHINE", kJarFrame, kJarDx, kJarDy, kTeam);
-            put(s, "TABZ/RESOURCETAB/MACHINE", 1, -47, -15, kTeam);
+            put(s, "TABZ/RESOURCETAB/MACHINE", kJarFrame, kJarDx, kJarDy, team);
+            put(s, "TABZ/RESOURCETAB/MACHINE", 1, -47, -15, team);
             const std::vector<std::string> slots = game.machine_slots();
             for (int i = 0; i < int(slots.size()); ++i) {
                 if (slots[size_t(i)].empty() || i == drag_slot_) continue;

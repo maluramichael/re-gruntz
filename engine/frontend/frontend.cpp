@@ -318,7 +318,13 @@ bool Frontend::jump_to(const std::string& target) {
         enter_page(Page::Custom);
     else if (target == "battlez")
         enter_page(Page::Battlez);
-    else if (target == "battlesetup") {
+    else if (target == "host") {
+        focus_ = "NAME";
+        enter_page(Page::NetHost);
+    } else if (target == "join") {
+        focus_ = "ADDRESS";
+        enter_page(Page::NetJoin);
+    } else if (target == "battlesetup") {
         scan_battlez_levels();
         if (battlez_paths_.size() < 2) return false;
         battle_pending_ = battlez_paths_[1];
@@ -416,6 +422,11 @@ std::string Frontend::page_dir() const {
         case Page::BattleSetup:
             name = "SINGLEPLAYER";
             break;
+        case Page::NetHost:
+        case Page::NetJoin:
+        case Page::NetLobby:
+            name = "MULTIPLAYER";
+            break;
     }
     return std::string(kMenuImages) + "/" + name;
 }
@@ -469,6 +480,9 @@ std::string Frontend::title_dir() const {
     if (page_ == Page::Options) return std::string(kMenuImages) + "/MAINMENU/OPTIONZ";
     if (page_ == Page::Custom) return std::string(kMenuImages) + "/SINGLEPLAYER/CUSTOMLEVELZ";
     if (page_ == Page::Battlez || page_ == Page::BattleSetup) return std::string(kMenuImages) + "/SINGLEPLAYER/BATTLEZ";
+    if (page_ == Page::NetHost || (page_ == Page::NetLobby && lobby_.host))
+        return std::string(kMenuImages) + "/MULTIPLAYER/HOST";
+    if (page_ == Page::NetJoin || page_ == Page::NetLobby) return std::string(kMenuImages) + "/MULTIPLAYER/JOIN";
     if (page_ == Page::Area)
         return page_dir() + "/" +
                (area_ == 0 ? std::string("TRAININGTITLE") : "AREA" + std::to_string(area_) + "TITLE");
@@ -498,6 +512,44 @@ void Frontend::scan_custom_levels() {
 }
 
 void Frontend::scan_battlez_levels() {
+    scan_maps("GAME/BATTLEZ", battlez_paths_, battlez_areas_);
+}
+
+const std::vector<std::string>& Frontend::net_maps() {
+    if (net_maps_.empty()) scan_maps("GAME/MULTI", net_maps_, net_map_areas_);
+    return net_maps_;
+}
+
+void Frontend::set_net_lobby(const NetLobbyView& v) {
+    if (state_ != State::Menu || page_ != Page::NetLobby) {
+        lobby_ = v;
+        enter_page(Page::NetLobby);
+    } else if (!(lobby_ == v)) {
+        lobby_ = v;
+        layout_page();
+    }
+}
+
+void Frontend::show_multiplayer(const std::string& message) {
+    net_message_ = message;
+    over_level_ = false;
+    input_armed_ = false;
+    enter_page(Page::Multiplayer);
+}
+
+void Frontend::type_text(const std::string& typed, bool backspace) {
+    const bool address = focus_ == "ADDRESS";
+    std::string& field = address ? net_address_ : net_name_;
+    const size_t max = address ? 64 : 16;
+    if (backspace && !field.empty()) field.pop_back();
+    for (const char c : typed) {
+        const bool letter = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9');
+        if (field.size() < max && (letter || c == '.' || c == '-' || (address ? c == ':' : c == ' '))) field += c;
+    }
+    layout_page();
+}
+
+void Frontend::scan_maps(const char* dir, std::vector<std::string>& paths, std::vector<int>& areas) {
     // Die Übungskarte zuerst, dann nach der Zahl im Kopf ("Gruntz - Battlez n"); GAME/MULTI hat dieselben Karten.
     struct Entry {
         int order;
@@ -505,9 +557,9 @@ void Frontend::scan_battlez_levels() {
         int area;
     };
     std::vector<Entry> found;
-    battlez_paths_.clear();
-    battlez_areas_.clear();
-    for (const RezEntry* e : data_.list("GAME/BATTLEZ")) {
+    paths.clear();
+    areas.clear();
+    for (const RezEntry* e : data_.list(dir)) {
         if (e->path.size() < 4 || e->path.compare(e->path.size() - 4, 4, ".WWD") != 0) continue;
         try {
             const ByteView bytes = data_.data(*e);
@@ -526,8 +578,8 @@ void Frontend::scan_battlez_levels() {
     }
     std::stable_sort(found.begin(), found.end(), [](const Entry& a, const Entry& b) { return a.order < b.order; });
     for (const Entry& f : found) {
-        battlez_paths_.push_back(f.path);
-        battlez_areas_.push_back(f.area);
+        paths.push_back(f.path);
+        areas.push_back(f.area);
     }
 }
 
@@ -552,7 +604,7 @@ void Frontend::layout_page() {
     switch (page_) {
         case Page::Main:
             add_button("SINGLEPLAYER", true);
-            add_button("MULTIPLAYER", false);
+            add_button("MULTIPLAYER", true);
             add_button("OPTIONZ", true);
             add_button("MOVIEZ", true);
             add_button("HELP", true);
@@ -579,8 +631,35 @@ void Frontend::layout_page() {
             add_button("BACK", true);
             break;
         case Page::Multiplayer:
-            add_button("HOST", false);
-            add_button("JOIN", false);
+            add_button("HOST", !net_maps().empty());
+            add_button("JOIN", !net_maps().empty());
+            add_button("BACK", true);
+            break;
+        case Page::NetHost: {
+            add_text_button("NAME", "NAME: " + net_name_, true);
+            for (size_t i = 0; i < net_maps().size(); ++i) {
+                std::string name = net_maps_[i].substr(net_maps_[i].find_last_of('/') + 1);
+                if (name.size() > 4) name.resize(name.size() - 4);
+                add_text_button("HOSTMAP" + std::to_string(i + 1), name, true);
+            }
+            add_button("BACK", true);
+            break;
+        }
+        case Page::NetJoin:
+            add_text_button("NAME", "NAME: " + net_name_, true);
+            add_text_button("ADDRESS", "ADDRESS: " + net_address_, true);
+            add_text_button("CONNECT", "CONNECT", !net_address_.empty());
+            add_button("BACK", true);
+            break;
+        case Page::NetLobby:
+            if (!lobby_.connecting) {
+                add_text_button("MAP", "MAP: " + lobby_.map, lobby_.host);
+                for (int i = 0; i < 4; ++i)
+                    add_text_button("SEAT" + std::to_string(i + 1), std::to_string(i + 1) + ": " + lobby_.seats[i],
+                                    lobby_.host && i > 0);
+                add_text_button("MAXGRUNTZ", "MAX GRUNTZ: " + std::to_string(lobby_.max_gruntz), lobby_.host);
+                if (lobby_.host) add_text_button("START", "START", lobby_.can_start);
+            }
             add_button("BACK", true);
             break;
         case Page::Moviez:
@@ -629,10 +708,15 @@ void Frontend::layout_page() {
         }
     }
 
+    const int count = int(buttons_.size());
+    if (hover_ >= count) hover_ = -1;
+    if (pressed_ >= count) pressed_ = -1;
+
     const Sprite* t = sprites_.frame(title_dir(), 1);
     title_rect_ = Rect{};
+    const bool net_page = page_ == Page::NetHost || page_ == Page::NetJoin || page_ == Page::NetLobby;
     // Seiten des Originals: feste Abstände ab der Überschrift.
-    if (page_ != Page::Custom && page_ != Page::Battlez && page_ != Page::BattleSetup) {
+    if (page_ != Page::Custom && page_ != Page::Battlez && page_ != Page::BattleSetup && !net_page) {
         if (t) title_rect_ = Rect{(kScreenW - t->width) / 2, kTitleTop, t->width, t->height};
         int y = kTitleTop + title_rect_.h / 2 * 2 + kTitleGap;
         for (Button& b : buttons_) {
@@ -646,7 +730,7 @@ void Frontend::layout_page() {
     const int margin = 16;
     if (t) title_rect_ = Rect{(kScreenW - t->width) / 2, margin, t->width, t->height};
     const int top = title_rect_.y + title_rect_.h + margin;
-    const int bottom = kScreenH - 16;
+    const int bottom = kScreenH - (net_page ? 36 : 16);  // Netzseiten: unten eine Statuszeile
     int total = 0;
     for (const Button& b : buttons_) total += b.r.h;
     const int n = int(buttons_.size());
@@ -730,6 +814,7 @@ FrontendResult Frontend::click(const Button& b) {
     FrontendResult r;
     const std::string& id = b.id;
     if (id == "BACK") {
+        if (page_ == Page::NetLobby) r.action = FrontendResult::Action::NetLeave;
         go_back();
         return r;
     }
@@ -783,6 +868,39 @@ FrontendResult Frontend::click(const Button& b) {
             }
             break;
         case Page::Multiplayer:
+            if (id == "HOST" || id == "JOIN") {
+                focus_ = id == "HOST" ? "NAME" : "ADDRESS";
+                net_message_.clear();
+                enter_page(id == "HOST" ? Page::NetHost : Page::NetJoin);
+            }
+            break;
+        case Page::NetHost:
+        case Page::NetJoin:
+            if (id == "NAME" || id == "ADDRESS") {
+                focus_ = id;
+                layout_page();
+            } else if (id == "CONNECT") {
+                r.action = FrontendResult::Action::JoinGame;
+                r.level_path = net_address_;
+            } else if (id.compare(0, 7, "HOSTMAP") == 0) {
+                const size_t n = size_t(std::atoi(id.c_str() + 7)) - 1;
+                if (n < net_maps_.size()) {
+                    r.action = FrontendResult::Action::HostGame;
+                    r.level_path = net_maps_[n];
+                }
+            }
+            break;
+        case Page::NetLobby:
+            if (id == "MAP")
+                r.action = FrontendResult::Action::NetMap;
+            else if (id == "MAXGRUNTZ")
+                r.action = FrontendResult::Action::NetMaxGruntz;
+            else if (id == "START")
+                r.action = FrontendResult::Action::NetStart;
+            else if (id.compare(0, 4, "SEAT") == 0) {
+                r.action = FrontendResult::Action::NetSeat;
+                r.value = id[4] - '1';
+            }
             break;
         case Page::Options: {
             if (id == "SKIPINTRO") {
@@ -866,6 +984,12 @@ void Frontend::go_back() {
         case Page::Area:
             enter_page(Page::Questz);
             break;
+        case Page::NetHost:
+        case Page::NetJoin:
+        case Page::NetLobby:
+            net_message_.clear();
+            enter_page(Page::Multiplayer);
+            break;
     }
 }
 
@@ -905,6 +1029,16 @@ FrontendResult Frontend::update(int ms, const FrontendInput& in) {
             }
             break;
         case State::Menu: {
+            if (input_armed_ && (page_ == Page::NetHost || page_ == Page::NetJoin) &&
+                (!in.typed.empty() || in.backspace))
+                type_text(in.typed, in.backspace);
+            // Enter nach dem Tippen der Adresse verbindet, ohne dass die Maus auf CONNECT stehen muss.
+            if (enter_press && hover_ < 0 && page_ == Page::NetJoin && !net_address_.empty()) {
+                sound(kSoundActivate);
+                result.action = FrontendResult::Action::JoinGame;
+                result.level_path = net_address_;
+                break;
+            }
             if (mx != last_mouse_x_ || my != last_mouse_y_ || press || release) {
                 int hover = -1;
                 for (int i = 0; i < int(buttons_.size()); ++i) {
@@ -946,10 +1080,12 @@ FrontendResult Frontend::update(int ms, const FrontendInput& in) {
                 }
             }
             if (esc_press && state_ == State::Menu) {
-                if (page_ == Page::Main)
+                if (page_ == Page::Main) {
                     result.action = FrontendResult::Action::Quit;
-                else
+                } else {
+                    if (page_ == Page::NetLobby) result.action = FrontendResult::Action::NetLeave;
                     go_back();
+                }
             }
             break;
         }
@@ -979,7 +1115,9 @@ FrontendResult Frontend::update(int ms, const FrontendInput& in) {
         case State::Booty:
             if (time_ms_ >= kBootyLockMs && (press || esc_press || enter_press)) {
                 sound(kSoundActivate);
-                if (custom_started_)
+                if (booty_.net)
+                    enter_page(Page::Multiplayer);
+                else if (custom_started_)
                     enter_page(Page::Custom);
                 else
                     enter_page(Page::Area, area_);
@@ -1069,7 +1207,17 @@ void Frontend::draw_menu(Surface& s, int ox, int oy) {
             s.blit(*img, ox + b.r.x + shift, oy + b.r.y + shift);
         }
         if (hot) draw_cursor_coin(s, ox + b.r.x - 30, oy + b.r.y + b.r.h / 2);
+        // Schreibmarke hinter dem Feld, in das getippt wird, blinkend (die Spielschrift hat kein "_").
+        if ((page_ == Page::NetHost || page_ == Page::NetJoin) && b.id == focus_ && (clock_ms_ / 500) % 2 == 0)
+            s.fill_rect(ox + b.r.x + b.r.w + 4, oy + b.r.y + b.r.h / 4, 3, b.r.h / 2, rgb(255, 255, 255));
     }
+
+    // Mehrspieler: Statuszeile unten (warum eine Verbindung endete, was die Lobby meldet).
+    const std::string& status = page_ == Page::NetLobby ? lobby_.info : net_message_;
+    const bool net_page =
+        page_ == Page::Multiplayer || page_ == Page::NetHost || page_ == Page::NetJoin || page_ == Page::NetLobby;
+    if (net_page && font_small_ && !status.empty())
+        font_small_->draw_centered(s, ox + kScreenW / 2, oy + kScreenH - 34, status, rgb(255, 216, 0), 2);
 
     // Versionsangabe unten links (Original: TINY.FNT, reines Gelb ohne Schatten bei 5, 453).
     if (font_tiny_ && !version_.empty()) font_tiny_->draw(s, ox + 5, oy + 453, version_, rgb(255, 255, 0));
@@ -1172,7 +1320,8 @@ void Frontend::draw_battle_booty(Surface& s, int ox, int oy) {
     if (const Sprite* b = pcx("STATEZ/BOOTY/SCREENZ/MULTI.PCX")) s.blit(*b, ox, oy);
     const uint32_t yellow = rgb(255, 216, 0), white = rgb(255, 255, 255);
     if (font_large_)
-        font_large_->draw_shadowed(s, ox + 60, oy + 24, booty_.teams[0].winner ? "Victory!" : "Battle Statz", yellow);
+        font_large_->draw_shadowed(s, ox + 60, oy + 24,
+                                   booty_.teams[booty_.local_team & 3].winner ? "Victory!" : "Battle Statz", yellow);
     if (!font_medium_) return;
     static const char* const kNames[4] = {"Player", "Zed", "Serra", "Jebediah"};
     static const uint32_t kColors[4] = {rgb(255, 150, 0), rgb(40, 210, 40), rgb(90, 130, 255), rgb(240, 50, 50)};
@@ -1184,7 +1333,11 @@ void Frontend::draw_battle_booty(Surface& s, int ox, int oy) {
         const BootyStats::TeamStats& st = booty_.teams[t];
         if (!st.in_game) continue;
         const int x = first + c * width;
-        font_medium_->draw_shadowed(s, x, oy + 110, kNames[t], kColors[t]);
+        const std::string name = booty_.names[t].empty() ? std::string(kNames[t]) : booty_.names[t];
+        // Lange Spielernamen in der kleinen Schrift, sonst liefen sie in die Nachbarspalte.
+        const BitmapFont* f =
+            font_small_ && font_medium_->text_width(name) > width - 4 ? font_small_.get() : font_medium_.get();
+        f->draw_shadowed(s, x, oy + 110, name, kColors[t]);
         if (st.winner) font_medium_->draw_shadowed(s, x, oy + 135, "Winner", yellow);
         const int values[7] = {st.forts, st.kills, st.gruntz, st.tools, st.toys, st.powerups, st.curses};
         for (int r = 0; r < 7; ++r)

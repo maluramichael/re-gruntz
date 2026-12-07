@@ -62,6 +62,10 @@ public:
     virtual void leave() = 0;
     // Name dessen, auf den gewartet wird (Anzeige).
     virtual std::string waiting_for() const = 0;
+    // Mit Grund abbrechen (z. B. die eigene Karte passt nicht).
+    void reject(Reason r) {
+        if (phase_ != Phase::Closed) fail(r);
+    }
 
     Phase phase() const { return phase_; }
     Reason reason() const { return reason_; }
