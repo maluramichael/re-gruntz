@@ -1,17 +1,19 @@
-Network play, drawn projectiles and the rest of the original interface.
+Closer to the original, checked level by level against the running game.
 
-**New**
-- Multiplayer over TCP: HOST and JOIN, up to four players, computer opponents in the free places. It is not compatible with the original DirectPlay network game and has only been tried on one machine so far.
-- Rocks, gun hat, nerf gun, welder and boomerang shots are now visible.
-- Side tabs, grunt cam, and a status bar that can be moved and minimized.
-- Toy and wing bars, end of level statistics, WARP letters, menu keys, voice volume, destruct button, five grunt ovens.
-- A code check (format, lint, address sanitizer) now runs on every push.
+**Checked against the original** (docs/original-vergleich.md)
+- Start screen and sound at level start now match in 32 of 36 campaign levels: music choice, ambient sounds, side bar positions, Warpstone pieces, puddle colours, forts, pickups, spotlights and the drifting background.
+- Walking takes the same time and paths as the original in 30 of 36 levels.
+- Self-running bridges and traps have a head start from the loading screen.
 
 **Fixed**
-- `[` and `]` work on German keyboards.
-- After a Battlez match the statistics screen returns to the map list.
+- Held and multi switches no longer stay down when the grunt on them dies.
+- Delay and duration only apply to timer and secret switches.
+- The nerf ball knocks back a grunt that an arrow is pushing.
 
-**Changed**
-- The minimap shows average tile colours again. Version 0.2.0 computed the original colours by interpreting functions of your `Gruntz.exe`; that was removed.
+**Automated play**
+- An autopilot using only player commands wins 23 of 36 levels (automated run, not played by hand). The other levels are not solved yet.
+
+**Testing**
+- Test windows are created off screen; every test case has a time limit.
 
 You need your own copy of Gruntz. No game data is included. The setup is not signed, so Windows SmartScreen warns on the first start.
