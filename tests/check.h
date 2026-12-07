@@ -3,6 +3,9 @@
 // und prüft mit check(bedingung, text). Fälle bekommen das Spielverzeichnis als Argument.
 // GRUNTZ_TEST_DATA(name) für Fälle, die die Spieldaten brauchen: ohne <spielverzeichnis>/GRUNTZ.REZ werden sie
 // übersprungen und als "skipped" gemeldet, nicht als bestanden (re-sacredgold tests/check.h).
+// GRUNTZ_TEST_ORIGINAL(name) für Vergleiche mit Aufnahmen des Originals (docs/original-vergleich.md): braucht neben
+// den Spieldaten den Ordner <spielverzeichnis>/../orig-ref/level. Ohne ihn "skipped_original"; tools/progress.py
+// behält dann die zuletzt aufgezeichnete Zahl.
 #include <string>
 #include <vector>
 
@@ -15,6 +18,7 @@ struct Registry {
         const char* name;
         TestFn fn;
         bool needs_data;
+        bool needs_original;
     };
     static std::vector<Entry>& all() {
         static std::vector<Entry> entries;
@@ -23,8 +27,8 @@ struct Registry {
 };
 
 struct Registrar {
-    Registrar(const char* name, TestFn fn, bool needs_data = false) {
-        Registry::all().push_back({name, fn, needs_data});
+    Registrar(const char* name, TestFn fn, bool needs_data = false, bool needs_original = false) {
+        Registry::all().push_back({name, fn, needs_data, needs_original});
     }
 };
 
@@ -46,5 +50,10 @@ void progress(const std::string& key, long long done, long long total);
 #define GRUNTZ_TEST_DATA(name)                                             \
     static void name(const std::string& game_dir);                         \
     static ::gruntz::test::Registrar name##_registrar(#name, &name, true); \
+    static void name([[maybe_unused]] const std::string& game_dir)
+
+#define GRUNTZ_TEST_ORIGINAL(name)                                               \
+    static void name(const std::string& game_dir);                               \
+    static ::gruntz::test::Registrar name##_registrar(#name, &name, true, true); \
     static void name([[maybe_unused]] const std::string& game_dir)
 // NOLINTEND(bugprone-macro-parentheses)

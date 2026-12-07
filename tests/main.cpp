@@ -39,7 +39,8 @@ std::string exe_dir() {
     return cut == std::string::npos ? std::string(".") : p.substr(0, cut);
 }
 
-void write_results(const std::vector<std::pair<std::string, bool>>& cases, const std::vector<std::string>& skipped) {
+void write_results(const std::vector<std::pair<std::string, bool>>& cases, const std::vector<std::string>& skipped,
+                   const std::vector<std::string>& skipped_original) {
     const std::string path = exe_dir() + "\\test-results.json";
     FILE* f = std::fopen(path.c_str(), "wb");
     if (!f) return;
@@ -50,6 +51,9 @@ void write_results(const std::vector<std::pair<std::string, bool>>& cases, const
     std::fprintf(f, "\n  },\n  \"skipped\": [");
     for (size_t i = 0; i < skipped.size(); ++i)
         std::fprintf(f, "%s\n    \"%s\"", i ? "," : "", json_escape(skipped[i]).c_str());
+    std::fprintf(f, "\n  ],\n  \"skipped_original\": [");
+    for (size_t i = 0; i < skipped_original.size(); ++i)
+        std::fprintf(f, "%s\n    \"%s\"", i ? "," : "", json_escape(skipped_original[i]).c_str());
     std::fprintf(f, "\n  ],\n  \"progress\": {");
     size_t i = 0;
     for (const auto& kv : g_progress)
@@ -91,13 +95,21 @@ int main(int argc, char** argv) {
     const DWORD attr = GetFileAttributesA((game + "/GRUNTZ.REZ").c_str());
     const bool have_data = attr != INVALID_FILE_ATTRIBUTES && !(attr & FILE_ATTRIBUTE_DIRECTORY);
     if (!have_data) std::printf("Keine Spieldaten in %s: Fälle mit Spieldaten werden übersprungen\n", game.c_str());
+    // Aufnahmen des Originals (GRUNTZ_TEST_ORIGINAL), nur lokal neben den Spieldaten.
+    const DWORD ref = GetFileAttributesA((game + "/../orig-ref/level").c_str());
+    const bool have_original = have_data && ref != INVALID_FILE_ATTRIBUTES && (ref & FILE_ATTRIBUTE_DIRECTORY);
     std::vector<std::pair<std::string, bool>> cases;
-    std::vector<std::string> skipped;
+    std::vector<std::string> skipped, skipped_original;
     for (const Registry::Entry& e : Registry::all()) {
         if (!filter.empty() && std::string(e.name).find(filter) == std::string::npos) continue;
         if (e.needs_data && !have_data) {
             std::printf("== %s (übersprungen, braucht Spieldaten)\n", e.name);
             skipped.push_back(e.name);
+            continue;
+        }
+        if (e.needs_original && !have_original) {
+            std::printf("== %s (übersprungen, braucht Aufnahmen des Originals)\n", e.name);
+            skipped_original.push_back(e.name);
             continue;
         }
         std::printf("== %s\n", e.name);
@@ -106,7 +118,7 @@ int main(int argc, char** argv) {
         if (leaked > 0) check(false, std::string(e.name) + ": Speicherleck, " + std::to_string(leaked) + " Byte");
         cases.emplace_back(e.name, g_failures == before);
     }
-    if (filter.empty()) write_results(cases, skipped);
+    if (filter.empty()) write_results(cases, skipped, skipped_original);
     std::printf("%s (%d Fehler)\n", g_failures ? "FEHLGESCHLAGEN" : "BESTANDEN", g_failures);
     return g_failures ? 1 : 0;
 }
