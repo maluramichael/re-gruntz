@@ -3122,33 +3122,45 @@ struct Game::Impl {
             slide(e, (dx > 0) - (dx < 0), (dy > 0) - (dy < 0));
         }
     }
-    // Wohin ein Stoß einen Grunt bringen kann: wie ein Schritt, aber Wasser hält nicht auf (Spielhilfe "Boxing
-    // Glovez": von Brücken, in Löcher, auf Stacheln). Gilt für alle Stöße (Handschuh, Schwammpistole, Tornado).
-    bool knockable(const Grunt& e, TilePos to) const {
-        if (!valid(to) || !can_move_between(e.tile, to) || has(to, kTraitNogo | kTraitSolid)) return false;
+    // Wohin ein Stoß einen Grunt von from aus bringen kann: wie ein Schritt, aber Wasser hält nicht auf (Spielhilfe
+    // "Boxing Glovez": von Brücken, in Löcher, auf Stacheln). Gilt für alle Stöße (Handschuh, Schwammpistole, Tornado).
+    bool knockable(const Grunt& e, TilePos from, TilePos to) const {
+        if (!valid(to) || !can_move_between(from, to) || has(to, kTraitNogo | kTraitSolid)) return false;
         const int32_t o = occ[size_t(index(to))];
         return o == 0 || o == e.id;
     }
-    // AttackController.getSlideTarget: eine Kachel weg, nicht mit Schwerkraftstiefeln.
+    // AttackController.getSlideTarget: eine Kachel weg, nicht mit Schwerkraftstiefeln. Auch ein Grunt mitten im Schritt
+    // wird gestoßen (Hilfebuch Level 29 bei (77,64), Karte 3584): von der Zielkachel des Schritts aus (wie
+    // Dizgruntled, dessen coord dann schon die Zielkachel ist), von einem Pfeil aus, der ihn gerade schiebt, aber vom
+    // Pfeil aus ("when he is on an arrow, he will still be knocked back"; nur so führt der Anfang von Level 29 über
+    // den Pfeil bei (75,61)). Wer schon rutscht, rutscht erst zu Ende (vermutet).
     void slide(Grunt& e, int dx, int dy) {
-        if (e.tool != "GRAVITYBOOTZ" && !e.moving) {
-            const TilePos slide{e.tile.x + dx, e.tile.y + dy};
-            if (knockable(e, slide)) {
-                exit_tile(e);
-                if (!e.alive()) return;
-                enter_tile(e, slide);
-                e.moving = true;
-                e.sliding = true;
-                e.move_to = slide;
-                e.move_start = now;
-                e.move_rate = kKnockBack;
-                schedule(kKnockBack, Task{TaskKind::KnockBackDone, e.id, 0, slide, 0});
-                if (e.action != GruntAction::Struck) {  // war beschäftigt: Rutschen trotzdem zu Ende bringen
-                    ++e.gen;
-                    set_action(e, GruntAction::Struck, 1);
-                    schedule_grunt(e, uint32_t(tool_info(e.tool).struck_delay), TaskKind::FinishStruck);
-                }
-            }
+        if (e.tool == "GRAVITYBOOTZ" || (e.moving && e.sliding)) return;
+        const bool stepping = e.moving;
+        Facing arrow = e.facing;
+        const TilePos from = !stepping || TileRules::arrow_direction(tile_at(e.tile), arrow) ? e.tile : e.move_to;
+        const TilePos to{from.x + dx, from.y + dy};
+        if (!knockable(e, from, to)) return;
+        if (stepping) {
+            // Der Schritt hat die Startkachel schon verlassen: nur die Belegung zurücknehmen.
+            if (occ[size_t(index(e.move_to))] == e.id) occ[size_t(index(e.move_to))] = 0;
+            e.tile = from;
+            e.moving = false;
+        } else {
+            exit_tile(e);
+            if (!e.alive()) return;
+        }
+        enter_tile(e, to);
+        e.moving = true;
+        e.sliding = true;
+        e.move_to = to;
+        e.move_start = now;
+        e.move_rate = kKnockBack;
+        schedule(kKnockBack, Task{TaskKind::KnockBackDone, e.id, 0, to, 0});
+        if (e.action != GruntAction::Struck) {  // war beschäftigt: Rutschen trotzdem zu Ende bringen
+            ++e.gen;
+            set_action(e, GruntAction::Struck, 1);
+            schedule_grunt(e, uint32_t(tool_info(e.tool).struck_delay), TaskKind::FinishStruck);
         }
     }
     // Spielhilfe "Toyz": ein Treffer beendet das Spielen. Ein bekommenes Spielzeug ist damit weg, die eigene, noch
