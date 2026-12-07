@@ -1,0 +1,19 @@
+{
+  "$schema": "https://recomp.fyi/schema/v1.json",
+  "game": "Gruntz",
+  "wikidata": "Q3118214",
+  "system": "PC (Windows)",
+  "type": "port",
+  "status": "playable",
+  "project": "re-gruntz",
+  "original": {
+    "revision": "1.01",
+    "sha1": "7eefc925c42e6dd3a7a0e45ce7ba9faf81f84da9"
+  },
+  "approach": "Own C++ engine, rebuilt from the game data, open format notes and static analysis of the executable. Reads your own game files, contains no original code.",
+  "notes": "Campaign, Battlez, menus and network play are in place; start screens and sounds are compared with the running original. Not yet played through by hand: an autopilot using real player commands wins part of the levels. Network play is untested across two machines.",
+  "help": ["playtesting", "bug reports"],
+  "maintainers": [{ "name": "maluramichael", "link": "https://github.com/maluramichael" }],
+  "targets": ["Windows"],
+  "links": [{ "label": "Project page", "url": "https://malura.de/projekte/re-gruntz" }]
+}
