@@ -58,7 +58,7 @@ Das belegt "gewinnbar", nicht "so spielt man es": Die Wege enthalten Umwege und 
 
 ## Stand je Level
 
-14 von 36 Leveln gewonnen. Davon 13 am Stück vom Hauptmenü an (Training 1 bis Level 9), 1 direkt gestartet. Ein direkter Start ist eine Hilfe im Sinn von Handbuch 30, weil die Level davor fehlen.
+15 von 36 Leveln gewonnen. Davon 15 am Stück vom Hauptmenü an (Training 1 bis Level 11), 0 direkt gestartet. Ein direkter Start ist eine Hilfe im Sinn von Handbuch 30, weil die Level davor fehlen.
 
 Zu keinem offenen Level ist ein Fehler der Engine belegt. Die Gründe beschreiben, wo der Wegsucher stehen blieb; ob dahinter ein Fehler steckt, ist damit nicht ausgeschlossen. Mehr je Level in [loesungsweg.md](loesungsweg.md).
 
@@ -77,7 +77,7 @@ Zu keinem offenen Level ist ein Fehler der Engine belegt. Die Gründe beschreibe
 | Level 7 | gewonnen | `11_level07.route` |
 | Level 8 | gewonnen | `12_level08.route` |
 | Level 9 | gewonnen | `13_level09.route` |
-| Level 10 | offen: Ein Grunt mit Gauntletz im Osten (36,19), der zweite im Nordwesten mit Dreirad. Kampfschäden begrenzen den Weg. | |
+| Level 10 | gewonnen | `14_level10.route` |
 | Level 11 | gewonnen | `15_level11.route` |
 | Level 12 | offen: Bis zu vier eigene Gruntz, ein gebackener mit Gauntletz (20,16). Endteil nicht gefunden. | |
 | Level 13 | offen: Zwei gebackene Gruntz in der Mitte, Startgrunt verloren. Endteil nicht gefunden. | |

@@ -557,11 +557,70 @@ Das Pyramidenfeld schaltet zuerst die Rollkugel im Takt, später ein zweiter Gru
 
 ## Level 10
 
-Offen. Aus Daten gelesen: Karte 46x46, 2 eigene Gruntz, 14 Gegner, Fort (39,42), Warpstein (31,22), Kontrollpunkte verlangen BOMB, GAUNTLETZ, GOOBER, SHOVEL, Gefahren und Technik: ObjectDropper, RollingBall, StaticHazard, Teleporter.
+Gefahren, aus Komplettlösung (https://gooroosgruntz.info/3TT2.html). Karte 46x46, 2 eigene Gruntz, 14 Gegner, Fort (39,42), Warpstein (31,22), Kontrollpunkte verlangen BOMB, GAUNTLETZ, GOOBER, SHOVEL, Gefahren und Technik: ObjectDropper, RollingBall, StaticHazard, Teleporter.
 
-Ein Grunt mit Gauntletz im Osten (36,19), der zweite im Nordwesten mit Dreirad. Kampfschäden begrenzen den Weg.
+Abweichungen: Der Vulkan muss gebrochen werden (die Lösung führt ihn als optional, ohne ihn kommt der erste Grunt aber nicht weiter). Den zweiten Boxhandschuh-Verteidiger umgeht die Route, statt ihn zu töten. Münzen und Geheimnisse sind ausgelassen.
 
-Komplettlösung, noch nicht nachgefahren: https://gooroosgruntz.info/3TT2.html
+1. Grunt 1 zu BIGWHEEL (5,7)
+2. Grunt 1 gibt Spielzeug BIGWHEEL an Gegner 10 (Defender) bei (10,4)
+3. Grunt 1 zu MEGAPHONEZ (19,9)
+4. Grunt 1 bekommt aus der Maschine GAUNTLETZ
+5. Grunt 1 (GAUNTLETZ) auf Riesenfels (21,5)
+6. Grunt 1 greift Gegner 5 an (Defender, SHIELD) bei (24,5)
+7. Grunt 1 (GAUNTLETZ) auf Fels oder Ziegel (31,3)
+8. Grunt 1 zu Schalter SWITCH_RSTEP (31,3)
+9. Grunt 1 zu HEALTH2 (33,2)
+10. Grunt 1 (GAUNTLETZ) auf Fels oder Ziegel (29,10)
+11. Grunt 1 zu Schalter SWITCH_GHOLD (29,11)
+12. Grunt 2 zu GOOBER (35,10)
+13. Grunt 2 (GOOBER) auf Grunt-Pfütze (41,5)
+14. Grunt 2 (GOOBER) auf Grunt-Pfütze (40,3)
+15. Grunt 2 (GOOBER) auf Grunt-Pfütze (42,17)
+16. Grunt 2 (GOOBER) auf Grunt-Pfütze (23,5)
+17. neuen Grunt auf den Erschaffungspunkt (33,17)
+18. Grunt 2 zu Schalter SWITCH_GHOLD (36,19)
+19. Grunt 17 zu Schalter SWITCH_ONE (30,15)
+20. Grunt 17 zu MEGAPHONEZ (24,16)
+21. Grunt 17 bekommt aus der Maschine SHOVEL
+22. Grunt 17 (SHOVEL) auf Loch (28,12)
+23. Grunt 17 (SHOVEL) auf Loch (22,16)
+24. Grunt 17 zu Schalter SWITCH_CHECK (16,15)
+25. Grunt 2 zu Schalter SWITCH_CHECK (16,14)
+26. Grunt 1 zu Schalter SWITCH_GHOLD_LO (29,11)
+27. Grunt 1 (GAUNTLETZ) auf Fels oder Ziegel (28,11)
+28. Grunt 1 zu Schalter SWITCH_CHECK (16,16)
+29. Grunt 1 zu DEATHTOUCH (6,13)
+30. Grunt 1 greift Gegner 8 an (Defender, SHIELD) bei (3,18)
+31. Grunt 1 greift Gegner 3 an (Defender, SHIELD) bei (3,22)
+32. Grunt 1 greift Gegner 9 an (Defender, SHIELD) bei (5,26)
+33. Grunt 1 (GAUNTLETZ) auf Fels oder Ziegel (11,24)
+34. Grunt 2 zu TOOB (11,24)
+35. Grunt 1 zu HEALTH2 (10,24)
+36. Grunt 2 zu Schalter SWITCH_ONE (4,33)
+37. Grunt 2 zu Schalter SWITCH_BHOLD (2,34)
+38. Grunt 17 zu Schalter SWITCH_YHOLD (21,26)
+39. Grunt 17 (SHOVEL) auf Loch (22,26)
+40. Grunt 17 zu Schalter SWITCH_YHOLD (23,26)
+41. Grunt 1 (GAUNTLETZ) auf Fels oder Ziegel (27,25), ohne zu warten
+42. Grunt 1 zu Schalter SWITCH_GSTEP (27,26)
+43. Grunt 1 greift Gegner 11 an (DumbChaser, GOOBER) bei (29,27)
+44. Grunt 17 zu BOMB (18,33)
+45. Grunt 17 zu Schalter SWITCH_CHECK (13,39)
+46. Grunt 1 zu Schalter SWITCH_CHECK (13,37)
+47. Grunt 17 (BOMB) auf  (5,41), ohne zu warten
+48. Grunt 1 zu Schalter SWITCH_GHOLD (6,41)
+49. Grunt 1 zu HEALTH1 (27,37)
+50. Grunt 1 zu HEALTH1 (31,33)
+51. Grunt 1 (GAUNTLETZ) auf Fels oder Ziegel (32,22)
+52. Grunt 1 greift Gegner 7 an (DumbChaser, GOOBER) bei (33,24)
+53. Grunt 1 (GAUNTLETZ) auf Fels oder Ziegel (32,23), ohne zu warten
+54. Grunt 2 zu Grunt-Pfütze (21,42)
+55. Grunt 2 zu Schalter SWITCH_BSTEP (43,36)
+56. Grunt 1 (GAUNTLETZ) auf Fels oder Ziegel (39,40)
+57. Grunt 1 zu BOMB (33,42)
+58. Grunt 1 (BOMB) auf  (39,39), ohne zu warten
+59. Grunt 2 zu WARPSTONEZ2 (31,22)
+60. Grunt 2 zu Fort (39,42)
 
 ## Level 11
 
