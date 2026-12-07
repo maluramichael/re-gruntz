@@ -1,0 +1,31 @@
+# Level 2. Anfang von Hand, Rest gefunden mit tools/route, gefahren von tests/test_playthrough.cpp.
+wait 8000
+walk 1 5 2
+expect tool 1 SHOVEL
+walk 2 5 6
+walk 1 5 10
+walk 2 7 10
+walk 2 9 12
+go 1 5 24
+attack 2 3
+walk 1 8 28
+walk 2 15 25
+use 1 14 15
+walk 2 14 17
+go 1 14 15
+attack 2 4
+walk 2 14 14
+walk 1 14 17
+walk 1 14 14
+walk 2 16 3
+expect tool 2 GAUNTLETZ
+use 2 17 2
+walk 2 17 2
+expect tool 2 WARPSTONE
+walk 1 20 3
+walk 2 20 4
+until walkable 21 3
+walk 1 29 21
+expect at 1 29 21
+walk 2 25 26
+until won
