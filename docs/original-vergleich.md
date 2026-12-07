@@ -56,7 +56,7 @@ Die 7 beim ersten Vergleich übrigen:
 
 | Level | Befund |
 |---|---|
-| 07, 21 | Zeitgesteuerte Brücken liefen in der Engine erst ab dem Levelstart. Behoben mit Karte 3536 (Abschnitt Vorlauf): 21 zählt seitdem. In 07 ertrinkt der Grunt jetzt in beiden am Ziel, im Original nach der Ankunft, in der Engine im letzten Schritt davor; ankommen und bleiben kann er in keinem, das Level zählt nicht |
+| 07, 21 | Zeitgesteuerte Brücken liefen in der Engine erst ab dem Levelstart. Behoben mit Karte 3536 (Abschnitt Vorlauf): 21 zählt seitdem. In 07 ertrinkt der Grunt jetzt in beiden am Ziel, im Original nach der Ankunft, in der Engine im letzten Schritt davor, weil ihr fester Vorlauf von 3000 ms über den 2375 ms dieser Aufnahme liegt (probeweise mit 2380 ms kommt er an wie im Original). Ankommen und bleiben kann er in keinem, das Level zählt nicht |
 | 14, 25, 28 | Der Grunt stirbt in beiden auf demselben Weg (Todeskachel, Loch, Todeskachel). Zählt nicht, weil niemand ankommt |
 | 23 | In beiden führt der Weg über ein Hilfebuch, die Tafel hält das Spiel an. Zählt nicht, weil niemand ankommt |
 | 24 | In beiden tötet der Küchenschleim den Grunt im ersten Schritt. Zählt nicht |
@@ -65,7 +65,7 @@ Die Ziele von 14, 23, 25, 28 und 24 hat die Engine vor der Korrektur der Wegsuch
 
 ### Vorlauf (Karte 3536)
 
-Die Levelzeit des Originals (`DAT_006464e0`, Summe der Bildzeiten, je Bild höchstens 100 ms) wird beim Laden auf 0 gesetzt (`FUN_004ca230`) und läuft, während der Ladebildschirm auf den Klick wartet. Die Ersatz-DLL liest sie an den Marken mit: 2375 ms beim ersten Bild im Level nach dem üblichen Klick, 6927 ms nach 4 s längerem Warten (`pwsh -File .local/orig-run/tools/vorlauf.ps1 -Level 07 -Extra 0`, ein zweiter Aufruf mit `-Extra 4000`).
+Die Levelzeit des Originals (`DAT_006464e0`, Summe der Bildzeiten, je Bild höchstens 100 ms) wird beim Laden auf 0 gesetzt (`FUN_004ca230`) und läuft, während der Ladebildschirm auf den Klick wartet. Die Ersatz-DLL liest sie an den Marken mit, beim ersten Bild im Level nach dem üblichen Klick: 2375 ms in 07, 3517 ms in 21, in 07 nach 4 s längerem Warten 6927 ms. Der Klick kommt im Versuchsaufbau zu einer festen Uhrzeit, der Unterschied zwischen den Leveln und Läufen ist also die Ladedauer. Aufruf: `pwsh -File .local/orig-run/tools/vorlauf.ps1 -Level 07 -Extra 0` (ein Wert je Aufruf).
 
 Aus dieser Zeit seit dem Laden rechnen (statisch gelesen):
 
@@ -75,7 +75,7 @@ Aus dieser Zeit seit dem Laden rechnen (statisch gelesen):
 | Falle | ab `points` ms: Fenster aus Animation + `AniPad` 500, Pause `damage`, ohne `damage` so lang wie das Fenster (`FUN_004fb8d0`, `FUN_004fc1e0`, `FUN_004fc2d0`) | 23 Level |
 | Rollkugel | Startverzögerung `points` | kein Level hat eine, nicht nachgebaut |
 
-Die Scheinwerfer stehen während des Wartens (an den Aufnahmen aus Karte 3530 gesehen). Regenwolken und Flieger bewegen sich im Code je Bild, der Küchenschleim liest die Levelzeit nicht; sie bekommen keinen Vorlauf (aus dem Code geschlossen, nicht am Original gesehen). Das UFO ist nicht einzeln gelesen. Nebenbei berichtigt: Die Falle ruht `damage` + 500 ms, die Engine hatte 400 (aus Dizgruntled).
+Die Scheinwerfer stehen während des Wartens (an den Aufnahmen aus Karte 3530 gesehen). Regenwolken und Flieger bewegen sich im Code je Bild, der Küchenschleim liest die Levelzeit nicht; sie bekommen keinen Vorlauf (aus dem Code geschlossen, nicht am Original gesehen; die Abwurfpause der Flieger beginnt erst mit dem ersten Abwurf, `FUN_004c5a20`). Das UFO ist nicht einzeln gelesen. Nebenbei berichtigt: Die Falle ruht `damage` + 500 ms, die Engine hatte 400 (aus Dizgruntled).
 
 ### Schrittzeit (Karte 3537)
 
@@ -173,7 +173,7 @@ Das WWD nennt für fast jedes Objekt mit Spiellogik eine Stelle neben der Kachel
 | Teleporter (Wurmlöcher) | 6 | 253 | 73 |
 | FortressFlag (Gegenprobe) | 5 | 48 | 3087 auf der Mitte, bleibt also an der WWD-Stelle |
 
-7 der 55 Pickups wichen danach um 2 bis 17 Pixel mehr ab als vorher (T2, 02, 10, 17 zweimal, 23, 31). Ursache (Karte 3538): die Phase der Drehanimation, nicht die Lage. Für diese und die übrigen Pickups mit mehr als 8 abweichenden Pixeln gibt es je Aufnahme (die ersten Bilder nach dem Klick) einen Zeitpunkt der Engine, an dem der Ausschnitt von 36x36 Pixeln ohne einen abweichenden Pixel passt, beim ersten Bild 112 ms nach dem Levelstart. Der Vergleich zeichnet die Engine nach 48 ms und blendet nur aus, was sich zwischen den Aufnahmen des Originals ändert. Nichts an der Engine geändert. Candy liegt ebenfalls frei. Für CheckpointTrigger, GruntCreationPoint, ToobSpikez und ObjectDropper zeigt kein Startbild ein Objekt; Dizgruntled setzt auch sie auf die Mitte, hier unverändert und ungeprüft.
+7 der 55 Pickups wichen danach um 2 bis 17 Pixel mehr ab als vorher (T2, 02, 10, 17 zweimal, 23, 31). Ursache (Karte 3538): die Phase der Animation, nicht die Lage. Bei sechs davon (T2, 02, 17 zweimal, 23, 31) gibt es für jede der ersten sechs Aufnahmen einen Zeitpunkt der Engine, an dem der Ausschnitt von 36x36 Pixeln ohne einen abweichenden Pixel passt, für die erste 112 ms nach dem Levelstart. Beim siebten, dem Buchstaben A in 10, passen die ersten beiden Aufnahmen ohne abweichenden Pixel (1,6 und 3,2 s nach dem Start), spätere teils nicht (bis 593 Pixel, Grund offen). Der Vergleich zeichnet die Engine nach 48 ms und blendet nur aus, was sich zwischen den Aufnahmen des Originals ändert. Nichts an der Engine geändert. Außerhalb der sieben passen auch SECRETW in 01, SECRETP in 04, das Bigwheel in 10, die Handschuhe in 14 und die Keule in 04 nicht in jeder Aufnahme (nicht untersucht). Candy liegt ebenfalls frei. Für CheckpointTrigger, GruntCreationPoint, ToobSpikez und ObjectDropper zeigt kein Startbild ein Objekt; Dizgruntled setzt auch sie auf die Mitte, hier unverändert und ungeprüft.
 
 ## Scheinwerfer (Karte 3530)
 
