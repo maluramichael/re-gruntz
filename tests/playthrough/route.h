@@ -209,8 +209,10 @@ private:
         if (a[0] == "alive") return info(num(1), i);
         if (a[0] == "gone") return !info(num(1), i);
         if (a[0] == "tool") return info(num(1), i) && a.size() > 2 && i.tool.compare(0, a[2].size(), a[2]) == 0;
-        if (a[0] == "walkable") return (g.traits(TilePos{num(1), num(2)}) & (kTraitNogo | kTraitSolid)) == 0;
-        if (a[0] == "blocked") return (g.traits(TilePos{num(1), num(2)}) & (kTraitNogo | kTraitSolid)) != 0;
+        // Eine gesunkene Brücke ist Wasser, keine Wand: auch das sperrt.
+        const uint64_t closed = kTraitNogo | kTraitSolid | kTraitWater | kTraitDeath | kTraitHole;
+        if (a[0] == "walkable") return (g.traits(TilePos{num(1), num(2)}) & closed) == 0;
+        if (a[0] == "blocked") return (g.traits(TilePos{num(1), num(2)}) & closed) != 0;
         return false;  // "won": das Spiel läuft noch
     }
 

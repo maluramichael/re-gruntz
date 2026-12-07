@@ -834,6 +834,13 @@ int main(int argc, char** argv) {
         start_lines.push_back(line);
     }
 
+    // Gewinnt der Vorlauf schon, ist nichts zu suchen: seine ausgeschriebenen Zeilen sind die Route.
+    if (first.won() && !out_file.empty()) {
+        std::ofstream out(out_file);
+        for (const std::string& line : start_lines) out << line << "\n";
+        std::printf("Der Vorlauf gewinnt, %zu Zeilen\n", start_lines.size());
+        return 0;
+    }
     if (probe) {
         // Alle Befehle aus dem Stand des Vorlaufs einzeln ausprobieren und das Ergebnis nennen.
         const std::shared_ptr<const Game::Impl> at_start = first.g.snapshot();
