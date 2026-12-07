@@ -39,7 +39,7 @@ public:
     // Übernimmt den Socket und eine offene Winsock-Referenz.
     TcpLink(SOCKET s, bool connecting) : socket_(s), connecting_(connecting) {}
     ~TcpLink() override {
-        close();
+        TcpLink::close();
         WSACleanup();
     }
     TcpLink(const TcpLink&) = delete;

@@ -14,7 +14,7 @@ struct Pipe {
 class MemoryLink : public Link {
 public:
     MemoryLink(std::shared_ptr<Pipe> in, std::shared_ptr<Pipe> out) : in_(std::move(in)), out_(std::move(out)) {}
-    ~MemoryLink() override { close(); }
+    ~MemoryLink() override { MemoryLink::close(); }
     MemoryLink(const MemoryLink&) = delete;
     MemoryLink& operator=(const MemoryLink&) = delete;
 

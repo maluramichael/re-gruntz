@@ -86,7 +86,7 @@ MatchHost::MatchHost(std::unique_ptr<Acceptor> acceptor, const std::string& name
 }
 
 MatchHost::~MatchHost() {
-    leave();
+    MatchHost::leave();
 }
 
 void MatchHost::set_map(const std::string& map) {
@@ -302,6 +302,7 @@ bool MatchHost::fetch_turn(Simulation& sim) {
     for (const auto& c : clients_)
         if (!c->gone && c->seat >= 0 && sent_ - c->acked > kMaxLag) return false;
     std::vector<NetCommand> turn;
+    turn.reserve(departed_.size() + size_t(kSeats) * kCommandsPerTurn);
     for (const int seat : departed_) turn.push_back(sim.leave_command(seat));
     departed_.clear();
     for (size_t i = 0; i < kCommandsPerTurn && !own_.empty(); ++i) {
@@ -382,7 +383,7 @@ MatchClient::MatchClient(std::unique_ptr<Link> link, const std::string& name) : 
 }
 
 MatchClient::~MatchClient() {
-    leave();
+    MatchClient::leave();
 }
 
 void MatchClient::send(const Message& m) {

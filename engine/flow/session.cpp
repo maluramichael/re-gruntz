@@ -524,7 +524,7 @@ void Session::update(int ms, const SessionInput& in) {
                 log_line("Taste: %s (nicht umgesetzt)", r.c_str());
         }
         const std::string secret = level_->take_secret_level();
-        if (!secret.empty()) {
+        if (!secret.empty() && !net) {
             if (data_.find(secret)) {
                 log_line("Geheimlevel %s", secret.c_str());
                 enter_level(secret);

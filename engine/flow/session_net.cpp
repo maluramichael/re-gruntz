@@ -5,6 +5,7 @@
 #include <exception>
 
 #include "assets/rez_archive.h"
+#include "core/background.h"
 #include "core/log.h"
 #include "flow/net_game.h"
 #include "flow/session.h"
@@ -61,13 +62,16 @@ void Session::set_net(const std::string& name, int port, bool loopback) {
 
 bool Session::host_game(const std::string& map) {
     std::string error;
-    std::unique_ptr<net::TcpListener> listener = net::TcpListener::open(uint16_t(net_port_), net_loopback_, error);
+    // Im Hintergrundmodus nie nach außen lauschen, egal was der Aufrufer sagt: sonst fragt die Windows-Firewall mit
+    // einem Dialog nach.
+    const bool loopback = net_loopback_ || background_mode();
+    std::unique_ptr<net::TcpListener> listener = net::TcpListener::open(uint16_t(net_port_), loopback, error);
     if (!listener) {
         log_line("Netz: Host nicht möglich, Port %d: %s", net_port_, error.c_str());
         frontend_.show_multiplayer("Cannot host on port " + std::to_string(net_port_) + ".");
         return false;
     }
-    log_line("Netz: lausche auf Port %d%s", net_port_, net_loopback_ ? " (nur 127.0.0.1)" : "");
+    log_line("Netz: lausche auf Port %d%s", net_port_, loopback ? " (nur 127.0.0.1)" : "");
     return host_game(std::move(listener), map);
 }
 
