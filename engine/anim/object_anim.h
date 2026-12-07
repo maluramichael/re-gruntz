@@ -44,6 +44,7 @@ struct ObjectVisual {
     int floor_order = 0;
     std::string color;  // Teamfarbe (Palettenpräfix), "#RRGGBB" Lichtbild, "@NN" Deckkraft (SpriteCache::image)
     int dx = 0;         // waagrechter Versatz zum Objekt (Scheinwerfer links und rechts am UFO)
+    int dy = 0;         // senkrechter Versatz zum Objekt (Fort auf der Kachelmitte)
     // Sortiert nach dem Ankerpunkt statt nach der Unterkante des Bilds. Nur das Fort: sein Bild reicht bis unter die
     // untere Fortreihe, ein Grunt in der mittleren Reihe läge sonst darunter (Karte 3385).
     bool sort_at_anchor = false;

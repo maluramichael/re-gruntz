@@ -140,3 +140,17 @@ GRUNTZ_TEST_DATA(level_puddle_colors) {
         check(palettes && std::string(palette_color_name(17)).empty(), "alle 17 Farben haben eine Palette");
     }
 }
+
+// Das Fort steht im Original auf der Kachelmitte, im WWD 2 Pixel darüber (Karte 3521).
+GRUNTZ_TEST_DATA(level_fort_position) {
+    const GameData data(game_dir);
+    const WwdLevel level = WwdLevel::decode(data.load("AREA1/WORLDZ/TRAINING4.WWD"));
+    size_t forts = 0;
+    for (const WwdObject& o : level.main_plane().objects) {
+        if (o.logic != "ExitTrigger") continue;
+        ++forts;
+        const std::vector<ObjectVisual> v = describe_object(level, o);
+        check(!v.empty() && o.y % 32 == 14 && v.front().dy == 2 && v.front().dx == 0, "Fort auf der Kachelmitte");
+    }
+    check(forts == 1, "ein Fort in TRAINING4");
+}

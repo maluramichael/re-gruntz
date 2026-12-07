@@ -49,7 +49,7 @@ LevelView::LevelView(SpriteCache& sprites, const WwdLevel& level) : sprites_(spr
             for (const ObjectVisual& v : visuals) {
                 Placed p;
                 p.x = o.x + v.dx;
-                p.y = o.y;
+                p.y = o.y + v.dy;
                 p.wwd_index = int(index);
                 p.mirror = (o.draw_flags & WwdObject::kMirror) != 0;
                 p.layer = v.layer;
