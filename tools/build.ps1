@@ -1,9 +1,40 @@
 # Baut gruntz.exe, gruntz_test.exe, re-gruntz-setup.exe und re-gruntz-launcher.exe (Release, Win32, v141_xp) nach .local/bin und lässt den
 # Test laufen. -Version setzt die Versionsnummer im Setup (docs/installer.md), sonst gilt die zuletzt gesetzte.
-#   pwsh -File tools/build.ps1 [-NoTest] [-Game <spielverzeichnis>] [-Version 0.1.0]
+#   pwsh -File tools/build.ps1 [-NoTest] [-Game <spielverzeichnis>] [-Version 0.1.0] [-BuildTimeout 1800] [-TestTimeout 2400]
+# Build und Testlauf haben ein äußeres Zeitlimit in Sekunden: danach endet der ganze Prozessbaum, beim Test mit dem
+# Namen des hängenden Falls. Das Limit des Testlaufs liegt über der Zeitgrenze je Fall (tests/main.cpp, 1800 s).
 # Braucht Visual Studio 2022 mit "MSVC v141 x86/x64 (14.16)" und "C++ Windows XP Support for VS 2017 (v141)".
-param([switch]$NoTest, [string]$Game = "", [string]$Version = "")
+param([switch]$NoTest, [string]$Game = "", [string]$Version = "", [int]$BuildTimeout = 1800, [int]$TestTimeout = 2400)
 $ErrorActionPreference = "Stop"
+# Startet ein Programm und bricht nach $Seconds samt Kindprozessen ab. -Lines liest die Ausgabe mit und merkt sich den
+# letzten Testfall ("== name"). Nicht für den Build: weiterlebende MSBuild-Knoten erben die Leitung, sie endet nie.
+function Invoke-Limited([string]$What, [int]$Seconds, [string]$File, [string[]]$Arguments, [switch]$Lines) {
+	$info = [Diagnostics.ProcessStartInfo]::new($File)
+	foreach ($a in $Arguments) { $info.ArgumentList.Add($a) }
+	$info.WorkingDirectory = (Get-Location).ProviderPath
+	if ($Lines) { $info.RedirectStandardOutput = $true; $info.StandardOutputEncoding = [Text.Encoding]::UTF8 }
+	$watch = [Diagnostics.Stopwatch]::StartNew()
+	$process = [Diagnostics.Process]::Start($info)
+	$last = ""
+	$read = if ($Lines) { $process.StandardOutput.ReadLineAsync() }
+	try {
+		while ($read -or -not $process.HasExited) {
+			if ($watch.Elapsed.TotalSeconds -ge $Seconds) {
+				$process.Kill($true)
+				throw "$What nach $Seconds s abgebrochen (äußeres Zeitlimit)$(if ($last) { ", hängt in: $last" })"
+			}
+			if (-not $read) { $null = $process.WaitForExit(500); continue }
+			if (-not $read.Wait(500)) { continue }
+			if ($null -eq $read.Result) { $read = $null; continue }
+			Write-Host $read.Result
+			if ($read.Result.StartsWith("== ")) { $last = $read.Result.Substring(3) }
+			$read = $process.StandardOutput.ReadLineAsync()
+		}
+	}
+	finally { if (-not $process.HasExited) { $process.Kill($true) } }   # auch bei Strg+C
+	if ($process.ExitCode -eq 124 -and $last) { throw "$What`: Zeitgrenze je Fall überschritten in $last" }
+	if ($process.ExitCode -ne 0) { throw "$What fehlgeschlagen, Exitcode $($process.ExitCode)" }
+}
 $repo = Split-Path -Parent $PSScriptRoot
 # common/ ist eine eingebettete Kopie aus dem Playbook und darf hier nicht geändert werden.
 pwsh -NoProfile -File (Join-Path $repo "tools/sync-common.ps1") -Check
@@ -28,8 +59,7 @@ if ($Version) {
 	cmake -S $repo -B $build "-DGRUNTZ_VERSION=$Version" | Out-Null
 	if ($LASTEXITCODE -ne 0) { throw "CMake-Konfiguration fehlgeschlagen" }
 }
-cmake --build $build --config Release -- /nologo /v:minimal /p:XPDeprecationWarning=false
-if ($LASTEXITCODE -ne 0) { throw "Build fehlgeschlagen" }
+Invoke-Limited "Build" $BuildTimeout "cmake" @("--build", $build, "--config", "Release", "--", "/nologo", "/v:minimal", "/p:XPDeprecationWarning=false")
 
 New-Item -ItemType Directory -Force $bin | Out-Null
 foreach ($exe in "app/Release/gruntz.exe", "tests/Release/gruntz_test.exe", "setup/Release/re-gruntz-setup.exe", "launcher/Release/re-gruntz-launcher.exe") {
@@ -41,6 +71,5 @@ Write-Host "gebaut: $bin/gruntz.exe, $bin/gruntz_test.exe, $bin/re-gruntz-setup.
 
 if (-not $NoTest) {
 	$env:GRUNTZ_BACKGROUND = "1"  # Test immer im Hintergrundmodus (HANDBUCH.md Abschnitt 18)
-	& (Join-Path $bin "gruntz_test.exe") $Game
-	if ($LASTEXITCODE -ne 0) { throw "gruntz_test fehlgeschlagen" }
+	Invoke-Limited "gruntz_test" $TestTimeout (Join-Path $bin "gruntz_test.exe") @($Game) -Lines
 }

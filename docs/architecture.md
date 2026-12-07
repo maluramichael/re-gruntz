@@ -71,6 +71,7 @@ Module notes in German, with evidence for rules and measured values, are in `doc
 - `tests/` builds `gruntz_test.exe`. Cases that need game data are skipped without it (CI).
 - Network tests only ever listen on 127.0.0.1 (anything else makes the Windows firewall open a dialog), and so does the engine in background mode.
 - The test process limits its own memory with a job object (`tests/mem_limit.h`).
+- A test case that runs longer than `GRUNTZ_TEST_TIMEOUT_S` seconds (default 1800, 0 turns it off) ends the test process with exit code 124 and its name. `tools/build.ps1` also limits the whole build and the whole test run.
 - Windows are created hidden and inputs go through test switches or window messages; tests never use the real keyboard or mouse.
 - `tests/test_playthrough.cpp` plays the campaign from the main menu with player commands only, one route file per level in `tests/playthrough/` (`docs/durchspielen.md`). `tools/route/` is a separate developer tool that searches for routes on copies of the game state; it is not part of the normal build.
 - `tools/progress.py` turns the recorded test run into `docs/progress.md` and the progress graph.

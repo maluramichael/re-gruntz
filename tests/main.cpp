@@ -4,6 +4,7 @@
 // Im Debug-Build (tools/check.ps1, RE_CHECK=leak) läuft jeder Fall zweimal; was beim zweiten Lauf liegen bleibt, ist
 // ein Fehler (common/include/re/leak_check.h). Fälle müssen deshalb wiederholbar sein.
 // Ein Lauf ohne einen einzigen Fall ist ein Fehler (HANDBUCH.md Abschnitt 26).
+// Läuft ein Fall länger als GRUNTZ_TEST_TIMEOUT_S Sekunden (Vorgabe 1800, 0 aus), nennt der Lauf ihn und endet mit 124.
 #include <windows.h>
 
 #include <crtdbg.h>
@@ -86,6 +87,26 @@ void quiet_crt() {
 #endif
 }
 
+// Zeitgrenze je Fall wie im gemeinsamen Testrahmen (common/src/test_main.cpp). Das eigene main bleibt, weil dort die
+// Kategorie "braucht das Original" (skipped_original) fehlt. WriteFile statt printf: hängt der Fall mit der Sperre
+// von stdout, bliebe die Meldung sonst auch hängen.
+void CALLBACK time_up(void* name, BOOLEAN) {
+    char line[256];
+    const int length =
+        std::snprintf(line, sizeof(line), "\nFAIL %s: Zeitgrenze überschritten\n", static_cast<const char*>(name));
+    DWORD written = 0;
+    if (length > 0 && length < static_cast<int>(sizeof(line)))
+        WriteFile(GetStdHandle(STD_OUTPUT_HANDLE), line, static_cast<DWORD>(length), &written, nullptr);
+    TerminateProcess(GetCurrentProcess(), 124);
+}
+
+unsigned long timeout_ms() {
+    char value[32];
+    const DWORD n = GetEnvironmentVariableA("GRUNTZ_TEST_TIMEOUT_S", value, sizeof(value));
+    const unsigned long seconds = n > 0 && n < sizeof(value) ? std::strtoul(value, nullptr, 10) : 1800;
+    return seconds > 4000000 ? 4000000000UL : seconds * 1000;
+}
+
 void run_case(const Registry::Entry& e, const std::string& game) {
     try {
         e.fn(game);
@@ -125,6 +146,7 @@ int main(int argc, char** argv) {
     if (filter.empty()) std::remove(results_path().c_str());
     std::vector<std::pair<std::string, bool>> cases;
     std::vector<std::string> skipped, skipped_original;
+    const unsigned long limit = timeout_ms();
     for (const Registry::Entry& e : Registry::all()) {
         if (!filter.empty() && std::string(e.name).find(filter) == std::string::npos) continue;
         if (e.needs_data && !have_data) {
@@ -138,9 +160,14 @@ int main(int argc, char** argv) {
             continue;
         }
         std::printf("== %s\n", e.name);
+        std::fflush(stdout);  // bricht die Zeitgrenze oder build.ps1 den Lauf ab, steht der Name schon in der Ausgabe
+        HANDLE timer = nullptr;
+        if (limit)
+            CreateTimerQueueTimer(&timer, nullptr, time_up, const_cast<char*>(e.name), limit, 0, WT_EXECUTEONLYONCE);
         const int before = g_failures;
         const long long leaked = re::leaked_bytes([&] { run_case(e, game); });
         if (leaked > 0) check(false, std::string(e.name) + ": Speicherleck, " + std::to_string(leaked) + " Byte");
+        if (timer) DeleteTimerQueueTimer(nullptr, timer, nullptr);
         cases.emplace_back(e.name, g_failures == before);
     }
     // Ein Lauf, in dem nichts lief, ist kein grüner Lauf (Tippfehler im Filter, Fälle nicht gelinkt).
