@@ -1,0 +1,49 @@
+# Level 3. Gefunden mit tools/route, gefahren von tests/test_playthrough.cpp.
+wait 8000
+walk 1 11 3
+expect at 1 11 3
+use 1 29 3
+walk 2 29 3
+expect at 2 29 3
+use 1 24 6
+walk 1 29 10
+expect at 1 29 10
+use 2 24 10
+use 2 24 11
+use 1 28 2
+use 2 25 11
+walk 2 27 18
+expect at 2 27 18
+use 1 22 20
+use 1 29 2
+use 1 21 20
+walk 1 25 24
+expect at 1 25 24
+walk 1 20 27
+expect at 1 20 27
+walk 2 22 27
+expect at 2 22 27
+walk 1 8 30
+expect at 1 8 30
+walk 2 25 24
+expect at 2 25 24
+walk 1 14 21
+expect at 1 10 17
+use 1 5 9
+walk 1 6 8
+expect at 1 6 8
+walk 2 2 7
+expect at 2 10 17
+walk 2 6 3
+expect at 2 6 3
+walk 2 2 7
+expect at 2 2 7
+walk 1 3 8
+expect at 1 3 8
+walk 1 1 9
+expect at 1 1 9
+walk 1 3 8
+expect at 1 3 8
+use 2 3 22
+walk 1 1 27
+until won

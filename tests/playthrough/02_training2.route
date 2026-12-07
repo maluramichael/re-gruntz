@@ -1,0 +1,26 @@
+# Training 2. Gefunden mit tools/route, gefahren von tests/test_playthrough.cpp.
+wait 8000
+walk 1 4 17
+expect at 1 4 17
+use 1 6 13
+use 1 6 7
+walk 1 21 7
+expect at 1 21 7
+use 1 11 2
+use 1 8 4
+use 1 17 4
+use 1 11 6
+walk 1 21 7
+expect at 1 21 7
+drop 15 2
+walk 2 21 6
+expect at 2 21 6
+walk 1 24 16
+expect at 1 24 16
+use 1 23 17
+use 1 27 12
+use 1 24 17
+walk 1 26 19
+expect at 1 26 19
+walk 1 21 19
+until won
