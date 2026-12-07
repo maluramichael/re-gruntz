@@ -249,12 +249,15 @@ void LevelView::move_item(int32_t item_id, int x, int y) {
 }
 
 void LevelView::remove_item(int32_t item_id) {
-    for (Placed& o : objects_)
-        if (o.item_id == item_id && item_id != 0) o.hidden = true;
+    // Ganz entfernen: Geschosse und Fallen tauschen ihre Bilder oft, sonst wächst die Liste das ganze Level lang.
+    if (item_id == 0) return;
+    objects_.erase(
+        std::remove_if(objects_.begin(), objects_.end(), [&](const Placed& o) { return o.item_id == item_id; }),
+        objects_.end());
 }
 
 bool LevelView::add_effect(const std::string& ani, const std::string& images, int x, int y, int32_t start_ms,
-                           const std::string& light) {
+                           const std::string& light, bool on_top) {
     std::string ani_path = ani;
     if (!ani_path.empty() && (ani_path.size() < 4 || ani_path.compare(ani_path.size() - 4, 4, ".ANI") != 0))
         ani_path += ".ANI";
@@ -266,7 +269,7 @@ bool LevelView::add_effect(const std::string& ani, const std::string& images, in
     p.mode = PlayMode::Once;
     p.x = x;
     p.y = y;
-    p.layer = light.empty() ? DrawLayer::Floor : DrawLayer::Overlay;
+    p.layer = light.empty() && !on_top ? DrawLayer::Floor : DrawLayer::Overlay;
     p.order = kEffectFloorOrder;
     p.sort_y = sprite_bottom(*clip->first(), y);
     p.seq = next_seq_++;

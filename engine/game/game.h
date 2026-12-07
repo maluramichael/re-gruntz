@@ -79,6 +79,7 @@ struct GameEvent {
     std::string animation;  // z. B. "AREA1/ANIZ/ROCKBREAK" oder "GRUNTZ/ANIZ/PICKUPS/GAUNTLETZ"
     std::string images;     // z. B. "AREA1/IMAGEZ/ROCKBREAK"
     std::string detail;
+    bool on_top = false;  // Animation über den Grunts statt am Boden (Einschlag eines Geschosses)
 };
 
 // Neue Kachelnummer der Hauptebene an (x, y) in Kacheln. Die Darstellung zeichnet diese Kachel neu.
@@ -239,7 +240,7 @@ public:
     std::vector<std::string> machine_slots() const;
     uint32_t machine_slot_time(int slot) const;  // Levelzeit, zu der der Platz gefüllt wurde
     std::string next_megaphone_item() const;     // kommt mit dem nächsten Megaphon, "" wenn keiner mehr
-    int goo(int team = 0) const;                 // aufgesaugte Pfützen im Brunnen (0 bis 3)
+    int goo(int team = 0) const;                 // Pfützen im Brunnen, 4 = voll (beim Kochen auch mehr)
     // Fünf Öfen je Team; ein voller Brunnen backt im ersten freien (Gruntz.exe 1.01, FUN_005055b0 und FUN_00505840,
     // derselbe Weg in Questz und Battlez).
     static constexpr int kOvens = 5;

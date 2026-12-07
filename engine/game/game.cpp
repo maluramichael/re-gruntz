@@ -100,6 +100,8 @@ constexpr uint32_t kTimeBombFastTick = 200, kTimeBombFast = 1000;  // FAST_TICK,
 constexpr uint32_t kTimeBombHidden = 2000;  // HIDDEN_DURATION: Zeitbombe unter einem Fels tickt gleich schnell
 constexpr uint32_t kHitTick = 50;           // HIT_TICK (ProjectileController): Bumerang trifft unterwegs
 constexpr int32_t kHitDistance = 16;        // HIT_DISTANCE (ProjectileController), Pixel
+constexpr int kThrowArc = 60;               // Scheitelhöhe der Würfe, Pixel (draw_projectile)
+constexpr int32_t kBoomerangLift = 10;      // Bumerang über seinem Schatten, Pixel
 
 // Fernwaffen (Dizgruntled GruntInfo.ts range, throwDuration, attackSounds; ProjectileController.getSoundName).
 // WINGZ: Tornado (Spielhilfe "Wingz"), Reichweite ATTRIBUTEZ [WINGZGRUNT] ToolAA (Dizgruntled nimmt 5), Flug
@@ -116,7 +118,8 @@ struct RangedInfo {
 const RangedInfo kRanged[] = {
     {"BOOMERANG", 5, 500, "GRUNTZ/SOUNDZ/BOOMERANGGRUNT/BOOMERANGZGRUNTPS", ""},
     {"GUNHAT", 6, 1500, "GRUNTZ/SOUNDZ/GUNHATGRUNT/GUNHATGRUNTA1", "GRUNTZ/SOUNDZ/GUNHATGRUNT/GUNHATGRUNTPROJIMPACT"},
-    {"NERFGUN", 5, 1500, "", ""},
+    // Nerf-Einschlag nach dem Ereignis in NERFGUNGRUNT/PROJECTILEIMPACT.ANI (dessen erstes Bild dauert nur 10 ms).
+    {"NERFGUN", 5, 1500, "", "GRUNTZ/SOUNDZ/NERFGUNGRUNT/NERFGUNZGRUNTP1B"},
     {"ROCK", 4, 1000, "GRUNTZ/SOUNDZ/ROCKGRUNT/ROCKZGRUNTI2", "GRUNTZ/SOUNDZ/ROCKGRUNT/ROCKZGRUNTPROJECTILE"},
     {"WELDER", 4, 1500, "GRUNTZ/SOUNDZ/WELDERGRUNT/WELDERZGRUNTA1S2",
      "GRUNTZ/SOUNDZ/WELDERGRUNT/WELDERGRUNTPROJIMPACT"},
@@ -412,7 +415,8 @@ struct Game::Impl {
         uint32_t start = 0, duration = 0;
         int dx = 0, dy = 0;  // Flugrichtung (für das Wegrutschen nach dem Nerf-Treffer)
         std::vector<int32_t> hit;
-        int32_t visual = 0, shadow = 0;  // gezeichnet (nur der Tornado)
+        int32_t visual = 0, shadow = 0;  // Nummern der gezeichneten Bilder (draw_projectile)
+        int level = 0;                   // gezeigte Höhenstufe 1 bis 5, 0 = noch nicht gezeichnet
     };
     std::vector<Projectile> projectiles;
     int32_t next_projectile = 1;
@@ -544,7 +548,8 @@ struct Game::Impl {
     };
     std::vector<PoopObj> poops;
     int32_t next_poop = 1;
-    int goo_count[4] = {0, 0, 0, 0};
+    int goo_count[4] = {0, 0, 0, 0};  // Pfützen im Brunnen, 4 = voll
+    bool cooking[4] = {};             // ein CookGrunt steht an
     bool ovens[4][Game::kOvens] = {};
     std::vector<ItemObj> items;
     std::vector<TriggerObj> triggers;
@@ -679,11 +684,13 @@ struct Game::Impl {
         if (random(100) < 50) voice(g, base, variants);
     }
     void item_voice(const Grunt& g, const VoiceSet& v) { item_voice(g, v.prefix, v.variants); }
-    void animate(const std::string& animation, const std::string& images, TilePos p, const std::string& snd = "") {
+    void animate(const std::string& animation, const std::string& images, TilePos p, const std::string& snd = "",
+                 bool on_top = false) {
         const int32_t x = tile_center(p.x), y = tile_center(p.y);
         GameEvent& e = push_event(GameEventKind::Animation, x, y);
         e.animation = animation;
         e.images = images;
+        e.on_top = on_top;
         if (!snd.empty()) sound(snd, x, y);
     }
 
@@ -2475,24 +2482,40 @@ struct Game::Impl {
                 remove_puddle(i);
                 charge_stamina(g, false);
                 const int team = g.team & 3;
-                if (++goo_count[team] == 4) {
-                    int32_t x, y;
-                    position(g, x, y);
-                    sound("GAME/SOUNDZ/GOOCOOKING1", x, y);
-                    schedule(kGooberCook, Task{TaskKind::CookGrunt, team, 0, g.tile, 0});
-                }
+                // Voller Brunnen ohne freien Ofen: er bleibt voll, mehr passt nicht hinein (Überlauf verfällt,
+                // vermutet). Während des Kochens zählt neues Goo für den nächsten Grunt.
+                ++goo_count[team];
+                if (!free_oven(team)) goo_count[team] = std::min(goo_count[team], 4);
+                start_cooking(team, g.tile);
                 break;
             }
         schedule_grunt(g, kGooberIdle, TaskKind::FinishTool);
     }
-    void cook_grunt(int team, TilePos at) {
-        sound("GAME/SOUNDZ/COOKINGCOMPLETE", tile_center(at.x), tile_center(at.y));
-        goo_count[team] -= 4;
+    bool* free_oven(int team) {
         for (bool& oven : ovens[team])
-            if (!oven) {
-                oven = true;
-                break;
-            }
+            if (!oven) return &oven;
+        return nullptr;
+    }
+    // Der volle Brunnen kocht, sobald ein Ofen frei ist: Spielhilfe "Goober Strawz" ("your first available Grunt
+    // oven"), Gruntz.exe FUN_005055b0.
+    void start_cooking(int team, TilePos at) {
+        if (cooking[team] || goo_count[team] < 4 || !free_oven(team)) return;
+        cooking[team] = true;
+        sound("GAME/SOUNDZ/GOOCOOKING1", tile_center(at.x), tile_center(at.y));
+        schedule(kGooberCook, Task{TaskKind::CookGrunt, team, 0, at, 0});
+    }
+    void cook_grunt(int team, TilePos at) {
+        cooking[team] = false;
+        bool* oven = free_oven(team);
+        if (!oven) {  // Battlez hat den letzten Ofen inzwischen selbst gefüllt
+            goo_count[team] = 4;
+            return;
+        }
+        sound("GAME/SOUNDZ/COOKINGCOMPLETE", tile_center(at.x), tile_center(at.y));
+        *oven = true;
+        goo_count[team] -= 4;
+        if (!free_oven(team)) goo_count[team] = std::min(goo_count[team], 4);
+        start_cooking(team, at);
     }
     BrickzObj* brickz_at(TilePos p) {
         for (BrickzObj& b : brickz)
@@ -2775,16 +2798,7 @@ struct Game::Impl {
         if (tool == "WINGZ")
             p.duration =
                 uint32_t(kTornadoMsPerTile * std::hypot(double(target.x - g.tile.x), double(target.y - g.tile.y)));
-        // Tornado und sein Schatten (Dizgruntled views/ProjectileView.ts: Schatten halb deckend darunter). Die anderen
-        // Geschosse werden noch nicht gezeichnet.
-        if (tool == "WINGZ") {
-            int none = -1;
-            const int32_t x = tile_center(g.tile.x), y = tile_center(g.tile.y);
-            const char* ani = "GRUNTZ/ANIZ/WINGZGRUNT/PROJECTILE1.ANI";
-            replace_visual(none, p.shadow, x, y, "GRUNTZ/IMAGEZ/WINGZGRUNT/PROJECTILE/SHADOW", ani, "@50", 1);
-            replace_visual(none, p.visual, x, y, "GRUNTZ/IMAGEZ/WINGZGRUNT/PROJECTILE/OBJECT", ani, "", 2);
-        }
-        projectiles.push_back(p);
+        projectiles.push_back(p);  // gezeichnet wird in step (draw_projectile)
         schedule(p.duration, Task{TaskKind::ProjectileImpact, p.id, 0, {}, 0});
         if (tool == "BOOMERANG" || tool == "WINGZ") schedule(kHitTick, Task{TaskKind::ProjectileTick, p.id, 0, {}, 0});
         charge_stamina(g, true);
@@ -2877,27 +2891,60 @@ struct Game::Impl {
             const int32_t x = tile_center(p->target.x), y = tile_center(p->target.y);
             if (r && *r->impact) sound(r->impact, x, y);
             projectile_hit(*p, x, y);
-            if (p->type == "WINGZ")
-                animate("GRUNTZ/ANIZ/WINGZGRUNT/PROJECTILEIMPACT", "GRUNTZ/IMAGEZ/WINGZGRUNT/PROJECTILE/OBJECT",
-                        p->target);
+            // Ein geworfenes Geschoss, das nichts trifft und in Wasser, Loch oder Todeskachel landet, versinkt
+            // (PROJECTILEFALL; wann das Original dieses Bild nimmt, ist vermutet).
+            const bool fell =
+                lobbed(p->type) && p->hit.empty() && has(p->target, kTraitWater | kTraitHole | kTraitDeath);
+            animate("GRUNTZ/ANIZ/" + p->type + "GRUNT/" + (fell ? "PROJECTILEFALL" : "PROJECTILEIMPACT"),
+                    "GRUNTZ/IMAGEZ/" + p->type + "GRUNT/PROJECTILE/OBJECT", p->target, "", true);
         }
         remove_visual(p->visual);
         remove_visual(p->shadow);
         remove_projectile(id);
     }
+    // Stein, Gun Hat, Nerfgun und Schweißgerät fliegen im Bogen, Bumerang und Tornado auf gleicher Höhe.
+    static bool lobbed(const std::string& type) { return type != "BOOMERANG" && type != "WINGZ"; }
+    double flight(const Projectile& p) const {
+        return std::max(0.0, std::min(1.0, double(now - p.start) / p.duration));
+    }
+    // Punkt am Boden: Bumerang im Kreis, sonst gerade vom Werfer zum Ziel.
+    void projectile_position(const Projectile& p, double t, int32_t& x, int32_t& y) const {
+        if (p.type == "BOOMERANG") {
+            boomerang_position(p, t, x, y);
+            return;
+        }
+        x = tile_center(p.from.x) + int32_t(std::lround((tile_center(p.target.x) - tile_center(p.from.x)) * t));
+        y = tile_center(p.from.y) + int32_t(std::lround((tile_center(p.target.y) - tile_center(p.from.y)) * t));
+    }
+    // Geschoss und Schatten aus <WERKZEUG>GRUNT/PROJECTILE/OBJECT und SHADOW. PROJECTILE1.ANI bis 5 (nur die vier
+    // geworfenen) zeigen mit steigender Nummer das Geschoss größer und den Schatten kleiner: fünf Höhenstufen (an den
+    // Bildern gelesen; wann das Original wechselt, ist vermutet). Bogen 60 px, Bumerang 10 px über dem Boden:
+    // Dizgruntled views/ProjectileView.ts (vermutet).
+    void draw_projectile(Projectile& p) {
+        const double t = flight(p);
+        int32_t x, y;
+        projectile_position(p, t, x, y);
+        const double high = lobbed(p.type) ? 4 * t * (1 - t) : 0;  // 0 am Boden, 1 im Scheitel
+        const int32_t lift = p.type == "BOOMERANG" ? kBoomerangLift : int32_t(std::lround(high * kThrowArc));
+        const int level = 1 + std::min(4, int(high * 5));
+        if (level == p.level) {
+            move_visual(p.shadow, x, y);
+            move_visual(p.visual, x, y - lift);
+            return;
+        }
+        p.level = level;
+        const std::string ani = "GRUNTZ/ANIZ/" + p.type + "GRUNT/PROJECTILE" + std::to_string(level) + ".ANI";
+        const std::string images = "GRUNTZ/IMAGEZ/" + p.type + "GRUNT/PROJECTILE/";
+        // Die Schatten sind Lichtbilder (Farbindex = Deckkraft), nur der des Schweißgeräts hat eine eigene Palette.
+        int none = -1;
+        replace_visual(none, p.shadow, x, y, images + "SHADOW", ani, p.type == "WELDER" ? "@50" : "#000000", 1);
+        replace_visual(none, p.visual, x, y - lift, images + "OBJECT", ani, "", 2);
+    }
     void projectile_tick(int32_t id) {
         Projectile* p = find_projectile(id);
         if (!p) return;
-        const double t = std::max(0.0, std::min(1.0, double(now - p->start) / p->duration));
         int32_t x, y;
-        if (p->type == "BOOMERANG") {
-            boomerang_position(*p, t, x, y);
-        } else {  // Tornado: gerade vom Werfer zum Ziel
-            x = tile_center(p->from.x) + int32_t(std::lround((tile_center(p->target.x) - tile_center(p->from.x)) * t));
-            y = tile_center(p->from.y) + int32_t(std::lround((tile_center(p->target.y) - tile_center(p->from.y)) * t));
-            move_visual(p->shadow, x, y);
-            move_visual(p->visual, x, y);
-        }
+        projectile_position(*p, flight(*p), x, y);
         projectile_hit(*p, x, y);
         schedule(kHitTick, Task{TaskKind::ProjectileTick, id, 0, {}, 0});
     }
@@ -3798,6 +3845,7 @@ struct Game::Impl {
             tasks.erase(tasks.begin());
             run(t);
         }
+        for (Projectile& p : projectiles) draw_projectile(p);
     }
 
 #include "game/game_battle.inc"
@@ -4793,6 +4841,7 @@ int32_t Game::drop_cooked_grunt(TilePos p, int from_oven) {
         if (o && !oven) oven = &o;
     if (!creation_pad(p) || !oven) return 0;
     *oven = false;
+    m.start_cooking(0, p);  // ein voller Brunnen hat auf diesen Ofen gewartet
     if (Grunt* there = m.grunt_on(p)) m.squash(*there);
     Grunt g;
     g.id = m.next_grunt_id();

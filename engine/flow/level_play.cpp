@@ -883,7 +883,7 @@ void LevelPlay::handle_events() {
                 break;
             }
             case GameEventKind::Animation:
-                if (!view_->add_effect(e.animation, e.images, e.x, e.y, int32_t(e.time_ms)))
+                if (!view_->add_effect(e.animation, e.images, e.x, e.y, int32_t(e.time_ms), std::string(), e.on_top))
                     log_line("Effekt nicht ladbar: %s (%s)", e.animation.c_str(), e.images.c_str());
                 break;
             case GameEventKind::Conquered: {

@@ -1,10 +1,14 @@
 // Fernwaffen (progress/features.txt, Bereiche Tools und Combat): Stein, Nerf-Pistole, Gun hat, Schweißer, Bumerang.
 // Werte aus Dizgruntled GruntInfo.ts (range, throwDuration, attackDelay, damage), AttackController (useRangedTool,
 // spawnProjectile, struckByProjectile, getAlertDistance) und ProjectileController (HIT_DISTANCE 16, returnBoomerang).
+#include <algorithm>
+#include <map>
+#include <set>
 #include <string>
 
 #include "check.h"
 #include "mini_level.h"
+#include "scene/sprite_cache.h"
 
 using namespace gruntz;
 using namespace gruntz::test;
@@ -96,6 +100,80 @@ GRUNTZ_TEST_DATA(tool_boomerang) {
     check(e.m.info(e.me).tool.empty() && e.m.info(e.me).tile == (TilePos{2, 4}), "Bumerang unterwegs, Hand leer");
     const long long back = e.m.run_until(2000, [&] { return e.m.info(e.me).tool == "BOOMERANG"; });
     check(back >= 590 && back <= 620, "zurück nach 400 + 1200 ms (" + num(1000 + back) + ")");
+}
+
+// Geschosse sind zu sehen (Karte 3506): Bild und Schatten aus den Spieldaten, geworfene steigen im Bogen durch fünf
+// Höhenstufen, der Bumerang schwebt, am Ende sind die Bilder weg und geworfene zeigen ihren Einschlag über den Grunts.
+GRUNTZ_TEST_DATA(tool_projectiles_drawn) {
+    for (const std::string tool : {"ROCK", "GUNHAT", "NERFGUN", "WELDER", "BOOMERANG"}) {
+        Range r(game_dir, tool, 4);
+        SpriteCache sprites(r.m.data);
+        r.m.game.take_object_changes();
+        r.m.game.take_events();
+        r.m.order(r.me, r.foe_at.x, r.foe_at.y, true);
+
+        const std::string dir = "GRUNTZ/IMAGEZ/" + tool + "GRUNT/PROJECTILE/";
+        std::set<int32_t> objects, shadows, shown;
+        std::set<std::string> levels;
+        std::map<int32_t, int32_t> y;  // letzte Höhe je Bild
+        int top = 0, unreadable = 0;
+        std::string impact;
+        bool on_top = false;
+        for (int step = 0; step < 400; ++step) {
+            r.m.run(Game::kStepMs);
+            for (const ObjectChange& c : r.m.game.take_object_changes()) {
+                if (c.kind == ObjectChange::Kind::Added && c.image_set.compare(0, dir.size(), dir) == 0) {
+                    const SpriteClip* clip = sprites.clip(c.image_set, c.ani, c.color);
+                    if (!clip || !clip->complete()) ++unreadable;
+                    (c.image_set == dir + "OBJECT" ? objects : shadows).insert(c.item_id);
+                    levels.insert(c.ani);
+                    shown.insert(c.item_id);
+                    y[c.item_id] = c.y;
+                } else if (c.kind == ObjectChange::Kind::Moved) {
+                    y[c.item_id] = c.y;
+                } else if (c.kind == ObjectChange::Kind::Removed) {
+                    shown.erase(c.item_id);
+                }
+            }
+            // Je Schritt höchstens ein Geschoss: Abstand zwischen Schatten und Bild darüber.
+            int32_t object_y = 0, shadow_y = 0;
+            for (int32_t id : shown) (objects.count(id) ? object_y : shadow_y) = y[id];
+            if (shown.size() == 2) top = (std::max)(top, int(shadow_y - object_y));
+            for (const GameEvent& e : r.m.game.take_events())
+                if (e.kind == GameEventKind::Animation &&
+                    e.animation.find(tool + "GRUNT/PROJECTILE") != std::string::npos) {
+                    impact = e.animation;
+                    on_top = e.on_top;
+                    const SpriteClip* clip = sprites.clip(e.images, e.animation + ".ANI");
+                    if (!clip || !clip->first()) ++unreadable;
+                }
+        }
+        check(!objects.empty() && !shadows.empty() && unreadable == 0,
+              tool + ": Geschoss und Schatten sind lesbar (" + num(unreadable) + ")");
+        check(shown.empty(), tool + ": am Ende ist nichts mehr in der Luft");
+        if (tool == "BOOMERANG") {
+            check(top == 10 && levels.size() == 1 && impact.empty(),
+                  tool + ": 10 px über dem Schatten (" + num(top) + ")");
+        } else {
+            check(top == 60 && levels.size() == 5,
+                  tool + ": Bogen mit fünf Höhenstufen (" + num(top) + ", " + num(int(levels.size())) + ")");
+            check(impact == "GRUNTZ/ANIZ/" + tool + "GRUNT/PROJECTILEIMPACT" && on_top,
+                  std::string(tool).append(": Einschlag ").append(impact));
+        }
+    }
+
+    // Ins Leere geworfen, unter dem Ziel ein Loch: das Geschoss versinkt.
+    Mini m(game_dir, 16, 10);
+    m.grunt(2, 4, "ROCK");
+    m.start();
+    const int32_t me = m.ready(2, 4);
+    m.game.set_tile(TilePos{6, 4}, m.tile_id("HOLE"));
+    m.game.take_events();
+    m.order(me, 6, 4, true);
+    m.run(2000);
+    bool fell = false;
+    for (const GameEvent& e : m.game.take_events()) fell |= e.animation == "GRUNTZ/ANIZ/ROCKGRUNT/PROJECTILEFALL";
+    check(fell, "Stein ins Loch: PROJECTILEFALL");
 }
 
 // Combat | Ranged attacks and projectiles: KI wirft aus Alarmweite + Reichweite - 2 + 2 statt heranzulaufen, wer die

@@ -106,7 +106,7 @@ LEVEL1 (Gebiet 1): 3 Grunts (Startgrunt bei (15,14), gefangener Keulen-Grunt bei
 - Kampf und KI stark vereinfacht: Nahkampf mit Schaden und Ausdauer aus `GruntInfo.ts`, Gegner greifen Nachbarn an, Jäger-KI (DumbChaser, SmartChaser, HitAndRun) verfolgt innerhalb der Alarmweite. Keine Fernwaffen, kein Ausweichen, keine Wachposten, keine Teleporter, Rollkugeln, Statische Gefahren, UFOs, Schleim, Regenwolken.
 - Schwarze Ziegel als Sprengsatz und goldene Ziegel mit Gauntletz fehlen.
 - Grunt-Maschine (Megaphon): wie Dizgruntled `TeamController.megaphone` geht ein Gegenstand verloren, wenn seine Spalte voll ist, und Ziegel (`BRICK`) landen in der Spalte Toolz, weil `item_type("BRICK")` ein Werkzeug ist; die Spalte Brickz bekommt nur, was weder Werkzeug noch Spielzeug ist. Ein Hilfetext in `Gruntz.exe` sagt: "Brickz can only be given to a Grunt with BRICK LAYING TOOLZ". Das Werkzeug `BRICK` gehört also zu Toolz, die Spalte Brickz ist für die farbigen Ziegel. Welche Pickup-Nummern farbige Ziegel aus einem Megaphon tragen und ob sie dort einsortiert werden, ist offen: Die Chips 33 bis 38 sind Ziegelbilder, `pickup_item` kennt für 33 bis 49 aber nichts (wie Dizgruntled). Am Original nicht geprüft, der XP-Testrechner war am 06.12.2026 nicht erreichbar.
-- Goo: eine Pfütze füllt ein Viertel des Brunnens (GLE-Doku: Standardwert 25 %), bei vier kocht der erste freie Ofen; es gibt fünf Öfen (Karte 3456, `Gruntz.exe` 1.01: der volle Brunnen nimmt in Questz und Battlez den ersten freien von fünf, `FUN_005055b0`, `FUN_00505840`); sind alle voll, verfällt das Goo (wie gruntz-unityverse `GooWell.Fill`; das Original hält den Brunnen dann voll, noch nicht nachgebaut).
+- Goo: eine Pfütze füllt ein Viertel des Brunnens (GLE-Doku: Standardwert 25 %), bei vier kocht der erste freie Ofen; es gibt fünf Öfen (Karte 3456, `Gruntz.exe` 1.01: der volle Brunnen nimmt in Questz und Battlez den ersten freien von fünf, `FUN_005055b0`, `FUN_00505840`); sind alle voll, bleibt der Brunnen voll und der nächste Grunt kocht, sobald ein Ofen frei wird (Karte 3506, Prüfung `hilfe_full_well`). Vermutet: weiteres Goo in den vollen Brunnen verfällt, und das Kochen nach dem Freiwerden dauert wieder 5000 ms mit demselben Ton.
 - Warpstein-Teil: in Questz 1 bis 32 aus der Levelnummer (ATTRIBUTEZ `[WarpStone]`), auch bei sichtbaren Steinen. Ohne Nummer (Training, Geheimlevel, eigene Level) gilt das Bild des Levels, ein verdeckter Stein wird `WARPSTONEZ1` (vermutet).
 - Toob im Wasser schaltet sofort auf `TOOBWATER` ohne die Ein- und Aussteigezeit (1400/1520 ms).
 - Teamfarbe des Spielers (ORANGE) ist Dizgruntled-Deutung.
@@ -192,4 +192,11 @@ Prüfungen in `tests/test_hilfe_rest.cpp`.
 - Stäbe und Rollen am Boden tragen in Questz-Leveln die Farbe ihres Zaubers (Weiß Frost, Grün Heilung, Orange Auferstehung, Rot Rollkugeln).
 - Unsichtbare Gruntz werden mit 20 % Deckkraft gezeichnet (Wert nach Dizgruntled, vermutet); Balken und Übersichtskarte zeigen sie weiterhin.
 - Destruct (`Game::command_destruct`, Befehl `K` im Spielstand): "verloren" erst nach dem Sprung des Königs (4460 ms).
-- Noch nicht gezeichnet: die Geschosse von Stein, Gun Hat, Nerfgun, Schweißgerät und Bumerang.
+
+## Geschosse (Karte 3506)
+
+Prüfung `tool_projectiles_drawn` in `tests/test_ranged.cpp`.
+
+- Belegt an den Spieldaten: je Werkzeug `GRUNTZ/IMAGEZ/<WERKZEUG>GRUNT/PROJECTILE/OBJECT` und `SHADOW` mit `PROJECTILE1.ANI`. Stein, Gun Hat, Nerfgun und Schweißgerät haben `PROJECTILE1` bis `5` (mit steigender Nummer wird das Geschoss größer und der Schatten kleiner), dazu `PROJECTILEIMPACT` und `PROJECTILEFALL`. Die Schatten sind Lichtbilder (Farbindex = Deckkraft), nur der des Schweißgeräts hat eine eigene Palette.
+- Vermutet: die Nummern 1 bis 5 sind Höhenstufen über den Flug, Bogenhöhe 60 Pixel und Bumerang 10 Pixel über seinem Schatten (Dizgruntled `views/ProjectileView.ts`, dort ohne Stufen), `PROJECTILEFALL` beim Einschlag ohne Treffer in Wasser, Loch oder Todeskachel.
+- Der Einschlag liegt über den Gruntz. Der Bumerang pfeift während des Flugs im Takt seiner ANI (Ereignis im ersten Bild).

@@ -528,6 +528,29 @@ GRUNTZ_TEST_DATA(hilfe_five_ovens) {
           "20 Pfützen, 5 Gruntz in den Öfen (" + num(m.game.cooked_grunts()) + ")");
 }
 
+// Grunt Ovenz: sind alle fünf Öfen voll, bleibt der Brunnen voll; sobald einer frei wird, kocht der nächste Grunt.
+GRUNTZ_TEST_DATA(hilfe_full_well) {
+    Mini m(game_dir, 40, 10);
+    m.grunt(1, 4, "GOOBER");
+    m.add("GruntCreationPoint", 10, 7);
+    constexpr int kPuddles = 25;  // 20 für fünf Öfen, 4 für den vollen Brunnen, eine zu viel
+    for (int i = 0; i < kPuddles; ++i) m.add("GruntPuddle", 3 + i, 4);
+    m.start();
+    const int32_t me = m.ready(1, 4);
+    for (int i = 0; i < kPuddles; ++i) {
+        m.run_until(10000, [&] { return m.info(me).stamina == 20 && m.idle(me); });
+        m.walk(me, 3 + i, 4, 20000, true);
+    }
+    m.run(8000);
+    check(m.game.cooked_grunts() == 5 && m.game.goo() == 4,
+          "fünf volle Öfen, der Brunnen bleibt voll (" + num(m.game.cooked_grunts()) + ", " + num(m.game.goo()) + ")");
+    check(m.game.drop_cooked_grunt(TilePos{10, 7}) != 0, "ein Grunt aus dem Ofen");
+    check(m.game.cooked_grunts() == 4, "Ofen frei, der neue Grunt kocht noch");
+    const long long t = m.run_until(7000, [&] { return m.game.cooked_grunts() == 5; });
+    check(t >= 4990 && t <= 5020 && m.game.goo() == 0,
+          "nach 5000 ms wieder fünf, der Brunnen ist leer (" + num(t) + ", " + num(m.game.goo()) + ")");
+}
+
 // Destruct: während der König springt, kommt kein neuer Grunt aus dem Ofen, und am Ende ist das Level verloren.
 GRUNTZ_TEST_DATA(hilfe_destruct_blocks_ovens) {
     Mini m(game_dir, 16, 10);

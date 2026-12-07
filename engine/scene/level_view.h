@@ -53,8 +53,9 @@ public:
     // Effekt einmal abspielen (Felsbruch, Erde, Brücke, Pyramide): ani ohne Endung, Bilder images, ab Levelzeit
     // start_ms. Liegt auf dem Boden über den BehindCandy-Objekten und verschwindet nach seiner Dauer. false, wenn nicht
     // ladbar. light ("#RRGGBB"): Lichtbilder in dieser Farbe, ganz oben (Zielmarke, Dizgruntled zIndex 300300).
+    // on_top: ebenfalls ganz oben, in den Farben des Bilds (Einschlag eines Geschosses).
     bool add_effect(const std::string& ani, const std::string& images, int x, int y, int32_t start_ms,
-                    const std::string& light = std::string());
+                    const std::string& light = std::string(), bool on_top = false);
     size_t effect_count() const { return effects_.size(); }
 
     int width() const { return width_; }
