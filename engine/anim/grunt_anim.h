@@ -60,6 +60,14 @@ constexpr int kGruntStaminaOffsetY = -32;
 // Getragenes Spielzeug: kleines Symbol GAME/IMAGEZ/STATUSBAR/TABZ/STATZTAB/SMALLICONZ/FRAME<Pickup-Nummer> 40 Pixel
 // über dem Grunt (Dizgruntled views/GruntView.ts drawToy, offsetY -40).
 constexpr int kGruntToyOffsetY = -40;
+// Spielhilfe "Toy Bar" und "Wingz Bar": GAME/IMAGEZ/GRUNTTOYTIMESPRITE bzw. GRUNTWINGZTIMESPRITE, je 21 Bilder,
+// FRAME(21 - Wert), Höhen nach Dizgruntled views/GruntView.ts (drawToyTime -44, drawFlight -38).
+std::string grunt_toy_time_image(int left);
+std::string grunt_flight_image(int left);
+constexpr int kGruntToyTimeOffsetY = -44;
+constexpr int kGruntFlightOffsetY = -38;
+// Steht ein solcher Balken da, rückt das Spielzeugsymbol darüber, sonst verdecken sie sich (eigene Wahl).
+constexpr int kGruntToyRaisedOffsetY = -56;
 
 // Vorschau ohne Spiellogik: an jedem GruntStartingPoint der Hauptebene ein Grunt im Leerlauf, Blick nach Süden.
 // Felder nach Dizgruntled client/src/logic/buildLogic.ts (GruntStartingPoint) und data/data.ts:

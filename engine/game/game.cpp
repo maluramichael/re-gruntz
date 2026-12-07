@@ -262,6 +262,7 @@ struct Task {
     int32_t value = 0;
 };
 
+// NOLINTNEXTLINE(clang-analyzer-optin.performance.Padding): wenige Dutzend je Level, Felder nach Sinn geordnet
 struct Grunt {
     int32_t id = 0;
     int team = 0;
@@ -4465,6 +4466,10 @@ std::vector<GruntPose> Game::poses() const {
         p.health = g.health;
         p.stamina = g.stamina;
         p.held_toy = g.toy;
+        // Eigenes Spiel hat kein Ende (außer beim Lesen einer Rolle), dann steht auch kein Balken.
+        if (g.action == GruntAction::Play && !g.play_break && (!g.play_own || g.play_toy == "SCROLL"))
+            p.toy_time = g.toy_time;
+        if (g.flying) p.flight = g.flight;
         p.blink_off = g.alive() && m.now < g.safe_until && (m.now / kSafeBlink) % 2;
         out.push_back(p);
     }

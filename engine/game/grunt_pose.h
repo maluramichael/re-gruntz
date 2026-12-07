@@ -53,6 +53,8 @@ struct GruntPose {
     int health = 20;         // 0..20, Anzeige GAME/IMAGEZ/GRUNTHEALTHSPRITE (21 Bilder, vermutet)
     int stamina = 20;        // 0..20, unter 20 blauer Balken GAME/IMAGEZ/GRUNTSTAMINASPRITE (Werkzeug lädt nach)
     std::string held_toy;    // getragenes Spielzeug (BEACHBALL ...), Symbol über dem Kopf; leer = keins
+    int toy_time = -1;       // 0..20, Restzeit des Spielzeugs (pinker "Toy Bar"), -1 = keiner
+    int flight = -1;         // 0..20, Restflugzeit (grauer "Wingz Bar"), -1 = fliegt nicht
 };
 
 }  // namespace gruntz

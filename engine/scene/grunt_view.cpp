@@ -57,13 +57,21 @@ void GruntRenderer::collect(const GruntPose& pose, int32_t time_ms, std::vector<
         if (const Sprite* s = sprites_.image(grunt_stamina_image(pose.stamina)))
             out.push_back({s, pose.x, pose.y + kGruntStaminaOffsetY, false, DrawLayer::Overlay, 0, pose.y, seq++});
     }
+    // Spielhilfe "Toy Bar" (beim Spielen) und "Wingz Bar" (beim Fliegen).
+    auto bar = [&](const std::string& image, int dy) {
+        if (const Sprite* s = sprites_.image(image))
+            out.push_back({s, pose.x, pose.y + dy, false, DrawLayer::Overlay, 0, pose.y, seq++});
+    };
+    if (alive && pose.toy_time >= 0) bar(grunt_toy_time_image(pose.toy_time), kGruntToyTimeOffsetY);
+    if (alive && pose.flight >= 0) bar(grunt_flight_image(pose.flight), kGruntFlightOffsetY);
     // Getragenes Spielzeug (Karte 3266, Projektinhaber 06.12.2026: aufgehobener Ball war nicht zu sehen).
     if (pose.action != GruntAction::Death && !pose.held_toy.empty()) {
+        const int toy_y = pose.toy_time >= 0 || pose.flight >= 0 ? kGruntToyRaisedOffsetY : kGruntToyOffsetY;
         char path[96];
         std::snprintf(path, sizeof(path), "GAME/IMAGEZ/STATUSBAR/TABZ/STATZTAB/SMALLICONZ/FRAME%03d.PID",
                       int(pickup_index(pose.held_toy)));
         if (const Sprite* s = sprites_.image(path))
-            out.push_back({s, pose.x, pose.y + kGruntToyOffsetY, false, DrawLayer::Overlay, 0, pose.y, seq++});
+            out.push_back({s, pose.x, pose.y + toy_y, false, DrawLayer::Overlay, 0, pose.y, seq++});
     }
 }
 

@@ -64,6 +64,22 @@ std::string grunt_stamina_image(int stamina) {
     return name;
 }
 
+namespace {
+std::string bar_image(const char* set, int left) {
+    char name[64];
+    std::snprintf(name, sizeof(name), "GAME/IMAGEZ/%s/FRAME%03d.PID", set, 21 - (left < 0 ? 0 : left > 20 ? 20 : left));
+    return name;
+}
+}  // namespace
+
+std::string grunt_toy_time_image(int left) {
+    return bar_image("GRUNTTOYTIMESPRITE", left);
+}
+
+std::string grunt_flight_image(int left) {
+    return bar_image("GRUNTWINGZTIMESPRITE", left);
+}
+
 std::vector<GruntAnimRef> grunt_animation_candidates(const GruntPose& pose) {
     const std::string tool = grunt_tool_name(pose.tool);
     const std::string ani = "GRUNTZ/ANIZ/" + tool + "GRUNT/";

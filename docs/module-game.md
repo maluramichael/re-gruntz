@@ -179,3 +179,9 @@ Diese Regeln folgen der Spielhilfe des Originals und gehen den älteren Angaben 
 - Schriftrollen bleiben beim Besitzer, Werkzeugdiebe jagen nur Gruntz mit Werkzeug.
 
 Vermutet (die Hilfe sagt dazu nichts): Ablageort der Zeitbombe beim Timebomber, Umweg und Zündung der eigenen Bombe an einer Blockade, 500 ms Tornadoflug je Kachel.
+
+## Rest der Spielhilfe (Karte 3456)
+
+Prüfungen in `tests/test_hilfe_rest.cpp`.
+
+- Balken über dem Grunt: pink für die Restzeit eines Spielzeugs (`GRUNTTOYTIMESPRITE`), grau beim Fliegen (`GRUNTWINGZTIMESPRITE`), je 21 Bilder.
