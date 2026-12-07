@@ -3,9 +3,13 @@
 // Fortschrittszahlen, Grundlage für tools/progress.py (re-playbook HANDBUCH.md Abschnitt 16, nach re-sacredgold).
 // Im Debug-Build (tools/check.ps1, RE_CHECK=leak) läuft jeder Fall zweimal; was beim zweiten Lauf liegen bleibt, ist
 // ein Fehler (common/include/re/leak_check.h). Fälle müssen deshalb wiederholbar sein.
+// Ein Lauf ohne einen einzigen Fall ist ein Fehler (HANDBUCH.md Abschnitt 26).
 #include <windows.h>
 
+#include <crtdbg.h>
+
 #include <cstdio>
+#include <cstdlib>
 #include <exception>
 #include <map>
 #include <string>
@@ -39,9 +43,13 @@ std::string exe_dir() {
     return cut == std::string::npos ? std::string(".") : p.substr(0, cut);
 }
 
+std::string results_path() {
+    return exe_dir() + "\\test-results.json";
+}
+
 void write_results(const std::vector<std::pair<std::string, bool>>& cases, const std::vector<std::string>& skipped,
                    const std::vector<std::string>& skipped_original) {
-    const std::string path = exe_dir() + "\\test-results.json";
+    const std::string path = results_path();
     FILE* f = std::fopen(path.c_str(), "wb");
     if (!f) return;
     std::fprintf(f, "{\n  \"failures\": %d,\n  \"cases\": {", g_failures);
@@ -62,6 +70,20 @@ void write_results(const std::vector<std::pair<std::string, bool>>& cases, const
     std::fprintf(f, "\n  }\n}\n");
     std::fclose(f);
     std::printf("Ergebnisse: %s\n", path.c_str());
+}
+
+// CRT-Meldungen (assert, Iteratorprüfung, /RTC1, abort, Absturz) nach stderr statt in ein Fenster: ein Dialog hielte
+// den unbeaufsichtigten Lauf an (HANDBUCH.md Abschnitt 18; aus re-playbook common/src/test_main.cpp).
+void quiet_crt() {
+    SetErrorMode(SEM_FAILCRITICALERRORS | SEM_NOGPFAULTERRORBOX);
+    _set_error_mode(_OUT_TO_STDERR);
+    _set_abort_behavior(0, _WRITE_ABORT_MSG | _CALL_REPORTFAULT);
+#ifdef _DEBUG
+    for (const int kind : {_CRT_ERROR, _CRT_ASSERT}) {
+        _CrtSetReportMode(kind, _CRTDBG_MODE_FILE);
+        _CrtSetReportFile(kind, _CRTDBG_FILE_STDERR);
+    }
+#endif
 }
 
 void run_case(const Registry::Entry& e, const std::string& game) {
@@ -87,8 +109,9 @@ void progress(const std::string& key, long long done, long long total) {
 }  // namespace gruntz::test
 
 int main(int argc, char** argv) {
-    limit_test_memory();
     using namespace gruntz::test;
+    quiet_crt();
+    limit_test_memory();
     const std::string game = argc > 1 ? argv[1] : ".local/game";
     const std::string filter = argc > 2 ? argv[2] : "";
     // Spieldaten vorhanden? Ohne sie laufen nur die Fälle, die keine brauchen (GRUNTZ_TEST_DATA, check.h).
@@ -98,6 +121,8 @@ int main(int argc, char** argv) {
     // Aufnahmen des Originals (GRUNTZ_TEST_ORIGINAL), nur lokal neben den Spieldaten.
     const DWORD ref = GetFileAttributesA((game + "/../orig-ref/level").c_str());
     const bool have_original = have_data && ref != INVALID_FILE_ATTRIBUTES && (ref & FILE_ATTRIBUTE_DIRECTORY);
+    // Vor einem vollen Lauf das alte Ergebnis löschen: nach einem Absturz darf kein alter Stand aufgezeichnet werden.
+    if (filter.empty()) std::remove(results_path().c_str());
     std::vector<std::pair<std::string, bool>> cases;
     std::vector<std::string> skipped, skipped_original;
     for (const Registry::Entry& e : Registry::all()) {
@@ -118,7 +143,11 @@ int main(int argc, char** argv) {
         if (leaked > 0) check(false, std::string(e.name) + ": Speicherleck, " + std::to_string(leaked) + " Byte");
         cases.emplace_back(e.name, g_failures == before);
     }
+    // Ein Lauf, in dem nichts lief, ist kein grüner Lauf (Tippfehler im Filter, Fälle nicht gelinkt).
+    const size_t not_run = skipped.size() + skipped_original.size();
+    if (cases.empty() && not_run == 0) check(false, "kein Testfall lief");
     if (filter.empty()) write_results(cases, skipped, skipped_original);
-    std::printf("%s (%d Fehler)\n", g_failures ? "FEHLGESCHLAGEN" : "BESTANDEN", g_failures);
+    std::printf("%s (%d Fehler, %zu Fälle gelaufen, %zu übersprungen)\n", g_failures ? "FEHLGESCHLAGEN" : "BESTANDEN",
+                g_failures, cases.size(), not_run);
     return g_failures ? 1 : 0;
 }
