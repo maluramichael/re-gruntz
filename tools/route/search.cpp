@@ -51,6 +51,7 @@ struct Level {
     TilePos fort{-1, -1};
     std::vector<TilePos> pads;
     std::vector<TilePos> switches;
+    std::set<int> clockwork;  // Kacheln, die von selbst im Takt schalten
 };
 
 struct Node {
@@ -91,20 +92,25 @@ std::vector<int> flood(const Game& game, const GruntInfo& g) {
     dist[size_t(g.tile.y * w + g.tile.x)] = 0;
     for (size_t i = 0; i < todo.size(); ++i) {
         const TilePos p = todo[i];
-        for (int dy = -1; dy <= 1; ++dy)
-            for (int dx = -1; dx <= 1; ++dx) {
-                const TilePos n{p.x + dx, p.y + dy};
-                if ((!dx && !dy) || n.x < 0 || n.y < 0 || n.x >= w || n.y >= h) continue;
-                if (dist[size_t(n.y * w + n.x)] >= 0) continue;
-                const uint64_t t = game.traits(n);
-                if (t & (kTraitNogo | kTraitSolid | kTraitDeath | kTraitHole)) continue;
-                if ((t & kTraitWater) && !swims(g)) continue;
-                if (dx && dy &&
-                    ((game.traits(TilePos{p.x + dx, p.y}) | game.traits(TilePos{p.x, p.y + dy})) & kTraitSolid))
-                    continue;
-                dist[size_t(n.y * w + n.x)] = dist[size_t(p.y * w + p.x)] + 1;
-                todo.push_back(n);
-            }
+        const int far = g.tool == "SPRING" ? 2 : 1;
+        for (int sy = -1; sy <= 1; ++sy)
+            for (int sx = -1; sx <= 1; ++sx)
+                for (int step = 1; step <= far; ++step) {
+                    const int dx = sx * step, dy = sy * step;
+                    const TilePos n{p.x + dx, p.y + dy};
+                    if ((!dx && !dy) || n.x < 0 || n.y < 0 || n.x >= w || n.y >= h) continue;
+                    if (dist[size_t(n.y * w + n.x)] >= 0) continue;
+                    const uint64_t t = game.traits(n);
+                    if (t & (kTraitNogo | kTraitSolid)) continue;
+                    const bool flies = g.tool == "WINGZ" && (t & kTraitFly);
+                    if ((t & (kTraitDeath | kTraitHole)) && !flies) continue;
+                    if ((t & kTraitWater) && !swims(g)) continue;
+                    if (step == 1 && dx && dy &&
+                        ((game.traits(TilePos{p.x + dx, p.y}) | game.traits(TilePos{p.x, p.y + dy})) & kTraitSolid))
+                        continue;
+                    dist[size_t(n.y * w + n.x)] = dist[size_t(p.y * w + p.x)] + 1;
+                    todo.push_back(n);
+                }
     }
     return dist;
 }
@@ -129,6 +135,7 @@ Judged judge(const Game& game, const Level& lv, size_t depth) {
     uint64_t key = 0;
     for (int y = 0; y < h; ++y)
         for (int x = 0; x < w; ++x) {
+            if (lv.clockwork.count(y * w + x)) continue;
             const int32_t t = game.tile(TilePos{x, y});
             mix(key, uint64_t(uint32_t(t)));
             j.atoms.push_back(uint32_t(((y * w + x) << 12) ^ (uint32_t(t) & 0xfff)) | 0x80000000u);
@@ -141,7 +148,7 @@ Judged judge(const Game& game, const Level& lv, size_t depth) {
         if (!g.alive) continue;
         if (enemy(g)) {
             ++foes;
-            mix(key, uint64_t(g.tile.y * w + g.tile.x) + 1000003u * uint64_t(g.id));
+            mix(key, uint64_t((g.tile.y / 6) * w + g.tile.x / 6) + 1000003u * uint64_t(g.id));
             continue;
         }
         ++own;
@@ -280,9 +287,8 @@ std::vector<std::vector<std::string>> actions(const Game& game, const Level& lv)
                     const TilePos p{x, y};
                     const uint64_t t = game.traits(p);
                     const bool thing = (t & (kTraitBreak | kTraitDig | kTraitHole | kTraitBrickz)) != 0;
-                    if (!thing && g.tool != "GOOBER" && g.tool != "SPRING") continue;
+                    if (!thing && g.tool != "GOOBER") continue;
                     if (game.grunt_at(p) != 0) continue;
-                    if (g.tool == "SPRING") continue;
                     if (!next_to_reach(p) || !game.can_act(g.id, p, Game::Aim::Tool)) continue;
                     if (g.tool == "GOOBER") {
                         const std::vector<TilePos> puddles = game.puddles();
@@ -297,8 +303,19 @@ std::vector<std::vector<std::string>> actions(const Game& game, const Level& lv)
             if (std::max(std::abs(e.tile.x - g.tile.x), std::abs(e.tile.y - g.tile.y)) > 14) continue;
             if (!next_to_reach(e.tile)) continue;
             out.push_back({"attack " + std::to_string(g.id) + " " + std::to_string(e.id)});
+            // Zu mehreren: die anderen in der Nähe gehen mit auf denselben Gegner los.
+            std::vector<std::string> gang;
+            for (const GruntInfo& o : all)
+                if (o.alive && !enemy(o) && o.id != g.id && gang.size() < 4 &&
+                    std::max(std::abs(e.tile.x - o.tile.x), std::abs(e.tile.y - o.tile.y)) <= 10)
+                    gang.push_back(str("go", o.id, e.tile));
+            if (!gang.empty()) {
+                gang.push_back("attack " + std::to_string(g.id) + " " + std::to_string(e.id));
+                out.push_back(gang);
+            }
             if (!g.toy.empty() && game.can_act(g.id, e.tile, Game::Aim::Toy)) out.push_back({str("toy", g.id, e.tile)});
         }
+        if (g.tool == "WAND") out.push_back({"cast " + std::to_string(g.id)});
         const std::vector<std::string> slots = game.machine_slots();
         for (size_t s = 0; s < slots.size(); ++s)
             if (!slots[s].empty()) out.push_back({"give " + std::to_string(s) + " " + std::to_string(g.id)});
@@ -310,7 +327,7 @@ std::vector<std::vector<std::string>> actions(const Game& game, const Level& lv)
 }
 
 // Zeile ausführen und die Wirkung als Erwartung festhalten.
-bool play(GameHost& host, Runner& runner, const std::string& line, std::vector<std::string>& lines) {
+bool play_line(GameHost& host, Runner& runner, const std::string& line, std::vector<std::string>& lines) {
     if (!runner.run(line)) return false;
     lines.push_back(line);
     std::istringstream in(line);
@@ -324,6 +341,153 @@ bool play(GameHost& host, Runner& runner, const std::string& line, std::vector<s
     return true;
 }
 
+// Eigene Gruntz laufen wie im Original auch in Löcher und Tod, wenn es der kürzeste Weg ist.
+bool deadly(const Game& game, TilePos from, const std::vector<TilePos>& path) {
+    for (const TilePos& p : path)
+        if (p != from && (game.traits(p) & (kTraitDeath | kTraitHole))) return true;
+    return false;
+}
+
+// Wie ein Spieler: führt der kürzeste Weg zum Ziel durch eine Gefahr, in Etappen klicken.
+bool careful_walk(GameHost& host, Runner& runner, int id, TilePos to, std::vector<std::string>& lines) {
+    for (int leg = 0; leg < 12; ++leg) {
+        GruntInfo g;
+        if (!host.game() || !host.g.grunt(id, g)) return true;
+        if (g.tile == to) return true;
+        if (!deadly(host.g, g.tile, host.g.find_path(id, to))) return true;
+        const std::vector<int> d = flood(host.g, g);
+        const int w = host.g.tiles_x(), h = host.g.tiles_y();
+        if (d[size_t(to.y * w + to.x)] < 0) return false;
+        std::vector<TilePos> safe{to};
+        while (d[size_t(safe.back().y * w + safe.back().x)] > 1) {
+            const TilePos c = safe.back();
+            bool found = false;
+            for (int dy = -1; dy <= 1 && !found; ++dy)
+                for (int dx = -1; dx <= 1 && !found; ++dx) {
+                    const TilePos n{c.x + dx, c.y + dy};
+                    if (n.x < 0 || n.y < 0 || n.x >= w || n.y >= h) continue;
+                    if (d[size_t(n.y * w + n.x)] != d[size_t(c.y * w + c.x)] - 1) continue;
+                    safe.push_back(n);
+                    found = true;
+                }
+            if (!found) return false;
+        }
+        TilePos next{-1, -1};
+        for (const TilePos& p : safe) {  // von hinten (Ziel) nach vorn
+            const std::vector<TilePos> path = host.g.find_path(id, p);
+            if (!path.empty() && !deadly(host.g, g.tile, path)) {
+                next = p;
+                break;
+            }
+        }
+        if (next.x < 0 || next == to) return true;
+        if (!play_line(host, runner,
+                       "walk " + std::to_string(id) + " " + std::to_string(next.x) + " " + std::to_string(next.y),
+                       lines))
+            return false;
+        if (host.g.grunt(id, g) && g.tile != next) return false;
+    }
+    return false;
+}
+
+bool play(GameHost& host, Runner& runner, const std::string& line, std::vector<std::string>& lines) {
+    std::istringstream in(line);
+    std::string verb;
+    int id = 0, a = 0, b = 0;
+    in >> verb >> id >> a >> b;
+    GruntInfo g, e;
+    if (host.game() && host.g.grunt(id, g)) {
+        TilePos goal{-1, -1};
+        if (verb == "walk") goal = TilePos{a, b};
+        if (verb == "use" || verb == "toy" || verb == "attack") {
+            TilePos t{a, b};
+            if (verb == "attack") t = host.g.grunt(a, e) ? e.tile : TilePos{-1, -1};
+            const bool near = std::max(std::abs(t.x - g.tile.x), std::abs(t.y - g.tile.y)) <= 1;
+            if (t.x >= 0 && !near && deadly(host.g, g.tile, host.g.find_path(id, t, true))) {
+                const std::vector<int> d = flood(host.g, g);
+                int best = 1 << 30;
+                for (int dy = -1; dy <= 1; ++dy)
+                    for (int dx = -1; dx <= 1; ++dx) {
+                        const TilePos n{t.x + dx, t.y + dy};
+                        if (n.x < 0 || n.y < 0 || n.x >= host.g.tiles_x() || n.y >= host.g.tiles_y()) continue;
+                        const int v = d[size_t(n.y * host.g.tiles_x() + n.x)];
+                        if (v >= 0 && v < best) {
+                            best = v;
+                            goal = n;
+                        }
+                    }
+            }
+        }
+        if (goal.x >= 0) {
+            if (!careful_walk(host, runner, id, goal, lines)) return false;
+            if (verb != "walk" &&
+                !play_line(host, runner,
+                           "walk " + std::to_string(id) + " " + std::to_string(goal.x) + " " + std::to_string(goal.y),
+                           lines))
+                return false;
+        }
+    }
+    return play_line(host, runner, line, lines);
+}
+
+// Was eine Route tut, in Worten für docs/loesungsweg.md: jeder Befehl wird gefahren und an der Wirkung benannt.
+// Etappen ohne Wirkung (nur hinlaufen) fallen weg.
+std::string thing_at(const Game& game, const Level& lv, TilePos p) {
+    for (const auto& it : game.items())
+        if (it.tile == p && it.item != "HELPBOX" && it.item != "COIN") return it.item;
+    for (const TilePos& q : game.puddles())
+        if (q == p) return "Grunt-Pfütze";
+    const uint64_t t = game.traits(p);
+    if (t & (kTraitSwitch | kTraitLowSwitch)) return "Schalter " + game.rules().type_name(game.tile(p));
+    if (std::max(std::abs(p.x - lv.fort.x), std::abs(p.y - lv.fort.y)) <= 1) return "Fort";
+    if (t & kTraitGiantRock) return "Riesenfels";
+    if (t & kTraitBreak) return "Fels oder Ziegel";
+    if (t & kTraitHole) return "Loch";
+    if (t & kTraitMound) return "Erdhügel";
+    return std::string();
+}
+
+void explain(GameHost& host, Runner& runner, const Level& lv, std::istream& in) {
+    for (std::string line; std::getline(in, line);) {
+        std::istringstream s(line);
+        std::string verb;
+        int a = 0, x = 0, y = 0;
+        s >> verb >> a >> x >> y;
+        std::string say;
+        if (host.game()) {
+            GruntInfo g, e;
+            const std::string who = "Grunt " + std::to_string(a);
+            const std::string where = " (" + std::to_string(x) + "," + std::to_string(y) + ")";
+            if (verb == "walk") {
+                const std::string t = thing_at(host.g, lv, TilePos{x, y});
+                if (!t.empty()) say = who + " zu " + t + where;
+            } else if (verb == "use") {
+                host.g.grunt(a, g);
+                say = who + " (" + g.tool + ") auf " + thing_at(host.g, lv, TilePos{x, y}) + where;
+            } else if (verb == "toy") {
+                host.g.grunt(a, g);
+                say = who + " gibt Spielzeug " + g.toy + where;
+            } else if (verb == "attack" && host.g.grunt(x, e)) {
+                say = who + " greift Gegner " + std::to_string(x) + " an (" + (e.ai.empty() ? "ohne KI" : e.ai) +
+                      (e.tool.empty() ? "" : ", " + e.tool) + ") bei (" + std::to_string(e.tile.x) + "," +
+                      std::to_string(e.tile.y) + ")";
+            } else if (verb == "give") {
+                const std::vector<std::string> slots = host.g.machine_slots();
+                if (a >= 0 && a < int(slots.size()))
+                    say = "Grunt " + std::to_string(x) + " bekommt aus der Maschine " + slots[size_t(a)];
+            } else if (verb == "drop") {
+                say = "neuen Grunt auf den Erschaffungspunkt (" + std::to_string(a) + "," + std::to_string(x) + ")";
+            }
+        }
+        if (!runner.run(line)) {
+            std::printf("FEHLER bei '%s': %s\n", line.c_str(), runner.error().c_str());
+            return;
+        }
+        if (!say.empty()) std::printf("%s\n", say.c_str());
+    }
+    std::printf("%s\n", host.won() ? "gewonnen" : "nicht gewonnen");
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -331,7 +495,7 @@ int main(int argc, char** argv) {
         std::printf("route_search <spielverzeichnis> <level> [-prefix f] [-out f] [-seconds n] [-threads n]\n");
         return 2;
     }
-    std::string prefix_file, out_file;
+    std::string prefix_file, out_file, explain_file;
     int seconds = 120, threads = 8;
     bool probe = false;
     for (int i = 3; i < argc; i += 2) {
@@ -340,6 +504,7 @@ int main(int argc, char** argv) {
         if (i + 1 >= argc) break;
         if (k == "-prefix") prefix_file = argv[i + 1];
         if (k == "-out") out_file = argv[i + 1];
+        if (k == "-explain") explain_file = argv[i + 1];
         if (k == "-seconds") seconds = std::atoi(argv[i + 1]);
         if (k == "-threads") threads = std::atoi(argv[i + 1]);
     }
@@ -355,6 +520,9 @@ int main(int argc, char** argv) {
     for (const WwdObject& o : wwd.main_plane().objects) {
         if (o.logic == "ExitTrigger") lv.fort = tile_at(o.x, o.y);
         if (o.logic == "TileTriggerSwitch") lv.switches.push_back(tile_at(o.x, o.y));
+        const TilePos at_object = tile_at(o.x, o.y);
+        if (o.logic == "TileTrigger" && (first.g.traits(at_object) & kTraitAuto))
+            lv.clockwork.insert(at_object.y * first.g.tiles_x() + at_object.x);
     }
     for (int y = 0; y < first.g.tiles_y(); ++y)
         for (int x = 0; x < first.g.tiles_x(); ++x)
@@ -362,6 +530,11 @@ int main(int argc, char** argv) {
 
     std::vector<std::string> start_lines;
     Runner runner(first);
+    if (!explain_file.empty()) {
+        std::ifstream in(explain_file);
+        explain(first, runner, lv, in);
+        return 0;
+    }
     if (!prefix_file.empty()) {
         std::ifstream in(prefix_file);
         for (std::string line; std::getline(in, line);) {
@@ -386,9 +559,13 @@ int main(int argc, char** argv) {
         for (const std::vector<std::string>& action : actions(first.g, lv)) {
             first.g.restore(at_start);
             std::string text;
+            std::vector<std::string> done_lines;
             for (const std::string& line : action) {
                 text += line;
-                if (!runner.run(line)) text += " -> " + runner.error();
+                if (!play(first, runner, line, done_lines)) {
+                    GruntInfo gi;
+                    text += " -> " + runner.error() + " nach " + std::to_string(done_lines.size()) + " Zeilen";
+                }
             }
             std::printf("%s%s\n", text.c_str(), first.won() ? " GEWONNEN" : "");
         }
@@ -519,5 +696,7 @@ int main(int argc, char** argv) {
     } else {
         for (const std::string& s : result) std::printf("%s\n", s.c_str());
     }
-    return won ? 0 : 1;
+    // Zehntausende Spielstände einzeln abzubauen dauert Minuten, das Betriebssystem kann das schneller.
+    std::fflush(stdout);
+    std::_Exit(won ? 0 : 1);
 }

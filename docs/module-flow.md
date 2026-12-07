@@ -206,7 +206,7 @@ Mit `-headless` oder `-speed` zählt `-quit` in Ablaufzeit statt in Uhrzeit.
 
 Grenzen:
 
-- Der Autopilot löst keine Rätsel. Er prüft Laden, Logik und Siegweg jedes Levels (Test `flow_autopilot_campaign`: 36 von 36 in wenigen Sekunden).
+- Dieser Prüf-Autopilot löst keine Rätsel. Er ist eine Ladeprüfung: Laden, Logik und Siegweg jedes Levels (Test `flow_autopilot_campaign`, alle 36 Level in wenigen Sekunden). Kein Level gilt dadurch als gelöst; welche mit Spielerbefehlen gewonnen werden, steht in [durchspielen.md](durchspielen.md).
 - Die Aufnahme enthält nur Spielerbefehle (`GameCommand`). `teleport`, `give` und `-solve` stehen nicht darin.
 - Ein laufender Grunt lässt sich nicht versetzen, `teleport` meldet das im Log.
 

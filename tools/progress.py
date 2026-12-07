@@ -57,6 +57,9 @@ ORIGINAL = [
     ("same_as_original", "Same as the original (start screen and sound at level start): {} of {} levels."),
     ("walk_like_original", "Same as the original (first walk order, tile reached and travel time): {} of {} levels."),
 ]
+# Durchlauf der Kampagne mit Spielerbefehlen (tests/test_playthrough.cpp, docs/durchspielen.md).
+AUTOPILOT = ("autopilot_levels",
+             "Autopilot solves {} of {} levels with real player commands (automated run, not played by hand).")
 
 REPO = Path(__file__).resolve().parent.parent
 FEATURES = REPO / "progress" / "features.txt"
@@ -188,6 +191,10 @@ def render(features, results: dict, rows: list[dict]) -> dict[Path, str]:
     original = original_lines(results)
     for line in original:
         md += [f"**{line}** How it is measured: [original-vergleich.md](original-vergleich.md) (German).", ""]
+    solved = results.get("progress", {}).get(AUTOPILOT[0])
+    autopilot = AUTOPILOT[1].format(*solved) if solved else ""
+    if autopilot:
+        md += [f"**{autopilot}** Routes and open levels: [durchspielen.md](durchspielen.md) (German).", ""]
     md += ["![Progress](progress.svg)", "",
           "| Area | Done | Features |", "|---|---|---|"]
     for area, items in areas.items():
@@ -200,6 +207,7 @@ def render(features, results: dict, rows: list[dict]) -> dict[Path, str]:
     block = (f"**Features: {done} of {total} ({pct(done, total)}).{extra}** {by_area}. As of {as_of}, details in "
              "[docs/progress.md](docs/progress.md).\n\n"
              + "".join(f"**{x}** See [docs/original-vergleich.md](docs/original-vergleich.md).\n\n" for x in original)
+             + (f"**{autopilot}** See [docs/durchspielen.md](docs/durchspielen.md).\n\n" if autopilot else "")
              + "![Progress](docs/progress.svg)")
     text = read_text(README)
     if "<!-- status:start -->" not in text:

@@ -1,8 +1,9 @@
 #pragma once
 // Entwicklerhilfen zum schnellen Prüfen (Speed-Modus, Karte 3447): Gruntz versetzen, Werkzeug geben und ein Level im
-// Zeitraffer bis zum Sieg treiben. Der Autopilot löst keine Rätsel: er gibt dem ersten eigenen Grunt den Warpstein
-// und setzt ihn ans Fort. Damit prüft er in Sekunden, dass ein Level lädt, die Logik läuft und der
-// Siegweg bis zum Bootybildschirm trägt. Im normalen Spiel ruft das niemand auf.
+// Zeitraffer bis zum Sieg treiben. Das ist eine Ladeprüfung mit Abkürzung, kein Lösen (der Durchlauf mit
+// Spielerbefehlen steht in tests/test_playthrough.cpp, Karte 3544). Dieser Autopilot löst keine Rätsel: er gibt dem
+// ersten eigenen Grunt den Warpstein und setzt ihn ans Fort. Damit prüft er in Sekunden, dass ein Level lädt, die Logik
+// läuft und der Siegweg bis zum Bootybildschirm trägt. Im normalen Spiel ruft das niemand auf.
 #include <string>
 
 #include "game/game.h"

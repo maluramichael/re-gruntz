@@ -1,5 +1,6 @@
-// Speed-Modus (Karte 3447): der Autopilot treibt jedes Level der Kampagne (Training 1 bis 4, Level 1 bis 32) im
-// Zeitraffer bis zum Sieg. Prüft Laden, Logik und Siegweg jedes Levels, keine Rätsellösungen.
+// Speed-Modus (Karte 3447): Ladeprüfung aller Level der Kampagne (Training 1 bis 4, Level 1 bis 32) im Zeitraffer.
+// Der Prüf-Autopilot schenkt einem Grunt den Warpstein und setzt ihn ans Fort. Das prüft Laden, Logik und
+// Siegweg, löst aber kein Level; wer was wirklich löst, zeigt tests/test_playthrough.cpp (Karte 3544).
 #include <cstdio>
 #include <fstream>
 #include <string>
@@ -38,8 +39,8 @@ GRUNTZ_TEST_DATA(flow_autopilot_campaign) {
             failed += "\n     " + path + ": Ausnahme " + ex.what();
         }
     }
-    check(won == int(levels.size()),
-          std::to_string(won) + " von " + std::to_string(levels.size()) + " Leveln bis zum Sieg" + failed);
+    check(won == int(levels.size()), std::to_string(won) + " von " + std::to_string(levels.size()) +
+                                         " Leveln geladen und mit Abkürzung beendet (nicht gelöst)" + failed);
     check(stones > 0, std::to_string(stones) + " Level mit Warpstein");
 }
 
