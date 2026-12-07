@@ -213,8 +213,8 @@ std::vector<ObjectVisual> visuals_at_anchor(const WwdLevel& level, const WwdObje
         v.floor_order = floor_order::kWormhole;
         out.push_back(v);
     } else if (logic == "SpotLight") {
-        // Dizgruntled views/SpotLightView.ts: Lichtbild in #FF6666 mit Deckkraft 0,6. ponytail: kreist dort um den
-        // Mittelpunkt (Radius smarts), hier steht es in der Mitte (Bewegung: Karte 3260).
+        // Dizgruntled views/SpotLightView.ts: Lichtbild in #FF6666 mit Deckkraft 0,6. Das Kreisen (Radius smarts)
+        // macht die Spiellogik, die dieses Bild beim Laden ersetzt (game/game.cpp, spot_position).
         ObjectVisual v = still("AREA5/IMAGEZ/SPOTLIGHT", o);
         v.still_frame = 1;
         v.color = "#FF6666@60";

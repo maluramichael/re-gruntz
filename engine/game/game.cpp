@@ -2197,9 +2197,12 @@ struct Game::Impl {
     }
 
     // ---- Scheinwerfer (SpotLightController): kreist um die Mitte, wer im Licht steht, muss singen ----
+    // Beim Levelstart steht das Licht links der Mitte, nicht rechts wie in Dizgruntled: an Aufnahmen des Originals
+    // gemessen (LEVEL17, beide Drehrichtungen, 8 s je Umlauf; Karte 3530).
     void spot_position(const SpotObj& s, uint32_t t, int32_t& x, int32_t& y) const {
+        constexpr double kPi = 3.14159265358979;
         const double turn = double(t - s.action_time) / double(s.rate * 2);
-        const double angle = turn * 2 * 3.14159265358979 * (s.clockwise ? 1 : -1);
+        const double angle = kPi + turn * 2 * kPi * (s.clockwise ? 1 : -1);
         x = tile_center(s.tile.x) + int32_t(std::lround(std::cos(angle) * s.radius * kTileSize));
         y = tile_center(s.tile.y) + int32_t(std::lround(std::sin(angle) * s.radius * kTileSize));
     }

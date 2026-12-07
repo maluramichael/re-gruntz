@@ -100,8 +100,24 @@ GRUNTZ_TEST_DATA(feature_spotlight) {
     WwdObject& s = m.add("SpotLight", 7, 5);
     s.smarts = 2;
     s.damage = 2000;  // Umlauf 4000 ms
-    s.direction = 1;  // im Uhrzeigersinn: Start rechts (9,5), nach 1000 ms unten (7,7)
+    s.direction = 1;  // im Uhrzeigersinn: Start links (5,5), nach 1000 ms oben (7,3), nach 3000 ms unten (7,7)
     m.start();
+    int32_t light = 0, x = 0, y = 0;
+    const auto follow = [&] {
+        for (const ObjectChange& c : m.game.take_object_changes()) {
+            if (c.kind == ObjectChange::Kind::Added && c.image_set == "AREA5/IMAGEZ/SPOTLIGHT") light = c.item_id;
+            if (c.item_id == light && light && c.kind != ObjectChange::Kind::Removed) {
+                x = c.x;
+                y = c.y;
+            }
+        }
+    };
+    follow();
+    check(x == tile_center(5) && y == tile_center(5), "Licht beginnt links der Mitte (" + num(x) + "," + num(y) + ")");
+    m.run(1000);
+    follow();
+    check(std::abs(x - tile_center(7)) <= 12 && std::abs(y - tile_center(3)) <= 12,
+          "nach einem Viertel oben (" + num(x) + "," + num(y) + ")");
     const int32_t g = m.ready(2, 2);
     m.game.place_grunt(g, TilePos{7, 7});
     std::string kind;
@@ -288,4 +304,18 @@ GRUNTZ_TEST_DATA(flow_secret_level) {
     const std::string without = run(false), with = run(true);
     check(without == "AREA1/WORLDZ/LEVEL1.WWD", "ohne Jo-Jo auf dem Auslöser: bleibt in Level 1 (" + without + ")");
     check(with == "AREA1/WORLDZ/LEVEL101.WWD", "mit Jo-Jo: Geheimlevel LEVEL101 geladen (" + with + ")");
+}
+
+// Objects | Spotlights: LEVEL17 beim Start wie in den Aufnahmen des Originals (Karte 3530): beide Lichter links ihrer
+// Mitte, (48,144) und (208,464).
+GRUNTZ_TEST_DATA(feature_spotlight_start_level17) {
+    const GameData data(game_dir);
+    const WwdLevel level = WwdLevel::decode(data.load("AREA5/WORLDZ/LEVEL17.WWD"));
+    Game game;
+    game.load(data, level);
+    std::string at;
+    for (const ObjectChange& c : game.take_object_changes())
+        if (c.kind == ObjectChange::Kind::Added && c.image_set == "AREA5/IMAGEZ/SPOTLIGHT")
+            at += std::to_string(c.x) + "," + std::to_string(c.y) + " ";
+    check(at == "48,144 208,464 ", "LEVEL17: Lichter beim Start, " + at);
 }
