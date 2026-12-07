@@ -14,6 +14,8 @@ Ordner `engine/flow/`, Test `tests/test_integration.cpp`. Führt die vier Pakete
 | `flow/side_bar.h/.cpp` | `SideBar`: Seitenleiste im Level mit fünf Reitern (Karte 3263) |
 | `flow/minimap_colors.h/.cpp` | Teamfarben der Übersichtskarte (Karte 3465) |
 | `flow/session.h/.cpp` | `Session`: Frontend und Level im Wechsel, Musik, Esc, Sieg und Niederlage; `find_level_path` |
+| `flow/session_net.cpp` | Netzspiel in der `Session`: HOST, JOIN, Lobby, Start, laufende Partie, Ende (Karte 3440) |
+| `flow/net_game.h/.cpp` | Befehle zwischen Spiel und Netz, Spiel als `net::Simulation`, Prüfung der Karte |
 | `app/main.cpp` | Fenster, Hauptschleife, Optionen an die Session, Skript, Bildaufnahmen |
 | `app/options.cpp`, `app/app.h` | Befehlszeile, Uhr |
 | `app/audio_sink.h/.cpp` | `DeviceSink`: `SoundSink` über `AudioDevice` und `MusicPlayer` |
@@ -33,7 +35,8 @@ Abhängigkeiten: `flow` nutzt `game`, `scene`, `anim`, `frontend`, `audio/sound_
 | Geheimlevel | Jedes der 32 Level hat einen `SecretLevelTrigger`; `powerup` ist eine Werkzeugnummer, `damage` die Pickup-Nummer eines Spielzeugs (gelesen an allen Leveln: Gebiet 1 nur Jo-Jo, Gebiet 2 Schwert, Gebiet 3 Spy mit Babywalker, Gebiet 4 Timebomb ...). Ein eigener Grunt mit beidem auf der Kachel löst `GameEventKind::SecretLevel` aus, die Session lädt dann `AREA<n>/WORLDZ/LEVEL<100+n>.WWD`, wenn es im Archiv liegt. Belegt im Archiv ist nur `AREA1/WORLDZ/LEVEL101.WWD`; Fanseiten (gooroosgruntz.info/secret_level.html, Forum gooroosgruntz.proboards.com Thread 2749) sagen, dass nur dieses eine Geheimlevel ins Spiel kam und dass die WARP-Buchstaben nicht dorthin führen, sondern Schummelcodes freischalten. Ziel nach Gebiet und Bedingung sind vermutet, die Zeile "Secret levels via warp letters" in `progress/features.txt` trägt den alten Namen (Liste eingefroren). Test `flow_secret_level` |
 | Laden | Der Ladebildschirm zeigt Gebiet und Stage, Levelname, Balken und "Loading...". Ist der Balken voll (1,5 s), wird er abgedunkelt und wartet mit "Click a mouse button or press any key to continue..." auf Maus oder Taste (Texte aus `Gruntz.exe`); erst danach lädt `LevelPlay`. Unbeaufsichtigt (`-script`, `-shot`, `-headless`, Hintergrundmodus) geht es nach 2 s von selbst weiter (`Frontend::set_loading_auto_ms`). `-level`, `-replay`, Neustart, Laden eines Stands und Geheimlevel haben keinen Ladebildschirm |
 | Level | `LevelPlay::update`. Esc schließt erst Hilfetext, Action Optionz oder Vormerkung, sonst fragt "Quit, are you sure?" (`STATUSBAR/TABZ/DIALOG`): Yes führt zur Levelwahl, No zurück. Solange steht das Spiel, Leiste und Spielfeld sind gesperrt (so im Original). Esc als No ist vermutet; "Quit" im Reiter Game fragt nicht (am Original nicht geprüft). `Won`: sofort `show_booty` (die Logik meldet Won erst nach der Abgangsanimation); `Lost`: nach 2 s `show_booty` |
-| Booty | Klick: Levelwahl des Gebiets |
+| Booty | Klick: Levelwahl des Gebiets, nach einem Netzspiel die Mehrspieler-Seite |
+| Netzspiel | Das Spiel rechnet nur mit den Zügen des Hosts und läuft auch bei offener Rückfrage, Optionz oder Hilfe weiter. Yes in der Rückfrage verlässt die Partie, das eigene Team gibt auf. Pause, Speichern, Laden und Neustart sind aus (`docs/module-netz.md`) |
 
 - `-level N` beginnt gleich im Level, danach geht es wie gewohnt über den Bootybildschirm ins Menü. `-menu ziel` beginnt das Frontend an einem Sprungziel; "Level starten" spielt jetzt das Level.
 - Nach jedem Wechsel zwischen Level und Menü zählen Maus und Esc erst nach dem Loslassen. Sonst würde das Esc, das das Level verlässt, im Menü gleich noch eine Seite zurückgehen (das Frontend selbst sperrt nur beim Start).

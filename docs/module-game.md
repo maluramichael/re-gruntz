@@ -11,6 +11,8 @@ Ordner `engine/game/`, Test `tests/test_game.cpp`. Die Logik zeichnet nichts, br
 | `game/items.h/.cpp` | Gegenstände (Pickup-Nummern, Bildverweis -> Gegenstand), Werkzeugwerte, Teamfarben, KI-Namen, Sprachvarianten |
 | `game/game.h/.cpp` | `Game`: Levelzustand, Grunts, Auswahl, Befehle, Wegsuche, Werkzeuge, Schalter, Tod, Ausgang, Ereignisse |
 
+Mehrspieler (Karte 3440, `docs/module-netz.md`): Befehle tragen ein Team, Auswahl und Grunt-Maschine gibt es je Team. Wo unten "Spieler" steht, gilt in Battlez jeder menschliche Platz.
+
 ## API
 
 ```cpp

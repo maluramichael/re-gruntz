@@ -38,7 +38,7 @@ frontend.buttons(); frontend.button_center("STAGE2", x, y);  // Knöpfe der aktu
 - Klicks lösen beim Loslassen über demselben Knopf aus, auf dem gedrückt wurde. Tasten, die beim Start schon gedrückt sind, lösen nichts aus.
 - Esc führt eine Seite zurück, im Hauptmenü meldet es `Quit`. Auf Titelbild, Hilfe, Abspann und Booty wirkt Esc wie ein Klick.
 - `BootyStats`: `level_path`, `level_name` (leer = aus der Namensliste), `time_ms`, `survivors`, `deaths`, `tools`, `toys`, `powerups`, `coins`/`coins_total`, `secrets`/`secrets_total` (geheimer Schalter und geheimer Teleporter), `letters`/`letters_total`, `stage` und `warp_letters` (WARP-Zeile).
-- Sprungziele: `attract`, `main`, `single`, `questz`, `training`, `area1` bis `area8`, `multi`, `moviez`, `help`, `credits`, `loading` (Level 1), `booty` (Vorführwerte, keine Spielergebnisse).
+- Sprungziele: `attract`, `main`, `single`, `questz`, `training`, `area1` bis `area8`, `multi`, `host`, `join`, `moviez`, `help`, `credits`, `loading` (Level 1), `booty` (Vorführwerte, keine Spielergebnisse).
 
 ## Formatbefunde
 
@@ -103,8 +103,9 @@ Zustände: `Attract` (Titelbilder) → `Menu` (Seiten) → `Loading` → Ergebni
 | Zustand/Seite | Verhalten |
 |---|---|
 | Attract | TITLE1 bis TITLE14 wechseln alle 5 s, Klick oder Esc: Hauptmenü |
-| Hauptmenü | Single Player, Optionz, Moviez, Help, Quit aktiv; Multiplayer gesperrt; unten links auf allen Menüseiten "Gruntz v1.01" (Versionsressource der `Gruntz.exe`, `TINY.FNT`) |
+| Hauptmenü | Single Player, Multiplayer, Optionz, Moviez, Help, Quit aktiv; unten links auf allen Menüseiten "Gruntz v1.01" (Versionsressource der `Gruntz.exe`, `TINY.FNT`) |
 | Single Player | Quick Start, Questz, Battlez, Load Game (mit Spielstand), Custom Levelz, Back (Reihenfolge wie im Original) |
+| Multiplayer | HOST, JOIN, BACK (Karte 3440). HOST: Feld Name und die Karten aus `GAME/MULTI`; JOIN: Felder Name und Adresse, CONNECT; Lobby: Karte, vier Plätze, MaxGruntz, START. Die drei Seiten sind eigene Gestaltung (das Original nutzt Dialoge), Sprungziele `host` und `join`; Näheres in `docs/module-netz.md` |
 | Optionz | Sound Effectz, Voicez und Music 0 bis 10, Scroll Speed 1 bis 5, je mit "-" und "+", fünfte Zeile "Skip Intro Movies" ON/OFF (Karte 3424); jede Änderung gilt sofort (Ton über `SoundSink::set_levels` und `set_voice_level`, Scrollen über `LevelPlay::set_scroll_speed`) und steht in `options.ini` neben der Exe (`core/game_options.h`) |
 | Custom Levelz | Questz-Level aus `<Spielordner>/Custom/*.wwd` als Schriftknöpfe mit dem Dateinamen (höchstens 8), Klick startet über den Ladebildschirm; Esc und Booty führen zurück auf diese Seite, Booty mit `CUSTOMLEVEL.PCX` |
 | Questz | Training und 8 Gebiete |
@@ -144,7 +145,7 @@ Karte 3264 unter `<bilder>/re-gruntz/3264/`: `optionen.png`, `eigene-level.png`,
 
 ## Offene Punkte
 
-- Battlez: siehe docs/module-battlez.md (Kartenliste, Setup, Statz-Seite). Mehrspieler HOST und JOIN fehlen, die Knöpfe sind gesperrt (Karte 3440). Optionen ohne "High Detail", "Easy Mode" (Wirkung nicht belegt) und Videoauflösung (die steht beim Launcher bzw. in `gruntz.ini`). Mehr als 8 eigene Level werden nicht geblättert.
+- Battlez: siehe docs/module-battlez.md (Kartenliste, Setup, Statz-Seite). Optionen ohne "High Detail", "Easy Mode" (Wirkung nicht belegt) und Videoauflösung (die steht beim Launcher bzw. in `gruntz.ini`). Mehr als 8 eigene Level werden nicht geblättert.
 - Bootybildschirm ohne Glitzern (`GLITTER1.ANI`) und ohne Weltstatistik nach der vierten Stufe.
 - Sind alle vier WARP-Buchstaben eines Gebiets da, gibt das Original nach der vierten Stufe Cheatcodes aus (`[BootyCheatz]` in ATTRIBUTEZ nennt je Gebiet drei Einträge). Die Engine hat keine Cheats und zeigt nur eine Meldung.
 - `STATEZ/BOOTY/SCREENZ/MULTI.PCX` und `CUSTOMLEVEL.PCX` werden noch nicht genutzt.
