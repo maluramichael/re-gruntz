@@ -436,7 +436,8 @@ void MatchClient::do_poll(int ms) {
         fail(Reason::Timeout);
     else if (phase_ == Phase::Starting && silent_ms_ > kLoadMs)
         fail(Reason::Timeout);
-    else if (phase_ == Phase::Running && turns_.empty() && silent_ms_ > kSilentMs)
+    // Vor dem ersten Zug wartet der Host vielleicht noch auf einen, der lädt.
+    else if (phase_ == Phase::Running && turns_.empty() && silent_ms_ > (next_turn_ ? kSilentMs : kLoadMs + kSilentMs))
         fail(Reason::Timeout);
 }
 

@@ -416,6 +416,31 @@ GRUNTZ_TEST(net_flow_control) {
     check(t.host->take_left() == std::vector<int>{1} && t.host->phase() == Phase::Running, "getrennt, Host spielt");
 }
 
+// Ein Mitspieler lädt lange: wer schon bereit ist, wartet mit und gibt nicht vorher auf.
+GRUNTZ_TEST(net_slow_loader) {
+    Table t;
+    auto acceptor = std::make_unique<MemoryAcceptor>();
+    MemoryAcceptor* door = acceptor.get();
+    auto owned = std::make_unique<MatchHost>(std::move(acceptor), "Ann");
+    MatchHost* host = owned.get();
+    t.host = host;
+    t.add(std::move(owned));
+    t.add(std::make_unique<MatchClient>(door->connect(), "Bob"));
+    t.add(std::make_unique<MatchClient>(door->connect(), "Cid"));
+    t.until([&] { return t.match[2]->phase() == Phase::Lobby; });
+    host->set_map("GAME/MULTI/TEST.WWD");
+    check(host->start(1, 2), "Start");
+    t.step(20);
+    host->ready(t.sim[0]->checksum());
+    t.match[1]->ready(t.sim[1]->checksum());
+    for (int i = 0; i < 450; ++i) t.step(100);  // 45 s: Cid lädt noch
+    check(t.match[1]->phase() == Phase::Running && host->phase() == Phase::Starting && host->waiting_for() == "Cid",
+          "Bob wartet nach 45 s noch, der Host weiß auf wen");
+    t.match[2]->ready(t.sim[2]->checksum());
+    play(t, 20);
+    check(t.common() >= 20, "danach läuft die Partie zu dritt");
+}
+
 GRUNTZ_TEST(net_tcp_loopback) {
     std::string error;
     std::unique_ptr<TcpListener> listener = TcpListener::open(0, true, error);
