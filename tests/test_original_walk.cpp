@@ -7,6 +7,7 @@
 #include <windows.h>
 
 #include <algorithm>
+#include <climits>
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
@@ -53,10 +54,11 @@ struct Walk {
     bool arrived = false;  // Mitte der Zielkachel erreicht
     bool stayed = false;   // und kSettleMs später noch dort
     bool hurt = false;
-    bool paused = false;       // das Spiel hielt an (Hilfetext)
-    int ms = 0;                // erste Bewegung bis Ankunft
-    int end_x = 0, end_y = 0;  // Lage am Ende
-    std::vector<TilePos> tiles;
+    bool paused = false;         // das Spiel hielt an (Hilfetext)
+    int ms = 0;                  // erste Bewegung bis Ankunft
+    int end_x = 0, end_y = 0;    // Lage am Ende
+    bool gone = false;           // der Grunt ist weg (nur aus der Spur des Originals)
+    std::vector<TilePos> tiles;  // Kacheln, deren Mitte er erreicht hat
     std::string text() const {
         std::string s;
         for (const TilePos& t : tiles) s += " " + std::to_string(t.x) + "," + std::to_string(t.y);
@@ -64,7 +66,9 @@ struct Walk {
     }
 };
 
+// Nur nahe der Mitte: zwischen zwei Kacheln eines schrägen Schritts liegt der Punkt kurz in einer dritten.
 void add_tile(Walk& w, int x, int y) {
+    if (std::abs(x % 32 - 16) > 2 || std::abs(y % 32 - 16) > 2) return;
     const TilePos t{x / 32, y / 32};
     if (w.tiles.empty() || !(w.tiles.back() == t)) w.tiles.push_back(t);
 }
@@ -233,7 +237,7 @@ struct Track {
 
 // Zeilen: "mark t flip nr", "probe t flip x y n", "p t flip fundstelle x y", "gap t flip ms". Der Grunt ist die
 // Fundstelle, die sich nach dem Befehl in kleinen Schritten bewegt (höchstens 12 Pixel je Bild); unter mehreren die
-// mit den meisten Schritten.
+// mit den meisten Schritten. Stirbt der Grunt, setzt das Original x auf 0x80000000: dort endet die Spur.
 Track read_track(std::istream& in, const Plan& plan) {
     struct Sample {
         long long t;
@@ -267,8 +271,13 @@ Track read_track(std::istream& in, const Plan& plan) {
     Track out;
     if (load < 0 || command < 0 || !probed) return out;
     out.command_ms = int(command - load);
-    const std::vector<Sample>* best = nullptr;
-    for (const auto& kv : spots) {
+    std::vector<Sample>* best = nullptr;
+    bool best_gone = false;
+    for (auto& kv : spots) {
+        const auto end =
+            std::find_if(kv.second.begin(), kv.second.end(), [](const Sample& s) { return s.x == INT_MIN; });
+        const bool gone = end != kv.second.end();
+        kv.second.erase(end, kv.second.end());
         int x = plan.gwx, y = plan.gwy;
         bool smooth = true;
         for (const Sample& s : kv.second) {
@@ -276,9 +285,13 @@ Track read_track(std::istream& in, const Plan& plan) {
             x = s.x;
             y = s.y;
         }
-        if (smooth && (!best || kv.second.size() > best->size())) best = &kv.second;
+        if (smooth && !kv.second.empty() && (!best || kv.second.size() > best->size())) {
+            best = &kv.second;
+            best_gone = gone;
+        }
     }
     Walk& w = out.walk;
+    w.gone = best_gone;
     w.end_x = plan.gwx;
     w.end_y = plan.gwy;
     add_tile(w, plan.gwx, plan.gwy);
@@ -292,7 +305,7 @@ Track read_track(std::istream& in, const Plan& plan) {
             if (arrived < 0 && s.x == plan.twx && s.y == plan.twy) arrived = s.t;
         }
     w.arrived = arrived >= 0;
-    w.stayed = w.arrived && w.end_x == plan.twx && w.end_y == plan.twy;
+    w.stayed = w.arrived && !w.gone && w.end_x == plan.twx && w.end_y == plan.twy;
     w.ms = w.arrived ? int(arrived - started) : 0;
     out.usable = true;
     for (const long long g : gaps)
@@ -323,6 +336,9 @@ GRUNTZ_TEST(original_walk_rules) {
     std::istringstream still("mark 1000 10 0\nprobe 8000 900 48 48 3\nmark 9000 1000 1\n");
     const Track none = read_track(still, p);
     check(none.usable && !none.walk.arrived && none.walk.end_x == 48, "keine Bewegung ist ein Ergebnis");
+    std::istringstream died(log + "p 9700 9 1 -2147483648 48\n");
+    const Track dead = read_track(died, p);
+    check(dead.walk.gone && dead.walk.arrived && !dead.walk.stayed, "angekommen und gestorben: nicht geblieben");
 }
 
 GRUNTZ_TEST_ORIGINAL(original_walk) {
@@ -369,8 +385,11 @@ GRUNTZ_TEST_ORIGINAL(original_walk) {
         tile_equal += tiles;
         equal += ok;
         std::printf("     %s: nach %d,%d: Original %s %d ms, Engine %s %d ms, %s\n", key.c_str(), p.twx / 32,
-                    p.twy / 32, orig.walk.stayed ? "da" : "NICHT da", orig.walk.ms, mine.stayed ? "da" : "NICHT da",
-                    mine.ms, ok ? "gleich" : "ABWEICHEND");
+                    p.twy / 32,
+                    orig.walk.gone     ? "TOT"
+                    : orig.walk.stayed ? "da"
+                                       : "NICHT da",
+                    orig.walk.ms, mine.stayed ? "da" : "NICHT da", mine.ms, ok ? "gleich" : "ABWEICHEND");
         if (orig.walk.tiles != mine.tiles)
             std::printf("     %s: Weg Original%s\n     %s: Weg Engine  %s\n", key.c_str(), orig.walk.text().c_str(),
                         key.c_str(), mine.text().c_str());
