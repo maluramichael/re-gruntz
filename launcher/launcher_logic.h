@@ -20,6 +20,7 @@ enum class SwitchKind {
     Seconds,  // Sekunden, auch mit Komma
     Size,     // BxH
     Pair,     // zwei ganze Zahlen
+    Port,     // TCP-Port 1 bis 65535
 };
 
 struct LauncherSwitch {

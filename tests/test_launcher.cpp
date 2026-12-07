@@ -186,6 +186,10 @@ GRUNTZ_TEST(launcher_command_line_reaches_the_engine) {
         {"background", L"1"},
         {"grunts", L"1"},
         {"grunt-gallery", L"1"},
+        {"name", L"Zed Two"},
+        {"port", L"28801"},
+        {"host", L"1"},
+        {"join", L"192.0.2.20:28801"},
     };
     check(check_switches(v).empty(), "alle Werte gültig");
     DisplaySettings display;
@@ -209,6 +213,8 @@ GRUNTZ_TEST(launcher_command_line_reaches_the_engine) {
     check(o.record == "C:\\Stand\\" && o.replay == "alt.txt", "-record, -replay: " + o.record);
     check(o.music == "a b.xmi" && o.sound == "klick.wav", "-music, -sound");
     check(o.headless && o.preview_grunts && o.grunt_gallery, "-headless, -grunts, -grunt-gallery");
+    check(o.name == "Zed Two" && o.port == 28801 && o.host && o.join == "192.0.2.20:28801",
+          "-name, -port, -host, -join");
 
     game.skip_intro = false;
     display.integer_scale = true;
@@ -233,7 +239,10 @@ GRUNTZ_TEST(launcher_command_line_reaches_the_engine) {
                                                              {{"cam", L"5"}},
                                                              {{"quit", L"bald"}},
                                                              {{"menu", L"-shot"}},
-                                                             {{"shot", L"a\"b.bmp"}}})
+                                                             {{"shot", L"a\"b.bmp"}},
+                                                             {{"port", L"0"}},
+                                                             {{"port", L"70000"}},
+                                                             {{"join", L"a\"b"}}})
         check(!check_switches(bad).empty() && engine_arguments(L"x", bad) == L"-data \"x\"",
               "abgelehnt: -" + std::string(bad.begin()->first));
 }

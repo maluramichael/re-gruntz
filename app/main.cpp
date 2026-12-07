@@ -4,6 +4,10 @@
 //              [-res 640x480] [-scale 1] [-mode window|borderless|fullscreen] [-integer 0|1] [-borders blur|black]
 //              [-cam <x> <y>] [-quit <sekunden>] [-shot <datei.bmp> [-shot-at <sekunden>]]
 //              [-script "<schritte>"] [-grunts | -grunt-gallery] [-music <xmi>] [-sound <wav>]
+//              [-host | -join <adresse[:port]>] [-port 28800] [-name <spieler>]
+// Mehrspieler (docs/module-netz.md): -host öffnet gleich die Lobby (-level wählt die Karte, z. B.
+// GAME/MULTI/RUMBLE_IN_THE_ROCKZ), -join tritt einem Spiel bei, -port und -name gelten auch für HOST und JOIN im Menü.
+// Im Hintergrundmodus lauscht der Host nur auf 127.0.0.1. Im Netzspiel gilt -speed nicht.
 // -res ist die Mindestfläche in Bildpixeln: ein größeres oder anders geformtes Fenster zeigt mehr Welt, gleichmäßig
 // skaliert (flow/pointer.h fit_view), ganzzahlig (-integer 1, Vorgabe) oder gebrochen (-integer 0). Ränder ums
 // 640x480-Menü: -borders blur|black. Mit -shot oder -script bleibt das Bild genau -res groß.
@@ -84,6 +88,7 @@ int run_session(const Options& opt, const GameData& data) {
         sink = std::make_unique<DeviceSink>(window.handle(), data);  // Zeitraffer stumm
     Session session(data, opt.width, opt.height, sink.get());
     session.set_blur_borders(opt.blur_borders);
+    session.set_net(opt.name, opt.port, background_mode());
     // Freigeschaltete Level in progress.ini neben der Exe; Prüfläufe (Hintergrundmodus) haben alles frei.
     if (!background_mode()) session.set_progress_file(path_join(exe_directory(), "progress.ini"));
     // Optionen aus dem Menü (Lautstärke, Scrollgeschwindigkeit) in options.ini neben der Exe, ebenso nicht im Prüflauf.
@@ -96,11 +101,17 @@ int run_session(const Options& opt, const GameData& data) {
     // Hintergrundmodus und nicht mit -level oder -menu.
     // Seit Karte 3424 nur, wenn "Skip Intro Movies" aus ist (options.ini, Optionsseite, Launcher) oder -intro dasteht;
     // -skipintro überspringt sie immer. Esc oder Klick überspringt einen laufenden Film.
-    if (!background_mode() && opt.level.empty() && opt.replay.empty() && !(opt.menu && !opt.menu_target.empty()) &&
-        play_startup_movies(session.frontend().options(), opt.skip_intro))
+    const bool net_start = opt.host || !opt.join.empty();
+    if (!background_mode() && !net_start && opt.level.empty() && opt.replay.empty() &&
+        !(opt.menu && !opt.menu_target.empty()) && play_startup_movies(session.frontend().options(), opt.skip_intro))
         session.play_movies({"LOGO", "INTRO"});
     session.set_record_file(opt.record);
-    if (!opt.replay.empty()) {
+    // Scheitert der Netzstart (Port belegt, Adresse unbekannt), zeigt das Menü den Grund.
+    if (opt.host) {
+        session.host_game(opt.level.empty() ? std::string() : find_level_path(data, opt.level));
+    } else if (!opt.join.empty()) {
+        session.join_game(opt.join);
+    } else if (!opt.replay.empty()) {
         if (!session.load_game_from(opt.replay)) throw std::runtime_error("Aufnahme nicht lesbar: " + opt.replay);
     } else if (!opt.level.empty()) {
         session.start_level(find_level_path(data, opt.level));
@@ -216,7 +227,8 @@ int run_session(const Options& opt, const GameData& data) {
         // Speed-Modus: -speed Logikschritte je Bild. Skript und Aufnahmen hängen am Schritt, nicht am Bild, damit
         // dieselbe Szene bei jedem Tempo dasselbe Bild ergibt.
         bool stop = false;
-        for (int i = 0; i < opt.speed && !stop; ++i) {
+        const int steps = session.match() ? 1 : opt.speed;  // im Netzspiel bestimmt der Host das Tempo
+        for (int i = 0; i < steps && !stop; ++i) {
             run_ms += ms;
             ScriptFrame sf;
             if (script) {
@@ -256,6 +268,9 @@ int run_session(const Options& opt, const GameData& data) {
                    ((opt.headless || opt.speed > 1) && opt.quit_after > 0 && run_ms / 1000.0 > opt.quit_after);
         }
         if (stop) break;
+        // Mit Netz läuft auch ein unbeaufsichtigter Lauf nicht schneller als die Uhr: Fristen und Züge stimmen sonst
+        // nicht mit dem Gegenüber überein.
+        if (automated && session.match()) Sleep(kAutomatedStepMs);
         if (opt.headless) continue;
         session.draw(screen);
         if (!automated) dissolve.apply(screen, session.screen_id(), ms);

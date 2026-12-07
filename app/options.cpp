@@ -95,6 +95,14 @@ Options parse_options(int argc, char** argv) {
             o.record = argv[++i];
         else if (a == "-replay" && has1)
             o.replay = argv[++i];
+        else if (a == "-host")
+            o.host = true;
+        else if (a == "-join" && has1)
+            o.join = argv[++i];
+        else if (a == "-port" && has1)
+            o.port = std::atoi(argv[++i]);
+        else if (a == "-name" && has1)
+            o.name = argv[++i];
         else if (a == "-skipintro")
             o.skip_intro = 1;
         else if (a == "-intro")

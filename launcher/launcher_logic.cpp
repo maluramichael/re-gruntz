@@ -67,6 +67,10 @@ bool argument_value(const LauncherSwitch& s, const std::wstring& v, std::wstring
             out = L" " + v;
             return true;
         }
+        case SwitchKind::Port:
+            if (!integer(v, a) || a < 1 || a > 65535) return false;
+            out = L" " + std::to_wstring(a);
+            return true;
         case SwitchKind::Pair: {
             const std::vector<std::wstring> w = words(v);
             if (w.size() != 2 || !integer(w[0], a) || !integer(w[1], b)) return false;
@@ -88,6 +92,10 @@ const std::vector<LauncherSwitch>& launcher_switches() {
         {"borders", SwitchKind::Setting, CONTROL_ID(IDC_BORDERS)},
         {"skipintro", SwitchKind::Setting, CONTROL_ID(IDC_SKIPINTRO)},
         {"intro", SwitchKind::Setting, CONTROL_ID(IDC_SKIPINTRO)},
+        {"name", SwitchKind::Text, CONTROL_ID(IDC_NAME)},
+        {"port", SwitchKind::Port, CONTROL_ID(IDC_PORT)},
+        {"host", SwitchKind::Flag, CONTROL_ID(IDC_HOST)},
+        {"join", SwitchKind::Text, CONTROL_ID(IDC_JOIN)},
         {"res", SwitchKind::Size, CONTROL_ID(IDC_RES)},
         {"scale", SwitchKind::Factor, CONTROL_ID(IDC_SCALE)},
         {"speed", SwitchKind::Factor, CONTROL_ID(IDC_SPEED)},

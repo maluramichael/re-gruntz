@@ -80,6 +80,16 @@ BEGIN
     AUTOCHECKBOX    "Gallery (-grunt-gallery)", IDC_GALLERY, 128, 204, 105, 10
     AUTOCHECKBOX    "Pass display and intro settings as switches", IDC_ASSWITCHES, 20, 218, 316, 10
 
+    // Tab "Network"
+    LTEXT           "Player name (-name):", IDC_L_NAME, 20, 90, 150, 9
+    EDITTEXT        IDC_NAME, 20, 100, 150, 13, ES_AUTOHSCROLL
+    LTEXT           "Port (-port, empty = 28800):", IDC_L_PORT, 186, 90, 150, 9
+    EDITTEXT        IDC_PORT, 186, 100, 150, 13, ES_AUTOHSCROLL
+    AUTOCHECKBOX    "Open a game lobby right away (-host)", IDC_HOST, 20, 124, 316, 10
+    LTEXT           "Join the game at this address (-join):", IDC_L_JOIN, 20, 142, 316, 9
+    EDITTEXT        IDC_JOIN, 20, 152, 150, 13, ES_AUTOHSCROLL
+    LTEXT           "You can also leave these empty and use MULTIPLAYER in the main menu of the game. The host needs the port open in the firewall.", IDC_L_NETHINT, 20, 176, 316, 20
+
     DEFPUSHBUTTON   "Play", IDOK, 172, 244, 56, 16
     PUSHBUTTON      "Save", IDC_SAVE, 232, 244, 56, 16
     PUSHBUTTON      "Exit", IDCANCEL, 292, 244, 56, 16

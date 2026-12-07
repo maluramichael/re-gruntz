@@ -34,6 +34,12 @@ struct Options {
     bool menu = false;
     std::string menu_target;  // leer = Titelbilder
     int skip_intro = -1;      // -skipintro = 1, -intro = 0 (Original-Modus), sonst -1: Einstellung aus options.ini
+    // Netzspiel (Karte 3440): -host öffnet gleich die Lobby, -join <adresse[:port]> tritt bei, -port und -name gelten
+    // auch für HOST und JOIN im Menü.
+    bool host = false;
+    std::string join;
+    int port = 0;  // 0: Vorgabe der Engine
+    std::string name;
 
     // Vorschau ohne Spiellogik und Menü (Prüfoptionen der Pakete anim und audio).
     bool preview() const { return preview_grunts || grunt_gallery || !music.empty() || !sound.empty(); }

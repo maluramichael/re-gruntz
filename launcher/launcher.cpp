@@ -57,7 +57,7 @@ struct PageItem {
     int id;
     int page;
 };
-const wchar_t* const kTabNames[] = {L"Game", L"Graphics", L"Developer"};
+const wchar_t* const kTabNames[] = {L"Game", L"Graphics", L"Developer", L"Network"};
 const PageItem kPages[] = {
     {IDC_SKIPINTRO, 0},    {IDC_L_SOUNDVOL, 0},  {IDC_SOUNDVOL, 0},    {IDC_L_MUSICVOL, 0}, {IDC_MUSICVOL, 0},
     {IDC_L_VOICEVOL, 0},   {IDC_VOICEVOL, 0},    {IDC_L_SCROLL, 0},    {IDC_SCROLL, 0},     {IDC_L_BATTLEZ, 0},
@@ -70,7 +70,9 @@ const PageItem kPages[] = {
     {IDC_L_SHOT, 2},       {IDC_SHOT, 2},        {IDC_L_SCRIPT, 2},    {IDC_SCRIPT, 2},     {IDC_L_RECORD, 2},
     {IDC_RECORD, 2},       {IDC_L_REPLAY, 2},    {IDC_REPLAY, 2},      {IDC_L_MUSIC, 2},    {IDC_MUSIC, 2},
     {IDC_L_SOUND, 2},      {IDC_SOUND, 2},       {IDC_SOLVE, 2},       {IDC_HEADLESS, 2},   {IDC_BACKGROUND, 2},
-    {IDC_GRUNTS, 2},       {IDC_GALLERY, 2},     {IDC_ASSWITCHES, 2},
+    {IDC_GRUNTS, 2},       {IDC_GALLERY, 2},     {IDC_ASSWITCHES, 2},  {IDC_L_NAME, 3},     {IDC_NAME, 3},
+    {IDC_L_PORT, 3},       {IDC_PORT, 3},        {IDC_HOST, 3},        {IDC_L_JOIN, 3},     {IDC_JOIN, 3},
+    {IDC_L_NETHINT, 3},
 };
 
 struct LauncherState {
@@ -216,13 +218,16 @@ DisplaySettings dialog_display(HWND dlg) {
     return d;
 }
 
-// Ordner, Bildgröße und Fensterfaktor nach launcher.ini, Anzeige nach gruntz.ini, Spiel nach options.ini; im
-// Hintergrundmodus nichts (HANDBUCH.md Abschnitt 18). Die Developer-Felder werden nie gespeichert.
+// Ordner, Bildgröße, Fensterfaktor, Spielername und Port nach launcher.ini, Anzeige nach gruntz.ini, Spiel nach
+// options.ini; im Hintergrundmodus nichts (HANDBUCH.md Abschnitt 18). Die Developer-Felder, -host und -join werden nie
+// gespeichert.
 void save_settings(HWND dlg) {
     if (background_mode()) return;
     WritePrivateProfileStringW(L"launcher", L"game", dialog_text(dlg, IDC_GAME).c_str(), launcher_ini().c_str());
     WritePrivateProfileStringW(L"launcher", L"res", dialog_text(dlg, IDC_RES).c_str(), launcher_ini().c_str());
     WritePrivateProfileStringW(L"launcher", L"scale", dialog_text(dlg, IDC_SCALE).c_str(), launcher_ini().c_str());
+    WritePrivateProfileStringW(L"launcher", L"name", dialog_text(dlg, IDC_NAME).c_str(), launcher_ini().c_str());
+    WritePrivateProfileStringW(L"launcher", L"port", dialog_text(dlg, IDC_PORT).c_str(), launcher_ini().c_str());
     write_display_ini(engine_ini(), dialog_display(dlg));
     write_game_options(options_ini(), dialog_options(dlg));
 }
@@ -331,7 +336,7 @@ void fill_controls(HWND dlg, const LauncherState& st) {
     std::wstring dir = st.data_arg;
     DisplaySettings d;
     GameOptions opts;
-    std::wstring res, scale = L"1x";
+    std::wstring res, scale = L"1x", name, port;
     if (!background_mode()) {
         read_game_options(options_ini(), opts);
         wchar_t buf[MAX_PATH] = {};
@@ -341,6 +346,10 @@ void fill_controls(HWND dlg, const LauncherState& st) {
         res = buf;
         GetPrivateProfileStringW(L"launcher", L"scale", L"1x", buf, MAX_PATH, launcher_ini().c_str());
         scale = buf;
+        GetPrivateProfileStringW(L"launcher", L"name", L"", buf, MAX_PATH, launcher_ini().c_str());
+        name = buf;
+        GetPrivateProfileStringW(L"launcher", L"port", L"", buf, MAX_PATH, launcher_ini().c_str());
+        port = buf;
         read_display_ini(engine_ini(), d);
     }
     if (dir.empty()) dir = registry_game_dir();
@@ -351,6 +360,8 @@ void fill_controls(HWND dlg, const LauncherState& st) {
     SetDlgItemTextW(dlg, IDC_RES, res.c_str());
     SendDlgItemMessageW(dlg, IDC_SCALE, CB_SELECTSTRING, WPARAM(-1), reinterpret_cast<LPARAM>(scale.c_str()));
     fill_developer(dlg, st);
+    SetDlgItemTextW(dlg, IDC_NAME, name.c_str());
+    SetDlgItemTextW(dlg, IDC_PORT, port.c_str());
     HWND tabs = GetDlgItem(dlg, IDC_TABS);
     for (int i = 0; i < int(std::size(kTabNames)); ++i) {
         TCITEMW item = {};

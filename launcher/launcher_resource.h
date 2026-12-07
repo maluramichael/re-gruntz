@@ -39,6 +39,10 @@
 #define IDC_GALLERY 1036
 #define IDC_ASSWITCHES 1037
 #define IDC_VOICEVOL 1038
+#define IDC_NAME 1039
+#define IDC_PORT 1040
+#define IDC_HOST 1041
+#define IDC_JOIN 1042
 // Beschriftungen, die mit ihrem Reiter ein- und ausgeblendet werden.
 #define IDC_L_SOUNDVOL 1100
 #define IDC_L_MUSICVOL 1101
@@ -65,3 +69,7 @@
 #define IDC_L_MUSIC 1122
 #define IDC_L_SOUND 1123
 #define IDC_L_VOICEVOL 1124
+#define IDC_L_NAME 1125
+#define IDC_L_PORT 1126
+#define IDC_L_JOIN 1127
+#define IDC_L_NETHINT 1128
