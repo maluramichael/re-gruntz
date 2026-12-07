@@ -738,7 +738,7 @@ void explain(GameHost& host, Runner& runner, const Level& lv, std::istream& in) 
 
 // -play: eine Datei Zeile für Zeile fahren und zeigen, was passiert (Hilfe beim Schreiben der Routen). Zusätzlich zu
 // den Befehlen aus route.h: "cross G X Y" (über taktgesteuerte Brücken), "show", "map X0 Y0 X1 Y1", "path G X Y",
-// "trace 0|1". Diese Hilfszeilen kommen nicht in die Ausgabedatei.
+// "trace 0|1", "clock X0 Y0 X1 Y1". Diese Hilfszeilen kommen nicht in die Ausgabedatei.
 void show_state(const Game& g) {
     std::printf("  t=%u ms, Brunnen %d, gebacken %d\n", g.time_ms(), g.goo(), g.cooked_grunts());
     for (const GruntInfo& i : g.grunts())
@@ -777,7 +777,7 @@ void show_map(const Game& g, int x0, int y0, int x1, int y1) {
     }
 }
 
-int play_script(GameHost& host, Runner& runner, const Level& lv, std::istream& in, const std::string& out_file) {
+int play_script(GameHost& host, Runner& runner, Level lv, std::istream& in, const std::string& out_file) {
     std::vector<std::string> lines;
     bool trace = false;
     int number = 0, result = 0;
@@ -799,6 +799,13 @@ int play_script(GameHost& host, Runner& runner, const Level& lv, std::istream& i
         }
         if (verb == "trace") {
             trace = a != 0;
+            continue;
+        }
+        if (verb == "clock") {  // Pyramiden im Rechteck schaltet etwas anderes im Takt (Rollkugel): cross wartet
+            for (int y = b; y <= d; ++y)
+                for (int x = a; x <= c; ++x)
+                    if (host.g.rules().type_name(host.g.tile(TilePos{x, y})).compare(0, 7, "PYRAMID") == 0)
+                        lv.clockwork.insert(y * host.g.tiles_x() + x);
             continue;
         }
         if (verb == "path") {
