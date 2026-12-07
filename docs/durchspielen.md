@@ -34,7 +34,7 @@ $env:GRUNTZ_BACKGROUND='1'
 
 ## Wegsucher
 
-Die Routen bis Level 6 hat `tools/route/search.cpp` gefunden, die von Level 5 und 11 sind nach einer veröffentlichten Komplettlösung zu Ende gebaut, die von Level 7 bis 10 und 12 bis 14 nach Komplettlösungen von Hand mit `-play` (in Level 8 ein Stück aus der Suche; Quelle in der ersten Zeile der Routendatei). Die Suche probiert die Befehle eines Spielers durch, auf Kopien des Spielstands, wie jemand, der speichert, probiert und neu lädt. Heraus kommt eine Befehlsliste ab dem Levelstart. Ob sie gilt, entscheidet allein der Läufer, der keine Kopien kennt. Der Wegsucher ist nicht Teil des normalen Builds:
+Die Routen bis Level 6 hat `tools/route/search.cpp` gefunden, die von Level 5 und 11 sind nach einer veröffentlichten Komplettlösung zu Ende gebaut, die von Level 7 bis 10, 12 bis 17 und 19 nach Komplettlösungen von Hand mit `-play` (in Level 8 ein Stück aus der Suche; Quelle in der ersten Zeile der Routendatei). Die Suche probiert die Befehle eines Spielers durch, auf Kopien des Spielstands, wie jemand, der speichert, probiert und neu lädt. Heraus kommt eine Befehlsliste ab dem Levelstart. Ob sie gilt, entscheidet allein der Läufer, der keine Kopien kennt. Der Wegsucher ist nicht Teil des normalen Builds:
 
 ```
 cmake -S tools/route -B .local/build-route -A x64
@@ -60,11 +60,16 @@ Das belegt "gewinnbar", nicht "so spielt man es": Die Wege enthalten Umwege und 
 - Offen, Verdacht aus Level 10 und 14: Einzelne Kämpfe, die die Komplettlösung vorsieht, überlebt unser Grunt nicht (Boxhandschuh-Verteidiger, zwei Gunhats). Nachladezeiten, Reichweite und Flugdauer des Geschosses von Gunhat und Boxhandschuhen stimmen mit ATTRIBUTEZ überein; Schadenswerte stehen dort nicht und sind unbelegt. Die Routen gehen daran vorbei.
 - Unbelegt, aus Level 13: Die Flugzeit der Wingz (20 Stufen zu 500 ms über Gefahren) steht nicht in ATTRIBUTEZ. Der Flug der Komplettlösung passt nur knapp hinein, über den Wegpunkt (14,38).
 
+- Offen, Verdacht aus Level 18, 21 und 22: Kämpfe, die die Komplettlösung vorsieht, gehen bei uns knapp oder deutlich verloren. Level 21: Schaufel (20 Leben), Gauntletz (10) und Maurerzeug (11) gegen die Gauntletz-Verteidiger (33,20) und (36,22). Level 22: Keule und Strohhalm gegen den Schwert-Objektwächter (54,38). Die Schadenswerte in `engine/game/items.cpp` stammen aus Dizgruntled und stehen nicht in ATTRIBUTEZ, sie sind unbelegt. Nicht geändert. Zwischenstände lokal in `.local/work3544/18.p`, `21.p`, `22.p`.
+- Offen, beim Fahren beobachtet: Der Laufbefehl führt eigene Gruntz auch über Todeskacheln und Löcher, wenn das der kürzeste Weg ist (`Game::Impl::passable` sperrt sie nur für Computer-Gruntz), etwa Level 18 bei (47,22) oder Level 19 bei (18,21). Ob das Original so läuft, ist nicht geprüft. Die Routen setzen deshalb Zwischenziele.
+- Offen, einmal beobachtet und nicht untersucht: In Level 21 verschwand ein eigener Grunt auf (42,53), als ein zweiter über die Pfeile dorthin geschoben wurde.
+- Geprüft: Die Unverwundbarkeit hält 20 s wie `InvulnerabilityTime` in ATTRIBUTEZ, `struck_for_damage` lässt den Schaden dabei aus.
+
 ## Stand je Level
 
-18 von 36 Leveln gewonnen. Davon 18 am Stück vom Hauptmenü an (Training 1 bis Level 14), 0 direkt gestartet. Ein direkter Start ist eine Hilfe im Sinn von Handbuch 30, weil die Level davor fehlen.
+23 von 36 Leveln gewonnen. Davon 21 am Stück vom Hauptmenü an (Training 1 bis Level 17), Level 19 direkt gestartet (für 18 fehlt die Route), Level 20 danach wieder über die Menüs. Ein direkter Start ist eine Hilfe im Sinn von Handbuch 30, weil die Level davor fehlen.
 
-Zu keinem offenen Level ist ein Fehler der Engine belegt. Die Gründe beschreiben, wo der Wegsucher oder die Fahrt nach Komplettlösung stehen blieb; ob dahinter ein Fehler steckt, ist damit nicht ausgeschlossen. Mehr je Level in [loesungsweg.md](loesungsweg.md).
+Zu keinem offenen Level ist ein Fehler der Engine belegt. Die Level 23 bis 32 wurden zuletzt nicht angefahren. Die Gründe beschreiben, wo der Wegsucher oder die Fahrt nach Komplettlösung stehen blieb; ob dahinter ein Fehler steckt, ist damit nicht ausgeschlossen. Mehr je Level in [loesungsweg.md](loesungsweg.md).
 
 | Level | Stand | Route |
 |---|---|---|
@@ -86,14 +91,14 @@ Zu keinem offenen Level ist ein Fehler der Engine belegt. Die Gründe beschreibe
 | Level 12 | gewonnen | `16_level12.route` |
 | Level 13 | gewonnen | `17_level13.route` |
 | Level 14 | gewonnen | `18_level14.route` |
-| Level 15 | offen: Nach der Komplettlösung bis Schritt 16 gefahren (beide Gruntz auf den Kontrollpunktschaltern, Gauntletz-Grunt am Cupcake über dem Warpstein). Für die Schritte 17 bis 23 fehlte die Zeit. | |
-| Level 16 | offen: Noch nicht nach der Komplettlösung gefahren. Gruntz mit Feder und Schaufel im Süden und Osten. | |
-| Level 17 | offen: Noch nicht nach der Komplettlösung gefahren. Zwei Schwert-Gruntz im Westen, Bomben- und Zeitbomben-Gegner. | |
-| Level 18 | offen: Noch nicht nach der Komplettlösung gefahren. Schwerter und Schweißbrenner am Start, Weg über Pogostock (Hilfebuch 35,32) und Wingz. | |
-| Level 19 | offen: Ein Grunt mit Gauntletz und Schriftrolle in der Westhälfte (13,28). | |
-| Level 20 | offen: Rollkugel-Rätsel: die 8-Kugel muss über Wechselpfeile gelenkt werden, ohne zu zerbrechen (Hilfebuch 7,8). Der Wegsucher kennt die Lage der Kugel nicht und gibt nach wenigen Zuständen auf. | gewonnen, einzeln gestartet (`24_level20.route`) |
-| Level 21 | offen: Drei Gruntz mit Gauntletz, Toob und Wingz verteilt; Zusammenspiel für die Kontrollpunkte fehlt. | |
-| Level 22 | offen: Keule und Goober, der zweite Grunt mit 2 Leben. | |
+| Level 15 | gewonnen | `19_level15.route` |
+| Level 16 | gewonnen | `20_level16.route` |
+| Level 17 | gewonnen | `21_level17.route` |
+| Level 18 | offen: Nach der Komplettlösung bis Schritt 7 (zwei Gunhat-Verteidiger per Schlag und Rückzug). Schritt 8 (Unverwundbarkeit, Bombengruntz, zwei weitere Gunhats) ist nicht gelöst, die Schritte 9 bis 27 mit den Flügen sind nicht gefahren. | |
+| Level 19 | gewonnen, direkt gestartet | `23_level19.route` |
+| Level 20 | gewonnen | `24_level20.route` |
+| Level 21 | offen: Bis Schritt 16 (alle drei Gruntz auf den Kontrollpunktschaltern). Die zwei Gauntletz-Verteidiger danach überlebt unsere Gruppe nicht, vorbei kam sie auch nicht. | |
+| Level 22 | offen: Bis Schritt 3. In Schritt 4 überleben Keule und Strohhalm den Schwert-Objektwächter (54,38) nicht beide. | |
 | Level 23 | offen: Zeitbomben-Grunt im Nordosten, Toob-Grunt im Westen. Zeitbomben legen und weglaufen kann der Wegsucher nicht. | |
 | Level 24 | offen: Pfeillabyrinth und Küchenschleim am Start geschafft (bis zum Grunt mit Steinen, 55,51). Danach Takt mit 57 Gefahren; laut Hilfebuch 13,26 zwei gebackene Gruntz vor dem blauen Wurmloch. | |
 | Level 25 | offen: Ein gebackener Grunt mit Dreirad (33,51). | |
@@ -107,4 +112,4 @@ Zu keinem offenen Level ist ein Fehler der Engine belegt. Die Gründe beschreibe
 
 ## Zusammenführung 07.12.2026
 
-Stand: 19 von 36 Leveln. Training 1 bis Level 14 in einem Lauf ab dem Hauptmenü, Level 20 einzeln gestartet. Notizen zu den Leveln 19 bis 32 in `docs/loesungsweg-19-32.md`.
+Stand nach der Zusammenführung: 19 von 36 Leveln, Training 1 bis Level 14 in einem Lauf ab dem Hauptmenü, Level 20 einzeln gestartet. Der Stand danach steht oben. Notizen zu den Leveln 19 bis 32 in `docs/loesungsweg-19-32.md`.

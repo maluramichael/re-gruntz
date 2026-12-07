@@ -945,43 +945,33 @@ Die Zeitpyramiden (Schritte 16 und 17) dienen nur dem Buchstaben und entfallen, 
 
 ## Level 15
 
-Offen. Aus Daten gelesen: Karte 48x48, 2 eigene Gruntz, 15 Gegner, Fort (43,14), Warpstein (33,9), Kontrollpunkte verlangen BRICK, GAUNTLETZ, 10 selbstschaltende Kacheln, Gefahren und Technik: ObjectDropper, RollingBall, StaticHazard, Teleporter.
+Aus Daten gelesen: Karte 48x48, 2 eigene Gruntz, 15 Gegner, Fort (43,14), Warpstein (33,9), Kontrollpunkte verlangen BRICK, GAUNTLETZ, 10 selbstschaltende Kacheln, Gefahren und Technik: ObjectDropper, RollingBall, StaticHazard, Teleporter.
 
-Nach der Komplettlösung bis Schritt 16 gefahren: Straw-Verteidiger, Go-Kart, vier Pfützen, gelbe Halteschalter unter den Cupcakes, Bumerang aus den Zeitpyramiden, Bomber und Boxhandschuh-Verteidiger, Maurerzeug, beide Kontrollpunktschalter, Riesen-Cupcake. Der Rest (Rollkugeln im Norden, zwei Durchgänge durch die Pyramidenreihe, Warpstein) ist nicht gefahren, ein Engine-Fehler ist nicht belegt.
-
-Komplettlösung, erst teilweise nachgefahren: https://gooroosgruntz.info/4HS3.html
+Gewonnen mit `19_level15.route`, nach https://gooroosgruntz.info/4HS3.html. Ab Schritt 17: Der Maurer setzt Ziegel in die drei Rollkugelbahnen ((35,11), (33,6), (30,9)), die Kugeln zerplatzen daran. Der Schwert-Verteidiger bekommt den Wasserball. Warpstein-Träger und Maurer tauschen den roten Halteschalter (46,8), dann geht der Träger durch die roten Pyramiden ins Fort. Münzen, Geheimnisse und der schwarze Schalter bleiben aus.
 
 ## Level 16
 
-Offen. Aus Daten gelesen: Karte 48x48, 2 eigene Gruntz, 18 Gegner, Fort (24,41), Warpstein (18,36), Kontrollpunkte verlangen GAUNTLETZ, NERFGUN, SHOVEL, SPRING, 9 selbstschaltende Kacheln, Gefahren und Technik: ObjectDropper, RollingBall, StaticHazard, Teleporter.
+Aus Daten gelesen: Karte 48x48, 2 eigene Gruntz, 18 Gegner, Fort (24,41), Warpstein (18,36), Kontrollpunkte verlangen GAUNTLETZ, NERFGUN, SHOVEL, SPRING, 9 selbstschaltende Kacheln, Gefahren und Technik: ObjectDropper, RollingBall, StaticHazard, Teleporter.
 
-Gruntz mit Feder und Schaufel im Süden und Osten.
-
-Komplettlösung, noch nicht nachgefahren: https://gooroosgruntz.info/4HS4.html
+Gewonnen mit `20_level16.route`, nach https://gooroosgruntz.info/4HS4.html. Abweichungen: Ohne das zweite Geheimnis läuft auch der Gauntletz-Grunt selbst durch die Zeitpyramiden und das grüne Wurmloch (27,30) zurück; am Ende dient der orange Schalter (25,31).
 
 ## Level 17
 
-Offen. Aus Daten gelesen: Karte 48x48, 3 eigene Gruntz, 10 Gegner, Fort (30,13), Warpstein (30,17), Kontrollpunkte verlangen SHOVEL, SPRING, SWORD, Gefahren und Technik: RollingBall, SpotLight, StaticHazard, Teleporter.
+Aus Daten gelesen: Karte 48x48, 3 eigene Gruntz, 10 Gegner, Fort (30,13), Warpstein (30,17), Kontrollpunkte verlangen SHOVEL, SPRING, SWORD, Gefahren und Technik: RollingBall, SpotLight, StaticHazard, Teleporter.
 
-Zwei Schwert-Gruntz im Westen, Bomben- und Zeitbomben-Gegner.
-
-Komplettlösung, noch nicht nachgefahren: https://gooroosgruntz.info/5HR1.html
+Gewonnen mit `21_level17.route`, nach https://gooroosgruntz.info/5HR1.html. Im Pfeillabyrinth werden alle vier schwarzen Einmalschalter gebraucht, dazu der gelbe Schalter (6,42). Der Zeitbomber, der dem Warpstein-Grunt folgt, ertrinkt, weil der blaue Trittschalter (29,4) die Brücke unter ihm senkt. Der rote Schalter wird nicht gebraucht.
 
 ## Level 18
 
-Offen. Aus Daten gelesen: Karte 48x48, 2 eigene Gruntz, 18 Gegner, Fort (43,44), Warpstein (33,41), Kontrollpunkte verlangen GLOVEZ, GOOBER, SPRING, WELDER, WINGZ, 4 selbstschaltende Kacheln, Gefahren und Technik: RollingBall, StaticHazard.
+Aus Daten gelesen: Karte 48x48, 2 eigene Gruntz, 18 Gegner, Fort (43,44), Warpstein (33,41), Kontrollpunkte verlangen GLOVEZ, GOOBER, SPRING, WELDER, WINGZ, 4 selbstschaltende Kacheln, Gefahren und Technik: RollingBall, StaticHazard.
 
-Nur die ersten Schritte: Schwerter und Schweißbrenner am Start, Weg über Pogostock (Hilfebuch 35,32) und Wingz.
-
-Komplettlösung, noch nicht nachgefahren: https://gooroosgruntz.info/5HR2.html
+Offen. Bis Schritt 7 gefahren; Schritt 8 (Unverwundbarkeit, Bombengruntz, zwei weitere Gunhats) ist nicht gelöst, die Flüge danach sind nicht gefahren. Komplettlösung: https://gooroosgruntz.info/5HR2.html
 
 ## Level 19
 
-Offen. Aus Daten gelesen: Karte 48x48, 1 eigene Gruntz, 15 Gegner, Fort (44,44), Warpstein (36,43), Kontrollpunkte verlangen GAUNTLETZ, Gefahren und Technik: RollingBall, SpotLight, StaticHazard.
+Aus Daten gelesen: Karte 48x48, 1 eigene Gruntz, 15 Gegner, Fort (44,44), Warpstein (36,43), Kontrollpunkte verlangen GAUNTLETZ, Gefahren und Technik: RollingBall, SpotLight, StaticHazard.
 
-Ein Grunt mit Gauntletz und Schriftrolle in der Westhälfte (13,28).
-
-Komplettlösung, noch nicht nachgefahren: https://gooroosgruntz.info/5HR3.html
+Gewonnen mit `23_level19.route`, nach https://gooroosgruntz.info/5HR3.html, direkt gestartet. Die Auferstehungs- und die Einfrierrolle liest der Befehl `read`. Münzen und Geheimnisse ausgelassen.
 
 ## Level 20
 
@@ -993,19 +983,15 @@ Komplettlösung, noch nicht nachgefahren: https://gooroosgruntz.info/5HR4.html
 
 ## Level 21
 
-Offen. Aus Daten gelesen: Karte 60x60, 3 eigene Gruntz, 15 Gegner, Fort (5,23), Warpstein (13,22), Kontrollpunkte verlangen BRICK, GAUNTLETZ, SHOVEL, WINGZ, Gefahren und Technik: KitchenSlime, RollingBall, StaticHazard, Teleporter.
+Aus Daten gelesen: Karte 60x60, 3 eigene Gruntz, 15 Gegner, Fort (5,23), Warpstein (13,22), Kontrollpunkte verlangen BRICK, GAUNTLETZ, SHOVEL, WINGZ, Gefahren und Technik: KitchenSlime, RollingBall, StaticHazard, Teleporter.
 
-Drei Gruntz mit Gauntletz, Toob und Wingz verteilt; Zusammenspiel für die Kontrollpunkte fehlt.
-
-Komplettlösung, noch nicht nachgefahren: https://gooroosgruntz.info/6Ho1.html
+Offen. Bis Schritt 16 gefahren (Flug zum grünen Trittschalter, alle drei auf den Kontrollpunktschaltern). Die zwei Gauntletz-Verteidiger danach halten die Gruppe auf. Komplettlösung: https://gooroosgruntz.info/6Ho1.html
 
 ## Level 22
 
-Offen. Aus Daten gelesen: Karte 60x60, 2 eigene Gruntz, 16 Gegner, Fort (43,55), Warpstein (43,52), Kontrollpunkte verlangen CLUB, GAUNTLETZ, TOOB, 7 selbstschaltende Kacheln, Gefahren und Technik: KitchenSlime, RollingBall, StaticHazard, Teleporter.
+Aus Daten gelesen: Karte 60x60, 2 eigene Gruntz, 16 Gegner, Fort (43,55), Warpstein (43,52), Kontrollpunkte verlangen CLUB, GAUNTLETZ, TOOB, 7 selbstschaltende Kacheln, Gefahren und Technik: KitchenSlime, RollingBall, StaticHazard, Teleporter.
 
-Keule und Goober, der zweite Grunt mit 2 Leben.
-
-Komplettlösung, noch nicht nachgefahren: https://gooroosgruntz.info/6Ho2.html
+Offen. Bis Schritt 3 gefahren; der Schwert-Objektwächter in Schritt 4 hält die Gruppe auf. Komplettlösung: https://gooroosgruntz.info/6Ho2.html
 
 ## Level 23
 

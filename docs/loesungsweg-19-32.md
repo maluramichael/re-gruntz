@@ -6,9 +6,10 @@ Ergänzung zu [loesungsweg.md](loesungsweg.md) und [durchspielen.md](durchspiele
 
 | Level | Stand | Route |
 |---|---|---|
-| 20 | gewonnen (direkt gestartet) | `24_level20.route` |
-| 19 | offen: nicht ausgearbeitet, siehe unten | |
-| 21 bis 32 | offen: in diesem Durchgang nicht angefangen | |
+| 19 | gewonnen (direkt gestartet) | `23_level19.route` |
+| 20 | gewonnen | `24_level20.route` |
+| 21, 22 | offen: angefahren, siehe [durchspielen.md](durchspielen.md) | |
+| 23 bis 32 | offen: nicht angefangen | |
 
 ## Level 20
 
@@ -25,7 +26,7 @@ Gefahren, nach der Komplettlösung https://gooroosgruntz.info/5HR4.html. Münzen
 
 ## Level 19
 
-Offen. Für die Auferstehungsrolle in Schritt 1 fehlt dem Läufer ein Befehl: `toy` fragt `Game::can_act`, und das ist für Schriftrollen falsch. Der Spieler liest sie über das Symbol in den Action Optionz (`LevelPlay::use_slot`, ruft `command_toy` auf die eigene Kachel). `tests/playthrough/route.h` braucht dafür einen Befehl (etwa `read G`), der genau diesen Aufruf macht. Level 28 braucht ihn vermutlich auch. Die Gruntz tragen beim direkten Start nicht zwingend die Nummer 1: in Level 19 ist der Startgrunt Nummer 4.
+Gewonnen, nach https://gooroosgruntz.info/5HR3.html. Der Befehl `read G` liest eine Schriftrolle so wie der Klick auf ihr Symbol in den Action Optionz. Die Gruntz tragen beim direkten Start nicht zwingend die Nummer 1: in Level 19 ist der Startgrunt Nummer 4.
 
 ## Engine
 
