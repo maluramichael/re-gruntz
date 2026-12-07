@@ -72,6 +72,7 @@ constexpr uint32_t kSpikesHurtDelay = 1000;                    // SPIKES_HURT_DE
 constexpr int kSpikesDamage = 2;                               // SPIKES_DAMAGE (TileController)
 constexpr uint32_t kCrumbleDelay = 1000;                       // CRUMBLE_DELAY (TileController)
 constexpr uint32_t kTinkleDelay = 3200;                        // TINKLE_DELAY (FortController)
+constexpr uint32_t kDestructDelay = 4460;                      // Dauer von WARLORDZ/KING/DEATH.ANI
 constexpr uint32_t kWinDelay = 4960;                           // WIN_DELAY (FortController)
 constexpr uint32_t kMegaphoneDelay = 1000;
 constexpr uint32_t kStartSwimming = 1400;   // START_SWIMMING_DELAY (MoveController)
@@ -248,6 +249,7 @@ enum class TaskKind : uint8_t {
     Crumble,
     Tinkle,
     WinDone,
+    DestructDone,
     BattleTick,
     BattleExit,
     BattleEnd,
@@ -380,6 +382,7 @@ struct FortObj {
     int team = 0;        // Team laut Level (smarts)
     int owner = 0;       // Battlez: wem das Fort gerade gehört (nach der Eroberung der Sieger)
     bool active = true;  // Battlez: kann noch erobert werden
+    int wwd_index = -1;
 };
 
 struct LinkRef {
@@ -585,6 +588,7 @@ struct Game::Impl {
     std::set<int32_t> secret_switch_tiles;  // Schalter, die einen TileSecretTrigger auslösen
     bool has_secret_switch = false, has_secret_teleporter = false;
     bool found_secret_switch = false, found_secret_teleporter = false;
+    bool destructing = false;  // Destruct gedrückt: verloren erst, wenn der König gesprungen ist
     // Grunt-Maschine des Spielers (TeamController): Megaphon-Gegenstände in Reihenfolge, 3 Reihen zu 4 Plätzen
     // (Werkzeuge, Spielzeuge, Rest).
     std::multimap<int32_t, std::string> megaphone_items;
@@ -1582,7 +1586,7 @@ struct Game::Impl {
         check_lost();
     }
     void check_lost() {
-        if (state != GameState::Running || exit_started) return;
+        if (state != GameState::Running || exit_started || destructing) return;
         if (battle) {
             battle_check_no_grunts();
             return;
@@ -3546,6 +3550,10 @@ struct Game::Impl {
             case TaskKind::TimeUp:
                 time_up();
                 return;
+            case TaskKind::DestructDone:
+                destructing = false;
+                check_lost();
+                break;
             case TaskKind::WinDone:
                 for (Grunt& g : grunts)
                     if (g.exiting) g.removed = true;
@@ -4075,7 +4083,7 @@ struct Game::Impl {
                 b.value = "";
                 brickz.push_back(b);
             } else if (logic == "ExitTrigger") {
-                forts.push_back(FortObj{p, o.smarts, o.smarts, true});
+                forts.push_back(FortObj{p, o.smarts, o.smarts, true, int(i)});
             }
         }
         // Ziegelstapel aus der Kachel ablesen (BrickzController.restore).
@@ -4353,6 +4361,9 @@ void Game::apply(const GameCommand& c) {
         case GameCommand::Kind::Cast:
             command_cast();
             break;
+        case GameCommand::Kind::Destruct:
+            command_destruct();
+            break;
         case GameCommand::Kind::Deselect:
             deselect(c.a);
             break;
@@ -4399,6 +4410,28 @@ bool Game::command_cast() {
     g->cast_wand = true;
     if (g->action == GruntAction::Play && g->play_own) m.stop_toy(*g);
     if (!m.busy(*g)) m.restart(*g);
+    return true;
+}
+
+bool Game::command_destruct() {
+    Impl& m = *impl_;
+    m.log_command(GameCommand::Kind::Destruct);
+    if (m.state != GameState::Running || m.battle || m.exit_started || m.destructing) return false;
+    m.destructing = true;
+    m.selection.clear();
+    for (Grunt& g : m.grunts)
+        if (g.team == 0 && g.alive()) m.explode(g);
+    for (const FortObj& f : m.forts) {
+        if (f.team != 0) continue;
+        ObjectChange c;
+        c.kind = ObjectChange::Kind::PlayExtra;
+        c.wwd_index = f.wwd_index;
+        c.image_set = "GRUNTZ/IMAGEZ/WARLORDZ/KING/DEATH";
+        c.ani = "GRUNTZ/ANIZ/WARLORDZ/KING/DEATH.ANI";
+        c.color = team_color_name(0);
+        m.object_changes.push_back(c);
+    }
+    m.schedule(kDestructDelay, Task{TaskKind::DestructDone, 0, 0, {}, 0});
     return true;
 }
 

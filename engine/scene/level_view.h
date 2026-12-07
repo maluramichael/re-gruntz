@@ -39,6 +39,9 @@ public:
     // Neue Teamfarbe (und, wenn gesetzt, neuer Bildersatz) eines Objekts der Hauptebene (Battlez: Fort erobert).
     void set_object_look(int wwd_index, const std::string& images, const std::string& color);
     bool object_hidden(int wwd_index) const;
+    // Zusatzbilder eines Objekts (Warlord auf dem Fort) spielen ani einmal ab start_ms und verschwinden danach.
+    void play_extra(int wwd_index, const std::string& images, const std::string& ani, const std::string& color,
+                    int32_t start_ms);
     // Neuer Gegenstand am Boden (freigelegt unter Fels oder Ziegel): alle Bilder des Bildersatzes je 100 ms wie ein
     // InGameIcon, Bodenreihenfolge der Pickups. remove_item blendet ihn über dieselbe Nummer wieder aus.
     // ani und color (Teamfarbe): Grunt-Pfütze (Bodenreihenfolge kPuddle, Dizgruntled GruntPuddleView), sonst

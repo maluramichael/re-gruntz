@@ -191,3 +191,4 @@ Prüfungen in `tests/test_hilfe_rest.cpp`.
 - Kontrollpunkt: die Fahne weht nach dem Erreichen (`CHECKPOINTFLAGSET.ANI`).
 - Stäbe und Rollen am Boden tragen in Questz-Leveln die Farbe ihres Zaubers (Weiß Frost, Grün Heilung, Orange Auferstehung, Rot Rollkugeln).
 - Unsichtbare Gruntz werden mit 20 % Deckkraft gezeichnet (Wert nach Dizgruntled, vermutet); Balken und Übersichtskarte zeigen sie weiterhin.
+- Destruct (`Game::command_destruct`, Befehl `K` im Spielstand): "verloren" erst nach dem Sprung des Königs (4460 ms).

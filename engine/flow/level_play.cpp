@@ -484,7 +484,7 @@ SideBar::Action LevelPlay::bar_input(const PointerInput& p) {
         bar_->dragging() < 0 && !grab_dragging_)
         set_camera(int((p.x - m.x) / m.scale * 32) - play_w() / 2, int((p.y - m.y) / m.scale * 32) - view_h_ / 2);
     const SideBar::Action a = bar_->update(p, play_w(), game_);
-    static const char* const kNames[] = {"", "Pause", "Quit", "Save", "Load", "Optionz", "Help"};
+    static const char* const kNames[] = {"", "Pause", "Quit", "Save", "Load", "Optionz", "Help", "Destruct"};
     if (a != SideBar::Action::None) log_line("Seitenleiste: %s", kNames[int(a)]);
     // Chip aus der Maschine auf einen eigenen, ruhenden Grunt gezogen (Dizgruntled InputController.pickupChip).
     int32_t center = 0;
@@ -838,6 +838,8 @@ void LevelPlay::apply_changes() {
             view_->move_item(c.item_id, c.x, c.y);
         } else if (c.kind == ObjectChange::Kind::Recolor) {
             view_->set_object_look(c.wwd_index, c.image_set, c.color);
+        } else if (c.kind == ObjectChange::Kind::PlayExtra) {
+            view_->play_extra(c.wwd_index, c.image_set, c.ani, c.color, int32_t(game_.time_ms()));
         } else if (c.kind == ObjectChange::Kind::Added) {
             view_->add_item(c.item_id, c.image_set, c.x, c.y, c.ani, c.color, c.layer);
         } else if (c.wwd_index >= 0) {

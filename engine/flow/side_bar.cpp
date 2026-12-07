@@ -48,6 +48,9 @@ const ButtonInfo kButtons[] = {{"PAUSE", "TABZ/GAMETAB/PAUSE", -15, SideBar::Act
                                {"HELP", "TABZ/GAMETAB/HELP", 145, SideBar::Action::Help},
                                {"QUIT", "TABZ/GAMETAB/QUIT", 185, SideBar::Action::Quit}};
 
+constexpr int kDestructY = 220;
+const char kDestruct[] = "TABZ/GAMETAB/DESTRUCT";
+
 // Platz i der Maschine: Spalte i / 4 (Werkzeuge, Spielzeuge, Rest), Zeile i % 4 von unten (Dizgruntled SLOT_COUNT).
 int slot_dx(int i) {
     return -39 + 42 * (i / 4);
@@ -131,6 +134,12 @@ bool SideBar::button_center(const std::string& name, int left, int& x, int& y) {
             y = kMidY + kTabY;
             return true;
         }
+    if (name == "DESTRUCT") {
+        const Sprite* sp = img(kDestruct);
+        x = left + kMidX + (sp ? sp->offset_x : 0);
+        y = kMidY + kDestructY + (sp ? sp->offset_y : 0);
+        return true;
+    }
     for (const ButtonInfo& b : kButtons)
         if (name == b.name) {
             const Sprite* sp = img(b.dir);
@@ -305,6 +314,8 @@ SideBar::Action SideBar::update(const PointerInput& p, int left, const Game& gam
     if (tab_ != Tab::Game) return Action::None;
     for (const ButtonInfo& b : kButtons)
         if (hit(b.dir, 0, b.dy, p.x, p.y)) return b.action;
+    // Spielhilfe "Destruct Button": nur in Questz, ein Linksklick genügt.
+    if (!game.is_battle() && hit(kDestruct, 0, kDestructY, p.x, p.y)) return Action::Destruct;
     return Action::None;
 }
 
@@ -381,7 +392,7 @@ void SideBar::draw(Surface& s, int left, const Game& game, int warpstones) {
                 const char* dir = b.action == Action::Pause && paused_ ? "TABZ/GAMETAB/RESUME" : b.dir;
                 put(s, dir, hit(dir, 0, b.dy, mouse_x_, mouse_y_) ? 2 : 1, 0, b.dy);
             }
-            put(s, "TABZ/GAMETAB/DESTRUCT", 1, 0, 220);
+            put(s, kDestruct, 1, 0, kDestructY);
             break;
         }
         case Tab::Statz:

@@ -437,6 +437,7 @@ void Session::update(int ms, const SessionInput& in) {
         }
         if (bar == SideBar::Action::Save) save_game();
         if (bar == SideBar::Action::Load && load_game()) return;
+        if (bar == SideBar::Action::Destruct && !paused_ && level_->game().command_destruct()) log_line("Destruct");
         const bool pause_press = eff.pause && !pause_was_down_;
         pause_was_down_ = eff.pause;
         if (pause_press || bar == SideBar::Action::Pause) {

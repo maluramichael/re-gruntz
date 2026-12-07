@@ -22,7 +22,8 @@ LevelView::LevelView(SpriteCache& sprites, const WwdLevel& level) : sprites_(spr
         pv.plane = &plane;
         pv.tiles = plane.tiles;
         const std::string set = plane.image_sets.empty() ? std::string("ACTION") : plane.image_sets.front();
-        pv.tile_dir = tile_root + "/" + set;
+        pv.tile_dir = tile_root;
+        pv.tile_dir.append("/").append(set);
         int32_t max_tile = -1;
         for (int32_t t : plane.tiles) max_tile = (std::max)(max_tile, t);
         pv.tile_sprites.assign(size_t(max_tile + 1), nullptr);
@@ -171,6 +172,27 @@ void LevelView::set_object_look(int wwd_index, const std::string& images, const 
     }
 }
 
+void LevelView::play_extra(int wwd_index, const std::string& images, const std::string& ani, const std::string& color,
+                           int32_t start_ms) {
+    const SpriteClip* clip = sprites_.clip(images, ani, color);
+    if (!clip || !clip->first() || wwd_index < 0) return;
+    bool main_seen = false;
+    for (Placed& o : objects_) {
+        if (o.wwd_index != wwd_index) continue;
+        if (!main_seen) {
+            main_seen = true;  // das Hauptbild (Fort) bleibt
+            continue;
+        }
+        o.clip = clip;
+        o.still = nullptr;
+        o.ani = ani;
+        o.images = images;
+        o.mode = PlayMode::Once;
+        o.start_ms = start_ms;
+        o.end_ms = start_ms + (std::max)(1, total_duration_ms(clip->timing));
+    }
+}
+
 bool LevelView::object_hidden(int wwd_index) const {
     bool found = false;
     for (const Placed& o : objects_) {
@@ -296,7 +318,7 @@ void LevelView::draw(Surface& target, int cam_x, int cam_y, int32_t time_ms, con
     items_.clear();
     for (const std::vector<Placed>* list : {&objects_, &effects_}) {
         for (const Placed& o : *list) {
-            if (o.hidden) continue;
+            if (o.hidden || (o.end_ms >= 0 && time_ms >= o.end_ms)) continue;
             const Sprite* s = o.clip ? o.clip->at(time_ms - o.start_ms, o.mode) : o.still;
             if (!s) continue;
             DrawItem d{s, o.x, o.y, o.mirror, o.layer, o.order, o.sort_y, o.seq};

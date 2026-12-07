@@ -61,7 +61,8 @@ struct GameCommand {
         Deselect = 'X',
         Stop = 'Z',
         Shred = 'H',
-        Cast = 'W'
+        Cast = 'W',
+        Destruct = 'K'
     };
     uint32_t time_ms = 0;
     Kind kind = Kind::Select;
@@ -92,8 +93,11 @@ struct ObjectChange {
         Removed,
         Added,
         Moved,
-        Recolor
-    } kind = Kind::Removed;  // Moved: item_id an (x, y); Recolor: wwd_index bekommt color (und image_set, wenn gesetzt)
+        Recolor,
+        PlayExtra
+    } kind = Kind::Removed;  // Moved: item_id an (x, y); Recolor: wwd_index bekommt color (und image_set, wenn
+                             // gesetzt); PlayExtra: das Zusatzbild von wwd_index (Warlord auf dem Fort) spielt ani
+                             // einmal
     int32_t wwd_index = -1;  // Index in WwdLevel::main_plane().objects, -1 für neue Gegenstände
     int32_t item_id = 0;     // eigene Nummer des Gegenstands
     int32_t x = 0, y = 0;    // Weltpixel (Kachelmitte)
@@ -163,6 +167,9 @@ public:
     // Zauberstab des einen ausgewählten Grunts: er zaubert dort, wo er steht (Spielhilfe "Magic Wandz": Klick auf das
     // Symbol in den Action Optionz genügt). Ein laufender Schritt wird beendet. false ohne Stab oder ohne Ausdauer.
     bool command_cast();
+    // Spielhilfe "Destruct Button" (nur Questz): alle eigenen Gruntz sprengen sich, der König springt von seinem Fort
+    // und ertrinkt; danach ist das Level verloren. false in Battlez oder wenn nichts mehr läuft.
+    bool command_destruct();
 
     // "Kann der Grunt an dieser Kachel etwas Besonderes tun?" Danach richten sich Mauszeiger und Linksklick
     // (Spielhilfe "Using the Mouse", "Dynamic Mouse Pointer"). Ändert nichts; Ausdauer und Erreichbarkeit zählen nicht

@@ -400,3 +400,43 @@ GRUNTZ_TEST_DATA(hilfe_voice_volume) {
     s.update(16, keys);
     check(s.frontend().options().voice == 9, "noch einmal: wieder da");
 }
+
+// Destruct Button: alle eigenen Gruntz sprengen sich, der König springt, das Level ist verloren. Der Befehl steht im
+// Spielstand.
+GRUNTZ_TEST_DATA(hilfe_destruct) {
+    const GameData data(game_dir);
+    Session s(data, 640, 480, nullptr);
+    s.set_side_bar(true);
+    s.start_level(find_level_path(data, "1"));
+    auto run = [&](int ms) {
+        for (int t = 0; t < ms && s.level(); t += 20) s.update(20, SessionInput());
+    };
+    run(12000);
+    ScriptStep step;
+    step.kind = ScriptStep::Kind::Button;
+    step.text = "DESTRUCT";
+    SessionInput in;
+    check(s.locate(step, in.pointer.x, in.pointer.y), "Knopf Destruct auf der Game-Seite");
+    s.update(20, in);
+    in.pointer.left = true;
+    s.update(20, in);
+    in.pointer.left = false;
+    s.update(20, in);
+    Game& game = s.level()->game();
+    int alive = 0;
+    for (const GruntInfo& g : game.grunts())
+        if (g.team == 0 && g.alive) ++alive;
+    check(alive == 0 && game.state() == GameState::Running, "Gruntz sprengen sich, der König springt noch");
+    const SaveGame save = s.level()->save_state();
+    check(!save.commands.empty() && save.commands.back().kind == GameCommand::Kind::Destruct, "Befehl aufgezeichnet");
+
+    LevelPlay replay(data, save.level_path, 640, 480, nullptr);
+    replay.restore_from(save);
+    for (int i = 0; i < 300 && replay.state() == GameState::Running; ++i) replay.update(20, LevelInput());
+    check(replay.state() == GameState::Lost, "nachgespielt: ebenso verloren");
+
+    run(5000);
+    check(!s.level() || s.level()->state() == GameState::Lost, "verloren");
+    run(5000);
+    check(!s.level() && s.last_booty().deaths > 0, "Bootybildschirm mit den Toden");
+}

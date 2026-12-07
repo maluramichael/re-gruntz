@@ -28,7 +28,7 @@ public:
     static constexpr int kHeight = 480;
     static constexpr int kStatzRows = 15;
     enum class Tab { Gruntz, Resource, Statz, Multiplayer, Game };
-    enum class Action { None, Pause, Quit, Save, Load, Options, Help };
+    enum class Action { None, Pause, Quit, Save, Load, Options, Help, Destruct };
 
     explicit SideBar(SpriteCache& sprites) : sprites_(sprites) {}
 
@@ -83,8 +83,8 @@ public:
 
     Tab tab() const { return tab_; }
     void set_tab(Tab t) { tab_ = t; }
-    // Mitte eines Knopfs des Game-Reiters ("PAUSE", "OPTIONZ", "HELP", "QUIT") bzw. eines Reiters ("TAB:GAME") in
-    // Bildpixeln, für Skripte und Tests; false, wenn unbekannt.
+    // Mitte eines Knopfs des Game-Reiters ("PAUSE", "OPTIONZ", "HELP", "QUIT", "DESTRUCT") bzw. eines Reiters
+    // ("TAB:GAME") in Bildpixeln, für Skripte und Tests; false, wenn unbekannt.
     bool button_center(const std::string& name, int left, int& x, int& y);
 
 private:
