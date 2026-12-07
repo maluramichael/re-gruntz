@@ -1,4 +1,5 @@
 // route_search <spielverzeichnis> <level> [-prefix datei.route] [-out datei.route] [-seconds N] [-threads N]
+// route_search <spielverzeichnis> <level> -play datei [-out datei.route]   (eine Route von Hand schreiben)
 //
 // Wegsucher zum Schreiben der Routen (tests/playthrough, Karte 3544). Er probiert die Befehle eines Spielers
 // (tests/playthrough/route.h) der Reihe nach aus, auf Kopien des Spielstands, wie ein Spieler, der speichert, probiert
@@ -21,6 +22,7 @@
 #include "../../tests/playthrough/route.h"
 #include "assets/rez_archive.h"
 #include "assets/world.h"
+#include "symbol.h"
 
 using namespace gruntz;
 using gruntz::playthrough::kStepMs;
@@ -703,6 +705,10 @@ void explain(GameHost& host, Runner& runner, const Level& lv, std::istream& in) 
             } else if (verb == "toy") {
                 host.g.grunt(a, g);
                 say = who + " gibt Spielzeug " + g.toy + where;
+            } else if (verb == "toyon" && host.g.grunt(x, e)) {
+                host.g.grunt(a, g);
+                say = who + " gibt Spielzeug " + g.toy + " an Gegner " + std::to_string(x) + " (" + e.ai + ") bei (" +
+                      std::to_string(e.tile.x) + "," + std::to_string(e.tile.y) + ")";
             } else if (verb == "attack" && host.g.grunt(x, e)) {
                 say = who + " greift Gegner " + std::to_string(x) + " an (" + (e.ai.empty() ? "ohne KI" : e.ai) +
                       (e.tool.empty() ? "" : ", " + e.tool) + ") bei (" + std::to_string(e.tile.x) + "," +
@@ -724,6 +730,101 @@ void explain(GameHost& host, Runner& runner, const Level& lv, std::istream& in) 
     std::printf("%s\n", host.won() ? "gewonnen" : "nicht gewonnen");
 }
 
+// -play: eine Datei Zeile für Zeile fahren und zeigen, was passiert (Hilfe beim Schreiben der Routen). Zusätzlich zu
+// den Befehlen aus route.h: "cross G X Y" (über taktgesteuerte Brücken), "show", "map X0 Y0 X1 Y1", "path G X Y",
+// "trace 0|1". Diese Hilfszeilen kommen nicht in die Ausgabedatei.
+void show_state(const Game& g) {
+    std::printf("  t=%u ms, Brunnen %d, gebacken %d\n", g.time_ms(), g.goo(), g.cooked_grunts());
+    for (const GruntInfo& i : g.grunts())
+        std::printf("  %2d %s (%d,%d) '%s' '%s' hp %d st %d %s %s%s\n", i.id, enemy(i) ? "Gegner" : "EIGEN ", i.tile.x,
+                    i.tile.y, i.tool.c_str(), i.toy.c_str(), i.health, i.stamina, i.ai.c_str(), i.powerup.c_str(),
+                    i.busy ? " beschäftigt" : "");
+    for (const auto& it : g.items())
+        if (it.item != "COIN" && it.item != "HELPBOX") std::printf("  liegt %s (%d,%d)\n", it.item.c_str(), it.tile.x, it.tile.y);
+    const std::vector<std::string> slots = g.machine_slots();
+    for (size_t i = 0; i < slots.size(); ++i)
+        if (!slots[i].empty()) std::printf("  Maschine %zu %s\n", i, slots[i].c_str());
+}
+
+void show_map(const Game& g, int x0, int y0, int x1, int y1) {
+    x1 = std::min(x1, g.tiles_x() - 1);
+    y1 = std::min(y1, g.tiles_y() - 1);
+    std::printf("      ");
+    for (int x = x0; x <= x1; ++x) std::printf("%3d", x);
+    std::printf("\n");
+    for (int y = y0; y <= y1; ++y) {
+        std::printf("  %3d ", y);
+        for (int x = x0; x <= x1; ++x) {
+            const TilePos p{x, y};
+            const int32_t id = g.grunt_at(p);
+            GruntInfo i;
+            bool item = false;
+            for (const auto& it : g.items()) item |= it.tile == p && it.item != "HELPBOX";
+            bool puddle = false;
+            for (const TilePos& q : g.puddles()) puddle |= q == p;
+            if (id && g.grunt(id, i))
+                std::printf("%c%02d", enemy(i) ? 'e' : '@', id);
+            else
+                std::printf("  %c", item ? '?' : puddle ? 'q' : gruntz::route::symbol(g, p));
+        }
+        std::printf("\n");
+    }
+}
+
+int play_script(GameHost& host, Runner& runner, const Level& lv, std::istream& in, const std::string& out_file) {
+    std::vector<std::string> lines;
+    bool trace = false;
+    int number = 0, result = 0;
+    for (std::string line; std::getline(in, line);) {
+        ++number;
+        if (!line.empty() && line.back() == '\r') line.pop_back();
+        std::istringstream s(line);
+        std::string verb;
+        int a = 0, b = 0, c = 0, d = 0;
+        s >> verb >> a >> b >> c >> d;
+        if (verb == "stopp") break;
+        if (verb == "show") {
+            show_state(host.g);
+            continue;
+        }
+        if (verb == "map") {
+            show_map(host.g, a, b, c, d);
+            continue;
+        }
+        if (verb == "trace") {
+            trace = a != 0;
+            continue;
+        }
+        if (verb == "path") {
+            std::printf("  Weg %d:", a);
+            for (const TilePos& p : host.g.find_path(a, TilePos{b, c})) std::printf(" (%d,%d)", p.x, p.y);
+            std::printf("\n");
+            continue;
+        }
+        const bool ok = verb == "cross" ? play(host, runner, lv, line, lines) : runner.run(line);
+        if (ok && verb != "cross") lines.push_back(line);
+        if (!ok) {
+            std::printf("FEHLER Zeile %d '%s': %s\n", number, line.c_str(), runner.error().c_str());
+            show_state(host.g);
+            result = 1;
+            break;
+        }
+        if (trace && !verb.empty() && verb[0] != '#' && verb != "expect") {
+            std::printf("%3d %-22s t=%u", number, line.c_str(), host.g.time_ms());
+            for (const GruntInfo& i : host.g.grunts())
+                if (!enemy(i))
+                    std::printf(" | %d (%d,%d) %d %s", i.id, i.tile.x, i.tile.y, i.health, i.tool.c_str());
+            std::printf("\n");
+        }
+    }
+    std::printf("%s, Levelzeit %u ms\n", host.won() ? "GEWONNEN" : "nicht gewonnen", host.g.time_ms());
+    if (!out_file.empty()) {
+        std::ofstream out(out_file);
+        for (const std::string& line : lines) out << line << "\n";
+    }
+    return result;
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -731,7 +832,7 @@ int main(int argc, char** argv) {
         std::printf("route_search <spielverzeichnis> <level> [-prefix f] [-out f] [-seconds n] [-threads n]\n");
         return 2;
     }
-    std::string prefix_file, out_file, explain_file;
+    std::string prefix_file, out_file, explain_file, play_file;
     int seconds = 120, threads = 8, toy_value = 20;
     uint64_t patience = 4000;  // Knoten ohne neuen Meilenstein, bevor ein früherer wieder drankommt
     bool probe = false;
@@ -742,6 +843,7 @@ int main(int argc, char** argv) {
         if (k == "-prefix") prefix_file = argv[i + 1];
         if (k == "-out") out_file = argv[i + 1];
         if (k == "-explain") explain_file = argv[i + 1];
+        if (k == "-play") play_file = argv[i + 1];
         if (k == "-seconds") seconds = std::atoi(argv[i + 1]);
         if (k == "-threads") threads = std::atoi(argv[i + 1]);
         if (k == "-toys") toy_value = std::atoi(argv[i + 1]);
@@ -808,6 +910,10 @@ int main(int argc, char** argv) {
         std::ifstream in(explain_file);
         explain(first, runner, lv, in);
         return 0;
+    }
+    if (!play_file.empty()) {
+        std::ifstream in(play_file);
+        return play_script(first, runner, lv, in, out_file);
     }
     if (!prefix_file.empty()) {
         std::ifstream in(prefix_file);

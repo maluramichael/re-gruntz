@@ -10,6 +10,7 @@
 //   go G X Y       hinschicken, nicht warten
 //   use G X Y      Werkzeug auf die Kachel (nur, wenn der Zeiger es dort anbietet), warten bis er fertig ist
 //   toy G X Y      Spielzeug auf die Kachel, ebenso
+//   toyon G E      Spielzeug auf den Grunt E, dort wo er gerade steht (Klick auf den laufenden Gegner)
 //   attack G E     auf den Grunt E losgehen, warten bis E oder G nicht mehr da ist
 //   cast G         Zauberstab
 //   give S G       Chip aus Platz S (0 bis 11) der Grunt-Maschine an G
@@ -66,6 +67,13 @@ public:
         if (verb == "use") return order(num(0), TilePos{num(1), num(2)}, Order::Use, true);
         if (verb == "toy") return order(num(0), TilePos{num(1), num(2)}, Order::Toy, true);
         if (verb == "attack") return attack(num(0), num(1));
+        if (verb == "toyon") {
+            // Erst warten, bis der Grunt bereit ist, dann auf die Kachel klicken, auf der der andere jetzt steht.
+            if (!ready(num(0))) return false;
+            GruntInfo other;
+            if (!info(num(1), other)) return fail("Grunt " + std::to_string(num(1)) + " ist weg");
+            return order(num(0), other.tile, Order::Toy, true);
+        }
         if (verb == "cast") {
             if (!ready(num(0))) return false;
             if (!pick(num(0)) || !host_.game()->command_cast()) return fail("Zaubern geht nicht");

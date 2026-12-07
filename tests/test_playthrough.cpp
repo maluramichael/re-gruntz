@@ -185,7 +185,7 @@ bool save_and_load(Session& s) {
 }
 
 bool is_order(const std::string& line) {
-    for (const char* verb : {"walk ", "go ", "use ", "toy ", "attack ", "cast ", "give ", "drop "})
+    for (const char* verb : {"walk ", "go ", "use ", "toy ", "toyon ", "attack ", "cast ", "give ", "drop "})
         if (line.compare(0, std::string(verb).size(), verb) == 0) return true;
     return false;
 }
