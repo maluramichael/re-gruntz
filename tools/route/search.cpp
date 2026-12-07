@@ -789,6 +789,7 @@ bool reach(GameHost& host, Runner& runner, int id, TilePos to, std::vector<std::
 // den Befehlen aus route.h: "cross G X Y" (über taktgesteuerte Brücken), "reach G X Y","show", "map X0 Y0 X1 Y1", "path G X Y", "tile X Y",
 // "trace 0|1", "clock X0 Y0 X1 Y1". Diese Hilfszeilen kommen nicht in die Ausgabedatei.
 void show_state(const Game& g) {
+    std::printf("  Megaphon liefert als Nächstes '%s'\n", g.next_megaphone_item().c_str());
     std::printf("  t=%u ms, Brunnen %d, gebacken %d, Pfützen", g.time_ms(), g.goo(), g.cooked_grunts());
     for (const TilePos& q : g.puddles()) std::printf(" (%d,%d)", q.x, q.y);
     std::printf("\n");
