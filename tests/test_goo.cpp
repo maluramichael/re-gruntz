@@ -1,6 +1,7 @@
 // Grunt-Pfützen, Goober, Kochen und Erschaffungspunkt (Karten 3261, 3257, 3259). Regeln nach Dizgruntled
 // DeathController.goo/spawnPuddle, GruntPuddleController, ToolController.useGoober/startSuck/finishSuck/cookGrunt,
 // InputController.dropGrunt und AIController.suckGoo.
+#include <map>
 #include <string>
 #include <utility>
 #include <vector>
@@ -138,6 +139,39 @@ GRUNTZ_TEST_DATA(level_puddle_colors) {
         check(got == want.second, "LEVEL" + std::to_string(want.first) + " Pfützen " + got);
         check(palettes && std::string(palette_color_name(17)).empty(), "alle 17 Farben haben eine Palette");
     }
+}
+
+// Pfützen, Pickups, Hilfebücher und Wurmlöcher stehen im Original auf der Kachelmitte, Fortfahnen dort, wo das WWD
+// sie nennt (Karte 3529). LEVEL15: die dunkelblaue Pfütze liegt im WWD bei (245, 325), das Original zeichnet sie bei
+// (240, 336), die violette bei (112, 400) statt (107, 396).
+GRUNTZ_TEST_DATA(level_objects_on_tile_center) {
+    const GameData data(game_dir);
+    const WwdLevel level = WwdLevel::decode(data.load("AREA4/WORLDZ/LEVEL15.WWD"));
+    std::string puddles;
+    for (const WwdObject& o : level.main_plane().objects) {
+        if (o.logic != "GruntPuddle") continue;
+        const std::vector<ObjectVisual> v = describe_object(level, o);
+        if (!v.empty()) puddles += std::to_string(o.x + v[0].dx) + "," + std::to_string(o.y + v[0].dy) + " ";
+    }
+    check(puddles == "112,400 240,336 240,560 432,688 ", "LEVEL15: Pfützen auf Kachelmitten, " + puddles);
+
+    std::map<std::string, size_t> seen, off;
+    for (const RezEntry& e : data.rez().entries()) {
+        if (e.name.size() < 4 || e.name.compare(e.name.size() - 4, 4, ".WWD") != 0) continue;
+        const WwdLevel w = WwdLevel::decode(data.rez().data(e));
+        for (const WwdObject& o : w.main_plane().objects) {
+            const bool snaps = o.logic == "GruntPuddle" || o.logic == "InGameIcon" || o.logic == "InGameText" ||
+                               o.logic == "Teleporter";
+            if (!snaps && o.logic != "FortressFlag") continue;
+            for (const ObjectVisual& v : describe_object(w, o)) {
+                ++seen[o.logic];
+                const bool centered = (o.x + v.dx) % 32 == 16 && (o.y + v.dy) % 32 == 16;
+                if (snaps ? !centered : (v.dx != 0 || v.dy != 0)) ++off[o.logic];
+            }
+        }
+    }
+    check(seen.size() == 5, "alle fünf Arten kommen in den Leveln vor");
+    check(off.empty(), "vier Arten auf der Kachelmitte, Fortfahnen wie im WWD");
 }
 
 // Das Fort steht im Original auf der Kachelmitte, im WWD daneben: TRAINING4 2 Pixel, LEVEL1 13 Pixel (Karte 3521).

@@ -97,7 +97,19 @@ std::string level_area(const WwdLevel& level) {
     return {};
 }
 
-std::vector<ObjectVisual> describe_object(const WwdLevel& level, const WwdObject& o) {
+namespace {
+
+// Objekte mit Spiellogik stehen im WWD frei neben der Kachelmitte, das Original zeichnet sie auf der Mitte.
+// Pixelgenau verglichen: Fort in TRAINING4, LEVEL1 und LEVEL13 (Karte 3521), Pfützen, Pickups, Hilfebücher und
+// Wurmlöcher an den Startbildern der 36 Level (Karte 3529). Dizgruntled logic/buildLogic.ts (snapPosition) tut das
+// auch für Logiken, die in keinem Startbild zu sehen sind; die bleiben hier, bis sie belegt sind. Frei liegen
+// nachweislich Candy und Fortfahnen.
+bool on_tile_center(const std::string& logic) {
+    return logic == "ExitTrigger" || logic == "GruntPuddle" || logic == "InGameIcon" || logic == "InGameText" ||
+           logic == "Teleporter";
+}
+
+std::vector<ObjectVisual> visuals_at_anchor(const WwdLevel& level, const WwdObject& o) {
     std::vector<ObjectVisual> out;
     if (o.draw_flags & WwdObject::kNoDraw) return out;
     const std::string& logic = o.logic;
@@ -151,21 +163,14 @@ std::vector<ObjectVisual> describe_object(const WwdLevel& level, const WwdObject
         // der Bildunterkante (getZIndex), dann verschwindet ein Grunt in der mittleren Fortreihe hinter dem Reifen am
         // Baum (Karte 3385). Hier zählt die Fortmitte: Grunts in mittlerer und unterer Reihe stehen davor, in der
         // oberen dahinter. Wie das Original sortiert, ist nicht belegt.
-        // Im WWD steht das Fort neben der Kachelmitte, das Original zeichnet es auf der Mitte: pixelgenau verglichen in
-        // TRAINING4 und LEVEL13 (2 Pixel darüber) und LEVEL1 (13 Pixel darüber), Karte 3521.
-        const int snap_x = (o.x / 32) * 32 + 16 - o.x, snap_y = (o.y / 32) * 32 + 16 - o.y;
         ObjectVisual fort = cycle(images);
         fort.sort_at_anchor = true;
-        fort.dx = snap_x;
-        fort.dy = snap_y;
         out.push_back(fort);
         const char* team = pick(kTeams, o.smarts);
         if (team) {
             ObjectVisual w = cycle(std::string("GRUNTZ/IMAGEZ/WARLORDZ/") + team + "/IDLE",
                                    std::string("GRUNTZ/ANIZ/WARLORDZ/") + team + "/IDLE1.ANI");
             w.color = team_color(o.smarts, battle);
-            w.dx = snap_x;
-            w.dy = snap_y;
             out.push_back(w);
         }
     } else if (logic == "FortressFlag") {
@@ -225,6 +230,18 @@ std::vector<ObjectVisual> describe_object(const WwdLevel& level, const WwdObject
         // EyeCandy, CheckpointTrigger (Fahne erst bei Erreichen animiert) und alles Übrige: Standbild.
         out.push_back(still(images, o));
     }
+    return out;
+}
+
+}  // namespace
+
+std::vector<ObjectVisual> describe_object(const WwdLevel& level, const WwdObject& o) {
+    std::vector<ObjectVisual> out = visuals_at_anchor(level, o);
+    if (on_tile_center(o.logic))
+        for (ObjectVisual& v : out) {
+            v.dx += (o.x / 32) * 32 + 16 - o.x;
+            v.dy += (o.y / 32) * 32 + 16 - o.y;
+        }
     return out;
 }
 

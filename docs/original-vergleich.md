@@ -67,6 +67,7 @@ Beim ersten Vergleich waren es 8 von 36. Behoben, je mit Test:
 | Pfützenfarbe aus dem falschen WWD-Feld und in falscher Farbreihenfolge | Level mit Pfützen im Bild |
 | Fort und Warlord neben der Kachelmitte | T4, 13, und jedes Fort abseits des Startbilds |
 | Ebene "Back" hing an der Kamera statt eigen zu ziehen, Startlage falsch (Karte 3527) | 13 bis 20, 29 bis 32 |
+| Pfützen, Pickups, Hilfebücher und Wurmlöcher an der Stelle aus dem WWD gezeichnet, das Original zeichnet sie auf der Kachelmitte (Karte 3529; Beispiel: zwei Pfützen in 15 um 5 und 11 Pixel daneben) | alle Level |
 
 Das vierte Warpstein-Teil ist beim Levelstart nie zu sehen, seine Lage ist ungeprüft.
 
@@ -74,15 +75,28 @@ Das vierte Warpstein-Teil ist beim Levelstart nie zu sehen, seine Lage ist ungep
 
 | Ursache | Level | Zahlen |
 |---|---|---|
-| Nur das Verfahren: Der ziehende Hintergrund bedeckt mehr als 15 % des Bilds. Von den übrigen Pixeln stimmen 99,46, 99,70 und 99,94 % | 15, 17, 18 | 16,7, 19,2 und 17,9 % ausgeblendet |
-| Nur das Verfahren: Ziehende Wolkenschatten bedecken mehr als 15 % des Bilds. Die Engine bewegt sie gleich (rund 60 Pixel je Sekunde), 99,82 % der übrigen Pixel stimmen | 28 | 21,3 % ausgeblendet |
+| Nur das Verfahren: Der ziehende Hintergrund bedeckt mehr als 15 % des Bilds. Von den übrigen Pixeln stimmen 99,99, 99,72 und 100 % | 15, 17, 18 | 16,7, 19,2 und 17,9 % ausgeblendet |
+| Nur das Verfahren: Ziehende Wolkenschatten bedecken mehr als 15 % des Bilds. Die Engine bewegt sie gleich (rund 60 Pixel je Sekunde), 99,85 % der übrigen Pixel stimmen | 28 | 21,3 % ausgeblendet |
 
 Daneben gesehen, Ursache nicht untersucht, an der Zahl ändern sie nichts:
 
-- In 15 liegen zwei Pfützen gegenüber dem Original um rund 5 Pixel nach rechts und 11 nach oben bei gleicher Form.
 - In 17 ist neben dem Hintergrund auch an Lichtkreisen ausgeblendet. An vielen dieser Stellen ändert sich in der Engine binnen 3 s nichts (6,0 % des Bilds). Ob die Kreise dort anders, langsamer oder gar nicht wandern, ist offen.
 
 Mit den jetzigen Regeln sind höchstens 32 von 36 erreichbar, und die sind erreicht: Die Maske kommt aus den Bildern des Originals, 15, 17, 18 und 28 bleiben also über 15 %, auch bei richtiger Engine. Möglich wäre, wandernde Flächen im selben Zeitpunkt zu vergleichen statt auszublenden; das wäre strenger, nicht lockerer, und ist offen.
+
+## Lage der Objekte (Karte 3529)
+
+Das WWD nennt für fast jedes Objekt mit Spiellogik eine Stelle neben der Kachelmitte. Geprüft wurde an den Startbildern, wie viele Pixel um jedes solche Objekt abweichen, vorher und nachdem die Engine es auf der Mitte zeichnet:
+
+| Logik | in Startbildern | abweichende Pixel vorher | nachher |
+|---|---|---|---|
+| GruntPuddle | 9 | 3917 | 0 |
+| InGameIcon (Pickups) | 55 | 3179 | 565 |
+| InGameText (Hilfebücher) | 25 | 1678 | 371 |
+| Teleporter (Wurmlöcher) | 6 | 253 | 73 |
+| FortressFlag (Gegenprobe) | 5 | 48 | 3087 auf der Mitte, bleibt also an der WWD-Stelle |
+
+Die Reste liegen an animierten Bildern (andere Phase). Candy liegt ebenfalls frei. Für CheckpointTrigger, GruntCreationPoint, ToobSpikez und ObjectDropper zeigt kein Startbild ein Objekt; Dizgruntled setzt auch sie auf die Mitte, hier unverändert und ungeprüft.
 
 ## Die Ebene "Back" (Karte 3527)
 
