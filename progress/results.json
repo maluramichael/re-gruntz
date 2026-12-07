@@ -188,6 +188,8 @@
   "launcher_option_lists_write_their_keys",
   "launcher_play_starts_engine",
   "launcher_settings_and_play",
+  "level_fort_position",
+  "level_puddle_colors",
   "level_view_resolves_images",
   "mouse_dynamic_pointer",
   "mouse_left_click_walks",
@@ -206,6 +208,8 @@
   "net_slow_loader",
   "net_tcp_loopback",
   "objects_brickz",
+  "original_compare_rules",
+  "original_level_start",
   "powerup_conversion",
   "powerup_deathtouch",
   "powerup_ghost",
@@ -282,11 +286,18 @@
   "ui_side_bar_game_tab",
   "ui_side_bar_machine_icons",
   "ui_side_bar_statz_page",
+  "ui_side_bar_tab_position",
+  "ui_side_bar_warpstone_position",
   "ui_side_tab_chip_release",
   "ui_side_tabs",
   "ui_status_bar_minimize",
   "ui_status_bar_move",
   "ui_tool_cursor"
  ],
- "progress": {}
+ "progress": {
+  "same_as_original": [
+   31,
+   36
+  ]
+ }
 }
