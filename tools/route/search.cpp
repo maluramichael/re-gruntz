@@ -55,6 +55,8 @@ struct Check {
 };
 
 struct Level {
+    int toy_value = 20;                  // mit -toys höher: Spielzeug für starke Gegner aufheben und behalten
+    std::vector<int> to_stone, to_fort;  // ungefährer Abstand je Kachel, wenn sich alles Schaltbare öffnen ließe
     std::vector<Check> checks;
     std::vector<TilePos> check_pyramids;
     TilePos fort{-1, -1};
@@ -93,6 +95,51 @@ bool swims(const GruntInfo& g) {
     return is_water_tool(g.tool);
 }
 
+// Wurmlöcher: Eingang -> Ziel (Kachelindex), beim Laden des Levels gefüllt.
+std::vector<std::pair<TilePos, TilePos>> g_wormholes;
+
+// Abstand zu den Zielkacheln auf der Karte vom Levelstart: Mauern sperren, Pyramiden, Felsen und Wasser kosten mehr.
+std::vector<int> relaxed(const Game& game, const std::vector<TilePos>& goals) {
+    const int w = game.tiles_x(), h = game.tiles_y();
+    std::vector<int> d(size_t(w) * size_t(h), 1 << 20);
+    std::priority_queue<std::pair<int, int>, std::vector<std::pair<int, int>>, std::greater<>> todo;
+    for (const TilePos& g : goals) {
+        d[size_t(g.y * w + g.x)] = 0;
+        todo.push({0, g.y * w + g.x});
+    }
+    while (!todo.empty()) {
+        const auto [dist, at] = todo.top();
+        todo.pop();
+        if (dist > d[size_t(at)]) continue;
+        for (const auto& hole : g_wormholes) {
+            const size_t in = size_t(hole.first.y * w + hole.first.x);
+            if (hole.second.y * w + hole.second.x == at && dist + 2 < d[in]) {
+                d[in] = dist + 2;
+                todo.push({dist + 2, int(in)});
+            }
+        }
+        for (int dy = -1; dy <= 1; ++dy)
+            for (int dx = -1; dx <= 1; ++dx) {
+                const TilePos n{at % w + dx, at / w + dy};
+                if (n.x < 0 || n.y < 0 || n.x >= w || n.y >= h) continue;
+                const uint64_t t = game.traits(n);
+                int cost = 1;
+                if (t & (kTraitPyramid | kTraitManyPyramid | kTraitRedPyramid | kTraitTimePyramid |
+                         kTraitOrangePyramid | kTraitBreak))
+                    cost = 4;
+                else if (t & (kTraitWater | kTraitHole | kTraitDeath))
+                    cost = 8;
+                else if (t & (kTraitSolid | kTraitNogo))
+                    continue;
+                if (dist + cost < d[size_t(n.y * w + n.x)]) {
+                    d[size_t(n.y * w + n.x)] = dist + cost;
+                    todo.push({dist + cost, n.y * w + n.x});
+                }
+            }
+    }
+    return d;
+}
+
 bool arrow_near(const Game& game, TilePos p) {
     for (int dy = -1; dy <= 1; ++dy)
         for (int dx = -1; dx <= 1; ++dx) {
@@ -113,6 +160,11 @@ std::vector<int> flood(const Game& game, const GruntInfo& g) {
     for (size_t i = 0; i < todo.size(); ++i) {
         const TilePos p = todo[i];
         const int far = g.tool == "SPRING" ? 2 : 1;
+        for (const auto& hole : g_wormholes)
+            if (hole.first == p && dist[size_t(hole.second.y * w + hole.second.x)] < 0) {
+                dist[size_t(hole.second.y * w + hole.second.x)] = dist[size_t(p.y * w + p.x)] + 1;
+                todo.push_back(hole.second);
+            }
         for (int sy = -1; sy <= 1; ++sy)
             for (int sx = -1; sx <= 1; ++sx)
                 for (int step = 1; step <= far; ++step) {
@@ -147,6 +199,7 @@ struct Judged {
     double score = 0;
     std::vector<uint32_t> atoms;  // für die Neuheit: Werkzeug x erreichte Kachel, Kachelzustände
     std::vector<uint8_t> reach;
+    int milestone = 0;  // bleibender Fortschritt: offene Kontrollpunkte, Warpstein gefunden und getragen
 };
 
 Judged judge(const Game& game, const Level& lv, size_t depth) {
@@ -201,15 +254,23 @@ Judged judge(const Game& game, const Level& lv, size_t depth) {
                     if (x < 0 || y < 0 || x >= w || y >= h) continue;
                     if (d[size_t(y * w + x)] >= 0) best_fort = std::min(best_fort, d[size_t(y * w + x)]);
                 }
-            // Luftlinie zählt, solange kein Weg offen ist.
-            score -= 2.0 * std::max(std::abs(g.tile.x - lv.fort.x), std::abs(g.tile.y - lv.fort.y));
+            // Solange kein Weg offen ist, zählt der ungefähre Abstand.
+            score -= 4.0 * std::min(500, lv.to_fort[size_t(g.tile.y * w + g.tile.x)]);
         } else if (!g.tool.empty()) {
             score += 60;
         }
-        score += g.toy.empty() ? 0 : 20;
+        score += g.toy.empty() ? 0 : lv.toy_value;
         score += g.health;
     }
     if (best_fort < 100000) score += 2000;
+    int nearest = 500;
+    bool carried = false;
+    for (const GruntInfo& g : game.grunts()) {
+        if (!g.alive || enemy(g)) continue;
+        carried |= g.tool.compare(0, 9, "WARPSTONE") == 0;
+        nearest = std::min(nearest, lv.to_stone[size_t(g.tile.y * w + g.tile.x)]);
+    }
+    if (!carried) score -= 4.0 * nearest;
     size_t cells = 0;
     for (const uint8_t r : reach) cells += r;
     score += double(cells) * 2.0;
@@ -256,6 +317,10 @@ Judged judge(const Game& game, const Level& lv, size_t depth) {
     score -= double(depth) * 1.5;
     j.key = key;
     j.score = score;
+    for (const TilePos& p : lv.check_pyramids) j.milestone += (game.traits(p) & (kTraitSolid | kTraitNogo)) ? 0 : 1;
+    j.milestone += carried ? 200 : 0;
+    for (const auto& it : game.items())
+        if (it.item.compare(0, 9, "WARPSTONE") == 0) j.milestone += 100;
     j.reach = std::move(reach);
     return j;
 }
@@ -339,8 +404,7 @@ std::vector<std::vector<std::string>> actions(const Game& game, const Level& lv)
             if (g.tool.compare(0, 9, "WARPSTONE") == 0 && item_type(it.item) == ItemType::Tool) continue;
             walk.insert({it.tile.x, it.tile.y});
         }
-        for (const TilePos& s : lv.switches)
-            if (game.traits(s) & (kTraitSwitch | kTraitLowSwitch)) walk.insert({s.x, s.y});
+        for (const TilePos& s : lv.switches) walk.insert({s.x, s.y});
         if (game.traits(g.tile) & (kTraitSwitch | kTraitLowSwitch)) {
             // Vom Schalter herunter.
             int n = 0;
@@ -388,6 +452,8 @@ std::vector<std::vector<std::string>> actions(const Game& game, const Level& lv)
                         walk.insert({p.x, p.y});
                 }
         }
+        for (const auto& hole : g_wormholes)
+            if (reachable(hole.first)) walk.insert({hole.first.x, hole.first.y});
         for (const auto& t : walk) {
             const TilePos p{t.first, t.second};
             if (p == g.tile) continue;
@@ -642,7 +708,8 @@ int main(int argc, char** argv) {
         return 2;
     }
     std::string prefix_file, out_file, explain_file;
-    int seconds = 120, threads = 8;
+    int seconds = 120, threads = 8, toy_value = 20;
+    uint64_t patience = 4000;  // Knoten ohne neuen Meilenstein, bevor ein früherer wieder drankommt
     bool probe = false;
     for (int i = 3; i < argc; i += 2) {
         const std::string k = argv[i];
@@ -653,6 +720,8 @@ int main(int argc, char** argv) {
         if (k == "-explain") explain_file = argv[i + 1];
         if (k == "-seconds") seconds = std::atoi(argv[i + 1]);
         if (k == "-threads") threads = std::atoi(argv[i + 1]);
+        if (k == "-toys") toy_value = std::atoi(argv[i + 1]);
+        if (k == "-patience") patience = uint64_t(std::atoi(argv[i + 1]));
     }
     const GameData data(argv[1]);
     const std::string path = level_path(argv[2]);
@@ -661,6 +730,7 @@ int main(int argc, char** argv) {
     const int quest = at != std::string::npos ? std::atoi(path.c_str() + at + 5) : 0;
 
     Level lv;
+    lv.toy_value = toy_value;
     GameHost first;
     first.g.load(data, wwd, quest, Game::kLoadingLeadMs);
     for (const WwdObject& o : wwd.main_plane().objects) {
@@ -670,6 +740,22 @@ int main(int argc, char** argv) {
         if (o.logic == "TileTrigger" && (first.g.traits(at_object) & kTraitAuto))
             lv.clockwork.insert(at_object.y * first.g.tiles_x() + at_object.x);
     }
+    for (const WwdObject& o : wwd.main_plane().objects) {
+        if (o.logic == "Teleporter") g_wormholes.push_back({tile_at(o.x, o.y), TilePos{o.speed_x, o.speed_y}});
+        if (o.logic == "SecretTeleporterTrigger") {
+            lv.switches.push_back(tile_at(o.x, o.y));
+            g_wormholes.push_back({TilePos{o.score, o.points}, TilePos{o.speed_x, o.speed_y}});
+        }
+    }
+    std::vector<TilePos> stones;
+    for (const auto& it : first.g.items())
+        if (it.item.compare(0, 9, "WARPSTONE") == 0) stones.push_back(it.tile);
+    for (const WwdObject& o : wwd.main_plane().objects)
+        if ((o.logic == "CoveredPowerup" || o.logic == "GiantRock") &&
+            pickup_item(o.powerup).compare(0, 9, "WARPSTONE") == 0)
+            stones.push_back(tile_at(o.x, o.y));
+    lv.to_stone = relaxed(first.g, stones);
+    lv.to_fort = relaxed(first.g, {lv.fort});
     for (const WwdObject& o : wwd.main_plane().objects) {
         if (o.logic != "TileTriggerSwitch") continue;
         Check c;
@@ -701,12 +787,16 @@ int main(int argc, char** argv) {
     }
     if (!prefix_file.empty()) {
         std::ifstream in(prefix_file);
+        // Wie die Versuche: lange Wege in Etappen um Gefahren, "cross G X Y" über taktgesteuerte Brücken.
         for (std::string line; std::getline(in, line);) {
-            if (!runner.run(line)) {
+            if (line.empty() || line[0] == '#') continue;
+            if (!play(first, runner, lv, line, start_lines)) {
                 std::printf("Vorlauf scheitert an '%s': %s\n", line.c_str(), runner.error().c_str());
+                for (const GruntInfo& g : first.g.grunts())
+                    std::printf("  %d team %d (%d,%d) '%s' '%s' %d\n", g.id, g.team, g.tile.x, g.tile.y, g.tool.c_str(),
+                                g.toy.c_str(), g.health);
                 return 1;
             }
-            start_lines.push_back(line);
         }
     } else {
         const char* line = "wait 8000";  // die Gruntz kommen an
@@ -720,6 +810,12 @@ int main(int argc, char** argv) {
         for (const GruntInfo& g : first.g.grunts())
             std::printf("  %d team %d (%d,%d) '%s' '%s' %d %s\n", g.id, g.team, g.tile.x, g.tile.y, g.tool.c_str(),
                         g.toy.c_str(), g.health, g.ai.c_str());
+        for (const auto& it : first.g.items())
+            if (it.item != "COIN" && it.item != "HELPBOX")
+                std::printf("  liegt %s (%d,%d)\n", it.item.c_str(), it.tile.x, it.tile.y);
+        for (const std::string& slot : first.g.machine_slots())
+            if (!slot.empty()) std::printf("  Maschine %s\n", slot.c_str());
+        std::printf("  Brunnen %d, gebacken %d\n", first.g.goo(), first.g.cooked_grunts());
         for (const std::vector<std::string>& action : actions(first.g, lv)) {
             first.g.restore(at_start);
             std::string text;
@@ -731,7 +827,12 @@ int main(int argc, char** argv) {
                     text += " -> " + runner.error() + " nach " + std::to_string(done_lines.size()) + " Zeilen";
                 }
             }
-            std::printf("%s%s\n", text.c_str(), first.won() ? " GEWONNEN" : "");
+            std::string ends;
+            for (const GruntInfo& g : first.g.grunts())
+                if (!enemy(g))
+                    ends += "  [" + std::to_string(g.id) + " " + std::to_string(g.tile.x) + "," +
+                            std::to_string(g.tile.y) + " " + g.tool + "]";
+            std::printf("%s%s%s\n", text.c_str(), first.won() ? " GEWONNEN" : "", ends.c_str());
         }
         return 0;
     }
@@ -746,6 +847,15 @@ int main(int argc, char** argv) {
     std::atomic<bool> done{false};
     std::atomic<int> working{0};
     uint64_t counter = 0, nodes = 0, turn = 0;
+    struct Frontier {
+        std::priority_queue<std::shared_ptr<Node>, std::vector<std::shared_ptr<Node>>, ByScore> by_score;
+        std::priority_queue<std::shared_ptr<Node>, std::vector<std::shared_ptr<Node>>, ByNovelty> by_novelty;
+        int milestone = 0;
+        uint64_t spent = 0;
+    };
+    std::vector<Frontier> earlier;
+    int milestone = 0;
+    uint64_t spent = 0;
     size_t live = 0;
     {
         auto n = std::make_shared<Node>();
@@ -763,6 +873,19 @@ int main(int argc, char** argv) {
             std::shared_ptr<Node> n;
             {
                 std::lock_guard<std::mutex> l(lock);
+                // Seit langem kein neuer Meilenstein oder nichts mehr offen: zurück zum vorigen, beides im Wechsel.
+                if (!earlier.empty() && (spent > patience || (by_score.empty() && by_novelty.empty()))) {
+                    Frontier f = std::move(earlier.back());
+                    earlier.pop_back();
+                    if (!by_score.empty() || !by_novelty.empty()) {
+                        Frontier now{std::move(by_score), std::move(by_novelty), milestone, 0};
+                        earlier.insert(earlier.begin(), std::move(now));
+                    }
+                    by_score = std::move(f.by_score);
+                    by_novelty = std::move(f.by_novelty);
+                    spent = 0;
+                }
+                ++spent;
                 for (int tries = 0; tries < 2 && !n; ++tries) {
                     const bool novel = (turn++ & 1) != 0;
                     while (!n && !(novel ? by_novelty.empty() : by_score.empty())) {
@@ -828,6 +951,13 @@ int main(int argc, char** argv) {
                     best = c->score;
                     best_lines = c->lines;
                     best_state = host.g.snapshot();
+                }
+                if (j.milestone > milestone) {
+                    earlier.push_back(Frontier{std::move(by_score), std::move(by_novelty), milestone, spent});
+                    by_score = {};
+                    by_novelty = {};
+                    milestone = j.milestone;
+                    spent = 0;
                 }
                 if (live < 150000) {
                     c->state = host.g.snapshot();
