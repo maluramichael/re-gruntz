@@ -20,8 +20,8 @@
 #include <string>
 #include <vector>
 
-#include "core/background.h"
 #include <re/background.h>
+#include "core/background.h"
 #include "core/display_ini.h"
 #include "core/game_options.h"
 #include "game_check.h"

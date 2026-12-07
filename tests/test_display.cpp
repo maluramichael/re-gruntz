@@ -252,7 +252,8 @@ GRUNTZ_TEST(display_background_never_foreground) {
         window.pump_messages();
         Sleep(20);
     }
-    check(!MonitorFromWindow(window.handle(), MONITOR_DEFAULTTONULL), "Fenster auf keinem Bildschirm (blitzt nicht auf)");
+    check(!MonitorFromWindow(window.handle(), MONITOR_DEFAULTTONULL),
+          "Fenster auf keinem Bildschirm (blitzt nicht auf)");
     check(GetForegroundWindow() != window.handle(), "Fenster nie im Vordergrund");
     check(GetForegroundWindow() == before, "Vordergrund unverändert");
     SendMessageA(window.handle(), WM_SYSKEYDOWN, VK_RETURN, LPARAM(1) << 29);

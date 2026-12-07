@@ -265,6 +265,7 @@
   "tool_gravitybootz",
   "tool_gunhat",
   "tool_nerfgun",
+  "tool_nerfgun_knocks_moving_grunt",
   "tool_projectiles_drawn",
   "tool_rock",
   "tool_shield",
@@ -314,7 +315,7 @@
  ],
  "progress": {
   "autopilot_levels": [
-   18,
+   19,
    36
   ],
   "same_as_original": [

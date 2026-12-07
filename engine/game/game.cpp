@@ -3129,16 +3129,16 @@ struct Game::Impl {
         const int32_t o = occ[size_t(index(to))];
         return o == 0 || o == e.id;
     }
-    // AttackController.getSlideTarget: eine Kachel weg, nicht mit Schwerkraftstiefeln. Auch ein Grunt mitten im Schritt
-    // wird gestoßen (Hilfebuch Level 29 bei (77,64), Karte 3584): von der Zielkachel des Schritts aus (wie
-    // Dizgruntled, dessen coord dann schon die Zielkachel ist), von einem Pfeil aus, der ihn gerade schiebt, aber vom
-    // Pfeil aus ("when he is on an arrow, he will still be knocked back"; nur so führt der Anfang von Level 29 über
-    // den Pfeil bei (75,61)). Wer schon rutscht, rutscht erst zu Ende (vermutet).
+    // AttackController.getSlideTarget: eine Kachel weg, nicht mit Schwerkraftstiefeln. Wen ein Pfeil gerade schiebt,
+    // stößt es vom Pfeil aus zurück (Hilfebuch Level 29 bei (77,64), Karte 3584: "when he is on an arrow, he will still
+    // be knocked back"). Andere Gruntz mitten im Schritt werden nicht gestoßen: ob das Original das tut, ist nicht
+    // belegt (nur Dizgruntled tut es). Wer schon rutscht, rutscht erst zu Ende (vermutet).
     void slide(Grunt& e, int dx, int dy) {
         if (e.tool == "GRAVITYBOOTZ" || (e.moving && e.sliding)) return;
         const bool stepping = e.moving;
         Facing arrow = e.facing;
-        const TilePos from = !stepping || TileRules::arrow_direction(tile_at(e.tile), arrow) ? e.tile : e.move_to;
+        if (stepping && !TileRules::arrow_direction(tile_at(e.tile), arrow)) return;
+        const TilePos from = e.tile;
         const TilePos to{from.x + dx, from.y + dy};
         if (!knockable(e, from, to)) return;
         if (stepping) {

@@ -4,8 +4,8 @@
 
 #include <stdexcept>
 
-#include "core/background.h"
 #include <re/background.h>
+#include "core/background.h"
 #include "gfx/surface.h"
 
 namespace gruntz {

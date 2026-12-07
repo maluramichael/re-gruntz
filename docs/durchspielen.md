@@ -91,7 +91,7 @@ Zu keinem offenen Level ist ein Fehler der Engine belegt. Die Gründe beschreibe
 | Level 17 | offen: Noch nicht nach der Komplettlösung gefahren. Zwei Schwert-Gruntz im Westen, Bomben- und Zeitbomben-Gegner. | |
 | Level 18 | offen: Noch nicht nach der Komplettlösung gefahren. Schwerter und Schweißbrenner am Start, Weg über Pogostock (Hilfebuch 35,32) und Wingz. | |
 | Level 19 | offen: Ein Grunt mit Gauntletz und Schriftrolle in der Westhälfte (13,28). | |
-| Level 20 | offen: Rollkugel-Rätsel: die 8-Kugel muss über Wechselpfeile gelenkt werden, ohne zu zerbrechen (Hilfebuch 7,8). Der Wegsucher kennt die Lage der Kugel nicht und gibt nach wenigen Zuständen auf. | |
+| Level 20 | offen: Rollkugel-Rätsel: die 8-Kugel muss über Wechselpfeile gelenkt werden, ohne zu zerbrechen (Hilfebuch 7,8). Der Wegsucher kennt die Lage der Kugel nicht und gibt nach wenigen Zuständen auf. | gewonnen, einzeln gestartet (`24_level20.route`) |
 | Level 21 | offen: Drei Gruntz mit Gauntletz, Toob und Wingz verteilt; Zusammenspiel für die Kontrollpunkte fehlt. | |
 | Level 22 | offen: Keule und Goober, der zweite Grunt mit 2 Leben. | |
 | Level 23 | offen: Zeitbomben-Grunt im Nordosten, Toob-Grunt im Westen. Zeitbomben legen und weglaufen kann der Wegsucher nicht. | |
@@ -104,3 +104,7 @@ Zu keinem offenen Level ist ein Fehler der Engine belegt. Die Gründe beschreibe
 | Level 30 | offen: Drei Gruntz im Nordosten, einer mit Gauntletz und Lauflernhilfe. | |
 | Level 31 | offen: Bis zu fünf Gruntz verteilt, Schwerkraftstiefel und Gauntletz. Karte 80 mal 80. | |
 | Level 32 | offen: Start mit fünf Gruntz, nur wenige Zustände: Gefahren im Takt (89). | |
+
+## Zusammenführung 07.12.2026
+
+Stand: 19 von 36 Leveln. Training 1 bis Level 14 in einem Lauf ab dem Hauptmenü, Level 20 einzeln gestartet. Notizen zu den Leveln 19 bis 32 in `docs/loesungsweg-19-32.md`.
