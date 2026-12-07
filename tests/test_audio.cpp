@@ -383,7 +383,7 @@ GRUNTZ_TEST_DATA(audio_sequencer) {
     check(seq.song() == theme.get() && std::fabs(t - intro->length_seconds) < 0.01, "nach dem Intro folgt das Thema");
     const size_t before = c.on;
     const double theme_len = theme->length_seconds;
-    for (double s = 0; s < theme_len * 2 + 1; s += 0.005) seq.advance(0.005, sink);
+    for (int i = 0, steps = static_cast<int>((theme_len * 2 + 1) / 0.005); i <= steps; ++i) seq.advance(0.005, sink);
     check(seq.active() && seq.song() == theme.get() && seq.loops_done() == 2,
           "Thema läuft in Schleife (2 volle Durchläufe nach " + std::to_string(theme_len * 2 + 1) + " s)");
     check(c.on - before >= theme_notes * 2 && c.on - before <= theme_notes * 3,
