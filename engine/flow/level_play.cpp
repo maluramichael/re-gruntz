@@ -154,6 +154,7 @@ LevelPlay::LevelPlay(const GameData& data, const std::string& level_path, int vi
     }
     start_ambient();
     update_poses();
+    scroll_back();  // erstes Bild: Startlage der Ebene "Back"
 }
 
 // Eine Dauerschleife mit Rechteck fordert das Original nur an, solange die Mitte des Spielfelds darin liegt (rechter
@@ -304,6 +305,7 @@ void LevelPlay::update(int ms, const LevelInput& in) {
     handle_pointer(in);
     advance(ms);
     follow_grunt();
+    scroll_back();
 }
 
 // Grunt-Kamera (FUN_004787a0): der Hauptschirm folgt dem Grunt. Sie endet, wenn er nicht mehr gewählt ist oder
@@ -337,6 +339,7 @@ void LevelPlay::idle_step(int ms) {
     frame_sounds_.clear();
     advance((std::max)(0, ms));
     follow_grunt();
+    scroll_back();
 }
 
 void LevelPlay::set_team_name(int team, const std::string& name) {
@@ -1186,6 +1189,7 @@ void LevelPlay::draw(Surface& target) {
         shake_x = int((n >> 8) % 13u) - 6;
         shake_y = int((n >> 16) % 13u) - 6;
     }
+    view_->set_play_area(play_x(), play_w());
     view_->draw(target, screen_left() + shake_x, cam_y() + shake_y, int32_t(game_.time_ms()), poses_);
     if (game_.is_battle()) draw_curses(target);
     draw_notice(target);

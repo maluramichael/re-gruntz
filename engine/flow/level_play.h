@@ -194,6 +194,7 @@ private:
     // Liegt die Bildstelle im Spielfeld (nicht auf Leiste oder Side Tab)?
     bool in_play(int x, int y) const;
     int screen_left() const { return cam_x() - play_x(); }  // Weltstelle von Bildpixel x = 0
+    void scroll_back() { view_->scroll_back(cam_x(), cam_y(), view_w_, view_h_, play_w(), game_.time_ms()); }
     void to_world(int x, int y, int& wx, int& wy) const { surface_to_world(x, y, screen_left(), cam_y(), wx, wy); }
     int32_t own_grunt_at(int wx, int wy) const;
     void start_grunt_cam(int32_t grunt_id);

@@ -6,6 +6,7 @@
 #include "anim/object_anim.h"
 #include "assets/world.h"
 #include "game/grunt_pose.h"
+#include "scene/back_scroll.h"
 #include "scene/draw_list.h"
 #include "scene/grunt_view.h"
 #include "scene/sprite_cache.h"
@@ -14,7 +15,7 @@ namespace gruntz {
 
 class Surface;
 
-// Zeichnet ein Level: Kachelebenen (Hintergrund mit Parallaxe, dann die Hauptebene), darüber die Objekte (animiert nach
+// Zeichnet ein Level: Kachelebenen (Hintergrund, dann die Hauptebene), darüber die Objekte (animiert nach
 // anim/object_anim.h) und die Grunts der Spiellogik. Reihenfolge: Boden (BehindCandy, Pfützen, Pickups), dann Objekte
 // und Grunts nach WWD-z und Unterkante y, zuletzt Anzeigen (Lebensbalken).
 class LevelView {
@@ -26,6 +27,16 @@ public:
     // grunts: Posen der Spiellogik (engine/game) oder der Vorschau (starting_grunt_poses).
     void draw(Surface& target, int cam_x, int cam_y, int32_t time_ms = 0,
               const std::vector<GruntPose>& grunts = std::vector<GruntPose>());
+    // Spielfeld im Ziel von draw, wenn eine Seitenleiste daneben liegt: linke Kante und Breite (0: das ganze Ziel).
+    // Die Ebene "Back" richtet sich nach der Mitte des Spielfelds, nicht nach der des Bilds.
+    void set_play_area(int x, int w) {
+        play_x_ = x;
+        play_w_ = w;
+    }
+    // Ein Spielschritt für die Ebene "Back" (scene/back_scroll.h), unabhängig vom Zeichnen; Werte wie BackScroll::step.
+    void scroll_back(int cam_x, int cam_y, int screen_w, int screen_h, int play_w, int64_t now_ms) {
+        back_.step(cam_x, cam_y, screen_w, screen_h, play_w, now_ms);
+    }
 
     // ---- Änderungen aus der Spiellogik (engine/game: take_tile_changes, take_object_changes, Ereignis Animation) ----
     // Neue Kachelnummer der Hauptebene an (tx, ty) in Kacheln; das Bild wird bei Bedarf nachgeladen.
@@ -86,6 +97,7 @@ private:
         std::vector<const Sprite*> tile_sprites;  // je Kachelnummer, nullptr = fehlt
         std::vector<bool> tile_loaded;            // Bild schon gesucht
         std::string tile_dir;                     // z. B. "AREA1/TILEZ/ACTION"
+        bool back = false;                        // Ebene "Back": Eigenbewegung statt Parallaxe
     };
     struct Placed {
         const SpriteClip* clip = nullptr;  // animiert
@@ -113,6 +125,8 @@ private:
     SpriteCache& sprites_;
     GruntRenderer grunts_;
     size_t main_plane_ = 0;
+    BackScroll back_;  // steht hier, damit der Kontrollpunkt (Kopie der Ansicht) sie mitnimmt
+    int play_x_ = 0, play_w_ = 0;
     std::vector<Placed> effects_;
     int next_seq_ = 0;
     std::vector<PlaneView> planes_;

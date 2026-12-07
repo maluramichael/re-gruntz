@@ -79,6 +79,7 @@ int run_preview(const Options& opt, const GameData& data) {
         const int32_t now_ms = int32_t(now * 1000.0);
         for (size_t i = 0; i < grunts.size(); ++i)
             grunts[i].action_time_ms = now_ms + int32_t(i) * 350;  // Vorschau: versetzt
+        view.scroll_back(int(cam_x), int(cam_y), screen.width(), screen.height(), screen.width(), now_ms);
         view.draw(screen, int(cam_x), int(cam_y), now_ms, grunts);
         window.present(screen);
 

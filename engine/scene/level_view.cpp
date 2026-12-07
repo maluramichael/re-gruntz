@@ -13,6 +13,11 @@ namespace {
 // Effekte der Spiellogik (Felsbruch, Erde, Brücke, Pyramide) liegen auf dem Boden über BehindCandy (10) und unter
 // GruntCreationPoint (50). Eigene Festlegung: die Effekte ersetzen eine Kachel und gehören zum Boden.
 constexpr int kEffectFloorOrder = 20;
+
+// Die Exe sucht die Ebene beim Laden unter dem Namen "BACK" (0x55e0c0), die Level schreiben "Back".
+bool is_back_plane(const WwdPlane& p) {
+    return normalize_rez_path(p.name) == "BACK";
+}
 }  // namespace
 
 LevelView::LevelView(SpriteCache& sprites, const WwdLevel& level) : sprites_(sprites), grunts_(sprites) {
@@ -33,6 +38,12 @@ LevelView::LevelView(SpriteCache& sprites, const WwdLevel& level) : sprites_(spr
             if (!tile_sprite(pv, t)) ++missing_tiles_;
         }
         if (&plane == &level.main_plane()) main_plane_ = planes_.size();
+        if (&plane != &level.main_plane() && is_back_plane(plane)) {
+            const WwdPlane& m = level.main_plane();
+            pv.back = true;
+            back_ = BackScroll(level.start_x, level.start_y, m.tiles_x * m.tile_width, m.tiles_y * m.tile_height,
+                               plane.tiles_x * plane.tile_width, plane.tiles_y * plane.tile_height);
+        }
         planes_.push_back(std::move(pv));
 
         if (&plane != &level.main_plane()) continue;
@@ -283,9 +294,13 @@ void LevelView::draw_plane(Surface& target, const PlaneView& pv, int cam_x, int 
     const WwdPlane& p = *pv.plane;
     if ((p.flags & WwdPlane::kNoDraw) || p.tile_width <= 0 || p.tile_height <= 0 || p.tiles_x <= 0 || p.tiles_y <= 0)
         return;
-    // Parallaxe: die Ebene bewegt sich mit move_percent der Kamera (100 = wie die Hauptebene).
-    const int px = cam_x * p.move_percent_x / 100;
-    const int py = cam_y * p.move_percent_y / 100;
+    // Parallaxe: die Ebene bewegt sich mit move_percent der Kamera (100 = wie die Hauptebene). Ausnahme "Back".
+    int px = cam_x * p.move_percent_x / 100;
+    int py = cam_y * p.move_percent_y / 100;
+    if (pv.back) {
+        px = back_.x() - play_x_ - (play_w_ > 0 ? play_w_ : target.width()) / 2;
+        py = back_.y() - target.height() / 2;
+    }
     const bool wrap_x = (p.flags & WwdPlane::kWrapX) != 0, wrap_y = (p.flags & WwdPlane::kWrapY) != 0;
     const int tw = p.tile_width, th = p.tile_height;
     auto floor_div = [](int a, int b) { return a >= 0 ? a / b : -((-a + b - 1) / b); };

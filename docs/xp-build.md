@@ -51,7 +51,7 @@ Abhängigkeiten nur von oben nach unten: `app` → `flow` → `frontend`, `scene
 | `engine/gfx/` | `surface` (Bildspeicher, Sprite aus PID mit Palette und Farbtausch, Blit mit Spiegeln, BMP speichern) |
 | `engine/platform/` | `window` (Win32-Fenster, Tasten, Maus, Ausgabe per GDI) |
 | `engine/anim/` | ANI-Bildwahl nach Zeit, Teamfarben, Grunt-Animation je Werkzeug/Aktion/Richtung, Darstellung der Levelobjekte (`docs/module-anim.md`) |
-| `engine/scene/` | `sprite_cache` (PID einmal dekodieren, je Teamfarbe, Bildfolgen), `level_view` (Kachelebenen mit Parallaxe und Umbruch, animierte Objekte, Grunts, Kachel- und Objektwechsel, Effekte), `grunt_view`, `draw_list` |
+| `engine/scene/` | `sprite_cache` (PID einmal dekodieren, je Teamfarbe, Bildfolgen), `level_view` (Kachelebenen mit Parallaxe und Umbruch, Eigenbewegung der Ebene "Back" in `back_scroll`, animierte Objekte, Grunts, Kachel- und Objektwechsel, Effekte), `grunt_view`, `draw_list` |
 | `engine/game/` | Spiellogik ohne Grafik: Kachelregeln, Levelzustand, Grunts, Wegsuche, Werkzeuge, Schalter, Tod, Ausgang, Ereignisse; Vertrag `grunt_pose.h` (`docs/module-game.md`) |
 | `engine/audio/` | WAV, Mischer, DirectSound, XMI nach MIDI, Sequenzer, `midiOut`, Tontabellen (`docs/module-audio.md`) |
 | `engine/frontend/` | PCX, FNT-Schriften, Titelbilder, Menüseiten, Ladebildschirm, Bootybildschirm, Abspann (`docs/module-frontend.md`) |

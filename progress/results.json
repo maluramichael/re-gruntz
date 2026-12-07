@@ -35,6 +35,9 @@
   "audio_sound_table",
   "audio_wav_formats",
   "audio_xmi_to_smf",
+  "back_plane_in_level_view",
+  "back_scroll_start",
+  "back_scroll_time_and_camera",
   "combat_ranged",
   "display_alt_enter",
   "display_background_never_foreground",
@@ -296,7 +299,7 @@
  ],
  "progress": {
   "same_as_original": [
-   31,
+   32,
    36
   ]
  }

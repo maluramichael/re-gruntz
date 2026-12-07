@@ -51,9 +51,9 @@ GRUNTZ_BACKGROUND=1 GRUNTZ_ORIGINAL_BILDER=1 .local/bin/gruntz_test.exe .local/g
 
 Aufnehmen (nur lokal, Spielmaterial): `pwsh -File .local/orig-run/tools/aufnehmen.ps1 [-Level T1,13]`. Läufe nacheinander, nie gleichzeitig mit den Tests der Engine.
 
-## Stand 07.12.2026: 31 von 36
+## Stand 07.12.2026: 32 von 36
 
-Startbild gleich in 31, Ton gleich in 36 Leveln. Alle 36 Aufnahmen mit erstem Bild 1,0000 gegen das Titelbild, ohne Verstoß des Wächters. Sie liefen bei schlafendem Bildschirm (dgVoodoo rechnet mit WARP auf der CPU).
+Startbild gleich in 32, Ton gleich in 36 Leveln. Alle 36 Aufnahmen mit erstem Bild 1,0000 gegen das Titelbild, ohne Verstoß des Wächters. Sie liefen bei schlafendem Bildschirm (dgVoodoo rechnet mit WARP auf der CPU).
 
 Beim ersten Vergleich waren es 8 von 36. Behoben, je mit Test:
 
@@ -66,6 +66,7 @@ Beim ersten Vergleich waren es 8 von 36. Behoben, je mit Test:
 | `AREA6LOOP` auf `AMBIENT6LOOP` umgelenkt, das Original bleibt still | 24 |
 | Pfützenfarbe aus dem falschen WWD-Feld und in falscher Farbreihenfolge | Level mit Pfützen im Bild |
 | Fort und Warlord neben der Kachelmitte | T4, 13, und jedes Fort abseits des Startbilds |
+| Ebene "Back" hing an der Kamera statt eigen zu ziehen, Startlage falsch (Karte 3527) | 13 bis 20, 29 bis 32 |
 
 Das vierte Warpstein-Teil ist beim Levelstart nie zu sehen, seine Lage ist ungeprüft.
 
@@ -73,12 +74,27 @@ Das vierte Warpstein-Teil ist beim Levelstart nie zu sehen, seine Lage ist ungep
 
 | Ursache | Level | Zahlen |
 |---|---|---|
-| Die Hintergrundebene zieht im Original bei stehender Kamera nach links (rund 16 Pixel je Sekunde, in 13 und 18 durch reine Verschiebung deckungsgleich); die Engine bewegt sie nur mit der Kamera. Die Startlage passt auch nicht; ob das nur die Phase der Eigenbewegung ist: offen | 13, 15, 17, 18 | 13: 98,85 %. 15, 17, 18: über 15 % ausgeblendet |
+| Nur das Verfahren: Der ziehende Hintergrund bedeckt mehr als 15 % des Bilds. Von den übrigen Pixeln stimmen 99,46, 99,70 und 99,94 % | 15, 17, 18 | 16,7, 19,2 und 17,9 % ausgeblendet |
 | Nur das Verfahren: Ziehende Wolkenschatten bedecken mehr als 15 % des Bilds. Die Engine bewegt sie gleich (rund 60 Pixel je Sekunde), 99,82 % der übrigen Pixel stimmen | 28 | 21,3 % ausgeblendet |
 
-**Level 14 zählt, obwohl derselbe Hintergrundfehler dort vorliegt:** Die bewegte Fläche (14,2 %, davon 12,0 % in der Engine still) liegt knapp unter der Grenze und wird deshalb nicht verglichen.
+In 15 liegen außerdem zwei Pfützen gegenüber dem Original um rund 5 Pixel nach rechts und 11 nach oben bei gleicher Form (an den Vergleichsbildern gesehen, Ursache nicht untersucht).
 
-Mit den jetzigen Regeln sind höchstens 32 von 36 erreichbar: Die Maske kommt aus den Bildern des Originals, 15, 17, 18 und 28 bleiben also über 15 %, auch bei richtiger Engine. Nur 13 kann noch dazukommen. Möglich wäre, wandernde Flächen im selben Zeitpunkt zu vergleichen statt auszublenden; das wäre strenger, nicht lockerer, und ist offen.
+Mit den jetzigen Regeln sind höchstens 32 von 36 erreichbar, und die sind erreicht: Die Maske kommt aus den Bildern des Originals, 15, 17, 18 und 28 bleiben also über 15 %, auch bei richtiger Engine. Möglich wäre, wandernde Flächen im selben Zeitpunkt zu vergleichen statt auszublenden; das wäre strenger, nicht lockerer, und ist offen.
+
+## Die Ebene "Back" (Karte 3527)
+
+Level mit einer zweiten Ebene namens "Back": 13 bis 20 (Gebiete 4 und 5), 29 bis 32 (Gebiet 8) und die Battlez-Karten Casino Conflictz, Flying Fiascoz und Star Warz. Die WWD-Felder nennen 100 % Kamerabewegung; die Exe überschreibt das (`FUN_004ebea0`, statisch gelesen, die Ebene sucht sie unter dem Namen `BACK`). Nachbau in `engine/scene/back_scroll.h`.
+
+- Eigenbewegung aus ATTRIBUTEZ `[BackPlane]`: alle 60 ms (`ScrollTime`) 1 Pixel nach links (`ScrollDistX`), senkrecht nichts (`ScrollDistY` 0). Versäumte Schritte werden nicht nachgeholt, mit dem Bildtakt kommen deshalb weniger als 16,7 Pixel je Sekunde heraus (Original im Versuchsaufbau rund 16).
+- Kamera: im Bild, in dem ein Schritt fällig ist, dazu ein Zwanzigstel der Kamerabewegung dieses einen Bilds, abgeschnitten wie `__ftol`. Die Bewegung der Bilder dazwischen geht verloren. Beim Scrollen steht der Hintergrund also fast am Bildschirm.
+- Startlage: Startpunkt der WWD plus ein Zwanzigstel der Kameramitte am Start (die darf im Original bis 160 Pixel an den linken und rechten Rand, bei 640x480 mit Seitenleiste). Belegt an den Aufnahmen: In 13 bis 18, 20, 29, 31 und 32 liegt das Muster in beiden Richtungen genau dort (das Muster wiederholt sich alle 256 Pixel; 19 und 30 zeigen beim Start keinen Hintergrund).
+
+Nicht nachgebaut oder ungeprüft:
+
+- Die Exe setzt die gemerkte Kameramitte nie zurück. Nach einem Levelwechsel oder Laden rechnet sie vom letzten Stand aus; hier beginnt jedes Level wie im frisch gestarteten Spiel. Das verschiebt nur das Muster.
+- Die Exe rechnet je gezeichnetem Bild, die Engine je Spielschritt.
+- Ob der Hintergrund im Original in der Pause weiterzieht, ist nicht geprüft. Hier steht er mit der Levelzeit.
+- Kameraabhängigkeit nur aus der Exe, keine Aufnahme mit bewegter Kamera. Battlez-Karten nicht aufgenommen.
 
 ### Vom Versuchsaufbau oder ungeprüft, keine Fehler
 
