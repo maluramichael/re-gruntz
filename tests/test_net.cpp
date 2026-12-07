@@ -3,6 +3,7 @@
 // lauschen: sonst fragt die Windows-Firewall mit einem Dialog nach.
 #include <winsock2.h>
 #include <windows.h>
+#include <mmsystem.h>
 
 #include <algorithm>
 #include <memory>
@@ -18,6 +19,14 @@ using namespace gruntz::net;
 using gruntz::test::check;
 
 namespace {
+
+// Sleep(1) dauert sonst rund 15 ms: für die Socket-Fälle den Systemtakt auf 1 ms stellen.
+struct FineSleep {
+    FineSleep() { timeBeginPeriod(1); }
+    ~FineSleep() { timeEndPeriod(1); }
+    FineSleep(const FineSleep&) = delete;
+    FineSleep& operator=(const FineSleep&) = delete;
+};
 
 // Deterministische Ersatzsimulation: der Stand ist eine Prüfsumme über alles, was in welcher Reihenfolge geschah.
 struct FakeSim : Simulation {
@@ -442,6 +451,7 @@ GRUNTZ_TEST(net_slow_loader) {
 }
 
 GRUNTZ_TEST(net_tcp_loopback) {
+    const FineSleep fine;
     std::string error;
     std::unique_ptr<TcpListener> listener = TcpListener::open(0, true, error);
     check(listener != nullptr, "lauscht auf 127.0.0.1 " + error);

@@ -1,6 +1,7 @@
 // Netzspiel von Menü bis Statistik (Karte 3440): zwei Sessions in einem Prozess, über Verbindungen im Speicher und über
 // TCP auf 127.0.0.1. Braucht die Spieldaten. Nie auf 0.0.0.0 lauschen.
 #include <windows.h>
+#include <mmsystem.h>
 
 #include <cstdlib>
 #include <memory>
@@ -22,6 +23,14 @@ using gruntz::test::check;
 using gruntz::test::kNetMap;
 
 namespace {
+
+// Sleep(1) dauert sonst rund 15 ms: für die Socket-Fälle den Systemtakt auf 1 ms stellen.
+struct FineSleep {
+    FineSleep() { timeBeginPeriod(1); }
+    ~FineSleep() { timeEndPeriod(1); }
+    FineSleep(const FineSleep&) = delete;
+    FineSleep& operator=(const FineSleep&) = delete;
+};
 
 bool click(Session& s, const std::string& id) {
     ScriptStep st;
@@ -388,6 +397,7 @@ GRUNTZ_TEST_DATA(flow_net_menu) {
 
 // Derselbe Ablauf über echte Sockets auf 127.0.0.1.
 GRUNTZ_TEST_DATA(flow_net_game_tcp) {
+    const FineSleep fine;
     Two t(game_dir);
     t.sockets = true;
     std::string error;
