@@ -2,6 +2,21 @@
 
 Entscheidungen, die beim Bauen selbst getroffen wurden, mit Begründung. Neueste oben. Wer eine anders haben will, ändert sie; sie sind alle umkehrbar.
 
+## Originalfarben der Übersichtskarte (07.12.2026, Karte 3493)
+
+Diese Entscheidung hat Projektinhaber getroffen (07.12.2026: "ja das darf oeffentlich sein"). Ins öffentliche Repo darf je Gebiet, an welchen Byte-Positionen der `Gruntz.exe` 1.01 die Farbkonstanten liegen und welche Farbe in welchen Kachelbereich gehört. Die Engine liest nur dort. Nicht erlaubt bleibt, Code der Exe auszuführen oder zu deuten, ebenso Farbwerte oder Bytes der Exe im Repo.
+
+| Entscheidung | Begründung |
+|---|---|
+| Positionstabelle `engine/assets/exe_minimap_table.inc`: je Farbe eine Dateistelle für Rot, Grün und Blau, dazu Kachelbereiche mit der Nummer der Farbe. Eine Formel für alle (`R<<16 \| G<<8 \| B`) | Die Tabelle bleibt reine Daten, die Engine braucht keine Rechenschritte je Eintrag |
+| Wo der Compiler für einen Anteil keine Konstante lädt, zeigt die Tabelle auf ein Byte derselben Funktion, das in diesem Build den passenden Wert hat (vom Generator geprüft, vom Prüfwert gedeckt) | So sehen alle Einträge gleich aus, kein Farbwert steht in der Tabelle und der Leser braucht keinen Sonderfall |
+| Ein Prüfwert (FNV-1a, 64 Bit) über die Bytes der acht Funktionen; weicht er ab, liefert der Leser nichts und die Karte nimmt die mittlere Kachelfarbe | Die Stellen passen nur zu diesem Build. 1.00 von der CD fällt so sicher zurück, statt falsche Bytes als Farben zu zeigen |
+| Der Generator bleibt außerhalb des Repos (`.local/minimap-gen/gen.py`) | Er liest Disassembly der Exe; ins Repo gehört nur sein Ergebnis |
+
+Die acht Funktionen in eigenen Worten (Befund an 1.01): Ein Verteiler (`FUN_004a3c80`) bekommt die Gebietsnummer, leert im Kartenobjekt eine Tabelle aus 500 16-Bit-Werten (ein Wert je Kachelnummer) und ruft die Funktion des Gebiets: `0x4a3db0`, `0x4a4880`, `0x4a5300`, `0x4a5d80`, `0x4a67c0`, `0x4a7250`, `0x4a7d40`, `0x4a88f0`. Jede läuft ohne Verzweigung durch. Sie baut ihre Farben aus Byte-Konstanten zusammen, bringt dabei jeden Anteil in das Pixelformat der Grafikkarte (um den Verlust nach rechts, um die Lage des Kanals nach links, Blau nur nach rechts, dann ODER) und trägt sie ein: einzeln, paarweise, als wiederholtes Füllen oder über eine kleine Hilfsfunktion, die einen Bereich von der ersten bis einschließlich der letzten Kachel füllt. Teilwerte rechnet der Compiler einmal und verwendet sie über Register und Stapelplätze in mehreren Farben, deshalb reicht eine Suche nach Bytemustern nicht.
+
+So ist die Tabelle entstanden: `gen.py` disassembliert die acht Funktionen mit `dumpbin`, verfolgt für jeden eingetragenen Wert, aus welcher Konstante jeder Anteil stammt, und bricht bei allem ab, was nicht Laden, die Pixelformat-Folge desselben Kanals, ODER oder Umkopieren ist. Überschreibt ein späterer Eintrag einen früheren, steht nur der letzte in der Tabelle. Zur Gegenprobe liest es allein mit der fertigen Tabelle die Bytes der Exe und vergleicht mit der lokalen Referenz `.local/minimap-ref.txt`: 4000 von 4000 Werten gleich, 165 Farben in 381 Bereichen. Die Referenz stammt aus dem früheren Interpreter (v0.2.0), nicht aus Bildern des laufenden Originals.
+
 ## Vorlauf vom Ladebildschirm (07.12.2026, Karte 3536)
 
 | Entscheidung | Begründung |
@@ -56,17 +71,9 @@ Entscheidungen, die beim Bauen selbst getroffen wurden, mit Begründung. Neueste
 | Destruct wirkt beim ersten Klick, ohne Rückfrage | Die Hilfe sagt "If you left-click the Destruct Button ... all of your Gruntz will self destruct"; ob das Original warnt (`DestructButtonWarningDelay`, sieben Knopfbilder), ist nicht geprüft |
 | "Easy Mode" fehlt weiterhin | Die Hilfe nennt nur den Schalter, keine Wirkung; `EasyDifficulty` in ATTRIBUTEZ gehört zu den Computerspielern in Battlez |
 | Über einer ausspionierten Spielzeugkiste steht das kleine Symbol ihres Spielzeugs, bis die Kiste weg ist | Die Hilfe sagt, der Spion sehe den Inhalt, nicht wie. Vermutet |
-| Die Übersichtskarte zeigt vorerst die mittlere Kachelfarbe statt der Originalfarben | Projektinhaber hat "beim Start berechnen" gewählt. v0.2.0 hat dafür die Farbfunktionen der Spieler-Exe in einem kleinen x86-Interpreter ablaufen lassen. Das ist Ausführen von Exe-Code und widerspricht `CLAUDE.md`; reines Auslesen der Werte reicht nicht (Karte 3493). Bis zu einer Entscheidung ist der Interpreter entfernt, ein `git revert` holt ihn zurück. Der Branch `keep/minimap-farben` bleibt lokal |
+| Die Übersichtskarte nahm bis zur Entscheidung vom 07.12.2026 (oben) die mittlere Kachelfarbe; heute ist sie nur noch der Rückfall | Projektinhaber hatte "beim Start berechnen" gewählt. v0.2.0 hat dafür die Farbfunktionen der Spieler-Exe in einem kleinen x86-Interpreter ablaufen lassen. Das ist Ausführen von Exe-Code und widerspricht `CLAUDE.md`, deshalb ist der Interpreter entfernt |
 | Solange ein Grunt gebacken ist, schickt ein Linksklick niemanden auf den eigenen Erschaffungspunkt | Der Doppelklick setzt den Grunt dort ab; sonst zerquetscht er den, der gerade dorthin geschickt wurde. Der Rechtsklick läuft weiterhin hin |
 | Linksklick mit der Hand lässt die gewählten Gruntz laufen | Die Spielhilfe nennt fürs Laufen nur die rechte Taste, der Klick mit der Hand tut im Original sonst nichts Erkennbares. Vermutet |
 | Im Zeitraffer (`-speed` über 1) ist das Spiel stumm | Ton läuft nicht schneller mit; stumm ist einfacher und sicherer als nachträglich auszurichten |
 | Der Warpstein-Träger nimmt kein Werkzeug auf | Sonst wäre der Stein weg und das Level unlösbar. Die Hilfe sagt, er könne ihn nur tragen. Vermutet |
 | Release v0.2.0 erst nach der Maus-Karte | Davor zündete ein Linksklick auf Boden die Bombe des eigenen Grunts |
-
-## Offen, braucht eine Entscheidung
-
-Originalfarben der Übersichtskarte, drei Wege (bitte mit Namen antworten):
-
-- **Interpreter** (Empfehlung): den Interpreter zurückholen und in `CLAUDE.md` ausdrücklich erlauben, dass die Engine die Farben mit Funktionen aus der Exe des Spielers nachrechnet. Nichts vom Original kommt ins Repo.
-- **Positionstabelle**: im Repo steht, an welchen Stellen der Exe 1.01 die Konstanten liegen und welche Farbe in welchen Kachelbereich gehört. Nichts wird ausgeführt, keine Farbwerte im Repo, aber eine verdichtete Beschreibung der acht Originalfunktionen. Passt nur zu diesem Build.
-- **Mittelfarbe**: bei der mittleren Kachelfarbe bleiben (heutiger Stand).

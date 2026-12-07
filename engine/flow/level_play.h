@@ -8,6 +8,7 @@
 #include <functional>
 #include <map>
 #include <memory>
+#include <optional>
 #include <set>
 #include <string>
 #include <vector>
@@ -276,6 +277,7 @@ private:
     bool help_armed_ = false;  // Taste seit dem Erscheinen losgelassen
     bool exe_read_ = false;
     std::vector<uint8_t> exe_;
+    std::optional<std::vector<uint32_t>> minimap_palette_;  // aus exe_ für area_, leer = mittlere Kachelfarbe
     std::unique_ptr<BitmapFont> help_font_, big_font_;
     bool paused_ = false;
     bool dialog_open_ = false;

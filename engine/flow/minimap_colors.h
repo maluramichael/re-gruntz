@@ -1,7 +1,8 @@
 #pragma once
 // Teamfarben der Übersichtskarte (Karte 3465): Gruntz stehen als Kachel in der Teamfarbe, gedeckt, die hellere Fassung
-// für gewählte Gruntz (dass das Original damit die Auswahl zeigt, ist vermutet). Die Kachelfarben rechnet die Engine
-// selbst aus den Kachelbildern (LevelView::tile_color); die Farbtabellen des Originals stehen nicht im Repo.
+// für gewählte Gruntz (dass das Original damit die Auswahl zeigt, ist vermutet). Die Kachelfarben liest die Engine
+// aus der Gruntz.exe des Spielers (assets/exe_minimap.h, Karte 3493), sonst nimmt sie die Kachelbilder
+// (LevelView::tile_color); die Farbtabellen des Originals stehen nicht im Repo.
 #include <cstdint>
 #include <string>
 
