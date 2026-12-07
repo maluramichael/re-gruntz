@@ -199,9 +199,9 @@ const char* color_name(int32_t index) {
     return index >= 0 && index < int32_t(sizeof(kColors) / sizeof(kColors[0])) ? kColors[index] : "";
 }
 const char* palette_color_name(int32_t index) {
-    static const char* const kPalette[] = {"ORANGE", "GREEN",   "BLUE",  "RED",      "PURPLE", "YELLOW",
-                                           "HOTPINK", "BLACK",  "DKBLUE", "DKGREEN", "TURQ",   "DKRED",
-                                           "PINK",    "DKYELLOW", "GREY", "CYAN",    "WHITE"};
+    static const char* const kPalette[] = {"ORANGE",  "GREEN",    "BLUE",   "RED",     "PURPLE", "YELLOW",
+                                           "HOTPINK", "BLACK",    "DKBLUE", "DKGREEN", "TURQ",   "DKRED",
+                                           "PINK",    "DKYELLOW", "GREY",   "CYAN",    "WHITE"};
     return index >= 0 && index < int32_t(sizeof(kPalette) / sizeof(kPalette[0])) ? kPalette[index] : "";
 }
 const char* team_color_name(int32_t team) {

@@ -163,7 +163,8 @@ std::string ambient_sound_path(int area, const std::string& wwd_sound) {
     if (starts_with(s, "LEVEL_")) s = s.substr(6);
     if (!starts_with(s, "AMBIENT_")) return {};
     s = s.substr(8);
-    // "AREA6LOOP" (LEVEL24): unter diesem Namen liegt nichts im Archiv, das Original bleibt still (siehe sound_table.h).
+    // "AREA6LOOP" (LEVEL24): unter diesem Namen liegt nichts im Archiv, das Original bleibt still (siehe
+    // sound_table.h).
     if (starts_with(s, "AREA") && s.size() > 4 && s.compare(s.size() - 4, 4, "LOOP") == 0) return {};
     return area_dir(area) + "/SOUNDZ/AMBIENT/" + s;
 }

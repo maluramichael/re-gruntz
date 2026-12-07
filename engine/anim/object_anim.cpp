@@ -151,8 +151,8 @@ std::vector<ObjectVisual> describe_object(const WwdLevel& level, const WwdObject
         // der Bildunterkante (getZIndex), dann verschwindet ein Grunt in der mittleren Fortreihe hinter dem Reifen am
         // Baum (Karte 3385). Hier zählt die Fortmitte: Grunts in mittlerer und unterer Reihe stehen davor, in der
         // oberen dahinter. Wie das Original sortiert, ist nicht belegt.
-        // Im WWD steht das Fort neben der Kachelmitte (meist 2 Pixel darüber), das Original zeichnet es auf der Mitte
-        // (gemessen in TRAINING4 und LEVEL13, Karte 3521; dass es einrastet statt fest zu versetzen, ist angenommen).
+        // Im WWD steht das Fort neben der Kachelmitte, das Original zeichnet es auf der Mitte: pixelgenau verglichen in
+        // TRAINING4 und LEVEL13 (2 Pixel darüber) und LEVEL1 (13 Pixel darüber), Karte 3521.
         const int snap_x = (o.x / 32) * 32 + 16 - o.x, snap_y = (o.y / 32) * 32 + 16 - o.y;
         ObjectVisual fort = cycle(images);
         fort.sort_at_anchor = true;

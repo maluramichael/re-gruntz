@@ -124,9 +124,8 @@ GRUNTZ_TEST_DATA(level_puddle_colors) {
     const GameData data(game_dir);
     for (const auto& want : {std::make_pair(15, std::string("PURPLE DKBLUE HOTPINK BLUE ")),
                              std::make_pair(9, std::string("BLUE RED BLUE DKRED PINK BLACK "))}) {
-        const WwdLevel level = WwdLevel::decode(
-            data.load("AREA" + std::to_string((want.first - 1) / 4 + 1) + "/WORLDZ/LEVEL" + std::to_string(want.first) +
-                      ".WWD"));
+        const WwdLevel level = WwdLevel::decode(data.load("AREA" + std::to_string((want.first - 1) / 4 + 1) +
+                                                          "/WORLDZ/LEVEL" + std::to_string(want.first) + ".WWD"));
         std::string got;
         bool palettes = true;
         for (const WwdObject& o : level.main_plane().objects) {
@@ -141,7 +140,7 @@ GRUNTZ_TEST_DATA(level_puddle_colors) {
     }
 }
 
-// Das Fort steht im Original auf der Kachelmitte, im WWD 2 Pixel darüber (Karte 3521).
+// Das Fort steht im Original auf der Kachelmitte, im WWD daneben: TRAINING4 2 Pixel, LEVEL1 13 Pixel (Karte 3521).
 GRUNTZ_TEST_DATA(level_fort_position) {
     const GameData data(game_dir);
     const WwdLevel level = WwdLevel::decode(data.load("AREA1/WORLDZ/TRAINING4.WWD"));
@@ -153,4 +152,10 @@ GRUNTZ_TEST_DATA(level_fort_position) {
         check(!v.empty() && o.y % 32 == 14 && v.front().dy == 2 && v.front().dx == 0, "Fort auf der Kachelmitte");
     }
     check(forts == 1, "ein Fort in TRAINING4");
+    const WwdLevel first = WwdLevel::decode(data.load("AREA1/WORLDZ/LEVEL1.WWD"));
+    for (const WwdObject& o : first.main_plane().objects) {
+        if (o.logic != "ExitTrigger") continue;
+        const std::vector<ObjectVisual> v = describe_object(first, o);
+        check(!v.empty() && o.y % 32 == 3 && v.front().dy == 13 && v.front().dx == -2, "LEVEL1: Fort 13 Pixel tiefer");
+    }
 }
