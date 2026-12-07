@@ -55,6 +55,7 @@ struct GruntPose {
     std::string held_toy;    // getragenes Spielzeug (BEACHBALL ...), Symbol über dem Kopf; leer = keins
     int toy_time = -1;       // 0..20, Restzeit des Spielzeugs (pinker "Toy Bar"), -1 = keiner
     int flight = -1;         // 0..20, Restflugzeit (grauer "Wingz Bar"), -1 = fliegt nicht
+    bool ghost = false;      // unsichtbar (Powerup GHOST): nur schwach gezeichnet
 };
 
 }  // namespace gruntz

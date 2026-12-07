@@ -32,8 +32,15 @@ const GruntRenderer::Resolved& GruntRenderer::resolve(const GruntPose& pose) {
 }
 
 const Sprite* GruntRenderer::sprite(const GruntPose& pose) {
-    const Resolved& r = resolve(pose);
-    return r.clip ? r.clip->at(pose.action_time_ms, r.mode) : nullptr;
+    // Spielhilfe "Invisibility": für Spieler kaum zu sehen. 20 % Deckkraft nach Dizgruntled views/GruntView.ts.
+    GruntPose faint;
+    if (pose.ghost) {
+        faint = pose;
+        faint.color += "@20";
+    }
+    const GruntPose& drawn = pose.ghost ? faint : pose;
+    const Resolved& r = resolve(drawn);
+    return r.clip ? r.clip->at(drawn.action_time_ms, r.mode) : nullptr;
 }
 
 void GruntRenderer::collect(const GruntPose& pose, int32_t time_ms, std::vector<DrawItem>& out, int& seq) {

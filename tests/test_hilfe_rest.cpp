@@ -6,10 +6,13 @@
 #include <vector>
 
 #include "anim/grunt_anim.h"
+#include "anim/object_anim.h"
 #include "check.h"
 #include "flow/autopilot.h"
 #include "flow/level_play.h"
 #include "flow/session.h"
+#include "flow/side_bar.h"
+#include "gfx/surface.h"
 #include "mini_level.h"
 #include "scene/grunt_view.h"
 #include "scene/sprite_cache.h"
@@ -176,4 +179,113 @@ GRUNTZ_TEST_DATA(hilfe_warp_letters_saved) {
     std::remove(file.c_str());
     check(s.warp_letters(1) == "WA" && s.warp_letters(2).empty() && s.frontend().unlocked() == 5,
           "gespeichert, Freischaltung bleibt");
+}
+
+// Statz Page: wer stirbt, behält seine Zeile mit Totenkopf.
+GRUNTZ_TEST_DATA(hilfe_statz_skull) {
+    Mini m(game_dir);
+    m.grunt(2, 2);
+    m.grunt(2, 6);
+    m.set(4, 2, "WATER");
+    m.start();
+    const int32_t a = m.ready(2, 2);
+    SpriteCache sprites(m.data);
+    SideBar bar(sprites);
+    bar.set_tab(SideBar::Tab::Statz);
+    bar.sync(m.game);
+    int row = 0;
+    while (row < SideBar::kStatzRows && bar.statz_grunt(row) != a) ++row;
+    Surface before(640, 480), after(640, 480);
+    bar.draw(before, 480, m.game, 0);
+    m.game.place_grunt(a, TilePos{4, 2}, true);
+    m.run(5000);
+    bar.draw(after, 480, m.game, 0);
+    GruntInfo gone;
+    check(!m.game.grunt(a, gone) && m.game.fallen(a), "ertrunken und abgeräumt");
+    check(row < SideBar::kStatzRows && bar.statz_grunt(row) == a, "Zeile bleibt (" + num(row) + ")");
+    int skull = 0, changed = 0;
+    for (int y = 240 - 31 + row * 18 - 9; y < 240 - 31 + row * 18 + 9; ++y)
+        for (int x = 480 + 80 - 39; x < 480 + 80 - 19; ++x) {
+            const size_t i = size_t(y) * 640 + size_t(x);
+            changed += before.pixels()[i] != after.pixels()[i];
+            skull += after.pixels()[i] != before.pixels()[size_t(i + 640 * 18 * 5)];
+        }
+    check(changed > 20 && skull > 20, "Totenkopf statt Kopf, nicht leer (" + num(changed) + ", " + num(skull) + ")");
+}
+
+// Pressure Platez: die karierte Fahne geht hoch.
+GRUNTZ_TEST_DATA(hilfe_checkpoint_flag_rises) {
+    Mini m(game_dir);
+    m.grunt(2, 2);
+    m.set(4, 2, "SWITCH_CHECK");
+    m.add("TileTriggerSwitch", 4, 2);
+    m.add("CheckpointTrigger", 7, 5).move_rect.left = Mini::link(4, 2);
+    m.start();
+    const int32_t g = m.ready(2, 2);
+    m.game.take_object_changes();
+    m.walk(g, 4, 2);
+    bool waving = false;
+    for (const ObjectChange& c : m.game.take_object_changes())
+        waving |= c.kind == ObjectChange::Kind::Added && c.ani == "GAME/ANIZ/CHECKPOINTFLAGSET.ANI" &&
+                  c.x == tile_center(7) && c.y == tile_center(5);
+    check(waving, "Fahne weht");
+}
+
+// Spellz: Stäbe und Rollen am Boden tragen die Farbe ihres Zaubers, auch freigelegte.
+GRUNTZ_TEST_DATA(hilfe_spell_colors) {
+    Mini m(game_dir);
+    m.grunt(2, 2, "GAUNTLETZ");
+    m.set(4, 2, "ROCK");
+    WwdObject& covered = m.add("CoveredPowerup", 4, 2);
+    covered.powerup = pickup_index("SCROLL");
+    covered.face_dir = 3;
+    m.start();
+    const int32_t g = m.ready(2, 2);
+    m.game.take_object_changes();
+    m.walk(g, 4, 2, 20000, true);
+    std::string color;
+    for (const ObjectChange& c : m.game.take_object_changes())
+        if (c.kind == ObjectChange::Kind::Added && c.item == "SCROLL") color = c.color;
+    check(color == "ORANGE", "freigelegte Rolle: orange (" + color + ")");
+
+    const WwdLevel level = WwdLevel::decode(m.data.load("AREA1/WORLDZ/LEVEL1.WWD"));
+    WwdObject wand;
+    wand.logic = "InGameIcon";
+    wand.image_set = "GAME_INGAMEICONZ_TOOLZ_WANDZ";
+    wand.face_dir = 6;
+    const std::vector<ObjectVisual> v = describe_object(level, wand);
+    check(!v.empty() && v.front().color == "RED", "Stab im Level: rot");
+    SpriteCache sprites(m.data);
+    for (const char* set : {"GAME/IMAGEZ/INGAMEICONZ/TOOLZ/WANDZ", "GAME/IMAGEZ/INGAMEICONZ/TOYZ/SCROLLZ"}) {
+        const Sprite* plain = sprites.frame(set, 1);
+        const Sprite* red = sprites.frame(set, 1, "RED");
+        const Sprite* white = sprites.frame(set, 1, "WHITE");
+        check(plain && red && white && red->pixels != plain->pixels && white->pixels != red->pixels,
+              std::string("Farbe wirkt auf das Bild: ") + set);
+    }
+}
+
+// Powerupz Invisibility: kaum zu sehen.
+GRUNTZ_TEST_DATA(hilfe_ghost_faint) {
+    Mini m(game_dir);
+    m.grunt(2, 2);
+    m.icon(3, 2, "GAME_INGAMEICONZ_POWERUPZ_GHOST");
+    m.start();
+    const int32_t g = m.ready(2, 2);
+    SpriteCache sprites(m.data);
+    GruntRenderer renderer(sprites);
+    auto strongest = [&] {
+        const Sprite* s = renderer.sprite(pose(m, g));
+        int top = 0;
+        if (s && s->alpha.empty())
+            top = 255;
+        else if (s)
+            top = *std::max_element(s->alpha.begin(), s->alpha.end());
+        return top;
+    };
+    check(strongest() == 255, "sichtbar ohne Powerup");
+    m.walk(g, 3, 2);
+    m.run(2000);
+    const int faint = strongest();
+    check(pose(m, g).ghost && faint > 0 && faint <= 51, "kaum zu sehen (" + num(faint) + " von 255)");
 }

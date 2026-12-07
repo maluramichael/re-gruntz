@@ -201,6 +201,10 @@ const char* color_name(int32_t index) {
 const char* team_color_name(int32_t team) {
     return team >= 0 && team < 4 ? kTeamColors[team] : "";
 }
+const char* spell_color_name(int32_t spell) {
+    static const char* const kSpellColors[] = {"WHITE", "GREEN", "ORANGE", "PINK", "BLUE", "RED"};
+    return spell >= 1 && spell <= 6 ? kSpellColors[spell - 1] : "";
+}
 const char* ai_name(int32_t index) {
     return index > 0 && index < int32_t(sizeof(kAi) / sizeof(kAi[0])) ? kAi[index] : "";
 }

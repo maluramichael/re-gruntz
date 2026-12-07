@@ -356,6 +356,8 @@ struct SwitchObj {
 };
 
 struct CheckpointObj {
+    int wwd_index = -1;
+    int32_t visual = 0;  // wehende Fahne nach dem Erreichen
     TilePos tile;
     std::vector<TilePos> links;
     bool reached = false;
@@ -1745,13 +1747,14 @@ struct Game::Impl {
         set_idle(g);
         check_idle(g);
     }
-    // team gilt nur für Spielzeugkisten (Besitzer und Farbe).
-    ItemObj& add_item(TilePos p, const std::string& item, int team = 0) {
+    // team gilt nur für Spielzeugkisten (Besitzer und Farbe), spell für die Farbe von Stab und Rolle.
+    ItemObj& add_item(TilePos p, const std::string& item, int team = 0, int spell = 0) {
         ItemObj it;
         it.id = next_item_id++;
         it.tile = p;
         it.item = item;
         it.team = team;
+        it.spell = spell;
         items.push_back(it);
         show_item(it);
         return items.back();
@@ -1771,6 +1774,7 @@ struct Game::Impl {
             c.color = team_color_name(it.team);
         } else if (img != item_images.end()) {
             c.image_set = img->second;
+            if (!battle && (it.item == "WAND" || it.item == "SCROLL")) c.color = spell_color_name(it.spell);
         } else {
             ++missing;
         }
@@ -1789,9 +1793,8 @@ struct Game::Impl {
             const std::string toy = it.toy;
             const int team = it.team, spell = it.spell;
             const uint32_t effect = it.effect_ms;
-            ItemObj& added = add_item(p, item, team);  // it kann danach ungültig sein (Vektor wächst)
+            ItemObj& added = add_item(p, item, team, spell);  // it kann danach ungültig sein (Vektor wächst)
             added.toy = toy;
-            added.spell = spell;
             added.effect_ms = effect;
         }
         toggle_tile(p, next);
@@ -3266,6 +3269,11 @@ struct Game::Impl {
         }
     }
     void reach_checkpoint(CheckpointObj& c) {
+        // Spielhilfe "Pressure Platez": die karierte Fahne geht hoch. Bild 1 liegt unten, die Bilder 2 bis 5 wehen
+        // (CHECKPOINTFLAGSET.ANI).
+        if (!c.reached)
+            replace_visual(c.wwd_index, c.visual, tile_center(c.tile.x), tile_center(c.tile.y),
+                           "GAME/IMAGEZ/CHECKPOINTFLAG", "GAME/ANIZ/CHECKPOINTFLAGSET.ANI", "", 1);
         c.reached = true;
         sound("GAME/SOUNDZ/FLAGRISE", tile_center(c.tile.x), tile_center(c.tile.y));
         push_event(GameEventKind::Checkpoint, tile_center(c.tile.x), tile_center(c.tile.y));
@@ -4042,6 +4050,7 @@ struct Game::Impl {
                 switches.push_back(s);
             } else if (logic == "CheckpointTrigger") {
                 CheckpointObj c;
+                c.wwd_index = int(i);
                 c.tile = p;
                 c.links = read_links(o);
                 for (const TilePos& l : c.links) links[index(l)].push_back(LinkRef{true, checkpoints.size()});
@@ -4497,6 +4506,7 @@ std::vector<GruntPose> Game::poses() const {
         if (g.action == GruntAction::Play && !g.play_break && (!g.play_own || g.play_toy == "SCROLL"))
             p.toy_time = g.toy_time;
         if (g.flying) p.flight = g.flight;
+        p.ghost = g.powerup == "GHOST";
         p.blink_off = g.alive() && m.now < g.safe_until && (m.now / kSafeBlink) % 2;
         out.push_back(p);
     }
@@ -4567,6 +4577,12 @@ bool Game::grunt(int32_t id, GruntInfo& out) const {
     if (!g) return false;
     out = info_of(*impl_, *g);
     return true;
+}
+
+bool Game::fallen(int32_t grunt_id) const {
+    for (const Grunt& g : impl_->grunts)
+        if (g.id == grunt_id) return g.team == 0 && g.removed && !g.exiting;
+    return false;
 }
 
 int32_t Game::grunt_at(TilePos p) const {

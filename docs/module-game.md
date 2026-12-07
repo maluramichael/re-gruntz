@@ -187,3 +187,7 @@ Prüfungen in `tests/test_hilfe_rest.cpp`.
 - Balken über dem Grunt: pink für die Restzeit eines Spielzeugs (`GRUNTTOYTIMESPRITE`), grau beim Fliegen (`GRUNTWINGZTIMESPRITE`), je 21 Bilder.
 - Endstatistik (`Game::quest_stats`): gefundene Toolz, Toyz, Powerupz (vom Boden aufgehoben), Survivorz (beim Sieg lebend), Secretz (geheimer Schalter und geheimer Teleporter, laut Hilfe je einer pro Level; an allen 32 Leveln geprüft).
 - WARP-Buchstaben bleiben über die vier Level eines Gebiets in `progress.ini`. Die Belohnung des Originals (Cheatcodes) fehlt.
+- Statz-Seite: Gefallene behalten ihre Zeile mit Totenkopf (`Game::fallen`); ist keine Zeile frei, weicht der erste Tote (vermutet).
+- Kontrollpunkt: die Fahne weht nach dem Erreichen (`CHECKPOINTFLAGSET.ANI`).
+- Stäbe und Rollen am Boden tragen in Questz-Leveln die Farbe ihres Zaubers (Weiß Frost, Grün Heilung, Orange Auferstehung, Rot Rollkugeln).
+- Unsichtbare Gruntz werden mit 20 % Deckkraft gezeichnet (Wert nach Dizgruntled, vermutet); Balken und Übersichtskarte zeigen sie weiterhin.

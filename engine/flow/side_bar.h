@@ -59,9 +59,9 @@ public:
     void draw(Surface& s, int left, const Game& game, int warpstones);
     // In der Pause heißt der Knopf "Resume Game".
     void set_paused(bool on) { paused_ = on; }
-    // Statz-Seite: eigene Gruntz auf festen Zeilen. sync gibt neuen die erste freie Zeile; die beim Start schon
-    // vorhandenen kommen in absteigender Nummer (im Original stand in Level 1 der zweite Grunt oben, die Regel ist
-    // vermutet).
+    // Statz-Seite: eigene Gruntz auf festen Zeilen, auch die gefallenen. sync gibt neuen die erste freie Zeile; die
+    // beim Start schon vorhandenen kommen in absteigender Nummer (im Original stand in Level 1 der zweite Grunt oben,
+    // die Regel ist vermutet).
     void sync(const Game& game);
     int32_t statz_grunt(int row) const { return row >= 0 && row < kStatzRows ? rows_[size_t(row)] : 0; }
 

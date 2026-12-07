@@ -65,7 +65,11 @@ std::string pickup_voice_name(const std::string& item);
 // Teamfarben (Dizgruntled data.ts COLORS und buildLogic.ts TEAM_COLORS), KI-Namen (data.ts AI).
 const char* color_name(int32_t index);      // COLORS[index], "" außerhalb
 const char* team_color_name(int32_t team);  // TEAM_COLORS[team], "" außerhalb
-const char* ai_name(int32_t index);         // AI[index], "" für 0 oder außerhalb
+// Farbe eines Zauberstabs oder einer Rolle am Boden nach dem Zauber 1 bis 6 (Dizgruntled views/PickupView.ts
+// SPELL_PALETTES; die Spielhilfe "Spellz" nennt Weiß Frost, Grün Heilung, Orange Auferstehung, Rot Rollkugeln).
+// "" außerhalb.
+const char* spell_color_name(int32_t spell);
+const char* ai_name(int32_t index);  // AI[index], "" für 0 oder außerhalb
 // Werkzeug, das ein KI-Typ immer trägt (Dizgruntled buildLogic.ts AI_TOOLS), "" sonst.
 const char* ai_tool(const std::string& ai);
 

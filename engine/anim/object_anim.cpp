@@ -1,6 +1,7 @@
 #include "anim/object_anim.h"
 
 #include "assets/world.h"
+#include "game/items.h"
 
 namespace gruntz {
 namespace {
@@ -134,6 +135,9 @@ std::vector<ObjectVisual> describe_object(const WwdLevel& level, const WwdObject
         ObjectVisual v = cycle(images);  // Dizgruntled views/PickupView.ts: alle Bilder, zIndex 150
         v.layer = DrawLayer::Floor;
         v.floor_order = floor_order::kPickup;
+        // Stab und Rolle tragen in Questz-Leveln die Farbe ihres Zaubers (face_dir wie in der Spiellogik).
+        const std::string item = last_component(images);
+        if (!battle && (item == "WANDZ" || item == "SCROLLZ")) v.color = spell_color_name(o.face_dir);
         out.push_back(v);
         const std::string sparkle = pickup_sparkle(images);
         if (!sparkle.empty()) {

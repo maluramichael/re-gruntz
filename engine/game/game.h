@@ -193,6 +193,8 @@ public:
     std::vector<GruntInfo> grunts() const;  // lebende und sterbende Grunts
     bool grunt(int32_t id, GruntInfo& out) const;
     int32_t grunt_at(TilePos p) const;  // 0 = keiner
+    // Eigener Grunt, der gestorben ist (nicht abgegangen); grunts() und grunt() kennen ihn nicht mehr.
+    bool fallen(int32_t grunt_id) const;
     // Gegenstände, die gerade am Boden liegen (sichtbar, nicht verdeckt).
     struct Item {
         int32_t id = 0;

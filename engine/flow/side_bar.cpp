@@ -167,12 +167,16 @@ void SideBar::sync(const Game& game) {
     std::vector<int32_t> own;
     for (const GruntInfo& g : game.grunts())
         if (g.team == 0) own.push_back(g.id);
+    // Wer stirbt, behält seine Zeile mit Totenkopf (Spielhilfe "Statz Page").
     for (int32_t& id : rows_)
-        if (id && std::find(own.begin(), own.end(), id) == own.end()) id = 0;
+        if (id && std::find(own.begin(), own.end(), id) == own.end() && !game.fallen(id)) id = 0;
     std::sort(own.begin(), own.end(), std::greater<int32_t>());
     for (const int32_t id : own) {
         if (std::find(rows_.begin(), rows_.end(), id) != rows_.end()) continue;
-        const auto free_row = std::find(rows_.begin(), rows_.end(), 0);
+        auto free_row = std::find(rows_.begin(), rows_.end(), 0);
+        // Ist keine Zeile mehr frei, weicht der erste Tote (vermutet).
+        if (free_row == rows_.end())
+            free_row = std::find_if(rows_.begin(), rows_.end(), [&](int32_t r) { return game.fallen(r); });
         if (free_row == rows_.end()) break;
         *free_row = id;
     }
@@ -201,7 +205,11 @@ void SideBar::draw_statz(Surface& s, const Game& game) {
         put(s, "TABZ/STATZTAB/SMALLICONZ", kIconSlot0 + 1, 10, y);
         put(s, "TABZ/STATZTAB/SMALLICONZ", kIconSlot0 + 2, 30, y);
         GruntInfo g;
-        if (!rows_[size_t(row)] || !game.grunt(rows_[size_t(row)], g)) continue;
+        if (!rows_[size_t(row)]) continue;
+        if (!game.grunt(rows_[size_t(row)], g)) {
+            if (game.fallen(rows_[size_t(row)])) put_grunt(s, -29, y, -10, 0, false, std::string(), std::string());
+            continue;
+        }
         if (std::find(sel.begin(), sel.end(), g.id) != sel.end())
             put(s, "TABZ/STATZTAB/SELECTEDBAR", 1 + int(game.time_ms() / 100 % 10), 0, y);
         put_grunt(s, -29, y, -10, g.health, g.alive, g.tool, g.toy);
