@@ -47,7 +47,7 @@ Abhängigkeiten: `flow` nutzt `game`, `scene`, `anim`, `frontend`, `audio/sound_
 - Fensterpixel auf Bildpixel: `x * bild_breite / fenster_breite` (wie `run_menu` im Frontend-Paket), stimmt bei `-scale 2` und bei vergrößertem Fenster. Bildpixel auf Weltpixel: `kamera + x` (Hauptebene, ohne Parallaxe), wie in `docs/module-game.md`.
 - Linksklick (Loslassen mit höchstens 4 Pixeln Bewegung): ein eigener Grunt wird gewählt (`select_at`), sonst siehe "Linksklick und Mauszeiger". Ziehen mit links: `select_rect`, der Rahmen wird weiß gezeichnet. Umschalt fügt zur Auswahl hinzu. Rechtsklick (beim Drücken): `command_move` (läuft, auf einem Gegner greift er an). Die Schwelle von 4 Pixeln ist eigene Festlegung.
 - Action Optionz (Karte 3258), belegt durch die Hilfetexte in `Gruntz.exe` ("RIGHT-CLICK on your Grunt to bring up the action optionz, LEFT-CLICK on the squeak toy icon, and then LEFT-CLICK on the ground", "pressing the 'T' key ... and the 'Y' key"): Rechtsklick auf einen eigenen Grunt wählt ihn und öffnet über ihm `GAME/IMAGEZ/ACTIONOPTIONZMENUBAR` (72x47, Felder für Werkzeug bei (12,14) und Spielzeug bei (40,14), je 24x24, ausgemessen) mit den Chips `NORMCHIPZ` bzw. unter der Maus `HIGHCHIPZ`. Linksklick auf einen Chip merkt Werkzeug oder Spielzeug vor, der nächste Linksklick auf eine brauchbare Stelle ist `command_use` bzw. `command_toy` (auf den Grunt selbst: er spielt selbst). Zauberstab (`command_cast`, Hilfe "Magic Wandz") und Schriftrolle wirken gleich beim Klick auf ihren Chip. T und Y tun dasselbe für genau einen gewählten Grunt, nochmal drücken hebt die Vormerkung auf. Rechtsklick oder Esc heben sie auf, ebenso eine andere Auswahl. Lage des Kastens über dem Grunt ist vermutet. Test `ui_action_optionz`.
-- Seitenleiste (Session-Vorgabe an, `Session::set_side_bar`; `LevelPlay` ohne sie für die übrigen Tests): rechts 160 Pixel, das Spielfeld (`play_w`) ist so viel schmaler, die Kamera begrenzt und zentriert danach. Maus über der Leiste geht nicht ans Spielfeld (Tasten dort gelten als losgelassen). `bar_input` läuft jedes Bild vor der Pause, damit "Pause Game" sie auch wieder aufhebt. Ist das Bild höher als 480, bleibt die Leiste unten schwarz.
+- Seitenleiste (Session-Vorgabe an, `Session::set_side_bar`; `LevelPlay` ohne sie für die übrigen Tests): 160 Pixel, rechts, links oder eingeklappt (siehe "Side Tabz, Grunt-Kamera, Lage der Leiste"). Das Spielfeld (`play_x`, `play_w`) ist so viel schmaler, die Kamera (`cam_x` = linke Kante des Spielfelds) begrenzt und zentriert danach. Maus über der Leiste geht nicht ans Spielfeld (Tasten dort gelten als losgelassen). `bar_input` läuft jedes Bild vor der Pause, damit "Pause Game" sie auch wieder aufhebt. Ist das Bild höher als 480, bleibt die Leiste unten schwarz.
 - Mauszeiger: im Level zeichnet `LevelPlay` ihn selbst über Spielfeld und Leiste, der Windows-Zeiger ist dort über `WM_SETCURSOR` aus (`Window::set_system_cursor`, wie re-nfsu), im Menü an. Die PIDs sind 32x32 ohne Versatz; Klickpunkt links oben ist vermutet. Welches Bild wann, steht unter "Linksklick und Mauszeiger".
 - Scrollen: Pfeiltasten oder Maus am Bildrand (WASD scrollt seit Karte 3442 nicht mehr: A, S, D wählen die Seiten der Leiste wie im Original) bzw. Maus am Bildrand (8 Pixel, 400 Pixel je Sekunde, vermutet), Mausrand nur mit echter Maus und Fenster im Vordergrund.
 
@@ -88,7 +88,8 @@ Nach der Hilfe (Thema "Hot Keyz", `GRUNTZ.HLP`). Tasten kommen als Flanken in `L
 |---|---|
 | A, S, D, F, G | Seiten der Leiste: Gruntz, Resource, Statz, Battlez (nur in Battlez), Game |
 | Strg+Ziffer, Ziffer | Gruppe 1 bis 9 zuweisen bzw. wählen; nochmal dieselbe Ziffer zentriert auf die Gruppe |
-| C, Strg+C | auf die Auswahl zentrieren; Strg+C folgt dem gewählten Grunt, bis gescrollt wird (das Original zeigt eine Grunt-Kamera als eigenes Bild) |
+| C, Strg+C | auf die Auswahl zentrieren; Strg+C schaltet bei genau einem gewählten Grunt die Grunt-Kamera ein (Karte 3512) |
+| [, ], -, + | Leiste nach links, nach rechts, einklappen, wiederholen auf die alte Seite (Ziffernblock - und + ebenso, vermutet) |
 | Strg+Linksklick | Grunt an- oder abwählen |
 | Z | die gewählten Gruntz bleiben stehen (ein begonnener Schritt wird beendet) |
 | H, Tab, Umschalt+Tab | Heimatfort, Forts vor- und rückwärts |
@@ -101,7 +102,9 @@ Nach der Hilfe (Thema "Hot Keyz", `GRUNTZ.HLP`). Tasten kommen als Flanken in `L
 | Strg+M, Strg+S, Strg+V | Musik, Geräusche bzw. Stimmen aus und an |
 | T, Y, Esc | Werkzeug bzw. Spielzeug vormerken, Aktion abbrechen bzw. Rückfrage zum Verlassen |
 
-Eigene Tasten ohne Entsprechung: P Pause, R Level neu, F9 zurück zum Kontrollpunkt. F1 zeigt die Hilfeseite über dem Level. Nicht umgesetzt: `[` `]` und `-` `+` (Leiste verschieben und verkleinern), Enter (Chat, nur im Netzspiel).
+Eigene Tasten ohne Entsprechung: P Pause, R Level neu, F9 zurück zum Kontrollpunkt. F1 zeigt die Hilfeseite über dem Level, Alt+F4 schließt das Fenster (Windows). Nicht umgesetzt: Enter (Chat, nur im Netzspiel).
+
+Geprüft wird der Windows-Tastencode, nicht das Zeichen: `[` und `]` sind `VK_OEM_4` und `VK_OEM_6`, auf deutscher Tastatur also die Tasten ß und ´. Wer dort `[` oder `]` mit AltGr+8 oder AltGr+9 tippt, schickt Strg+8 bzw. Strg+9 und weist eine Gruppe zu (offen).
 
 ## Seitenleiste
 
@@ -111,7 +114,7 @@ Bilder aus `GAME/IMAGEZ/STATUSBAR`, Lage nach Dizgruntled `client/src/draw/SideB
 |---|---|
 | Gruntz | Fünf Öfen (`GRUNTOVEN` Bild 26 voll, 1 leer, `Game::oven`, fünf wie in der Logik), Brunnen mit Goo (`Game::goo`; Dizgruntled schneidet das obere Goo-Bild auf 45 Pixel je Pfütze zu, hier wird es ganz, nur höher gezeichnet, eigene Vereinfachung), Schildchen "Ovenz" und "Well". Lagen am Original gemessen (Karte 3465) |
 | Resource | Grunt-Maschine: `MACHINE` Bild 1 (Grunt am Rad, 64x51) und Bild 43 (Glas mit Fächer, 116x56; Dizgruntled zeichnet es nicht, Projektinhaber zeigte es am Original). Das Fenster im Glas (ausgemessen: Pixel 30 bis 53 x 16 bis 39) liegt über `WINDOWBACKGROUND` und dem nächsten Megaphon-Gegenstand in Grau (`GREYCHIPZ`, `Game::next_megaphone_item`) bei (4, -12). Die 12 Plätze aus `Game::machine_slots` als `INGAMEICONZ/NORMCHIPZ/FRAME<Pickup-Nummer>`; ein neuer Chip fällt in 1000 ms linear von y = 38 auf seinen Platz (`Game::machine_slot_time`, Dizgruntled tween). Ein liegender Chip lässt sich auf einen eigenen, ruhenden Grunt ziehen (`Game::give_slot`, Dizgruntled `InputController.pickupChip`), er hängt dabei am Zeiger, über dem Schredder losgelassen ist er weg. Die Animationen von Rad (Bilder 1 bis 42) und Glas (43 bis 68) laufen noch nicht |
-| Statz | 15 feste Zeilen wie im Original, links je ein Pfeil (`ARROW` Bild 4), vier Plätze zu 20 Pixeln: Kopf auf grünem, gelbem oder rotem Grund (`SMALLICONZ` 36 bis 38; über 13 Lebenspunkte grün, über 6 gelb, sonst rot, Grenzen eigene Wahl), Totenkopf (39) bei Tod, Werkzeug (Bild 1 bis 22 in der Reihenfolge von `Pickup.ts`), Spielzeug (23 bis 32), Gruppe (Ziffer 41 bis 49, Stern 50 bei mehreren, `SideBar::set_group_mask`), roter pulsierender Rahmen (`SELECTEDBAR`, 10 Bilder je 100 ms) bei Auswahl. Ein neuer Grunt bekommt die erste freie Zeile, die beim Start vorhandenen stehen in absteigender Nummer (an Level 1 mit zwei Gruntz gesehen, die Regel ist vermutet). Linksklick auf die Zeile zentriert den Hauptschirm auf den Grunt (Hilfe "The Interface", Karte 3441); Doppelklick (Grunt-Kamera) und die Seitenreiter fehlen |
+| Statz | 15 feste Zeilen wie im Original, links je ein Pfeil (`ARROW` Bild 4), vier Plätze zu 20 Pixeln: Kopf auf grünem, gelbem oder rotem Grund (`SMALLICONZ` 36 bis 38; ab 16 von 20 Lebenspunkten grün, ab 8 gelb, sonst rot, entsprechend 80 und 40 von 100 in `FUN_004e9980`), Totenkopf (39) bei Tod, Werkzeug (Bild 1 bis 22 in der Reihenfolge von `Pickup.ts`), Spielzeug (23 bis 32), Gruppe (Ziffer 41 bis 49, Stern 50 bei mehreren, `SideBar::set_group_mask`), roter pulsierender Rahmen (`SELECTEDBAR`, 10 Bilder je 100 ms) bei Auswahl. Ein neuer Grunt bekommt die erste freie Zeile, die beim Start vorhandenen stehen in absteigender Nummer (an Level 1 mit zwei Gruntz gesehen, die Regel ist vermutet). Linksklick auf die Zeile wählt den Grunt und zentriert auf ihn, Doppelklick schaltet die Grunt-Kamera ein, der Pfeil öffnet den Side Tab (Karten 3441, 3512) |
 | Multiplayer | Im Einzelspiel grau (Bild 4) und nicht wählbar, nach Projektinhabers Aufnahme des Originals. In Battlez die Battlez-Seite (Hilfe: "Battlez Page"): vier Warlord-Köpfe (`MULTIPLAYERTAB/HEAD1` bis `HEAD4`, 2 x 2) wählen das Team, darunter dessen Gruntz (60 x 18, drei Plätze, ohne Gruppe und Auswahl) |
 | Game | Startseite jedes Levels. Warpsteine (Stufe im Gebiet - 1) oben anstelle der Übersichtskarte, "Pause Game" bzw. "Resume Game", "Save Game", "Load Game", "Optionz" (Bildersatz `SETTINGS`), "Help", "Quit" (Bild 2 unter der Maus), "Destruct". Optionz und Help öffnen die Seiten des Menüs über dem stehenden Level (das Original nutzte für Optionz vermutlich einen Dialog, nicht geprüft). Save und Load siehe Ablauf (Karte 3262). Destruct (nur Questz, Karte 3456): ein Linksklick, alle eigenen Gruntz sprengen sich, der König spielt `WARLORDZ/KING/DEATH.ANI`, danach ist das Level verloren; in der Pause ohne Wirkung |
 
@@ -119,7 +122,29 @@ Im Original liegen unter `STATUSBAR/TABZ/GAMETAB` auch `AUDIO`, `DISPLAY`, `SETT
 
 Übersichtskarte (Karte 3465): im dunklen Fenster oben in `MAINBAR`, auf allen Reitern außer Game. Maßstab und Lage wie im Original (`FUN_004a3810`): ganze Pixel je Kachel, höchstens 3, mittig im Rechteck x 500 bis 620, y 5 bis 125. Jede Kachel steht in der mittleren Farbe ihres Bilds (folgt Kachelwechseln). Das Original nimmt feste Farben je Gebiet und Kachelnummer aus Funktionen der `Gruntz.exe`; die Engine führt sie nicht aus (`docs/entscheidungen.md`, Karte 3493). Außerdem: die Fläche 3 x 3 unter einem Fort ist schwarz, Gruntz sind eine Kachel in der Teamfarbe (heller bei Auswahl, vermutet), der weiße Rahmen umfasst alle angeschnittenen Kacheln. Drücken oder Ziehen auf der Karte setzt den Ausschnitt. das Blinken des Originals und die rote Zahl oben rechts sind nicht nachgebaut.
 
-Es fehlen noch: Grunt-Kamera und Seitenpfeile der Statz-Seite, die Gruppen selbst (Tastatur, Karte 3442).
+## Side Tabz, Grunt-Kamera, Lage der Leiste (Karte 3512)
+
+Nach der Hilfe ("Statz Page", "Side Tab Arrowz", "Side Tabz", "Hot Keyz"). Lagen und Verhalten sind an `Gruntz.exe` statisch gelesen (nichts ausgeführt), die Bilder kommen aus dem Archiv. Alles ist reine Anzeige auf dem eigenen Rechner; der einzige Befehl ans Spiel ist die Auswahl, im Netzspiel läuft sie wie jede Auswahl über den Host.
+
+| Thema | Verhalten | Beleg |
+|---|---|---|
+| Side Tab | je Statz-Zeile ein Reiter von 28 x 17 Pixeln außen an der Leiste zum Spielfeld hin, Höhe wie die Zeile (200 + 18 i): `STATZTAB/TABONLEFT` bei Leiste rechts, `TABONRIGHT` bei Leiste links, darauf nur der Kopf (grün, gelb, rot, Totenkopf), 1 Pixel zur Leiste hin | `FUN_005051a0`, `FUN_004e9730`, `FUN_004e9980`, `FUN_004e9af0` |
+| Öffnen, schließen | Pfeil der Zeile (`ARROW` Bild 4 zu und 1 offen bei Leiste rechts, links umgekehrt), Doppelklick auf den eigenen Grunt, Rechtsklick auf den Reiter; geht mit dem Grunt zu. Ton `GAME/SOUNDZ/STATZTABTOGGLE` nur auf der Statz-Seite | `FUN_004ea220`, `FUN_004ea2a0`, `FUN_00507bd0`, `FUN_004ce690`, `FUN_004ceb10`, `FUN_00504f90` |
+| Klick | Linksklick auf Side Tab oder Statz-Zeile wählt den Grunt und zentriert, Doppelklick dazu die Grunt-Kamera. In der Pause wird nur zentriert (eigene Wahl). Die Zeilen der Battlez-Seite zentrieren nur | `FUN_00505930` (ruft die Auswahl auf, `FUN_0046bea0`), `FUN_004cdb40`, `FUN_004ff980` |
+| Grunt-Kamera | der Hauptschirm folgt dem Grunt, unten rechts im Spielfeld steht `GAME/IMAGEZ/CAMERASPRITE` (640x480: bei Leiste rechts um (440, 440), sonst um (600, 440)). Aus durch Zentrieren, Scrollen, Rechtsklick auf einen Side Tab, andere Auswahl, Tod | `FUN_004787a0`, `FUN_00478830`, `FUN_004d5f30`, `FUN_00478300`, `FUN_00478130` |
+| Leiste verschieben | `[` `]` oder die Pfeile neben der Überschrift (Felder 12 x 12 ab (124, 173) und (138, 173) in der Leiste) | `FUN_004fff10`, `FUN_004fe590`, `FUN_004fe650`, Spielfeld `FUN_004d8c90` |
+| Einklappen | `-` oder der Knopf darunter (ab (131, 187), Höhe am Bild abgelesen). Das Spielfeld geht über das ganze Bild, Karte und Side Tabz sind weg, `GAME/IMAGEZ/STATUSBARSPRITE` steht um (571, 432). Zurück mit `+` oder Doppelklick darauf, auf die vorige Seite | `FUN_004fe730`, `FUN_00504f00`, `FUN_004ce690`, `FUN_004fe7a0` |
+
+Abweichungen und Offenes:
+
+- Die Seite der Leiste gilt über Level hinweg, aber nicht über Programmstarts (das Original schreibt "StatusBar Position" in die Registry).
+- Das eingeklappte Bild lässt sich im Original ziehen (`FUN_004cdb40`), hier nicht.
+- Die Pfeile der Statz-Seite wechseln ohne Zwischenbilder (das Original spielt `ARROW` 4 bis 1 durch).
+- Ein Side Tab kann im Code auch das Werkzeug- oder Spielzeugsymbol statt des Kopfs zeigen (`FUN_004e9980`, Zustände 2 und 3). Wann, ist nicht gefunden, deshalb nicht gebaut.
+- Offene Side Tabz stehen nicht im Spielstand.
+- Doppelklickzeit 500 ms (Vorgabe von Windows) und die Mitte als Bezugspunkt von `STATUSBARSPRITE` sind vermutet. Am laufenden Original ist nichts davon beobachtet.
+
+Prüfung: `tests/test_status_bar.cpp` (`ui_side_tabs`, `ui_grunt_cam`, `ui_status_bar_move`, `ui_status_bar_minimize`). Bilder: `<bilder>/re-gruntz/3512/`.
 
 Prüfung: `tests/test_side_bar.cpp` (`ui_side_bar_game_tab`: Reiter, Pause an und aus, Spielzeit, Ziehen über der Leiste, Quit; `ui_side_bar_machine_icons`: Chip der Schaufel nach dem Megaphon; `ui_side_bar_chip_drag`: fallender Chip noch nicht greifbar, Greifen und Ablegen; `ui_tool_cursor`: Zeigerwahl und Zeichnen über der Leiste; `ui_help_book`: Stringtabelle, Hilfetext nach 1160 ms, Spiel steht, Klick schließt; `ui_minimap`: keine Karte auf Game, Lage, Farben, Rahmen, Klick setzt den Ausschnitt). `tests/test_minimap_colors.cpp`: Interpreter an eigenem Code (`x86_mini_own_code`), Suche und Rückfälle an einer erfundenen Exe (`exe_minimap_made_exe`), beides ohne Spieldaten; `ui_minimap_exe_colors` mit der echten Exe, Wert für Wert nur mit der lokalen Datei `.local/minimap-ref.txt` (an 1.01: 4000 Werte, keine Abweichung). Gegen eine Aufnahme des Originals stimmt die Karte von Level 1 bis auf die 16-Bit-Rundung (höchstens 6 Stufen je Anteil); Gebiet 2 bis 8 sind nicht mit Aufnahmen verglichen. Bilder: `<bilder>/re-gruntz/3263/`, Vergleich mit dem Original `<bilder>/re-gruntz/3465/`.
 
@@ -173,7 +198,7 @@ Entwicklerhilfen, im normalen Start alle aus. Der Launcher hat dafür die Gruppe
 | `-speed N` | N Logikschritte je gezeichnetem Bild. Skriptzeiten und `-shot-at` zählen in Logikschritten, das Bild an einem Tick ist bei jedem Tempo bytegleich |
 | `-headless` | Hintergrundmodus ohne Bildbremse, gezeichnet wird nur für Aufnahmen. Braucht `-script`, `-shot`, `-quit` oder `-solve` |
 | `-solve` | Autopilot (`engine/flow/autopilot`): wartet 12 s auf die Gruntz, gibt dem ersten den Warpstein, setzt ihn ans Fort. Log "Autopilot: gewonnen", kopflos ohne weiteren Schalter Exitcode 0 oder 2 |
-| `-script @datei` | Schritte aus einer Datei, Zeilen mit `#` sind Kommentare. Neue Befehle `teleport TX TY` und `give WERKZEUG` (`flow/script.h`) |
+| `-script @datei` | Schritte aus einer Datei, Zeilen mit `#` sind Kommentare. Neue Befehle `teleport TX TY` und `give WERKZEUG`, dazu `key CODE` für Tasten im Level (`flow/script.h`) |
 | `-record datei` | Befehlsstand des Levels (Format `flow/save_game.h`) beim Verlassen des Levels und beim Programmende schreiben |
 | `-replay datei` | Level starten und den Befehlsstand sofort nachrechnen, danach weiterspielen |
 

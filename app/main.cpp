@@ -236,6 +236,7 @@ int run_session(const Options& opt, const GameData& data) {
                     script->frame(run_ms, [&](const ScriptStep& s, int& x, int& y) { return session.locate(s, x, y); });
                 in.pointer = sf.pointer;
                 in.escape = sf.escape;
+                in.keys = sf.keys;
                 for (const std::string& m : sf.messages) log_line("%s", m.c_str());
                 if (sf.camera && session.level()) session.level()->set_camera(sf.cam_x, sf.cam_y);
                 for (const ScriptStep& a : sf.actions)

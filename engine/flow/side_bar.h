@@ -8,6 +8,14 @@
 // grünem, gelbem oder rotem Grund nach Schaden, Totenkopf, Werkzeug, Spielzeug, Gruppe, roter Rahmen bei Auswahl),
 // Linksklick meldet den Grunt zum Zentrieren. Multiplayer ist in Battlez die Battlez-Seite: die vier Warlord-Köpfe
 // wählen ein Team, darunter dessen Gruntz ohne Gruppe und Auswahl.
+//
+// Karte 3512 (Hilfe "Side Tabz", "Side Tab Arrowz", "Hot Keyz"), Lagen und Verhalten statisch an Gruntz.exe gelesen:
+// - Die Leiste steht rechts, links oder ist eingeklappt (FUN_004fe590/650/730, Spielfeld FUN_004d8c90). Neben der
+//   Überschrift: Pfeil links, Pfeil rechts, darunter Einklappen (Felder aus FUN_004fff10). Eingeklappt steht nur
+//   STATUSBARSPRITE im Bild, ein Doppelklick holt die Leiste auf die alte Seite zurück (FUN_004ce690).
+// - Side Tabz: je Statz-Zeile ein 28 Pixel breiter Reiter außen an der Leiste zum Spielfeld hin (FUN_005051a0,
+//   FUN_004e9730), nur mit dem Kopf. Der Pfeil der Zeile öffnet und schließt ihn (FUN_00507bd0), Rechtsklick auf den
+//   Reiter schließt ihn (FUN_004ceb10), er verschwindet mit dem Grunt (FUN_004e9980).
 #include <array>
 #include <cstdint>
 #include <map>
@@ -27,16 +35,59 @@ public:
     static constexpr int kWidth = 160;
     static constexpr int kHeight = 480;
     static constexpr int kStatzRows = 15;
+    static constexpr int kSideTabW = 28;
+    static constexpr int kDoubleClickMs = 500;  // Vorgabe von Windows, vermutet
     enum class Tab { Gruntz, Resource, Statz, Multiplayer, Game };
+    enum class Pos { Right, Left, Hidden };
     enum class Action { None, Pause, Quit, Save, Load, Options, Help, Destruct };
 
     explicit SideBar(SpriteCache& sprites) : sprites_(sprites) {}
 
-    // Maus in Bildpixeln, left = linke Kante der Leiste. Ein Linksklick (beim Drücken) in der Leiste wechselt den
-    // Reiter oder löst einen Knopf aus; Drücken auf einen Chip der Maschine (Reiter Resource) beginnt ihn zu ziehen,
-    // Drücken auf einen vollen Ofen (Reiter Gruntz) meldet ihn (take_oven).
-    // Läuft jedes Bild, auch in der Pause.
-    Action update(const PointerInput& p, int left, const Game& game);
+    // Bildgröße: danach richten sich die Lagen des eingeklappten Zustands.
+    void set_view(int w, int h) {
+        view_w_ = w;
+        view_h_ = h;
+    }
+    Pos pos() const { return pos_; }
+    // Nur über LevelPlay::set_bar_pos (das Spielfeld und die Kamera hängen daran).
+    void set_pos(Pos p);
+    Pos restore_pos() const { return restore_; }
+    // Von der Maus gewünschte Lage (Pfeile, Einklappen, Doppelklick auf das eingeklappte Bild), einmal abholen.
+    bool take_pos(Pos& p) {
+        if (!pos_wanted_) return false;
+        pos_wanted_ = false;
+        p = wanted_;
+        return true;
+    }
+    bool side_tab_open(int row) const { return row >= 0 && row < kStatzRows && open_[size_t(row)]; }
+    // Öffnet bzw. schließt den Reiter der Zeile; ohne Grunt bleibt er zu.
+    void toggle_side_tab(int row, const Game& game);
+    int statz_row_of(int32_t grunt_id) const;  // -1: keine Zeile
+    // Zeile des offenen Reiters an der Bildstelle, -1: keiner.
+    int side_tab_at(int x, int y) const;
+    // Das Drücken dieser Taste gehörte einem Reiter oder dem eingeklappten Bild: nicht ins Spielfeld.
+    bool holds_left() const { return holds_left_; }
+    bool holds_right() const { return holds_right_; }
+    // Reiter wurde auf der Statz-Seite geöffnet oder geschlossen (Ton), einmal abholen.
+    bool take_toggle_sound() {
+        const bool r = toggle_sound_;
+        toggle_sound_ = false;
+        return r;
+    }
+    // Rechtsklick auf einen Reiter beendet auch die Grunt-Kamera, einmal abholen.
+    bool take_cam_stop() {
+        const bool r = cam_stop_;
+        cam_stop_ = false;
+        return r;
+    }
+    void draw_side_tabs(Surface& s, const Game& game);
+    void draw_restore(Surface& s);
+
+    // Maus in Bildpixeln, left = linke Kante der Leiste. now_ms: Uhr für den Doppelklick. Ein Linksklick (beim Drücken)
+    // in der Leiste wechselt den Reiter oder löst einen Knopf aus; Drücken auf einen Chip der Maschine (Reiter
+    // Resource) beginnt ihn zu ziehen, Drücken auf einen vollen Ofen (Reiter Gruntz) meldet ihn (take_oven). Läuft
+    // jedes Bild, auch in der Pause.
+    Action update(const PointerInput& p, int left, const Game& game, int64_t now_ms = 0);
     // Gezogener Platz der Maschine (-1: keiner) und, nach dem Loslassen einmal, wo er abgelegt wurde.
     int dragging() const { return drag_slot_; }
     bool take_drop(int& slot, int& x, int& y);
@@ -65,14 +116,19 @@ public:
     void sync(const Game& game);
     int32_t statz_grunt(int row) const { return row >= 0 && row < kStatzRows ? rows_[size_t(row)] : 0; }
 
-    // Karte 3441: Grunt-Zeile angeklickt (einmal abholen); Gruppen je Grunt als Bitmaske, Bit n - 1 = Gruppe n (1 bis
-    // 9).
-    bool take_center(int32_t& grunt_id) {
-        if (!center_id_) return false;
-        grunt_id = center_id_;
-        center_id_ = 0;
+    // Karte 3441/3512: Grunt-Zeile oder Side Tab angeklickt (einmal abholen). select: auch auswählen (FUN_00505930),
+    // cam: Doppelklick, die Grunt-Kamera.
+    struct GruntClick {
+        int32_t id = 0;
+        bool select = false, cam = false;
+    };
+    bool take_click(GruntClick& c) {
+        if (!click_.id) return false;
+        c = click_;
+        click_ = GruntClick{};
         return true;
     }
+    // Gruppen je Grunt als Bitmaske, Bit n - 1 = Gruppe n (1 bis 9).
     void set_group_mask(int32_t grunt_id, uint16_t mask) {
         if (mask)
             groups_[grunt_id] = mask;
@@ -84,8 +140,10 @@ public:
 
     Tab tab() const { return tab_; }
     void set_tab(Tab t) { tab_ = t; }
-    // Mitte eines Knopfs des Game-Reiters ("PAUSE", "OPTIONZ", "HELP", "QUIT", "DESTRUCT") bzw. eines Reiters
-    // ("TAB:GAME") in Bildpixeln, für Skripte und Tests; false, wenn unbekannt.
+    // Mitte eines Knopfs des Game-Reiters ("PAUSE", "OPTIONZ", "HELP", "QUIT", "DESTRUCT"), eines Reiters ("TAB:GAME"),
+    // einer Gruntzeile ("BAR:0"), ihres Pfeils ("ARROW:0"), ihres Side Tabs ("SIDETAB:0"), der Knöpfe neben der
+    // Überschrift ("BARLEFT", "BARRIGHT", "BARMIN") oder des eingeklappten Bilds ("RESTORE") in Bildpixeln, für Skripte
+    // und Tests; false, wenn unbekannt.
     bool button_center(const std::string& name, int left, int& x, int& y);
 
 private:
@@ -105,8 +163,23 @@ private:
     int oven_press_ = -1;
     bool carried_ = false;
     int carried_oven_ = -1;
-    int32_t center_id_ = 0;
-    int view_team_ = 0;  // Battlez-Seite: Team, dessen Gruntz zu sehen sind
+    GruntClick click_;
+    Pos pos_ = Pos::Right, restore_ = Pos::Right, wanted_ = Pos::Right;
+    bool pos_wanted_ = false;
+    std::array<bool, kStatzRows> open_ = {};
+    bool was_right_ = true;
+    bool holds_left_ = false, holds_right_ = false;
+    bool toggle_sound_ = false, cam_stop_ = false;
+    int view_w_ = 640, view_h_ = kHeight;
+    int last_target_ = -1;  // Ziel des letzten Drückens, für den Doppelklick
+    int64_t last_press_ms_ = 0;
+    bool double_click(int target, int64_t now_ms);
+    void want(Pos p) {
+        wanted_ = p;
+        pos_wanted_ = true;
+    }
+    int side_tab_x() const;  // linke Kante der Side Tabz
+    int view_team_ = 0;      // Battlez-Seite: Team, dessen Gruntz zu sehen sind
     std::map<int32_t, uint16_t> groups_;
     // Zeilen der Statz- und Battlez-Seite: Mitte der Zeile i (Bildpixel) und Breite.
     void draw_statz(Surface& s, const Game& game);

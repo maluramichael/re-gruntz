@@ -43,6 +43,10 @@ Interface | Sidebar: coins, secret letters and time | -
 Interface | Sidebar: tool and toy icons | ui_side_bar_machine_icons
 Interface | Help books with in-game text | ui_help_book
 Interface | In-game menu (pause, restart, quit) | ui_side_bar_game_tab,flow_restart_level
+Interface | Side tabs with arrows: grunt status at the screen edge | ui_side_tabs
+Interface | Grunt Cam follows a grunt | ui_grunt_cam
+Interface | Move the status bar left or right | ui_status_bar_move
+Interface | Minimize and restore the status bar | ui_status_bar_minimize
 
 # Menüs
 Menu | Title screens | feature_menu_title

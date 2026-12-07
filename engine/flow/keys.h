@@ -10,4 +10,5 @@ constexpr int Num0 = 0x60, Num1 = 0x61, Num2 = 0x62, Num3 = 0x63, Num4 = 0x64, N
 constexpr int F1 = 0x70, F2 = 0x71, F3 = 0x72, F5 = 0x74, F8 = 0x77, F9 = 0x78;
 constexpr int BracketLeft = 0xDB, BracketRight = 0xDD, Minus = 0xBD,
               Plus = 0xBB;  // VK_OEM_4, VK_OEM_6, VK_OEM_MINUS, VK_OEM_PLUS
+constexpr int NumAdd = 0x6B, NumSubtract = 0x6D;
 }  // namespace gruntz::key

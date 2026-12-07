@@ -269,6 +269,7 @@
   "toy_yoyo",
   "ui_action_optionz",
   "ui_battlez_page",
+  "ui_grunt_cam",
   "ui_help_book",
   "ui_hotkeys_forts_and_map_points",
   "ui_hotkeys_groups_and_pages",
@@ -279,6 +280,9 @@
   "ui_side_bar_game_tab",
   "ui_side_bar_machine_icons",
   "ui_side_bar_statz_page",
+  "ui_side_tabs",
+  "ui_status_bar_minimize",
+  "ui_status_bar_move",
   "ui_tool_cursor"
  ],
  "progress": {}

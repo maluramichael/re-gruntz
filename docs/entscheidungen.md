@@ -2,6 +2,16 @@
 
 Entscheidungen, die beim Bauen selbst getroffen wurden, mit Begründung. Neueste oben. Wer eine anders haben will, ändert sie; sie sind alle umkehrbar.
 
+## Leiste, Side Tabz, Grunt-Kamera (07.12.2026, Karte 3512)
+
+| Entscheidung | Begründung |
+|---|---|
+| Linksklick auf eine Statz-Zeile oder einen Side Tab wählt den Grunt auch aus, nicht nur zentrieren | Die Hilfe nennt nur das Zentrieren; `Gruntz.exe` wählt dabei aus (statisch gelesen), und die Grunt-Kamera hängt an der Auswahl |
+| In der Pause zentriert der Klick nur | Ein Auswahlbefehl in stehender Zeit ist am Original nicht geprüft |
+| Die Seite der Leiste wird nur bis zum Programmende gemerkt | Das Original merkt sie in der Registry; eine neue Einstellung in `options.ini` bräuchte auch ein Feld im Launcher |
+| Das eingeklappte Bild lässt sich nicht verschieben | Nicht verlangt; das Original kann es |
+| Die Funktion "Sidebar: coins, secret letters and time" bleibt offen | Sie ist weder in der Spielhilfe noch in den Aufnahmen des Originals zu finden, sie bleibt offen statt erfunden zu werden |
+
 ## Mehrspieler über das Netz (07.12.2026, Karte 3440)
 
 | Entscheidung | Begründung |

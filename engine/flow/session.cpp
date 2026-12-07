@@ -330,6 +330,7 @@ void Session::enter_level(const std::string& level_path) {
         for (int& m : setup.max_gruntz) m = opt.battle_max_gruntz;
         level_ = std::make_unique<LevelPlay>(data_, level_path, width_, height_, sink_, side_bar_, &setup);
         level_->set_scroll_speed(frontend_.options().scroll_speed());
+        if (bar_left_) level_->set_bar_pos(SideBar::Pos::Left);
         ++levels_started_;
     } catch (const std::exception& ex) {
         // Kaputtes oder fehlendes Level: zurück ins Menü statt Abbruch.
@@ -468,7 +469,9 @@ void Session::update(int ms, const SessionInput& in) {
             net_idle(ms);
             return;
         }
-        const SideBar::Action bar = level_->bar_input(eff.pointer);
+        const SideBar::Action bar = level_->bar_input(eff.pointer, ms);
+        // Die Seite der Leiste gilt auch für das nächste Level (das Original merkt sie sich, "StatusBar Position").
+        if (level_->side_bar()) bar_left_ = level_->side_bar()->pos() == SideBar::Pos::Left;
         if (bar == SideBar::Action::Quit) {
             // Ob das Original auch hier nachfragt, ist nicht geprüft.
             leave_level(false);
@@ -509,6 +512,7 @@ void Session::update(int ms, const SessionInput& in) {
         li.keys = eff.keys;
         li.ctrl = eff.ctrl;
         level_->update(ms, li);
+        if (level_->side_bar()) bar_left_ = level_->side_bar()->pos() == SideBar::Pos::Left;  // auch nach [ und ]
         for (const std::string& r : level_->take_requests()) {
             if (r == "save")
                 save_game();
@@ -589,7 +593,7 @@ bool Session::locate(const ScriptStep& step, int& x, int& y) {
             // Im Level: Knöpfe und Reiter der Seitenleiste ("PAUSE", "QUIT", "TAB:GAMETAB").
             if (level_ && !frontend_.over_level()) {
                 if (level_->quit_dialog()) return level_->quit_dialog_button(step.text, x, y);
-                return level_->side_bar() && level_->side_bar()->button_center(step.text, level_->play_w(), x, y);
+                return level_->side_bar() && level_->side_bar()->button_center(step.text, level_->bar_x(), x, y);
             }
             if (!frontend_.button_center(step.text, x, y)) return false;
             // Knöpfe liegen in 640x480, das Frontend zeichnet diese Fläche mittig.

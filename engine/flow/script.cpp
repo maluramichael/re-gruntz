@@ -42,7 +42,7 @@ const Command kCommands[] = {
     {"tile", ScriptStep::Kind::Tile, 2, false},         {"rtile", ScriptStep::Kind::RightTile, 2, false},
     {"cam", ScriptStep::Kind::Camera, 2, false},        {"shot", ScriptStep::Kind::Shot, 0, true},
     {"quit", ScriptStep::Kind::Quit, 0, false},         {"teleport", ScriptStep::Kind::Teleport, 2, false},
-    {"give", ScriptStep::Kind::Give, 0, true},
+    {"give", ScriptStep::Kind::Give, 0, true},          {"key", ScriptStep::Kind::Key, 1, false},
 };
 
 }  // namespace
@@ -91,14 +91,18 @@ std::vector<ScriptStep> parse_script(const std::string& text) {
         const Command* cmd = nullptr;
         for (const Command& c : kCommands)
             if (name == c.name) cmd = &c;
-        if (!cmd) throw std::runtime_error(where + ": unbekannter Befehl \"" + name + "\"");
+        if (!cmd)
+            throw std::runtime_error(std::string(where).append(": unbekannter Befehl \"").append(name).append("\""));
         step.kind = cmd->kind;
         std::vector<std::string> args;
         for (std::string w; words >> w;) args.push_back(w);
         const size_t expected = size_t(cmd->numbers) + (cmd->text ? 1 : 0);
-        if (args.size() != expected)
-            throw std::runtime_error(where + ": \"" + name + "\" erwartet " + std::to_string(expected) +
-                                     " Werte, nicht " + std::to_string(args.size()));
+        if (args.size() != expected) {
+            std::string why = where;
+            why.append(": \"").append(name).append("\" erwartet ").append(std::to_string(expected));
+            why.append(" Werte, nicht ").append(std::to_string(args.size()));
+            throw std::runtime_error(why);
+        }
         for (int i = 0; i < cmd->numbers; ++i)
             if (!parse_int(args[size_t(i)], step.v[i]))
                 throw std::runtime_error(where + ": \"" + args[size_t(i)] + "\" ist keine Zahl");
@@ -184,6 +188,11 @@ void ScriptPlayer::expand(const ScriptStep& s, std::deque<Micro>& out) const {
             m.op = Micro::Op::Quit;
             out.push_back(m);
             break;
+        case ScriptStep::Kind::Key:
+            m.op = Micro::Op::Key;
+            m.step = s;
+            out.push_back(m);
+            break;
         case ScriptStep::Kind::Teleport:
         case ScriptStep::Kind::Give:
             m.op = Micro::Op::Action;
@@ -232,6 +241,8 @@ ScriptFrame ScriptPlayer::frame(int32_t now_ms, const Locator& locate) {
             f.shots.push_back(m.step.text);
         } else if (m.op == Micro::Op::Quit) {
             f.quit = true;
+        } else if (m.op == Micro::Op::Key) {
+            f.keys.push_back(m.step.v[0]);
         } else if (m.op == Micro::Op::Action) {
             f.actions.push_back(m.step);
         }

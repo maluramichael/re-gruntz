@@ -146,6 +146,7 @@ private:
     int width_, height_;
     bool blur_borders_ = true;
     bool side_bar_ = true;
+    bool bar_left_ = false;  // Leiste links, über Level hinweg (nicht über Programmstarts)
     SoundSink* sink_;
     SpriteCache sprites_;  // Bilder des Frontends; jedes Level hat einen eigenen Speicher
     Frontend frontend_;

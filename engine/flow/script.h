@@ -12,6 +12,7 @@
 //   rclick x y          Rechtsklick (laufen)
 //   drag x0 y0 x1 y1    Rahmen mit links aufziehen
 //   esc                 Esc drücken und loslassen
+//   key CODE            Taste im Level (Windows-Tastencode als Zahl, flow/keys.h: 219 '[', 221 ']', 189 '-', 187 '+')
 //   button ID           Linksklick auf einen Menüknopf ("SINGLEPLAYER", "QUICKSTART", "STAGE1" ...)
 //                       oder im Level auf die Seitenleiste ("PAUSE", "QUIT", Reiter "TAB:GAMETAB" ...)
 //   grunt N             Linksklick auf den N-ten eigenen Grunt (1 = erster)
@@ -50,7 +51,8 @@ struct ScriptStep {
         Shot,
         Quit,
         Teleport,
-        Give
+        Give,
+        Key
     };
     int32_t time_ms = 0;
     Kind kind = Kind::Move;
@@ -67,6 +69,7 @@ std::vector<ScriptStep> parse_script(const std::string& text);
 struct ScriptFrame {
     PointerInput pointer;
     bool escape = false;
+    std::vector<int> keys;  // in diesem Bild gedrückt
     bool camera = false;
     int cam_x = 0, cam_y = 0;
     std::vector<std::string> shots;     // nach dem Zeichnen speichern
@@ -89,7 +92,7 @@ public:
 
 private:
     struct Micro {
-        enum class Op { State, Locate, Camera, Shot, Quit, Action };
+        enum class Op { State, Locate, Camera, Shot, Quit, Action, Key };
         Op op = Op::State;
         PointerInput pointer;
         bool escape = false;

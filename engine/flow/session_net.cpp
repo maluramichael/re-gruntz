@@ -255,6 +255,7 @@ void Session::enter_net_level() {
         match_->reject(net::Reason::Map);
         return;
     }
+    if (bar_left_) level_->set_bar_pos(SideBar::Pos::Left);  // reine Anzeige, bleibt auf diesem Rechner
     for (int t = 0; t < net::kSeats; ++t)
         level_->set_team_name(
             t, lobby.seats[t].kind == net::SeatKind::Human ? lobby.seats[t].name : std::string(kComputerNames[t]));

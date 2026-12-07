@@ -83,10 +83,16 @@ public:
     int cam_x() const { return int(cam_x_); }
     // Scrollen mit Tasten und Bildrand in Pixeln je Sekunde (Optionen, GameOptions::scroll_speed).
     void set_scroll_speed(double px_per_s) { scroll_speed_ = px_per_s; }
-    // Breite des Spielfelds in Bildpixeln (ohne Seitenleiste).
-    int play_w() const { return bar_ ? (std::max)(0, view_w_ - SideBar::kWidth) : view_w_; }
-    // Maus an die Seitenleiste (jedes Bild, auch in der Pause); None ohne Leiste.
-    SideBar::Action bar_input(const PointerInput& p);
+    // Breite des Spielfelds in Bildpixeln (ohne Seitenleiste), seine linke Kante und die der Leiste. cam_x ist die
+    // Weltstelle der linken Kante des Spielfelds.
+    int play_w() const { return bar_shown() ? (std::max)(0, view_w_ - SideBar::kWidth) : view_w_; }
+    int play_x() const { return bar_shown() && bar_->pos() == SideBar::Pos::Left ? SideBar::kWidth : 0; }
+    int bar_x() const { return bar_ && bar_->pos() == SideBar::Pos::Left ? 0 : view_w_ - SideBar::kWidth; }
+    // Leiste rechts, links oder eingeklappt (Karte 3512); die Bildmitte bleibt an derselben Weltstelle. Reine Anzeige.
+    void set_bar_pos(SideBar::Pos pos);
+    // Maus an die Seitenleiste, die Side Tabz und das eingeklappte Bild (jedes Bild, auch in der Pause); None ohne
+    // Leiste. ms: Uhr für den Doppelklick.
+    SideBar::Action bar_input(const PointerInput& p, int ms = 0);
     SideBar* side_bar() { return bar_.get(); }
     // Pause (die Session hält das Spiel an): "Game Paused" über dem Spielfeld, Knopf "Resume Game" (Karte 3465).
     void set_paused(bool on) {
@@ -184,6 +190,16 @@ public:
     }
 
 private:
+    bool bar_shown() const { return bar_ && bar_->pos() != SideBar::Pos::Hidden; }
+    // Liegt die Bildstelle im Spielfeld (nicht auf Leiste oder Side Tab)?
+    bool in_play(int x, int y) const;
+    int screen_left() const { return cam_x() - play_x(); }  // Weltstelle von Bildpixel x = 0
+    void to_world(int x, int y, int& wx, int& wy) const { surface_to_world(x, y, screen_left(), cam_y(), wx, wy); }
+    int32_t own_grunt_at(int wx, int wy) const;
+    void start_grunt_cam(int32_t grunt_id);
+    void follow_grunt();  // jedes Bild nach dem Spiel
+    void grunt_clicked(const SideBar::GruntClick& c);
+    void draw_grunt_cam(Surface& target);
     struct AniInfo {
         bool ok = false;
         Animation anim;
@@ -269,7 +285,12 @@ private:
     int fort_index_ = -1;
     std::vector<std::pair<int, int>> map_points_;  // Weltpixel der Bildmitte
     int map_point_ = -1;
-    int32_t follow_id_ = 0;
+    int32_t follow_id_ = 0;    // Grunt-Kamera
+    int64_t follow_ms_ = 0;    // seit wann (im Netzspiel kommt die Auswahl erst später an)
+    int64_t bar_ms_ = 0;       // Uhr der Leiste, läuft auch in der Pause
+    int32_t click_grunt_ = 0;  // letzter Linksklick auf einen eigenen Grunt (Doppelklick: Side Tab)
+    int click_x_ = 0, click_y_ = 0;
+    int64_t click_ms_ = 0;
     int grab_slot_ = -1;
     bool grab_baked_ = false;     // gebackener Grunt am Zeiger (Ofen oder Ziffernblock 0)
     int grab_oven_ = -1;          // aus welchem Ofen, -1: erster voller
@@ -281,7 +302,8 @@ private:
     void draw_range_line(Surface& target);
     void draw_cursor(Surface& target);
     void handle_keys(const LevelInput& in);
-    void center_on(int wx, int wy);
+    void center_on(int wx, int wy);  // beendet die Grunt-Kamera
+    void center_on_selection();
     void assign_group(int n);
     void select_group(int n);
     void refresh_group_display();

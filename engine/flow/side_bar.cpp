@@ -60,10 +60,10 @@ int slot_dy(int i) {
 // Statz- und Battlez-Seite (Karte 3441): Bilder aus TABZ/STATZTAB (Zeile 80 x 18: vier Plätze zu 20 Pixeln) und
 // MULTIPLAYERTAB (Zeile 60 x 18, drei Plätze). SMALLICONZ: 1 bis 22 Werkzeuge in der Reihenfolge von Pickup.ts, 23 bis
 // 32 Spielzeuge, 33 bis 35 dunkle Plätze, 36 grüner, 37 gelber, 38 roter Kopf, 39 Totenkopf, 41 bis 49 Ziffern 1 bis 9,
-// 50 Stern. Statz: 15 Zeilen ab dy -31 im Abstand 18, links daneben ARROW Bild 4 (am Original gemessen). Die Zeilen der
-// Battlez-Seite und die Schadensgrenzen für Grün, Gelb und Rot sind eigene Wahl.
+// 50 Stern. Statz: 15 Zeilen ab dy -31 im Abstand 18, links daneben ARROW (am Original gemessen). Die Zeilen der
+// Battlez-Seite sind eigene Wahl.
 constexpr int kStatzRowStep = 18, kStatzFirstY = -31, kBattleRowStep = 19, kBattleFirstY = 100, kBattleRows = 13;
-constexpr int kStatzArrowX = -58, kStatzArrowFrame = 4;
+constexpr int kStatzArrowX = -58;
 constexpr int kIconTool0 = 1, kIconToy0 = 23, kIconSlot0 = 33, kIconHeadGreen = 36, kIconSkull = 39, kIconDigit0 = 40,
               kIconStar = 50;
 const char* const kStatzTools[] = {"BOMB",   "BOOMERANG",    "BRICK",  "CLUB",    "GAUNTLETZ", "GLOVEZ",
@@ -72,6 +72,11 @@ const char* const kStatzTools[] = {"BOMB",   "BOOMERANG",    "BRICK",  "CLUB",  
                                    "WAND",   "WARPSTONE",    "WELDER", "WINGZ"};
 const char* const kStatzToys[] = {"BABYWALKER", "BEACHBALL", "BIGWHEEL", "GOKART",    "JACKINTHEBOX",
                                   "JUMPROPE",   "POGOSTICK", "SCROLL",   "SQUEAKTOY", "YOYO"};
+// Grenzen aus Gruntz.exe (FUN_004e9980, Leben dort 0 bis 100, hier 0 bis 20): ab 80 grün, ab 40 gelb, darunter rot.
+int head_icon(int health, bool alive) {
+    if (!alive || health <= 0) return kIconSkull;
+    return health >= 16 ? kIconHeadGreen : health >= 8 ? kIconHeadGreen + 1 : kIconHeadGreen + 2;
+}
 int tool_icon(const std::string& tool) {
     for (int i = 0; i < 22; ++i)
         if (tool.compare(0, std::char_traits<char>::length(kStatzTools[i]), kStatzTools[i]) == 0) return kIconTool0 + i;
@@ -82,6 +87,27 @@ int toy_icon(const std::string& toy) {
         if (toy == kStatzToys[i]) return kIconToy0 + i;
     return 0;
 }
+// Karte 3512, aus Gruntz.exe (statisch gelesen). ARROW: Bild je Seite der Leiste und Zustand (FUN_004ea220/2a0).
+constexpr int kArrowLeftFrame = 1, kArrowRightFrame = 4, kArrowW = 24, kRowHalfH = 9;
+// Knöpfe neben der Überschrift, Ecke relativ zur linken Kante der Leiste, je 12 x 12 (FUN_004fff10; die Höhe von
+// Einklappen am Bild in MAINBAR abgelesen).
+struct BarButton {
+    const char* name;
+    int x, y;
+    SideBar::Pos pos;
+};
+const BarButton kBarButtons[] = {{"BARLEFT", 124, 173, SideBar::Pos::Left},
+                                 {"BARRIGHT", 138, 173, SideBar::Pos::Right},
+                                 {"BARMIN", 131, 187, SideBar::Pos::Hidden}};
+constexpr int kBarButtonSize = 12;
+// Side Tab i: 28 x 17 ab Höhe 200 + 18 i, der Kopf einen Pixel zur Leiste hin (FUN_005051a0, FUN_004e9af0).
+constexpr int kSideTabY = 200, kSideTabH = 17;
+// Eingeklappt: STATUSBARSPRITE (64 x 40) um (Breite - 69, Höhe - 48) (FUN_00504f00; dass die Stelle die Mitte ist, ist
+// vermutet).
+const char kRestoreSprite[] = "GAME/IMAGEZ/STATUSBARSPRITE";
+constexpr int kRestoreDx = 69, kRestoreDy = 48, kRestoreW = 64, kRestoreH = 40;
+// Ziele des Doppelklicks.
+constexpr int kTargetRow = 0, kTargetTab = 100, kTargetRestore = 200;
 // Fünf Öfen untereinander, Schredder unten (zwei Bilder übereinander).
 constexpr int kOvenX = -32, kOvenY = -7, kOvenStep = 54, kTopShredderY = 214, kBottomShredderY = 228;
 constexpr int kChipStartY = 38;  // Chips fallen von hier auf ihren Platz (Dizgruntled tween)
@@ -113,8 +139,73 @@ bool SideBar::hit(const std::string& path, int dx, int dy, int x, int y) {
     return x >= x0 && y >= y0 && x < x0 + sp->width && y < y0 + sp->height;
 }
 
+void SideBar::set_pos(Pos p) {
+    if (p == pos_) return;
+    if (p == Pos::Hidden) {
+        restore_ = pos_;
+        drag_slot_ = drop_slot_ = oven_press_ = -1;
+    }
+    pos_ = p;
+}
+
+bool SideBar::double_click(int target, int64_t now_ms) {
+    const bool twice = target == last_target_ && now_ms - last_press_ms_ <= kDoubleClickMs;
+    last_target_ = twice ? -1 : target;
+    last_press_ms_ = now_ms;
+    return twice;
+}
+
+int SideBar::side_tab_x() const {
+    return pos_ == Pos::Left ? left_ + kWidth : left_ - kSideTabW;
+}
+
+int SideBar::side_tab_at(int x, int y) const {
+    if (pos_ == Pos::Hidden) return -1;
+    const int x0 = side_tab_x();
+    if (x < x0 || x >= x0 + kSideTabW || y < kSideTabY) return -1;
+    const int row = (y - kSideTabY) / kStatzRowStep;
+    if (row >= kStatzRows || (y - kSideTabY) % kStatzRowStep >= kSideTabH) return -1;
+    return open_[size_t(row)] ? row : -1;
+}
+
+int SideBar::statz_row_of(int32_t grunt_id) const {
+    for (int i = 0; i < kStatzRows; ++i)
+        if (grunt_id && rows_[size_t(i)] == grunt_id) return i;
+    return -1;
+}
+
+void SideBar::toggle_side_tab(int row, const Game& game) {
+    if (row < 0 || row >= kStatzRows) return;
+    GruntInfo g;
+    const bool open = !open_[size_t(row)];
+    if (open && !(rows_[size_t(row)] && game.grunt(rows_[size_t(row)], g))) return;
+    open_[size_t(row)] = open;
+    if (tab_ == Tab::Statz) toggle_sound_ = true;  // FUN_00504f90: Ton nur auf der Statz-Seite
+}
+
 bool SideBar::button_center(const std::string& name, int left, int& x, int& y) {
     left_ = left;
+    for (const BarButton& b : kBarButtons)
+        if (name == b.name) {
+            x = left + b.x + kBarButtonSize / 2;
+            y = b.y + kBarButtonSize / 2;
+            return true;
+        }
+    if (name == "RESTORE") {
+        x = view_w_ - kRestoreDx;
+        y = view_h_ - kRestoreDy;
+        return true;
+    }
+    if (name.compare(0, 6, "ARROW:") == 0) {
+        x = left + kMidX + kStatzArrowX;
+        y = bar_row_y(std::atoi(name.c_str() + 6), true);
+        return true;
+    }
+    if (name.compare(0, 8, "SIDETAB:") == 0) {
+        x = side_tab_x() + kSideTabW / 2;
+        y = bar_row_y(std::atoi(name.c_str() + 8), true);
+        return true;
+    }
     // "BAR:<n>": n-te Gruntzeile (ab 0) der Statz- bzw. Battlez-Seite, "HEAD:<team>": Warlord-Kopf der Battlez-Seite.
     if (name.compare(0, 4, "BAR:") == 0) {
         x = left + kMidX;
@@ -187,15 +278,18 @@ void SideBar::sync(const Game& game) {
             free_row = std::find_if(rows_.begin(), rows_.end(), [&](int32_t r) { return game.fallen(r); });
         if (free_row == rows_.end()) break;
         *free_row = id;
+        open_[size_t(free_row - rows_.begin())] = false;
+    }
+    // Ein Side Tab geht mit seinem Grunt zu (FUN_004e9980).
+    for (int i = 0; i < kStatzRows; ++i) {
+        GruntInfo g;
+        if (open_[size_t(i)] && !(rows_[size_t(i)] && game.grunt(rows_[size_t(i)], g))) open_[size_t(i)] = false;
     }
 }
 
 void SideBar::put_grunt(Surface& s, int32_t head_x, int y, int tool_x, int health, bool alive, const std::string& tool,
                         const std::string& toy) {
-    const int head = !alive        ? kIconSkull
-                     : health > 13 ? kIconHeadGreen
-                     : health > 6  ? kIconHeadGreen + 1
-                                   : kIconHeadGreen + 2;
+    const int head = head_icon(health, alive);
     put(s, "TABZ/STATZTAB/SMALLICONZ", head, head_x, y);
     if (const int t = tool_icon(tool)) put(s, "TABZ/STATZTAB/SMALLICONZ", t, tool_x, y);
     if (const int t = toy_icon(toy)) put(s, "TABZ/STATZTAB/SMALLICONZ", t, tool_x + 20, y);
@@ -207,7 +301,9 @@ void SideBar::draw_statz(Surface& s, const Game& game) {
     for (int row = 0; row < kStatzRows; ++row) {
         const int y = bar_row_y(row, true) - kMidY;
         // Leere Zeile: linkes Ende, zweimal Mitte, rechtes Ende; links davor der Pfeil des Seitenreiters.
-        put(s, "TABZ/STATZTAB/ARROW", kStatzArrowFrame, kStatzArrowX, y);
+        // Der Pfeil zeigt zum Spielfeld, offen zurück.
+        const bool points_left = (pos_ == Pos::Left) != open_[size_t(row)];
+        put(s, "TABZ/STATZTAB/ARROW", points_left ? kArrowLeftFrame : kArrowRightFrame, kStatzArrowX, y);
         put(s, "TABZ/STATZTAB/SMALLICONZ", kIconSlot0, -30, y);
         put(s, "TABZ/STATZTAB/SMALLICONZ", kIconSlot0 + 1, -10, y);
         put(s, "TABZ/STATZTAB/SMALLICONZ", kIconSlot0 + 1, 10, y);
@@ -246,20 +342,69 @@ void SideBar::draw_battle_bars(Surface& s, const Game& game, int team) {
     }
 }
 
-SideBar::Action SideBar::update(const PointerInput& p, int left, const Game& game) {
+void SideBar::draw_side_tabs(Surface& s, const Game& game) {
+    if (pos_ == Pos::Hidden) return;
+    sync(game);
+    const bool right = pos_ == Pos::Right;
+    const int cx = side_tab_x() + kSideTabW / 2;
+    for (int row = 0; row < kStatzRows; ++row) {
+        GruntInfo g;
+        if (!open_[size_t(row)] || !game.grunt(rows_[size_t(row)], g)) continue;
+        const int y = bar_row_y(row, true);
+        if (const Sprite* sp = img(right ? "TABZ/STATZTAB/TABONLEFT" : "TABZ/STATZTAB/TABONRIGHT"))
+            s.blit_anchored(*sp, cx, y);
+        if (const Sprite* sp = img("TABZ/STATZTAB/SMALLICONZ", head_icon(g.health, g.alive)))
+            s.blit_anchored(*sp, cx + (right ? 1 : -1), y);
+    }
+}
+
+void SideBar::draw_restore(Surface& s) {
+    if (const Sprite* sp = img(kRestoreSprite)) s.blit_anchored(*sp, view_w_ - kRestoreDx, view_h_ - kRestoreDy);
+}
+
+SideBar::Action SideBar::update(const PointerInput& p, int left, const Game& game, int64_t now_ms) {
     left_ = left;
     sync(game);
     mouse_x_ = p.x;
     mouse_y_ = p.y;
     const bool press = p.left && !was_left_, release = !p.left && was_left_;
+    const bool right_press = p.right && !was_right_;
     was_left_ = p.left;
+    was_right_ = p.right;
+    if (!p.left) holds_left_ = false;
+    if (!p.right) holds_right_ = false;
+    if (pos_ == Pos::Hidden) {
+        const int dx = p.x - (view_w_ - kRestoreDx), dy = p.y - (view_h_ - kRestoreDy);
+        if (press && dx >= -kRestoreW / 2 && dx < kRestoreW / 2 && dy >= -kRestoreH / 2 && dy < kRestoreH / 2) {
+            holds_left_ = true;
+            if (double_click(kTargetRestore, now_ms)) want(restore_);
+        }
+        return Action::None;
+    }
+    if (const int row = side_tab_at(p.x, p.y); row >= 0) {
+        if (press) {
+            holds_left_ = true;
+            click_ = GruntClick{rows_[size_t(row)], true, double_click(kTargetTab + row, now_ms)};
+        }
+        if (right_press) {
+            holds_right_ = true;
+            toggle_side_tab(row, game);
+            cam_stop_ = true;
+        }
+        return Action::None;
+    }
     if (release && drag_slot_ >= 0) {
         drop_slot_ = drag_slot_;
         drop_x_ = p.x;
         drop_y_ = p.y;
         drag_slot_ = -1;
     }
-    if (!press || p.x < left) return Action::None;
+    if (!press || p.x < left || p.x >= left + kWidth) return Action::None;
+    for (const BarButton& b : kBarButtons)
+        if (p.x >= left + b.x && p.x < left + b.x + kBarButtonSize && p.y >= b.y && p.y < b.y + kBarButtonSize) {
+            want(b.pos);
+            return Action::None;
+        }
     for (const TabInfo& t : kTabs)
         if (hit(t.dir, t.dx, kTabY, p.x, p.y)) {
             if (t.tab != Tab::Multiplayer || game.is_battle())
@@ -294,6 +439,14 @@ SideBar::Action SideBar::update(const PointerInput& p, int left, const Game& gam
                     return Action::None;
                 }
         }
+        if (statz)
+            for (int row = 0; row < kStatzRows; ++row) {
+                const int ax = left + kMidX + kStatzArrowX - kArrowW / 2, y = bar_row_y(row, true) - kRowHalfH;
+                if (p.x >= ax && p.x < ax + kArrowW && p.y >= y && p.y < y + 2 * kRowHalfH) {
+                    toggle_side_tab(row, game);
+                    return Action::None;
+                }
+            }
         std::vector<int32_t> ids;
         if (statz)
             ids.assign(rows_.begin(), rows_.end());
@@ -304,7 +457,9 @@ SideBar::Action SideBar::update(const PointerInput& p, int left, const Game& gam
             const int y = bar_row_y(row, statz), half = statz ? 40 : 30;
             if (p.x >= left + kMidX - half && p.x < left + kMidX + half && p.y >= y - 9 && p.y < y + 9) {
                 GruntInfo g;
-                if (ids[size_t(row)] && game.grunt(ids[size_t(row)], g) && g.alive) center_id_ = g.id;
+                // Nur die eigenen Zeilen wählen aus und haben die Grunt-Kamera; die Battlez-Seite zentriert nur.
+                if (ids[size_t(row)] && game.grunt(ids[size_t(row)], g) && g.alive)
+                    click_ = GruntClick{g.id, statz, statz && double_click(kTargetRow + row, now_ms)};
                 return Action::None;
             }
         }
