@@ -1,17 +1,17 @@
-The campaign can be played through again: megaphones hand out their items, the resurrection and rolling ball spells work, and losing the Warpstone fails the level.
+Network play, drawn projectiles and the rest of the original interface.
 
-**Gameplay**
-- Values (powerups, ranged weapons, spell radius, hazards) match the original attribute file.
-- Enemy behaviour, tools, toys, mouse pointer and mouse commands follow the original help.
-- Grunts from the oven can be dragged onto creation points, chips into the shredder.
+**New**
+- Multiplayer over TCP: HOST and JOIN, up to four players, computer opponents in the free places. It is not compatible with the original DirectPlay network game and has only been tried on one machine so far.
+- Rocks, gun hat, nerf gun, welder and boomerang shots are now visible.
+- Side tabs, grunt cam, and a status bar that can be moved and minimized.
+- Toy and wing bars, end of level statistics, WARP letters, menu keys, voice volume, destruct button, five grunt ovens.
+- A code check (format, lint, address sanitizer) now runs on every push.
 
-**Interface**
-- Menus, loading screen, side bar, pause and the quit prompt look and behave like the original.
-- The minimap uses the original colours, computed from your own `Gruntz.exe`.
+**Fixed**
+- `[` and `]` work on German keyboards.
+- After a Battlez match the statistics screen returns to the map list.
 
-**Launcher and testing**
-- Tabs for game, graphics and developer settings; every switch has a control.
-- Speed mode: `-speed`, `-headless`, autopilot, record and replay.
-- Movie picture stays in sync with its sound; ambient sounds survive loading a checkpoint.
+**Changed**
+- The minimap shows average tile colours again. Version 0.2.0 computed the original colours by interpreting functions of your `Gruntz.exe`; that was removed.
 
 You need your own copy of Gruntz. No game data is included. The setup is not signed, so Windows SmartScreen warns on the first start.
