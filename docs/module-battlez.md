@@ -1,6 +1,6 @@
 # Battlez, Flüche und Stoppuhr (Karte 3406)
 
-Stand 06.12.2026. Spiellogik in `engine/game/game_battle.inc` (eingebunden in `Game::Impl`, `game.cpp`), Menü in `engine/frontend`, Darstellung in `engine/flow/level_play.cpp`, Tests in `tests/test_battlez.cpp`. Die Werte stammen aus `Gruntz.exe` 1.01 und aus `GAME/ATTRIBUTEZ.TXT`, nicht aus Dizgruntled (das kennt Battlez nur als Roadmap-Punkt) und nicht aus Messungen auf XP-Testrechner (dort liegt Gruntz 1.00, der Rechner stand beim Bau nicht zur Verfügung).
+Stand 06.12.2026. Spiellogik in `engine/game/game_battle.inc` (eingebunden in `Game::Impl`, `game.cpp`), Menü in `engine/frontend`, Darstellung in `engine/flow/level_play.cpp`, Tests in `tests/test_battlez.cpp`. Die Werte stammen aus `Gruntz.exe` 1.01 und aus `GAME/ATTRIBUTEZ.TXT`, nicht aus Dizgruntled (das kennt Battlez nur als Roadmap-Punkt) und nicht aus Messungen auf dem XP-Testrechner (dort liegt Gruntz 1.00, der Rechner stand beim Bau nicht zur Verfügung).
 
 ## Wie die Zahlen gewonnen wurden
 
@@ -45,7 +45,7 @@ Einzelspieler BATTLEZ listet die Karten aus `GAME/BATTLEZ` (Übung zuerst, dann 
 ## Offen
 
 - Mehrspieler über das Netz ist mit eigenem Lockstep über TCP umgesetzt (Karte 3440, `docs/module-netz.md`). Das Original nutzt DirectPlay (Verbindungsarten Serial, Modem, TcpIp, Ipx).
-- Werte am Original auf XP-Testrechner messen: Dauer der Ausgangs-Animation, GuardPoint-Wirkung, Rollenverteilung der KI, Ziegelfarben in der Grunt-Maschine.
+- Werte am Original auf dem XP-Testrechner messen: Dauer der Ausgangs-Animation, GuardPoint-Wirkung, Rollenverteilung der KI, Ziegelfarben in der Grunt-Maschine.
 - `Team+0x20` und `Team+0x2c` der Exe (Bedeutung widersprüchlich bzw. nicht gefunden): wann ein Team ohne Fortverlust ausscheidet.
 - Speichern und Laden einer Battlez-Partie: der Spielstand trägt das Setup (Gegner, MaxGruntz) noch nicht.
 - Alarm "ALERT - Your Fort is under attack!" (`[Warlordz]`) und die Battlez-Seite der Seitenleiste fehlen.

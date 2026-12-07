@@ -12,7 +12,7 @@
 # Bildspeicher (-shot), dann als JPEG nach docs/images/<name>.jpg. Die Engine muss im Aufnahmemodus deterministisch
 # sein (feste Zeitschritte, fester Zufall), damit dieselbe Szene dasselbe Bild ergibt.
 # Danach steht die Galerie zwischen <!-- gallery:start --> und <!-- gallery:end --> im README (zwei Spalten).
-# -Copy legt die Bilder zusätzlich mit Zeitstempel als Beleg ab (z. B. <bilder>/<repo>/).
+# -Copy legt die Bilder zusätzlich mit Zeitstempel als Beleg ab.
 param([string[]]$Only = @(), [string]$Copy = "", [switch]$Check)
 $ErrorActionPreference = "Stop"
 

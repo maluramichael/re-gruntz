@@ -2,7 +2,7 @@
 
 Stand 07.12.2026. Bis zu vier Spieler spielen eine Battlez-Karte, jeder Platz ist ein Mensch, ein Computer oder leer. Eigenes Lockstep über TCP (Winsock 2). Mit dem Netzspiel des Originals (DirectPlay) ist das nicht kompatibel und soll es nicht sein. Belegt ist vom Original nur der Befund aus Karte 3406: DirectPlay mit Lockstep und Out-of-Sync-Prüfung, Host-Dialog mit Spielername und Spielname, Start-Dialog mit vier Plätzen, Spieler rauswerfen. Alles Weitere hier ist eigene Festlegung.
 
-Geprüft ist es auf Build-Rechner (Windows 11) in einem Prozess und mit zwei Prozessen auf 127.0.0.1. **Nicht geprüft:** zwei Rechner im LAN, XP (XP-Testrechner), die Firewall-Abfrage beim ersten Host, Ruckeln und Verzögerung einer echten Leitung.
+Geprüft ist es unter Windows 11 in einem Prozess und mit zwei Prozessen auf 127.0.0.1. **Nicht geprüft:** zwei Rechner im LAN, Windows XP, die Firewall-Abfrage beim ersten Host, Ruckeln und Verzögerung einer echten Leitung.
 
 ## Bedienung
 
@@ -106,11 +106,11 @@ FNV-1a über Spielzeit, Zufallsgenerator, Aufgabenwarteschlange (Anzahl und lauf
 
 Die Tests lauschen nur auf 127.0.0.1. Die Engine tut das im Hintergrundmodus ebenfalls, erzwungen an der Stelle, die den Port öffnet.
 
-Bilder aus der Engine (`-headless -script`): `<bilder>/re-gruntz/3440/`.
+
 
 ## Offen
 
-- Test mit zwei Rechnern, XP auf XP-Testrechner.
+- Test mit zwei Rechnern, Test unter Windows XP.
 - Die eigene Adresse zeigt die Lobby nicht an.
 - Kein Spielname, keine Suche im LAN, kein Chat (Original: Enter).
 - Name und letzte Adresse merkt sich nur der Launcher (Name und Port), nicht das Spielmenü.

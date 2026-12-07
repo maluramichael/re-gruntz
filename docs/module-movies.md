@@ -7,7 +7,7 @@ Stand 06.12.2026. Eigener Smacker-Decoder (`engine/assets/smacker.{h,cpp}`) und 
 - Auf der CD unter `MOVIEZ/`: `GRUNTZ.FEC` (119.597.073 Byte, 640x480) und `GRUNTZLO.FEC` (50.809.193 Byte, 320x240). Im installierten Spielordner liegen sie nicht. `Gruntz.exe` sucht sie auf dem CD-Laufwerk (Zeichenketten `%c:\MOVIEZ\%s`, `Gruntz.FEC`, `GruntzLo.FEC`, dazu "FEC File Version: %d.%d", "Opened FEC File %s", "Smacker Video Window" und die Smacker-Importe aus `smackw32.dll`).
 - FEC-Kopf: `FEC` 0x01, dann big-endian 1, 3, 1 (Version 1.3) und eine Zahl (HI 21, LO 16). Danach folgt eine verschleierte Tabelle, deren Aufbau nicht ausgewertet ist. Die Smacker-Dateien stehen unverschlüsselt dahinter, mit gut 1 KB Abstand. `find_smacker_movies` sucht deshalb die Köpfe `SMK2`/`SMK4` der Reihe nach und springt jeweils um die Größe aus dem Smacker-Kopf weiter.
 - Inhalt beider Dateien: drei Filme, alle `SMK2` mit 15 Bildern je Sekunde (66,66 ms) und komprimiertem 16-Bit-Stereoton mit 22.050 Hz. Film 0: 587 Bilder (39 s), Film 1: 2017 Bilder (134 s), Film 2: 772 Bilder (51 s). Das LO-Paket ist im ersten Film 10 Bilder länger.
-- Zuordnung nach den Bildern, vermutet: 0 LOGO (Monolith-Logo mit Laser), 1 INTRO (Grunts auf der Wiese), 2 FINAL (Weltraum). Bilder: `<bilder>/re-gruntz/3265/`.
+- Zuordnung nach den Bildern, vermutet: 0 LOGO (Monolith-Logo mit Laser), 1 INTRO (Grunts auf der Wiese), 2 FINAL (Weltraum).
 
 ## Decoder
 
@@ -34,7 +34,7 @@ Nach der öffentlichen Formatbeschreibung (MultimediaWiki "Smacker"). ffmpeg `li
 - `setup_find_movie_source`: GRUNTZ.FEC vor GRUNTZLO.FEC, Orte in der übergebenen Reihenfolge. Von Hand still installiert mit `/movies` (06.12.2026): Kopie nach `MOVIEZ` (119.597.073 Byte), die Engine fand sie neben sich, als der Spielordner keine hatte; Deinstallation entfernte sie wieder.
 - `feature_menu_moviez`: INTRO wählbar, nach 2 s bei Bild 30, Esc führt zurück.
 - Die Filmtests werden übersprungen, wenn die Filmdatei fehlt (CI, XP-Testrechner).
-- Nicht geprüft: Lauf auf XP-Testrechner (XP), Geschwindigkeit des Decoders auf alter Hardware. Angehört wurde der Ton nicht, er ist aber probengleich mit ffmpeg.
+- Nicht geprüft: Lauf unter Windows XP, Geschwindigkeit des Decoders auf alter Hardware. Angehört wurde der Ton nicht, er ist aber probengleich mit ffmpeg.
 
 ## Offen
 

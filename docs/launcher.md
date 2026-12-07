@@ -36,7 +36,7 @@ Jeder Schalter aus `app/options.cpp` und jeder Schlüssel von `gruntz.ini` und `
 
 Nicht eingebaut: `-shot` per `PrintWindow` und ein Kopfbild aus den Spieldaten. Ein Bild des Dialogs lässt sich von außen mit `PrintWindow` auf die Klasse `#32770` aufnehmen, Reiterwechsel per `TCM_SETCURFOCUS` an das Tab-Control (Belege unter `<bilder>/re-gruntz/3463/`).
 
-## Tests (06.12.2026, Build-Rechner)
+## Tests (06.12.2026)
 
 - `launcher_covers_every_switch_and_ini_key`: liest `app/options.cpp`, `display_ini.cpp` und `game_options.cpp` und vergleicht mit den Tabellen des Launchers, mit Gegenprobe; sucht in `engine/` und `app/` nach weiteren Lesestellen und ini-Dateien (Ausnahmen: Spielstand und `progress.ini`).
 - `launcher_command_line_reaches_the_engine`: Kommandozeile mit allen Schaltern, zerlegt mit `CommandLineToArgvW`, gelesen mit dem Parser der Engine.
@@ -45,4 +45,4 @@ Nicht eingebaut: `-shot` per `PrintWindow` und ein Kopfbild aus den Spieldaten. 
 - `launcher_play_starts_engine` (braucht Spieldaten): `-play` mit `.local/game` startet die Engine, Exit 0.
 - Von Hand: Setup still installiert, Startmenü `re-gruntz` zeigt auf den Launcher, `re-gruntz (direct)` auf die Engine mit `-data`; der installierte Launcher findet den Ordner über `GruntzDir` und startet das Spiel; Deinstallation entfernt beide Exes und Verknüpfungen.
 - Am laufenden Dialog (Felder per Fensternachricht gesetzt, Kommandozeile der Engine ausgelesen): unverändert `-data "<ordner>" -quit 2` (das `-quit 2` hängt nur der Testlauf an), mit gefüllten Feldern stehen die Schalter in der Zeile.
-- Nicht geprüft: Bedienung von Hand, Speichern der ini außerhalb des Hintergrundmodus, Start und Aussehen auf XP-Testrechner (XP).
+- Nicht geprüft: Bedienung von Hand, Speichern der ini außerhalb des Hintergrundmodus, Start und Aussehen unter Windows XP.

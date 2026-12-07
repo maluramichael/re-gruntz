@@ -31,9 +31,9 @@ Volle Werte in `setup/game_check.cpp`, gemessen am 05.12.2026. Andere Sprachen u
 - `.github/workflows/build.yml` (Vorlage aus dem Playbook): baut bei jedem Push nach `master` auf `windows-2022`, installiert v141_xp und SDK 7.1A nach, hängt das Setup als Artefakt an. Ein Tag `v*` legt ein GitHub-Release mit dem Setup an.
 - `pwsh -File tools/release.ps1 -Version 0.1.0`: prüft den Stand und setzt das Tag, den Rest macht der Workflow.
 
-## Tests (06.12.2026, Build-Rechner, Windows 11)
+## Tests (06.12.2026, Windows 11)
 
 - `gruntz_test`: `setup_sha256_and_missing` (SHA256 von "abc", leerer Ordner), `setup_known_version` (lokale Daten als 1.01 erkannt), `setup_quiet_exit_codes` (das Setup selbst: leerer Ordner 3, fremde Dateien 2).
 - Ohne Spieldaten: 139 Fälle, 123 übersprungen, 0 Fehler.
 - Von Hand still installiert (`/S /game .local/game`, Exit 0): Ordner mit `re-gruntz.exe` und Setup-Kopie, Apps-Eintrag mit `GruntzDir`, Startmenü-Verknüpfung mit `-data` und eigenem Icon. Die installierte Engine lädt Level 1 und speichert ein Bild. `/S /uninstall` (Exit 0): Ordner, Apps-Eintrag und Startmenü-Ordner weg.
-- Nicht geprüft: Fenster des Setups von Hand, Start auf XP-Testrechner (XP).
+- Nicht geprüft: Fenster des Setups von Hand, Start unter Windows XP.

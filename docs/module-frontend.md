@@ -139,7 +139,7 @@ Vermutet (nicht aus dem Original belegt, Dizgruntled baut das Originalmenü nich
 
 Auf Entwicklungsrechner mit `.local/bin/gruntz.exe -data .local/game -menu <ziel[:KNOPF]> -shot <datei>.bmp -shot-at 2`, umgewandelt nach PNG unter dem Bilderordner (`screenshots` in `.local/machine.json`):
 
-Karte 3264 unter `<bilder>/re-gruntz/3264/`: `optionen.png`, `eigene-level.png`, `hauptmenue.png`. Tests `feature_menu_options`, `feature_menu_custom_levels` (`tests/test_menu_options.cpp`).
+Tests `feature_menu_options`, `feature_menu_custom_levels` (`tests/test_menu_options.cpp`).
 
 `frontend-attract.png`, `frontend-main.png` (Single Player hervorgehoben), `frontend-single.png`, `frontend-questz.png`, `frontend-area3.png`, `frontend-area6.png`, `frontend-training.png`, `frontend-moviez.png`, `frontend-help.png`, `frontend-credits.png`, `frontend-loading.png`, `frontend-booty.png`.
 

@@ -13,7 +13,7 @@ namespace gruntz::setup {
 namespace {
 
 // Bekannte Fassungen, Hashes gemessen am 05.12.2026 mit sha256sum:
-// - 1.00: CD (Gruntz.iso auf Server, GAME/GRUNTZ.EXE und DATA/GRUNTZ.REZ, mit 7z gelesen).
+// - 1.00: CD (Gruntz.iso, GAME/GRUNTZ.EXE und DATA/GRUNTZ.REZ, mit 7z gelesen).
 // - 1.01: Patch 1_Gruntz101-eng (Gruntz.exe, dazu GRUNTZ.ZZZ), REZ unverändert von der CD.
 // Weitere Fassungen (z. B. andere Sprachen) kommen hinzu, sobald jemand seine Hashes aus dem Setup-Fenster schickt.
 struct KnownVersion {

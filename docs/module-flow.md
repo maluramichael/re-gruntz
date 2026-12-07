@@ -79,7 +79,7 @@ Grunt aus dem Ofen ("The Gruntz Page"): Drücken auf einen vollen Ofen nimmt ihn
 
 Schredder ("The Shredderz"): einen Chip der Maschine ziehen und über dem Schredder loslassen (`Game::discard_slot`). Die Bilder des Schredders laufen noch nicht.
 
-Prüfung: `tests/test_mouse.cpp`. Bilder: `<bilder>/re-gruntz/3454/`.
+Prüfung: `tests/test_mouse.cpp`.
 
 ## Tastenbelegung im Level (Karte 3442)
 
@@ -145,7 +145,7 @@ Abweichungen und Offenes:
 - Offene Side Tabz stehen nicht im Spielstand.
 - Doppelklickzeit 500 ms (Vorgabe von Windows) und die Mitte als Bezugspunkt von `STATUSBARSPRITE` sind vermutet. Am laufenden Original ist nichts davon beobachtet.
 
-Prüfung: `tests/test_status_bar.cpp` (`ui_side_tabs`, `ui_grunt_cam`, `ui_status_bar_move`, `ui_status_bar_minimize`). Bilder: `<bilder>/re-gruntz/3512/`.
+Prüfung: `tests/test_status_bar.cpp` (`ui_side_tabs`, `ui_grunt_cam`, `ui_status_bar_move`, `ui_status_bar_minimize`).
 
 Prüfung: `tests/test_side_bar.cpp` (`ui_side_bar_game_tab`: Reiter, Pause an und aus, Spielzeit, Ziehen über der Leiste, Quit; `ui_side_bar_machine_icons`: Chip der Schaufel nach dem Megaphon; `ui_side_bar_chip_drag`: fallender Chip noch nicht greifbar, Greifen und Ablegen; `ui_tool_cursor`: Zeigerwahl und Zeichnen über der Leiste; `ui_help_book`: Stringtabelle, Hilfetext nach 1160 ms, Spiel steht, Klick schließt; `ui_minimap`: keine Karte auf Game, Lage, Farben, Rahmen, Klick setzt den Ausschnitt). `tests/test_minimap_colors.cpp`: Interpreter an eigenem Code (`x86_mini_own_code`), Suche und Rückfälle an einer erfundenen Exe (`exe_minimap_made_exe`), beides ohne Spieldaten; `ui_minimap_exe_colors` mit der echten Exe, Wert für Wert nur mit der lokalen Datei `.local/minimap-ref.txt` (an 1.01: 4000 Werte, keine Abweichung). Gegen eine Aufnahme des Originals stimmt die Karte von Level 1 bis auf die 16-Bit-Rundung (höchstens 6 Stufen je Anteil); Gebiet 2 bis 8 sind nicht mit Aufnahmen verglichen. Bilder: `<bilder>/re-gruntz/3263/`, Vergleich mit dem Original `<bilder>/re-gruntz/3465/`.
 
@@ -188,7 +188,7 @@ Level 1 ganz per Skript (nach der Reihenfolge von `game_win_level1`): `integrati
 - ANI-Ereignisse der Levelobjekte (Vögel, Fallen, Warlord) werden nicht abgespielt, nur die der Grunts.
 - Seitenleiste ohne Statz-Werte; offene Punkte zur Maus unter "Linksklick und Mauszeiger".
 - Nach Niederlage gibt es kein "Nochmal", der Bootybildschirm kommt wie nach einem Sieg.
-- Laden blockiert die Schleife, ist aber kurz: `LevelPlay` samt erstem Bild braucht für das langsamste der 54 Level (AREA8 LEVEL32) 23 ms auf Build-Rechner (gemessen 06.12.2026, Karte 3268). Der Ladebalken füllt sich vorher zeitgesteuert über 1500 ms; geladen wird erst nach dem Klick, das Original lädt davor. Ein Lade-Thread lohnt sich daher nicht; auf XP-Testrechner (XP) ist die Zeit nicht gemessen.
+- Laden blockiert die Schleife, ist aber kurz: `LevelPlay` samt erstem Bild braucht für das langsamste der 54 Level (AREA8 LEVEL32) 23 ms unter Windows 11 (gemessen 06.12.2026, Karte 3268). Der Ladebalken füllt sich vorher zeitgesteuert über 1500 ms; geladen wird erst nach dem Klick, das Original lädt davor. Ein Lade-Thread lohnt sich daher nicht; unter Windows XP ist die Zeit nicht gemessen.
 
 ## Speed-Modus zum Prüfen (Karte 3447)
 
