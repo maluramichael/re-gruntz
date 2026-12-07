@@ -616,7 +616,9 @@ struct Game::Impl {
     uint32_t slot_time[4][12] =
         {};  // Levelzeit, zu der der Gegenstand in den Platz kam (Seitenleiste lässt ihn fallen)
     // Archivwissen
-    std::set<std::string> wav_paths;
+    // Alle WAV-Pfade der Archive, nach dem Laden unveränderlich und deshalb geteilt wie rules: tausende Zeichenketten
+    // je Schnappschuss kosteten sonst fast die ganze Zeit und den ganzen Speicher einer Kopie.
+    std::shared_ptr<const std::set<std::string>> wav_paths = std::make_shared<std::set<std::string>>();
     std::map<std::string, std::string> item_images;
     size_t missing = 0;
 
@@ -669,7 +671,7 @@ struct Game::Impl {
     }
     // Ton nur, wenn die Datei existiert (sonst zählt missing).
     bool wav_ok(const std::string& path) {
-        if (wav_paths.count(path)) return true;
+        if (wav_paths->count(path)) return true;
         ++missing;
         return false;
     }
@@ -3942,13 +3944,15 @@ struct Game::Impl {
 
     // ---- Aufbau ----
     void build_asset_index(const GameData& data) {
+        auto waves = std::make_shared<std::set<std::string>>();
         for (const RezArchive* a : {&data.rez(), data.voices()}) {
             if (!a) continue;
             for (const RezEntry& e : a->entries()) {
                 const std::string& p = e.path;
-                if (p.size() > 4 && p.compare(p.size() - 4, 4, ".WAV") == 0) wav_paths.insert(p);
+                if (p.size() > 4 && p.compare(p.size() - 4, 4, ".WAV") == 0) waves->insert(p);
             }
         }
+        wav_paths = std::move(waves);
         // Bildersätze der Gegenstände: GAME/IMAGEZ/INGAMEICONZ/<ART>/<NAME>/FRAMEnnn.PID oder .../<NAME>.PID.
         const std::string prefix = "GAME/IMAGEZ/INGAMEICONZ/";
         for (const RezEntry& e : data.rez().entries()) {
