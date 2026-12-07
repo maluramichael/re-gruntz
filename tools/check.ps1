@@ -3,22 +3,30 @@
 #   pwsh -File tools/check.ps1 -Full           dazu die Leckprüfung, Tests mit Spieldaten, wenn vorhanden (CI)
 #   pwsh -File tools/check.ps1 -Fix            formatiert alle Dateien
 #   pwsh -File tools/check.ps1 -Only format,tidy [-All]     einzelne Schritte; -All: Lint über alle Dateien
-#   -Base <ref>   womit "geändert" verglichen wird (Vorgabe origin/master)
+#   -Base <ref>   womit "geändert" verglichen wird (Vorgabe: der zuletzt gepushte Stand des Zweigs, sonst origin/master)
 # Alle Werkzeuge kommen aus Visual Studio 2022 (clang-format, clang-tidy, Ninja, v143 mit ASan), nichts aus dem PATH,
 # damit lokal und auf GitHub dieselben Fassungen laufen. Prüf-Builds liegen in .local/build-check (höchstens 4 Jobs).
 # Vorlage: re-playbook/templates/tools/check.ps1. Im Projekt nur den Block "Projekt" anpassen.
-param([string[]]$Only = @(), [switch]$Full, [switch]$Fix, [switch]$All, [string]$Base = "origin/master")
+param([string[]]$Only = @(), [switch]$Full, [switch]$Fix, [switch]$All, [string]$Base = "")
 $ErrorActionPreference = "Stop"
 
 # Projekt
 $Arch = "x86"                          # x64 für Projekte ohne XP-Ziel
 $Folders = "engine|app|launcher|setup|tests|common"   # eigener Code
+$Extensions = "c|cpp|h|inc"                # inc: engine/game/game_battle.inc
 $TestExe = ".local/bin-{0}/gruntz_test.exe"   # {0} = asan oder leak; alle Exes der Prüf-Builds liegen dort (ReCheck.cmake)
 $DataDir = ".local/game"               # Spielordner; nur mit -Full, sonst laufen die Tests ohne Spieldaten
-$BackgroundEnv = "GRUNTZ_BACKGROUND"   # Abschnitt 18
+$TestArgs = @("{data}")                # gruntz_test <spielverzeichnis> [filter]
+                                       # {data} = Spielordner. Eigener Testrahmen: ACHTUNG, ist das erste Argument dort
+                                       # ein Filter, läuft nichts und alles ist grün. Dann z. B. @("--data", "{data}").
+$BackgroundEnv = "GRUNTZ_BACKGROUND"    # Abschnitt 18
 $CmakeArgs = @()
 # Speichergrenze des Testprogramms (tests/mem_limit.h): ASan braucht mit Spieldaten 3072 MB.
 if (-not $env:GRUNTZ_TEST_MEM_MB) { $env:GRUNTZ_TEST_MEM_MB = "3072" }
+$DataEnv = ""                          # eigener Testrahmen: Spielordner als Umgebungsvariable (nur mit -Full gesetzt)
+$BuildTarget = ""                      # nur dieses Ziel bauen (z. B. das Testprogramm), leer = alles
+$AsanOptions = ""                      # z. B. "quarantine_size_mb=32"; nie continue_on_error=1 (endet mit 0)
+$TidySkip = ""                         # Muster für Dateien ohne Lint (Hook-Nachbauten), z. B. "^src/.*/game/"
 
 $repo = Split-Path -Parent $PSScriptRoot
 Set-Location $repo
@@ -32,7 +40,7 @@ $llvm = "$vs\VC\Tools\Llvm\x64\bin"
 if (-not (Test-Path "$llvm\clang-tidy.exe")) { throw "clang-format/clang-tidy fehlen (Visual-Studio-Komponente 'C++ Clang tools for Windows')" }
 
 $steps = if ($Fix) { @("format") } elseif ($Only.Count) { $Only -split "," } elseif ($Full) { @("format", "tidy", "asan", "leak") } else { @("format", "tidy", "asan") }
-$sources = @(git ls-files --cached --others --exclude-standard | Where-Object { $_ -match "^($Folders)/.*\.(c|cpp|h|inc)$" -and (Test-Path $_) })  # inc: engine/game/game_battle.inc
+$sources = @(git ls-files --cached --others --exclude-standard | Where-Object { $_ -match "^($Folders)/.*\.($Extensions)$" -and (Test-Path $_) })
 if (-not $sources) { throw "keine Quelldateien unter $Folders" }
 
 function Import-VcEnv {
@@ -63,7 +71,8 @@ function Invoke-Tests([string]$mode) {
 	$gate = [System.Threading.Semaphore]::new(2, 2, "re-build")
 	$null = $gate.WaitOne()
 	# -k 0: alle Fehler eines Laufs zeigen, nicht nur den ersten.
-	try { & $script:cmakeExe --build $dir -j 4 -- -k 0 | Out-Host; $built = $LASTEXITCODE }
+	$target = if ($BuildTarget) { @("--target", $BuildTarget) } else { @() }
+	try { & $script:cmakeExe --build $dir -j 4 @target -- -k 0 | Out-Host; $built = $LASTEXITCODE }
 	finally { $null = $gate.Release(); $gate.Dispose() }
 	if ($built -ne 0) { throw "Build ($mode) fehlgeschlagen" }
 	Set-Item "env:$BackgroundEnv" "1"
@@ -71,10 +80,24 @@ function Invoke-Tests([string]$mode) {
 	$data = $DataDir
 	if (-not $Full) { $data = ".local/build-check/ohne-daten"; New-Item -ItemType Directory -Force $data | Out-Null }
 	$watch = [Diagnostics.Stopwatch]::StartNew()
-	& (Join-Path $repo ($TestExe -f $mode)) $data | Out-Host
+	# Fremde ASAN_OPTIONS nie übernehmen: continue_on_error=1 listet Funde und endet trotzdem mit 0.
+	Remove-Item env:ASAN_OPTIONS -ErrorAction SilentlyContinue
+	if ($AsanOptions) { $env:ASAN_OPTIONS = $AsanOptions }
+	# Ohne -Full fehlt die Variable ganz: so werden Daten-Fälle übersprungen statt an einem leeren Ordner zu scheitern.
+	if ($DataEnv) {
+		Remove-Item "env:$DataEnv" -ErrorAction SilentlyContinue
+		if ($Full) { Set-Item "env:$DataEnv" ([IO.Path]::GetFullPath($DataDir, $repo)) }
+	}
+	& (Join-Path $repo ($TestExe -f $mode)) @($TestArgs | ForEach-Object { $_.Replace("{data}", $data) }) | Tee-Object -Variable output | Out-Host
 	$code = $LASTEXITCODE
 	Write-Host ("Tests ($mode): {0:n0} s" -f $watch.Elapsed.TotalSeconds)
 	if ($code -ne 0) { throw "Tests ($mode) fehlgeschlagen, Exitcode $code" }
+	if ($mode -eq "leak") {
+		# Die Zeile kommt aus re::leaked_bytes (common/include/re/leak_check.h). Fehlt sie, wurde nichts gemessen.
+		$m = $output | Select-String '^leaks: (\d+) bytes in (\d+) measurements' | Select-Object -Last 1
+		if (-not $m -or [long]$m.Matches[0].Groups[2].Value -eq 0) { throw "Leckprüfung hat nichts gemessen: das Testprogramm muss jeden Fall über re::leaked_bytes laufen lassen (HANDBUCH.md Abschnitt 26)" }
+		if ([long]$m.Matches[0].Groups[1].Value -gt 0) { throw "Leckprüfung: $($m.Matches[0].Groups[1].Value) Byte liegen geblieben" }
+	}
 }
 
 foreach ($step in $steps) {
@@ -99,8 +122,12 @@ foreach ($step in $steps) {
 		"tidy" {
 			$files = $sources
 			if (-not $All) {
-				$from = git merge-base HEAD $Base 2>$null
-				if (-not $from) { Write-Host "Basis '$Base' nicht gefunden, prüfe alle Dateien" }
+				$from = $null
+				foreach ($ref in $(if ($Base) { $Base } else { "@{push}", "origin/master" })) {
+					$from = git merge-base HEAD $ref 2>$null
+					if ($from) { break }
+				}
+				if (-not $from) { Write-Host "keine Vergleichsbasis gefunden, prüfe alle Dateien" }
 				else {
 					# Reine Format-Commits (.git-blame-ignore-revs, volle Hashes) zählen nicht als Änderung, sonst wäre nach
 					# dem ersten "Format" jede Datei neu und jeder alte Lint-Fund Pflicht.
@@ -111,7 +138,7 @@ foreach ($step in $steps) {
 				}
 			}
 			# ponytail: Header werden nur über eine geprüfte .cpp mitgeprüft; reine Header-Änderungen fängt -All.
-			$files = @($files | Where-Object { $_ -match '\.(c|cpp)$' })
+			$files = @($files | Where-Object { $_ -match '\.(c|cpp)$' -and (-not $TidySkip -or $_ -notmatch $TidySkip) })
 			if (-not $files) { Write-Host "keine geänderten .cpp"; continue }
 			$dir = Initialize-Build "asan"
 			$db = @((Get-Content "$dir/compile_commands.json" -Raw | ConvertFrom-Json).file | ForEach-Object { [IO.Path]::GetFullPath($_) })
