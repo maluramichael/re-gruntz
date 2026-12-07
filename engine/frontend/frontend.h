@@ -163,7 +163,7 @@ public:
     bool jump_to(const std::string& target);
 
     // Freigeschaltete Level (Karte 3262): Level 1 bis unlocked sind wählbar, ein Gebiet, sobald sein erstes Level frei
-    // ist; Training immer. Sieg in Level N schaltet N + 1 frei (im Original nach Projektinhaber 05.12.2026: Level nach Level,
+    // ist; Training immer. Sieg in Level N schaltet N + 1 frei (im Original Level nach Level,
     // mit den 4 Warpstein-Stücken eines Gebiets das nächste). Schnellstart nimmt das höchste freie Level.
     // Vorgabe: alles frei (Prüfläufe, -menu); die Session setzt den Stand aus progress.ini.
     static constexpr int kLevelCount = 32;
@@ -173,7 +173,7 @@ public:
     bool level_won(const std::string& level_path);
 
     // Optionsseite (Hauptmenü OPTIONZ, Karte 3264): Lautstärke Geräusche und Musik, Scrollgeschwindigkeit. Das Original
-    // nutzte einen Windows-Dialog; hier eine Menüseite mit Schrift, Knöpfen und Tönen des Menüs (Projektinhaber 06.12.2026).
+    // nutzte einen Windows-Dialog; hier eine Menüseite mit Schrift, Knöpfen und Tönen des Menüs (06.12.2026).
     void set_options(const GameOptions& o) {
         options_ = o;
         options_.clamp();

@@ -4,7 +4,7 @@ Entscheidungen, die beim Bauen selbst getroffen wurden, mit Begründung. Neueste
 
 ## Originalfarben der Übersichtskarte (07.12.2026, Karte 3493)
 
-Diese Entscheidung hat Projektinhaber getroffen (07.12.2026: "ja das darf oeffentlich sein"). Ins öffentliche Repo darf je Gebiet, an welchen Byte-Positionen der `Gruntz.exe` 1.01 die Farbkonstanten liegen und welche Farbe in welchen Kachelbereich gehört. Die Engine liest nur dort. Nicht erlaubt bleibt, Code der Exe auszuführen oder zu deuten, ebenso Farbwerte oder Bytes der Exe im Repo.
+Entschieden vom Projektinhaber am 07.12.2026. Ins öffentliche Repo darf je Gebiet, an welchen Byte-Positionen der `Gruntz.exe` 1.01 die Farbkonstanten liegen und welche Farbe in welchen Kachelbereich gehört. Die Engine liest nur dort. Nicht erlaubt bleibt, Code der Exe auszuführen oder zu deuten, ebenso Farbwerte oder Bytes der Exe im Repo.
 
 | Entscheidung | Begründung |
 |---|---|
@@ -71,7 +71,7 @@ So ist die Tabelle entstanden: `gen.py` disassembliert die acht Funktionen mit `
 | Destruct wirkt beim ersten Klick, ohne Rückfrage | Die Hilfe sagt "If you left-click the Destruct Button ... all of your Gruntz will self destruct"; ob das Original warnt (`DestructButtonWarningDelay`, sieben Knopfbilder), ist nicht geprüft |
 | "Easy Mode" fehlt weiterhin | Die Hilfe nennt nur den Schalter, keine Wirkung; `EasyDifficulty` in ATTRIBUTEZ gehört zu den Computerspielern in Battlez |
 | Über einer ausspionierten Spielzeugkiste steht das kleine Symbol ihres Spielzeugs, bis die Kiste weg ist | Die Hilfe sagt, der Spion sehe den Inhalt, nicht wie. Vermutet |
-| Die Übersichtskarte nahm bis zur Entscheidung vom 07.12.2026 (oben) die mittlere Kachelfarbe; heute ist sie nur noch der Rückfall | Projektinhaber hatte "beim Start berechnen" gewählt. v0.2.0 hat dafür die Farbfunktionen der Spieler-Exe in einem kleinen x86-Interpreter ablaufen lassen. Das ist Ausführen von Exe-Code und widerspricht `CLAUDE.md`, deshalb ist der Interpreter entfernt |
+| Die Übersichtskarte nahm bis zur Entscheidung vom 07.12.2026 (oben) die mittlere Kachelfarbe; heute ist sie nur noch der Rückfall | Gewählt war zuerst "beim Start berechnen". v0.2.0 hat dafür die Farbfunktionen der Spieler-Exe in einem kleinen x86-Interpreter ablaufen lassen. Das ist Ausführen von Exe-Code und widerspricht `CLAUDE.md`, deshalb ist der Interpreter entfernt |
 | Solange ein Grunt gebacken ist, schickt ein Linksklick niemanden auf den eigenen Erschaffungspunkt | Der Doppelklick setzt den Grunt dort ab; sonst zerquetscht er den, der gerade dorthin geschickt wurde. Der Rechtsklick läuft weiterhin hin |
 | Linksklick mit der Hand lässt die gewählten Gruntz laufen | Die Spielhilfe nennt fürs Laufen nur die rechte Taste, der Klick mit der Hand tut im Original sonst nichts Erkennbares. Vermutet |
 | Im Zeitraffer (`-speed` über 1) ist das Spiel stumm | Ton läuft nicht schneller mit; stumm ist einfacher und sicherer als nachträglich auszurichten |

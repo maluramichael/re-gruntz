@@ -129,7 +129,7 @@ InGameIcon (mit Glitzern), InGameText, GruntPuddle, Teleporter und ExitTrigger z
 ## Prüfung
 
 - `tests/test_anim.cpp`: 7 Fälle, 60 Prüfungen, alle bestanden (Entwicklungsrechner, 30.11.2026); mit `test_assets.cpp` zusammen 82 Prüfungen, 0 Fehler. Inhalt: Bildwahl-Regeln synthetisch und an NORMALGRUNT/IDLE1.ANI (Bilder 6, 7, 8, 7 zu 200 ms), alle Grunt-ANIs in allen 8 Richtungen, Auflösung von Posen aller Aktionen, Todesarten und Spielzeug-Grunts inklusive Rückfall IDLE3 Südost auf IDLE1, Teamfarben (ORANGE färbt 403 von 624 sichtbaren Pixeln eines Grunts, Paletten werden exakt zu ORANGETOOL/ORANGETOY), alle Candy-Animationen aller Level, Level 1 mit Vorschau-Grunts zu zwei Zeiten (4.055 Pixel Unterschied).
-- Bilder (Entwicklungsrechner, `gruntz.exe -data .../.local/game -level 1 ... -shot-at 2`), unter dem Bilderordner (`screenshots` in `.local/machine.json`):
+- Bilder (Entwicklungsrechner, `gruntz.exe -data .../.local/game -level 1 ... -shot-at 2`):
   - `anim-level1-grunts.png`: `-grunts`, Startansicht mit orangem Grunt, Glitzern über dem Geheimnis-W, Wasser.
   - `anim-club.png` (`-cam 0 0`), `anim-goober.png` (`-cam 0 520`): die beiden anderen Startgrunts, CLUB orange, GOOBER lila.
   - `anim-fort-a.png`, `anim-fort-b.png` mit Ausschnitten `*-zoom.png`: `-cam 384 544`, Aufnahme nach 2,0 s und 2,45 s; der orange König auf dem Baumhaus, Münze und Warpstein drehen sich.

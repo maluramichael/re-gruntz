@@ -20,7 +20,7 @@ struct GameOptions {
     // 2 normal, 3 difficult (Vorgabe normal), und MaxGruntz je Team (Vorgabe DefaultMaxGruntz 8, höchstens 15).
     int battle_opponent[3] = {2, 2, 2};
     int battle_max_gruntz = 8;
-    // Logo und Intro beim Start überspringen (Karte 3424, Projektinhaber 06.12.2026): Vorgabe an. Aus = wie im Original: beide
+    // Logo und Intro beim Start überspringen (Karte 3424, 06.12.2026): Vorgabe an. Aus = wie im Original: beide
     // Filme laufen, Esc oder Klick überspringt den laufenden Film. Startschalter -skipintro (an) und -intro (aus) gehen
     // vor.
     bool skip_intro = true;

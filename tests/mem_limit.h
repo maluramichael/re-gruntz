@@ -1,7 +1,7 @@
 // Harte Speichergrenze für das Testprogramm (HANDBUCH.md Abschnitt 18): Job Object mit
 // JOB_OBJECT_LIMIT_PROCESS_MEMORY, gilt auch für gestartete Kindprozesse (Engine, Launcher). Vorgabe 4 GB je Prozess,
 // änderbar über GRUNTZ_TEST_MEM_MB (0 schaltet ab). Darüber scheitert die Anforderung (bad_alloc), statt dass der
-// Rechner auslagert, während Projektinhaber spielt (re-evermore: ein Testlauf belegte 105 GB, e34150c).
+// Rechner auslagert, während nebenher gearbeitet wird (re-evermore: ein Testlauf belegte 105 GB, e34150c).
 // Aufruf als erste Zeile von main() im Testprogramm. Der Griff bleibt absichtlich offen, der Job lebt bis zum Ende.
 // Läuft ab XP. Steckt der Prozess schon in einem Job, der keine Verschachtelung erlaubt (vor Windows 8), scheitert
 // AssignProcessToJobObject; dann gibt es nur einen Hinweis.

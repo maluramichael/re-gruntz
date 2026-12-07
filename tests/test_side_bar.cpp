@@ -329,7 +329,7 @@ GRUNTZ_TEST_DATA(ui_minimap) {
 }
 
 // Anim | Getragenes Spielzeug: nach dem Aufheben des Wasserballs (Aufhebe-Animation PICKUPS/BEACHBALL vollständig)
-// steht das kleine Symbol über dem Grunt (Dizgruntled GruntView.drawToy). Projektinhaber 06.12.2026: Ball war nicht zu sehen.
+// steht das kleine Symbol über dem Grunt (Dizgruntled GruntView.drawToy). Anlass: ein Ball war nicht zu sehen.
 GRUNTZ_TEST_DATA(anim_held_toy_icon) {
     Mini m(game_dir, 16, 8);
     m.grunt(2, 2);

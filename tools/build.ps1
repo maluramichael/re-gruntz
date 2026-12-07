@@ -44,8 +44,8 @@ if ($LASTEXITCODE -ne 0) { throw "common/ weicht vom Playbook ab" }
 if (-not $Game) {
 	$Game = Join-Path $repo ".local/game"
 	if (-not (Test-Path $Game)) {
-		. (Join-Path $PSScriptRoot "machine.ps1")
-		$Game = Join-Path (Get-MainWorktree $repo) ".local/game"
+		$common = git -C $repo rev-parse --path-format=absolute --git-common-dir
+		$Game = Join-Path (Split-Path -Parent $common) ".local/game"
 	}
 }
 $build = Join-Path $repo ".local/build"

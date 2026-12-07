@@ -24,8 +24,8 @@ Die Vermutung stimmt: Gruntz nutzt die WAP32-Engine wie Captain Claw (REZ "RezMg
 
 | Ort | Inhalt |
 |---|---|
-| Installierte Fassung (Quelle `game_source` in `.local/machine.json`) | Fassung 1.01 (Patch `GRUNTZ.ZZZ` mit 7 Leveln), `GRUNTZ.REZ` 77.280.710 Byte, `GRUNTZ.VRZ` 90.809.128 Byte |
-| `.local/game/` | Kopie davon (gitignored), holen mit `pwsh -File tools/fetch-game.ps1` |
+| Installierte Fassung | Fassung 1.01 (Patch `GRUNTZ.ZZZ` mit 7 Leveln), `GRUNTZ.REZ` 77.280.710 Byte, `GRUNTZ.VRZ` 90.809.128 Byte |
+| `.local/game/` | Kopie der eigenen Installation (gitignored): `GRUNTZ.REZ`, `GRUNTZ.VRZ`, `GRUNTZ.ZZZ`, `*.FNT` |
 | XP-Testrechner `C:/Games/Gruntz` | installierte Fassung 1.00 (`GRUNTZ.REZ` 73,7 MB, ohne `GRUNTZ.ZZZ`), dort läuft die Abnahme |
 | CD-Image | 292 MB, enthält vermutlich Smacker-Filme und CD-Audio, noch nicht ausgewertet |
 
@@ -68,7 +68,7 @@ Abhängigkeiten nur von oben nach unten: `app` → `flow` → `frontend`, `scene
 
 ## Meilensteine
 
-Jeder Meilenstein endet mit einem Lauf auf dem XP-Testrechner (`pwsh -File tools/run-xp.ps1`) und Bildern unter dem Bilderordner (`screenshots` in `.local/machine.json`).
+Jeder Meilenstein endet mit einem Lauf auf dem XP-Testrechner.
 
 | Nr | Inhalt | Fertig, wenn |
 |---|---|---|
@@ -92,7 +92,7 @@ Jeder Meilenstein endet mit einem Lauf auf dem XP-Testrechner (`pwsh -File tools
 
 Tests gesamt (Entwicklungsrechner, 30.11.2026): 42 Fälle, 321 Prüfungen, 0 Fehler (`pwsh -File tools/build.ps1`). `dumpbin /imports`: GDI32, USER32, KERNEL32, DSOUND (nach Ordinalzahl), WINMM (`midiOut*`, `timeBeginPeriod`/`timeEndPeriod`), nichts ab Vista.
 
-Abnahme XP-Testrechner (XP SP3, Gruntz 1.00 ohne Patch, 30.11.2026): `pwsh -File tools/run-xp.ps1 -Seconds 20 "-ExtraArgs:-level 1 -script t=7500:grunt,1;+300:rtile,19,15;+700:shot,ri-walk.bmp;+2500:shot,ri-arrived.bmp" -Shots "ri-walk.bmp,ri-arrived.bmp"`. Level 1 lädt aus `C:/Games/Gruntz`, Ton und MIDI offen, der Grunt wird gewählt und läuft nach (19,15). Das Bildschirmfoto vom XP-Testrechner selbst schlug fehl (`BitBlt fehlgeschlagen`, vermutlich gesperrter Bildschirm), die Bilder der Engine kamen an.
+Abnahme XP-Testrechner (XP SP3, Gruntz 1.00 ohne Patch, 30.11.2026): `-level 1 -script t=7500:grunt,1;+300:rtile,19,15;+700:shot,ri-walk.bmp;+2500:shot,ri-arrived.bmp"`. Level 1 lädt aus `C:/Games/Gruntz`, Ton und MIDI offen, der Grunt wird gewählt und läuft nach (19,15). Das Bildschirmfoto vom XP-Testrechner selbst schlug fehl (`BitBlt fehlgeschlagen`, vermutlich gesperrter Bildschirm), die Bilder der Engine kamen an.
 
 ## Offene Punkte (gesammelt aus den Paketen)
 
@@ -109,4 +109,3 @@ Wie bei re-nfsu: ab dem Gerüst arbeiten Agenten in eigenen Worktrees (`.claude/
 - Neues Modul in eigenem Ordner unter `engine/` (Glob in `engine/CMakeLists.txt`, keine gemeinsame Dateiliste), Tests als eigene `tests/test_<modul>.cpp`.
 - Bestehende Dateien nur ändern, wo es nicht anders geht, und das in der Moduldoku `docs/module-<modul>.md` unter "Integration" nennen.
 - `tools/build.ps1` findet die Spieldaten aus Worktrees über den Hauptarbeitsbaum.
-- XP-Testrechner nur mit Lock (`xp_lock` in `.local/machine.json`) und nur über `tools/run-xp.ps1`.

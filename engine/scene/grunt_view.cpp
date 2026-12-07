@@ -71,7 +71,7 @@ void GruntRenderer::collect(const GruntPose& pose, int32_t time_ms, std::vector<
     };
     if (alive && pose.toy_time >= 0) bar(grunt_toy_time_image(pose.toy_time), kGruntToyTimeOffsetY);
     if (alive && pose.flight >= 0) bar(grunt_flight_image(pose.flight), kGruntFlightOffsetY);
-    // Getragenes Spielzeug (Karte 3266, Projektinhaber 06.12.2026: aufgehobener Ball war nicht zu sehen).
+    // Getragenes Spielzeug (Karte 3266: aufgehobener Ball war nicht zu sehen).
     if (pose.action != GruntAction::Death && !pose.held_toy.empty()) {
         const int toy_y = pose.toy_time >= 0 || pose.flight >= 0 ? kGruntToyRaisedOffsetY : kGruntToyOffsetY;
         char path[96];
