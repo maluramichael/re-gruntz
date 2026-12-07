@@ -751,6 +751,7 @@ bool reach(GameHost& host, Runner& runner, int id, TilePos to, std::vector<std::
     GruntInfo g;
     if (!host.game() || !host.g.grunt(id, g)) return false;
     const uint32_t start = host.g.time_ms();
+    const int health = g.health;  // ein Weg, der Lebenspunkte kostet, zählt nicht
     const std::shared_ptr<const Game::Impl> origin = host.g.snapshot();
     std::multimap<int64_t, State> todo{{cost(start, g.tile), State{origin, {}, start}}};
     std::set<std::pair<int, uint32_t>> seen;
@@ -767,7 +768,7 @@ bool reach(GameHost& host, Runner& runner, int id, TilePos to, std::vector<std::
                 if (host.g.find_path(id, p).size() != 1) continue;
                 line = "walk " + std::to_string(id) + " " + std::to_string(p.x) + " " + std::to_string(p.y);
             }
-            if (!runner.run(line) || !host.game() || !host.g.grunt(id, g) || !g.alive || g.health == 0) continue;
+            if (!runner.run(line) || !host.game() || !host.g.grunt(id, g) || !g.alive || g.health < health) continue;
             const uint32_t time = host.g.time_ms();
             if (time > start + 120000 || !seen.insert({g.tile.y * host.g.tiles_x() + g.tile.x, time / 500}).second)
                 continue;
@@ -788,7 +789,9 @@ bool reach(GameHost& host, Runner& runner, int id, TilePos to, std::vector<std::
 // den Befehlen aus route.h: "cross G X Y" (über taktgesteuerte Brücken), "reach G X Y","show", "map X0 Y0 X1 Y1", "path G X Y",
 // "trace 0|1", "clock X0 Y0 X1 Y1". Diese Hilfszeilen kommen nicht in die Ausgabedatei.
 void show_state(const Game& g) {
-    std::printf("  t=%u ms, Brunnen %d, gebacken %d\n", g.time_ms(), g.goo(), g.cooked_grunts());
+    std::printf("  t=%u ms, Brunnen %d, gebacken %d, Pfützen", g.time_ms(), g.goo(), g.cooked_grunts());
+    for (const TilePos& q : g.puddles()) std::printf(" (%d,%d)", q.x, q.y);
+    std::printf("\n");
     for (const GruntInfo& i : g.grunts())
         std::printf("  %2d %s (%d,%d) '%s' '%s' hp %d st %d %s %s%s\n", i.id, enemy(i) ? "Gegner" : "EIGEN ", i.tile.x,
                     i.tile.y, i.tool.c_str(), i.toy.c_str(), i.health, i.stamina, i.ai.c_str(), i.powerup.c_str(),
