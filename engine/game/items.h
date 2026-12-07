@@ -65,6 +65,9 @@ std::string pickup_voice_name(const std::string& item);
 // Teamfarben (Dizgruntled data.ts COLORS und buildLogic.ts TEAM_COLORS), KI-Namen (data.ts AI).
 const char* color_name(int32_t index);      // COLORS[index], "" außerhalb
 const char* team_color_name(int32_t team);  // TEAM_COLORS[team], "" außerhalb
+// Farbnummer der Exe (Paletten <name>TOOL, Zuordnung um 0x4e2440, 17 Farben), "" außerhalb. Pfützen im Level tragen
+// sie im WWD-Feld score (am laufenden Original gesehen, Karte 3521). Nicht dieselbe Reihenfolge wie color_name.
+const char* palette_color_name(int32_t index);
 // Farbe eines Zauberstabs oder einer Rolle am Boden nach dem Zauber 1 bis 6 (Dizgruntled views/PickupView.ts
 // SPELL_PALETTES; die Spielhilfe "Spellz" nennt Weiß Frost, Grün Heilung, Orange Auferstehung, Rot Rollkugeln).
 // "" außerhalb.

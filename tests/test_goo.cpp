@@ -2,8 +2,14 @@
 // DeathController.goo/spawnPuddle, GruntPuddleController, ToolController.useGoober/startSuck/finishSuck/cookGrunt,
 // InputController.dropGrunt und AIController.suckGoo.
 #include <string>
+#include <utility>
+#include <vector>
 
+#include "anim/object_anim.h"
+#include "assets/rez_archive.h"
+#include "assets/world.h"
 #include "check.h"
+#include "game/items.h"
 #include "mini_level.h"
 
 using namespace gruntz;
@@ -110,4 +116,27 @@ GRUNTZ_TEST_DATA(ai_goober) {
     check(m.info(foe).tool == "GOOBER", "KI Goober trägt den Strohhalm (AI_TOOLS)");
     const long long t = m.run_until(15000, [&] { return m.game.puddles().empty(); });
     check(t >= 0, "Pfütze 3 Kacheln weg aufgesaugt (" + num(t) + ")");
+}
+
+// Farbe der Pfützen im Level wie im Original (Karte 3521): Feld score, Farbreihenfolge der Exe. LEVEL15 hat eine
+// violette (4) und eine dunkelblaue (8), LEVEL9 eine dunkelrote (11), pinke (12) und schwarze (7).
+GRUNTZ_TEST_DATA(level_puddle_colors) {
+    const GameData data(game_dir);
+    for (const auto& want : {std::make_pair(15, std::string("PURPLE DKBLUE HOTPINK BLUE ")),
+                             std::make_pair(9, std::string("BLUE RED BLUE DKRED PINK BLACK "))}) {
+        const WwdLevel level = WwdLevel::decode(
+            data.load("AREA" + std::to_string((want.first - 1) / 4 + 1) + "/WORLDZ/LEVEL" + std::to_string(want.first) +
+                      ".WWD"));
+        std::string got;
+        bool palettes = true;
+        for (const WwdObject& o : level.main_plane().objects) {
+            if (o.logic != "GruntPuddle") continue;
+            const std::vector<ObjectVisual> v = describe_object(level, o);
+            got += (v.empty() ? std::string("?") : v.front().color) + " ";
+        }
+        for (int i = 0; i < 17; ++i)
+            palettes = palettes && data.find("GRUNTZ/PALETTEZ/" + std::string(palette_color_name(i)) + "TOOL.PAL");
+        check(got == want.second, "LEVEL" + std::to_string(want.first) + " Pfützen " + got);
+        check(palettes && std::string(palette_color_name(17)).empty(), "alle 17 Farben haben eine Palette");
+    }
 }

@@ -108,8 +108,7 @@ std::vector<ObjectVisual> describe_object(const WwdLevel& level, const WwdObject
         ObjectVisual v = cycle("GRUNTZ/IMAGEZ/GRUNTPUDDLE", "GRUNTZ/ANIZ/GRUNTPUDDLE/GRUNTPUDDLE2.ANI");
         v.layer = DrawLayer::Floor;
         v.floor_order = floor_order::kPuddle;
-        const char* c = pick(kColors, o.points);
-        v.color = c ? c : "";
+        v.color = palette_color_name(o.score);  // Dizgruntled nimmt COLORS[points], das Original nicht (Karte 3521)
         out.push_back(v);
         return out;
     }

@@ -3984,12 +3984,12 @@ struct Game::Impl {
             } else if (logic == "ToobSpikez") {
                 toob_spikes.insert(index(p));
             } else if (logic == "GruntPuddle") {
-                // buildLogic.ts GruntPuddle: Farbe COLORS[points]. Gezeichnet aus dem WWD (anim/object_anim).
+                // Farbe nach score (palette_color_name). Gezeichnet aus dem WWD (anim/object_anim).
                 PuddleObj d;
                 d.id = next_item_id++;
                 d.wwd_index = int(i);
                 d.tile = p;
-                d.color = color_name(o.points);
+                d.color = palette_color_name(o.score);
                 puddles.push_back(d);
             } else if (logic == "StaticHazard") {
                 // buildLogic.ts StaticHazard: Verzögerung points, Ruhezeit damage; ruht anfangs, wenn points > 0.
