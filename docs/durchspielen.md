@@ -86,7 +86,7 @@ Zu keinem offenen Level ist ein Fehler der Engine belegt. Die Gründe beschreibe
 | Level 12 | gewonnen | `16_level12.route` |
 | Level 13 | gewonnen | `17_level13.route` |
 | Level 14 | gewonnen | `18_level14.route` |
-| Level 15 | offen: Nach der Komplettlösung bis Schritt 17 gefahren (beide Gruntz auf den Kontrollpunktschaltern, Gauntletz-Grunt am Cupcake über dem Warpstein). Für die Schritte 18 bis 23 fehlte die Zeit. | |
+| Level 15 | offen: Nach der Komplettlösung bis Schritt 16 gefahren (beide Gruntz auf den Kontrollpunktschaltern, Gauntletz-Grunt am Cupcake über dem Warpstein). Für die Schritte 17 bis 23 fehlte die Zeit. | |
 | Level 16 | offen: Noch nicht nach der Komplettlösung gefahren. Gruntz mit Feder und Schaufel im Süden und Osten. | |
 | Level 17 | offen: Noch nicht nach der Komplettlösung gefahren. Zwei Schwert-Gruntz im Westen, Bomben- und Zeitbomben-Gegner. | |
 | Level 18 | offen: Noch nicht nach der Komplettlösung gefahren. Schwerter und Schweißbrenner am Start, Weg über Pogostock (Hilfebuch 35,32) und Wingz. | |

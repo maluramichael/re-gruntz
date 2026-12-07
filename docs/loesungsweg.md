@@ -947,7 +947,7 @@ Die Zeitpyramiden (Schritte 16 und 17) dienen nur dem Buchstaben und entfallen, 
 
 Offen. Aus Daten gelesen: Karte 48x48, 2 eigene Gruntz, 15 Gegner, Fort (43,14), Warpstein (33,9), Kontrollpunkte verlangen BRICK, GAUNTLETZ, 10 selbstschaltende Kacheln, Gefahren und Technik: ObjectDropper, RollingBall, StaticHazard, Teleporter.
 
-Nach der Komplettlösung bis Schritt 17 gefahren: Straw-Verteidiger, Go-Kart, vier Pfützen, gelbe Halteschalter unter den Cupcakes, Bumerang aus den Zeitpyramiden, Bomber und Boxhandschuh-Verteidiger, Maurerzeug, beide Kontrollpunktschalter, Riesen-Cupcake. Der Rest (Rollkugeln im Norden, zwei Durchgänge durch die Pyramidenreihe, Warpstein) ist nicht gefahren, ein Engine-Fehler ist nicht belegt.
+Nach der Komplettlösung bis Schritt 16 gefahren: Straw-Verteidiger, Go-Kart, vier Pfützen, gelbe Halteschalter unter den Cupcakes, Bumerang aus den Zeitpyramiden, Bomber und Boxhandschuh-Verteidiger, Maurerzeug, beide Kontrollpunktschalter, Riesen-Cupcake. Der Rest (Rollkugeln im Norden, zwei Durchgänge durch die Pyramidenreihe, Warpstein) ist nicht gefahren, ein Engine-Fehler ist nicht belegt.
 
 Komplettlösung, erst teilweise nachgefahren: https://gooroosgruntz.info/4HS3.html
 
