@@ -674,11 +674,90 @@ Gefahren, zum Teil aus Komplettlösung (https://gooroosgruntz.info/3TT3.html). K
 
 ## Level 12
 
-Offen. Aus Daten gelesen: Karte 46x46, 4 eigene Gruntz, 14 Gegner, Fort (30,43), Warpstein (39,18), Kontrollpunkte verlangen GAUNTLETZ, GLOVEZ, GOOBER, SPY, 15 selbstschaltende Kacheln, Gefahren und Technik: ObjectDropper, RollingBall, Teleporter.
+Gefahren, aus Komplettlösung (https://gooroosgruntz.info/3TT4.html). Karte 46x46, 4 eigene Gruntz, 14 Gegner, Fort (30,43), Warpstein (39,18), Kontrollpunkte verlangen GAUNTLETZ, GLOVEZ, GOOBER, SPY, 15 selbstschaltende Kacheln, Gefahren und Technik: ObjectDropper, RollingBall, Teleporter.
 
-Bis zu vier eigene Gruntz, ein gebackener mit Gauntletz (20,16). Endteil nicht gefunden.
+Die Zeitpyramiden gehen in zwei Etappen: in der Nische (35,24) warten, bis der Silberschalter wieder auslöst. Das Go-Kart schickt den letzten Verfolger auf eine Zufallsfahrt, bei uns nicht in die Lava, der Weg zur Festung geht an ihm vorbei. Beim Absetzen des neuen Grunts zählt der Zeitpunkt, über den Erschaffungspunkt fliegt der Abwerfer.
 
-Komplettlösung, noch nicht nachgefahren: https://gooroosgruntz.info/3TT4.html
+1. Grunt 2 zu Schalter SWITCH_MANY (1,31)
+2. Grunt 3 zu Schalter SWITCH_MANY (1,36)
+3. Grunt 1 zu Schalter SWITCH_ONE (13,42)
+4. Grunt 1 zu GLOVEZ (18,42)
+5. Grunt 1 (GLOVEZ) auf  (22,42)
+6. Grunt 1 (GLOVEZ) auf  (24,39)
+7. Grunt 1 zu HEALTH2 (16,39)
+8. Grunt 1 (GLOVEZ) auf  (21,38), ohne zu warten
+9. Grunt 2 zu MEGAPHONEZ (17,32)
+10. Grunt 2 zu Schalter SWITCH_ONE (16,33)
+11. Grunt 1 zu HEALTH1 (34,36)
+12. Grunt 1 zu Schalter SWITCH_ONE (30,30)
+13. Grunt 3 bekommt aus der Maschine GAUNTLETZ
+14. Grunt 3 (GAUNTLETZ) auf Fels oder Ziegel (0,45)
+15. Grunt 3 zu Schalter SWITCH_BSTEP (0,45)
+16. Grunt 3 zu Schalter SWITCH_TIME (33,29)
+17. Grunt 3 (GAUNTLETZ) auf Fels oder Ziegel (33,20)
+18. Grunt 3 (GAUNTLETZ) auf Fels oder Ziegel (28,23)
+19. Grunt 3 zu Schalter SWITCH_GSTEP (28,24)
+20. Grunt 2 zu Schalter SWITCH_ONE_LO (30,30)
+21. Grunt 2 zu MEGAPHONEZ (32,12)
+22. Grunt 2 bekommt aus der Maschine BOMB
+23. Grunt 2 (BOMB) auf  (28,18), ohne zu warten
+24. Grunt 3 zu GAUNTLETZ (26,18)
+25. Grunt 3 zu Schalter SWITCH_CHECK (24,17)
+26. Grunt 1 zu Schalter SWITCH_CHECK (24,19)
+27. Grunt 3 (GAUNTLETZ) auf Fels oder Ziegel (15,17)
+28. Grunt 3 zu MEGAPHONEZ (14,16)
+29. Grunt 3 (GAUNTLETZ) auf Fels oder Ziegel (17,17)
+30. Grunt 3 (GAUNTLETZ) auf Fels oder Ziegel (17,16), ohne zu warten
+31. Grunt 3 (GAUNTLETZ) auf Fels oder Ziegel (19,16)
+32. Grunt 3 (GAUNTLETZ) auf Fels oder Ziegel (16,19)
+33. Grunt 3 (GAUNTLETZ) auf Fels oder Ziegel (14,20)
+34. Grunt 3 (GAUNTLETZ) auf Fels oder Ziegel (18,23), ohne zu warten
+35. Grunt 3 greift Gegner 8 an (PostGuard, GOOBER) bei (18,21)
+36. Grunt 3 zu GOOBER (20,20)
+37. Grunt 3 (GOOBER) auf Grunt-Pfütze (18,21)
+38. Grunt 1 bekommt aus der Maschine SPY
+39. Grunt 1 zu HEALTH2 (4,24)
+40. Grunt 3 greift Gegner 5 an (HitAndRun, GOOBER) bei (3,23)
+41. Grunt 3 (GOOBER) auf Grunt-Pfütze (5,16)
+42. Grunt 3 (GOOBER) auf Grunt-Pfütze (3,22)
+43. Grunt 1 zu Schalter SWITCH_BSTEP (1,18)
+44. Grunt 3 zu Schalter SWITCH_CHECK (6,8)
+45. Grunt 1 zu Schalter SWITCH_CHECK (6,10)
+46. Grunt 1 zu HEALTH2 (20,1)
+47. Grunt 3 (GOOBER) auf Gegner 17 (ToolThief)
+48. Grunt 1 greift Gegner 17 an (ToolThief, GOOBER) bei (29,4)
+49. Grunt 3 zu GOOBER (29,4)
+50. Grunt 3 (GOOBER) auf Grunt-Pfütze (29,4)
+51. Grunt 1 zu Schalter SWITCH_GHOLD (32,1)
+52. Grunt 3 zu Schalter SWITCH_GSTEP (34,9)
+53. neuen Grunt auf den Erschaffungspunkt (36,11)
+54. Grunt 1 zu Schalter SWITCH_ONE (38,9)
+55. Grunt 19 zu Schalter SWITCH_ONE_LO (38,9)
+56. Grunt 19 zu GAUNTLETZ (43,14)
+57. Grunt 19 zu Schalter SWITCH_ONE_LO (38,9)
+58. Grunt 19 (GAUNTLETZ) auf Riesenfels (40,5)
+59. Grunt 19 zu Schalter SWITCH_ONE_LO (38,9)
+60. Grunt 3 zu Schalter SWITCH_ONE_LO (38,9)
+61. Grunt 3 zu HEALTH3 (40,4)
+62. Grunt 3 zu Schalter SWITCH_ONE_LO (38,9)
+63. Grunt 19 (GAUNTLETZ) auf Fels oder Ziegel (42,16)
+64. Grunt 19 (GAUNTLETZ) auf Gegner 6 (Defender)
+65. Grunt 3 greift Gegner 6 an (Defender, GOOBER) bei (42,16)
+66. Grunt 19 zu Grunt-Pfütze (42,16)
+67. Grunt 19 (GAUNTLETZ) auf Fels oder Ziegel (39,18)
+68. Grunt 3 zu Grunt-Pfütze (42,16)
+69. Grunt 19 (GAUNTLETZ) auf Fels oder Ziegel (40,23)
+70. Grunt 19 (GAUNTLETZ) auf Gegner 7 (Defender)
+71. Grunt 3 greift Gegner 7 an (Defender, GOOBER) bei (40,23)
+72. Grunt 19 zu Grunt-Pfütze (40,23)
+73. Grunt 19 (GAUNTLETZ) auf Fels oder Ziegel (41,29), ohne zu warten
+74. Grunt 3 zu Grunt-Pfütze (40,23)
+75. Grunt 3 zu GOKART (44,31)
+76. Grunt 3 gibt Spielzeug GOKART an Gegner 11 (DumbChaser) bei (41,37)
+77. Grunt 1 zu Grunt-Pfütze (42,16)
+78. Grunt 1 zu WARPSTONEZ4 (39,18)
+79. Grunt 1 zu Grunt-Pfütze (40,23)
+80. Grunt 1 zu Fort (30,43)
 
 ## Level 13
 

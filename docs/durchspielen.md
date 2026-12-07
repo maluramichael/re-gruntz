@@ -58,7 +58,7 @@ Das belegt "gewinnbar", nicht "so spielt man es": Die Wege enthalten Umwege und 
 
 ## Stand je Level
 
-15 von 36 Leveln gewonnen. Davon 15 am Stück vom Hauptmenü an (Training 1 bis Level 11), 0 direkt gestartet. Ein direkter Start ist eine Hilfe im Sinn von Handbuch 30, weil die Level davor fehlen.
+16 von 36 Leveln gewonnen. Davon 16 am Stück vom Hauptmenü an (Training 1 bis Level 12), 0 direkt gestartet. Ein direkter Start ist eine Hilfe im Sinn von Handbuch 30, weil die Level davor fehlen.
 
 Zu keinem offenen Level ist ein Fehler der Engine belegt. Die Gründe beschreiben, wo der Wegsucher stehen blieb; ob dahinter ein Fehler steckt, ist damit nicht ausgeschlossen. Mehr je Level in [loesungsweg.md](loesungsweg.md).
 
@@ -79,7 +79,7 @@ Zu keinem offenen Level ist ein Fehler der Engine belegt. Die Gründe beschreibe
 | Level 9 | gewonnen | `13_level09.route` |
 | Level 10 | gewonnen | `14_level10.route` |
 | Level 11 | gewonnen | `15_level11.route` |
-| Level 12 | offen: Bis zu vier eigene Gruntz, ein gebackener mit Gauntletz (20,16). Endteil nicht gefunden. | |
+| Level 12 | gewonnen | `16_level12.route` |
 | Level 13 | offen: Zwei gebackene Gruntz in der Mitte, Startgrunt verloren. Endteil nicht gefunden. | |
 | Level 14 | offen: Gauntletz, Goober und Bombe um (23,23). Die Bombe als Sprengmittel (Grunt rennt hinein und stirbt) kann der Wegsucher nicht einplanen. | |
 | Level 15 | offen: Zwei gebackene Gruntz mit Spielzeug, aber ohne Werkzeug. | |
