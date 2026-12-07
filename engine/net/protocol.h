@@ -11,7 +11,9 @@
 namespace gruntz::net {
 
 constexpr uint32_t kMagic = 0x315A4752;  // "RGZ1"
-constexpr uint16_t kProtocolVersion = 1;
+// 2: Schrittzeit wie in der Exe (Karte 3537). Bei jeder Änderung der Spielregeln hochzählen, sonst läuft der Stand
+// auseinander.
+constexpr uint16_t kProtocolVersion = 2;
 constexpr int kSeats = 4;
 constexpr size_t kMaxName = 16;
 constexpr size_t kMaxMapPath = 80;

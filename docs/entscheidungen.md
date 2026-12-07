@@ -2,6 +2,13 @@
 
 Entscheidungen, die beim Bauen selbst getroffen wurden, mit Begründung. Neueste oben. Wer eine anders haben will, ändert sie; sie sind alle umkehrbar.
 
+## Schrittzeit beim Laufen (07.12.2026, Karte 3537)
+
+| Entscheidung | Begründung |
+|---|---|
+| Die Rechenregel der Exe läuft im 10-ms-Takt der Engine: 600 ms je Schritt nach rechts oder unten, 580 ms nur nach links oder oben (andere `TimePerTile` entsprechend) | Das Original verwirft den Überhang je Schritt, seine Schrittzeit hängt deshalb an der Bildrate (590,6 und 571,9 ms plus Rest bis zum nächsten Bild). Ein krummer Wert nach der Messung hätte nur die Bildrate des Versuchsaufbaus nachgebildet |
+| Spielstände aus Versionen davor werden nicht umgerechnet | Ein Spielstand ist die Folge der Befehle, das Nachspielen läuft mit der neuen Schrittzeit und kann anders ausgehen. Im Netzspiel braucht es dieselbe Fassung auf beiden Seiten |
+
 ## Leiste, Side Tabz, Grunt-Kamera (07.12.2026, Karte 3512)
 
 | Entscheidung | Begründung |

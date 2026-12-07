@@ -299,7 +299,10 @@
   "ui_side_tabs",
   "ui_status_bar_minimize",
   "ui_status_bar_move",
-  "ui_tool_cursor"
+  "ui_tool_cursor",
+  "walk_pixels",
+  "walk_time_per_direction",
+  "walk_time_per_tool"
  ],
  "progress": {
   "same_as_original": [

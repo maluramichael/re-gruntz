@@ -39,7 +39,7 @@ Eine Nachricht auf TCP ist 2 Byte Länge (little-endian, 1 bis 4096) und der Inh
 
 | Art | Richtung | Inhalt |
 |---|---|---|
-| 1 Hello | an den Host | u32 Kennung `RGZ1`, u16 Protokollversion (1), Name (bis 16) |
+| 1 Hello | an den Host | u32 Kennung `RGZ1`, u16 Protokollversion (2), Name (bis 16) |
 | 2 Welcome | vom Host | u8 eigener Platz |
 | 3 Lobby | vom Host | Karte (bis 80), u8 MaxGruntz (1 bis 15), je Platz u8 Art und Name |
 | 4 Start | vom Host | wie Lobby, dazu u32 Größe und u32 FNV-1a der Kartendatei |
@@ -114,5 +114,5 @@ Bilder aus der Engine (`-headless -script`): `<bilder>/re-gruntz/3440/`.
 - Die eigene Adresse zeigt die Lobby nicht an.
 - Kein Spielname, keine Suche im LAN, kein Chat (Original: Enter).
 - Name und letzte Adresse merkt sich nur der Launcher (Name und Port), nicht das Spielmenü.
-- Hello trägt keine Programmfassung: zwei verschiedene re-gruntz-Fassungen mit anderen Regeln fallen erst als "Out of sync" auf, sofern der Anfangsstand gleich ist.
+- Hello trägt keine Programmfassung, nur die Protokollversion (`kProtocolVersion`). Sie wird bei Regeländerungen von Hand hochgezählt (2 seit Karte 3537); vergisst das jemand, fällt es erst als "Out of sync" auf.
 - Eigene Karten (`Custom`) stehen nicht zur Wahl.

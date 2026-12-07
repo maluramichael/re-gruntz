@@ -279,6 +279,7 @@ struct Grunt {
     bool moving = false;
     uint32_t move_start = 0;
     int move_rate = 600;
+    bool sliding = false;  // Rutschen nach dem Handschuh statt eines Laufschritts
     int rate = 600;
     Facing facing = Facing::South;
     GruntAction action = GruntAction::Idle;
@@ -812,6 +813,22 @@ struct Game::Impl {
         const int32_t o = occ[size_t(index(to))];
         return o == 0 || o == g.id;
     }
+    // Gruntz.exe FUN_0045f1e0 (Karte 3537): Weg einer Achse nach t ms eines Schritts über d Pixel. Gezeigt wird die
+    // Lage (Start + s +- 0,5) abgeschnitten, s = d * t / TimePerTile; +0,5 nach rechts/unten, -0,5 nach links/oben.
+    static int32_t walk_offset(int32_t d, int64_t t, int rate) {
+        if (d == 0 || t <= 0) return 0;
+        const int64_t mag = std::abs(d), twice = 2 * mag * t + rate;
+        const int64_t px = std::min<int64_t>(mag, d > 0 ? twice / (2 * rate) : (twice + 2 * rate - 1) / (2 * rate));
+        return int32_t(d > 0 ? px : -px);
+    }
+    // Der Schritt endet im ersten 10-ms-Schritt, in dem beide Achsen die Mitte zeigen. Den Überhang verwirft das
+    // Original; es rechnet je Bild, die Engine je Schritt.
+    static uint32_t walk_duration(TilePos from, TilePos to, int rate) {
+        const int32_t dx = tile_center(to.x) - tile_center(from.x), dy = tile_center(to.y) - tile_center(from.y);
+        uint32_t t = kStepMs;
+        while (walk_offset(dx, t, rate) != dx || walk_offset(dy, t, rate) != dy) t += kStepMs;
+        return t;
+    }
     void position(const Grunt& g, int32_t& x, int32_t& y) const {
         if (g.dying) {
             x = g.death_x;
@@ -821,9 +838,16 @@ struct Game::Impl {
         x = tile_center(g.tile.x);
         y = tile_center(g.tile.y);
         if (g.moving && g.move_rate > 0) {
-            const int64_t t = std::min<int64_t>(int64_t(now) - g.move_start, g.move_rate);
-            x += int32_t((tile_center(g.move_to.x) - x) * t / g.move_rate);
-            y += int32_t((tile_center(g.move_to.y) - y) * t / g.move_rate);
+            const int64_t t = int64_t(now) - g.move_start;
+            const int32_t dx = tile_center(g.move_to.x) - x, dy = tile_center(g.move_to.y) - y;
+            if (g.sliding) {
+                const int64_t slid = std::min<int64_t>(t, g.move_rate);
+                x += int32_t(dx * slid / g.move_rate);
+                y += int32_t(dy * slid / g.move_rate);
+            } else {
+                x += walk_offset(dx, t, g.move_rate);
+                y += walk_offset(dy, t, g.move_rate);
+            }
         }
     }
     void face(Grunt& g, TilePos to) {
@@ -855,11 +879,12 @@ struct Game::Impl {
         enter_tile(g, to);
         const bool continuing = g.action == GruntAction::Walk;
         g.moving = true;
+        g.sliding = false;
         g.move_to = to;
         g.move_start = now;
         g.move_rate = g.powerup == "SUPERSPEED" ? g.rate / 2 : g.rate;
         if (!continuing) set_action(g, GruntAction::Walk);
-        schedule_grunt(g, uint32_t(g.move_rate), TaskKind::FinishMove, to);
+        schedule_grunt(g, walk_duration(g.tile, to, g.move_rate), TaskKind::FinishMove, to);
         int32_t x, y;
         position(g, x, y);
         push_event(GameEventKind::Step, x, y, g.id);
@@ -1429,11 +1454,13 @@ struct Game::Impl {
         if (!g.alive()) return;
         enter_tile(g, target);
         g.moving = true;
+        g.sliding = false;
         g.move_to = target;
         g.move_start = now;
         g.move_rate = info->rate;
         g.play_distance = next_distance;
-        schedule(uint32_t(info->rate), Task{TaskKind::ToyTravel, g.id, g.toy_gen, {}, 0});
+        // Die Fahrt läuft im Original durch dieselbe Bewegung wie das Laufen (FUN_00451ad0, dann FUN_0045f1e0).
+        schedule(walk_duration(g.tile, target, info->rate), Task{TaskKind::ToyTravel, g.id, g.toy_gen, {}, 0});
     }
     void break_toy(Grunt& g) {
         if (g.action != GruntAction::Play || g.play_break) return;
@@ -3077,6 +3104,7 @@ struct Game::Impl {
                 if (!e.alive()) return;
                 enter_tile(e, slide);
                 e.moving = true;
+                e.sliding = true;
                 e.move_to = slide;
                 e.move_start = now;
                 e.move_rate = kKnockBack;

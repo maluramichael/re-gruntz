@@ -41,7 +41,7 @@ Begründung der Toleranz: Anfang und Ende werden in beiden nur je Bild erkannt (
 
 ### Stand 07.12.2026: 29 von 36
 
-Alle 36 Level aufgenommen (Level 1 zuerst als Probe, die übrigen 35 in einer Reihe), jeder Lauf mit geprüftem ersten Bild und ohne Verstoß, keiner wiederholt. Der Rechtsklick lag bei rund 9,6 s Levelzeit. In den 29 gleichen Leveln braucht die Engine 1 bis 199 ms länger als das Original, im Mittel 75 ms (knappster Abstand zur Grenze: 19 ms in 22). Ein Kachelschritt dauert im Original im Median rund 590 ms, gerade wie schräg, in der Engine 600 ms wie `TimePerTile` in ATTRIBUTEZ. Woher die 10 ms kommen, ist offen; bei deutlich längeren Wegen fiele das auf.
+Alle 36 Level aufgenommen (Level 1 zuerst als Probe, die übrigen 35 in einer Reihe), jeder Lauf mit geprüftem ersten Bild und ohne Verstoß, keiner wiederholt. Der Rechtsklick lag bei rund 9,6 s Levelzeit. In den 29 gleichen Leveln braucht die Engine 1 bis 199 ms länger als das Original, im Mittel 75 ms (knappster Abstand zur Grenze: 19 ms in 22). Diese Zahlen gelten für den Stand vor Karte 3537; seitdem braucht die Engine in denselben Leveln 4 bis 70 ms länger, im Mittel 34 ms.
 
 Nach dem ersten Vergleich an der Auswertung berichtigt: Der Wert 0x80000000 heißt "Grunt tot" und beendet die Spur, Wegkacheln zählen nur an ihrer Mitte. Toleranz und Regeln blieben, die Zahl auch.
 
@@ -62,6 +62,19 @@ Die 7 übrigen:
 | 24 | In beiden tötet der Küchenschleim den Grunt im ersten Schritt. Zählt nicht |
 
 Die Ziele von 14, 23, 25, 28 und 24 hat die Engine vor der Korrektur der Wegsuche gewählt, damals kam sie dort an. Die Wahl bleibt, wie oben festgelegt.
+
+### Schrittzeit (Karte 3537)
+
+Die "rund 590 ms je Schritt" waren ein Mittel über die Richtungen. `Gruntz.exe` (statisch gelesen) führt die Lage als Kommazahl, Tempo Strecke durch `TimePerTile` (`FUN_00456f30`), und zeigt auf jeder bewegten Achse die um 0,5 Pixel in Laufrichtung verschobene, abgeschnittene Lage (`FUN_0045f1e0`, Tabelle aus `FUN_0045c970`). Der Schritt endet, sobald diese Lage auf der Kachelmitte steht; der nächste beginnt dort, der Überhang verfällt. Bei 600 ms sind das 590,6 ms mit einer Achse nach rechts oder unten und 571,9 ms nur nach links oder oben, dazu der Rest bis zum nächsten Bild. Gehen, Fahrt mit Spielzeug (`FUN_00451ad0`) und der Lauf mit gezündeter Bombe (`FUN_00452b40`) nutzen dieselbe Bewegung.
+
+| Messung | nach rechts oder unten | nur nach links oder oben |
+|---|---|---|
+| 36 Aufnahmen der Stufe 3, Median je Richtung | 593 bis 597 ms | 575 bis 576 ms |
+| Neue lange Wege in 12 und 08, je hin, zurück, hin (75 Schritte), Mittel je Weg | 593 bis 595 ms | 574 bis 577 ms |
+
+Die Engine rechnet dieselbe Regel in ihrem 10-ms-Takt: 600 und 580 ms. Die langen Wege liegen damit 60 bis 85 ms über dem Original (mit 600 ms je Schritt wären es 80 bis 220 ms). Aufnahmen der langen Wege: `pwsh -File .local/orig-run/tools/lang.ps1 -Level 12,08`, Ablage `.local/orig-ref/laeufe/3537-lang-*`.
+
+Rollkugeln, Küchenschleim und der Rückstoß haben eigenen Code in der Exe; deren Takt ist nicht verglichen und in der Engine unverändert.
 
 Nicht gemacht: der Vergleich für Werkzeuge. Beim Start steht nur in 19 ein eigener Grunt mit Handschuhen im Bild (in 29 einer mit Nerfgun, die nichts bricht oder gräbt), nirgends einer mit Schaufel.
 
