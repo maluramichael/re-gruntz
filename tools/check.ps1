@@ -14,17 +14,18 @@ $ErrorActionPreference = "Stop"
 $Arch = "x86"                          # x64 für Projekte ohne XP-Ziel
 $Folders = "engine|app|launcher|setup|tests|common"   # eigener Code
 $Extensions = "c|cpp|h|inc"                # inc: engine/game/game_battle.inc
-$TestExe = ".local/bin-{0}/gruntz_test.exe"   # {0} = asan oder leak; alle Exes der Prüf-Builds liegen dort (ReCheck.cmake)
+$TestExe = @(".local/bin-{0}/gruntz_test.exe")   # {0} = asan oder leak; alle Exes der Prüf-Builds liegen dort (ReCheck.cmake)
 $DataDir = ".local/game"               # Spielordner; nur mit -Full, sonst laufen die Tests ohne Spieldaten
 $TestArgs = @("{data}")                # gruntz_test <spielverzeichnis> [filter]
-                                       # {data} = Spielordner. Eigener Testrahmen: ACHTUNG, ist das erste Argument dort
                                        # ein Filter, läuft nichts und alles ist grün. Dann z. B. @("--data", "{data}").
-$BackgroundEnv = "GRUNTZ_BACKGROUND"    # Abschnitt 18
+$BackgroundEnv = "GRUNTZ_BACKGROUND"   # Abschnitt 18
 $CmakeArgs = @()
-# Speichergrenze des Testprogramms (tests/mem_limit.h): ASan braucht mit Spieldaten 3072 MB.
-if (-not $env:GRUNTZ_TEST_MEM_MB) { $env:GRUNTZ_TEST_MEM_MB = "3072" }
 $DataEnv = ""                          # eigener Testrahmen: Spielordner als Umgebungsvariable (nur mit -Full gesetzt)
-$BuildTarget = ""                      # nur dieses Ziel bauen (z. B. das Testprogramm), leer = alles
+$BuildTarget = @()                     # nur diese Ziele bauen (z. B. die Testprogramme), leer = alles
+# Speichergrenze des Testprogramms (tests/mem_limit.h): ASan braucht mit Spieldaten 3072 MB. Ein gesetzter Wert
+# bleibt. Die Zeitgrenze je Fall (GRUNTZ_TEST_TIMEOUT_S, Vorgabe 1800) steckt in tests/main.cpp.
+$TestEnv = @{ GRUNTZ_TEST_MEM_MB = $(if ($env:GRUNTZ_TEST_MEM_MB) { $env:GRUNTZ_TEST_MEM_MB } else { "3072" }) }
+$BuildLock = ""                        # tools/build.ps1 hat keine Build-Sperre
 $AsanOptions = ""                      # z. B. "quarantine_size_mb=32"; nie continue_on_error=1 (endet mit 0)
 $TidySkip = ""                         # Muster für Dateien ohne Lint (Hook-Nachbauten), z. B. "^src/.*/game/"
 
@@ -68,17 +69,31 @@ function Initialize-Build([string]$mode) {
 function Invoke-Tests([string]$mode) {
 	$dir = Initialize-Build $mode
 	# Höchstens zwei schwere Builds gleichzeitig auf dem Rechner (HANDBUCH.md Abschnitt 1).
+	# Nie unbegrenzt warten: wer eine Sperre nie freigibt, hinge sonst den Hook für immer.
+	$mutex = $null; $locked = $false
+	if ($BuildLock) {
+		$mutex = [System.Threading.Mutex]::new($false, $BuildLock)
+		try { $locked = $mutex.WaitOne(300000) } catch [System.Threading.AbandonedMutexException] { $locked = $true }
+		if (-not $locked) { Write-Host "Build-Sperre $BuildLock nach 5 min noch belegt, baue trotzdem" }
+	}
 	$gate = [System.Threading.Semaphore]::new(2, 2, "re-build")
-	$null = $gate.WaitOne()
+	$gated = $gate.WaitOne(1800000)
+	if (-not $gated) { Write-Host "nach 30 min noch zwei andere Builds, baue trotzdem" }
 	# -k 0: alle Fehler eines Laufs zeigen, nicht nur den ersten.
-	$target = if ($BuildTarget) { @("--target", $BuildTarget) } else { @() }
+	$targets = @($BuildTarget | Where-Object { $_ })   # auch "" aus einem älteren Projektblock heißt: alles
+	$target = if ($targets.Count) { @("--target") + $targets } else { @() }
 	try { & $script:cmakeExe --build $dir -j 4 @target -- -k 0 | Out-Host; $built = $LASTEXITCODE }
-	finally { $null = $gate.Release(); $gate.Dispose() }
+	finally {
+		if ($gated) { $null = $gate.Release() }; $gate.Dispose()
+		if ($locked) { $mutex.ReleaseMutex() }; if ($mutex) { $mutex.Dispose() }
+	}
 	if ($built -ne 0) { throw "Build ($mode) fehlgeschlagen" }
 	Set-Item "env:$BackgroundEnv" "1"
 	# Ohne -Full (Pre-Push) ein leerer Ordner: die Daten-Fälle unter ASan wären bei jedem Push zu viel Last.
 	$data = $DataDir
 	if (-not $Full) { $data = ".local/build-check/ohne-daten"; New-Item -ItemType Directory -Force $data | Out-Null }
+	foreach ($name in $TestEnv.Keys) { Set-Item "env:$name" $TestEnv[$name] }
+	foreach ($exe in @($TestExe)) {
 	$watch = [Diagnostics.Stopwatch]::StartNew()
 	# Fremde ASAN_OPTIONS nie übernehmen: continue_on_error=1 listet Funde und endet trotzdem mit 0.
 	Remove-Item env:ASAN_OPTIONS -ErrorAction SilentlyContinue
@@ -86,9 +101,9 @@ function Invoke-Tests([string]$mode) {
 	# Ohne -Full fehlt die Variable ganz: so werden Daten-Fälle übersprungen statt an einem leeren Ordner zu scheitern.
 	if ($DataEnv) {
 		Remove-Item "env:$DataEnv" -ErrorAction SilentlyContinue
-		if ($Full) { Set-Item "env:$DataEnv" ([IO.Path]::GetFullPath($DataDir, $repo)) }
+		if ($Full -and (Test-Path $DataDir)) { Set-Item "env:$DataEnv" ([IO.Path]::GetFullPath($DataDir, $repo)) }
 	}
-	& (Join-Path $repo ($TestExe -f $mode)) @($TestArgs | ForEach-Object { $_.Replace("{data}", $data) }) | Tee-Object -Variable output | Out-Host
+	& (Join-Path $repo ($exe -f $mode)) @($TestArgs | ForEach-Object { $_.Replace("{data}", $data) }) | Tee-Object -Variable output | Out-Host
 	$code = $LASTEXITCODE
 	Write-Host ("Tests ($mode): {0:n0} s" -f $watch.Elapsed.TotalSeconds)
 	if ($code -ne 0) { throw "Tests ($mode) fehlgeschlagen, Exitcode $code" }
@@ -97,6 +112,7 @@ function Invoke-Tests([string]$mode) {
 		$m = $output | Select-String '^leaks: (\d+) bytes in (\d+) measurements' | Select-Object -Last 1
 		if (-not $m -or [long]$m.Matches[0].Groups[2].Value -eq 0) { throw "Leckprüfung hat nichts gemessen: das Testprogramm muss jeden Fall über re::leaked_bytes laufen lassen (HANDBUCH.md Abschnitt 26)" }
 		if ([long]$m.Matches[0].Groups[1].Value -gt 0) { throw "Leckprüfung: $($m.Matches[0].Groups[1].Value) Byte liegen geblieben" }
+	}
 	}
 }
 
