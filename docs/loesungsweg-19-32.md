@@ -8,7 +8,8 @@ Ergänzung zu [loesungsweg.md](loesungsweg.md) und [durchspielen.md](durchspiele
 |---|---|---|
 | 19 | gewonnen (direkt gestartet) | `23_level19.route` |
 | 20 | gewonnen | `24_level20.route` |
-| 21, 22 | offen: angefahren, siehe [durchspielen.md](durchspielen.md) | |
+| 21 | gewonnen, siehe [loesungsweg.md](loesungsweg.md) | `25_level21.route` |
+| 22 | offen: bis Schritt 13, siehe [loesungsweg.md](loesungsweg.md) | |
 | 23 | offen: nur Schritt 1 angefahren | |
 | 24 bis 32 | offen: nicht angefangen | |
 

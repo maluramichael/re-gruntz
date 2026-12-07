@@ -250,6 +250,7 @@
   "setup_known_version",
   "setup_quiet_exit_codes",
   "setup_sha256_and_missing",
+  "setup_ships_license_texts",
   "sync_film_follows_sound",
   "sync_jumps",
   "sync_tick_rates",
@@ -315,7 +316,7 @@
  ],
  "progress": {
   "autopilot_levels": [
-   23,
+   24,
    36
   ],
   "same_as_original": [

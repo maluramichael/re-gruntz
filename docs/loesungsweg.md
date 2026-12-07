@@ -985,13 +985,19 @@ Komplettlösung, noch nicht nachgefahren: https://gooroosgruntz.info/5HR4.html
 
 Aus Daten gelesen: Karte 60x60, 3 eigene Gruntz, 15 Gegner, Fort (5,23), Warpstein (13,22), Kontrollpunkte verlangen BRICK, GAUNTLETZ, SHOVEL, WINGZ, Gefahren und Technik: KitchenSlime, RollingBall, StaticHazard, Teleporter.
 
-Offen. Bis Schritt 16 gefahren (Flug zum grünen Trittschalter, alle drei auf den Kontrollpunktschaltern). Die zwei Gauntletz-Verteidiger danach halten die Gruppe auf. Komplettlösung: https://gooroosgruntz.info/6Ho1.html
+Gewonnen (`25_level21.route`), nach https://gooroosgruntz.info/6Ho1.html. Münzen und Geheimnisse ausgelassen. Was über die Lösung hinaus nötig war:
+
+1. Die zwei Gauntletz-Verteidiger (33,20) und (36,22): Der Ziegelgrunt gibt dem zweiten sein Quietschtier, die beiden anderen erschlagen derweil den ersten. Alle drei überleben.
+2. Die Cola (28,19), (28,17), (14,12), (9,7) und (3,12) mitnehmen.
+3. Ein Loch unter einem Hügel mit Bombe (58,20) wieder zuschaufeln, dann die Bombe aufheben.
+4. Das Megaphon (10,6) holen, bevor der Boxhandschuh-Gegner darüberläuft, sonst ist das Quietschtier weg.
+5. Am Ende lebt nur der Gauntletz-Grunt. Ohne Ziegel läuft er im Takt an der Olive vor dem Fort vorbei.
 
 ## Level 22
 
 Aus Daten gelesen: Karte 60x60, 2 eigene Gruntz, 16 Gegner, Fort (43,55), Warpstein (43,52), Kontrollpunkte verlangen CLUB, GAUNTLETZ, TOOB, 7 selbstschaltende Kacheln, Gefahren und Technik: KitchenSlime, RollingBall, StaticHazard, Teleporter.
 
-Offen. Bis Schritt 3 gefahren; der Schwert-Objektwächter in Schritt 4 hält die Gruppe auf. Komplettlösung: https://gooroosgruntz.info/6Ho2.html
+Offen. Nach https://gooroosgruntz.info/6Ho2.html bis Schritt 13 gefahren: Der Keulengrunt steht auf seinem Kontrollpunktschalter (10,20), der Gauntletz-Grunt auf dem roten Halteschalter (3,39). Den Schwert-Objektwächter aus Schritt 4 schlagen beide, wenn die Keule zuerst hingeht und den ersten Hieb nimmt, während der Wächter nachlädt. In Schritt 14 ist der Anlauf, den Bombengrunt zum Würfel (29,19) zu locken, einmal versucht und nicht gelöst: Er zündet, sobald der Keulengrunt in Sichtweite kommt, und läuft auf dessen Kachel (so auch die Spielhilfe "Bomberz"). Zwischenstand `.local/work3544/22.p`.
 
 ## Level 23
 

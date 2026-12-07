@@ -60,14 +60,16 @@ Das belegt "gewinnbar", nicht "so spielt man es": Die Wege enthalten Umwege und 
 - Offen, Verdacht aus Level 10 und 14: Einzelne Kämpfe, die die Komplettlösung vorsieht, überlebt unser Grunt nicht (Boxhandschuh-Verteidiger, zwei Gunhats). Nachladezeiten, Reichweite und Flugdauer des Geschosses von Gunhat und Boxhandschuhen stimmen mit ATTRIBUTEZ überein; Schadenswerte stehen dort nicht und sind unbelegt. Die Routen gehen daran vorbei.
 - Unbelegt, aus Level 13: Die Flugzeit der Wingz (20 Stufen zu 500 ms über Gefahren) steht nicht in ATTRIBUTEZ. Der Flug der Komplettlösung passt nur knapp hinein, über den Wegpunkt (14,38).
 
-- Offen, Verdacht aus Level 18, 21 und 22: Kämpfe, die die Komplettlösung vorsieht, gehen bei uns knapp oder deutlich verloren. Level 21: Schaufel (20 Leben), Gauntletz (10) und Maurerzeug (11) gegen die Gauntletz-Verteidiger (33,20) und (36,22). Level 22: Keule und Strohhalm gegen den Schwert-Objektwächter (54,38). Die Schadenswerte in `engine/game/items.cpp` stammen aus Dizgruntled und stehen nicht in ATTRIBUTEZ, sie sind unbelegt. Nicht geändert. Zwischenstände lokal in `.local/work3544/18.p`, `21.p`, `22.p`.
+- Geklärt für Level 21 und 22: Die dort verlorenen Kämpfe lagen nicht an den Schadenswerten, sondern an der Reihenfolge der Befehle. Mit den unveränderten Werten gewinnt in Level 21 die Gruppe gegen beide Gauntletz-Verteidiger (Quietschtier auf den zweiten), in Level 22 überleben Keule und Strohhalm den Schwert-Objektwächter (Anlocken, dann zuschlagen, während er nachlädt). ATTRIBUTEZ hat für Werkzeugschaden keinen Schlüssel; die Werte in `engine/game/items.cpp` bleiben unbelegt, die Exe wurde dafür nicht gelesen. Level 18 (Schritt 8) wurde nicht neu geprüft.
+- Offen, Verdacht aus Level 21, nicht am Original geprüft: Computer-Gruntz heben Gegenstände auf, über die sie laufen. Der Boxhandschuh-Gegner nahm das Megaphon (10,6) mit, danach kam nichts in die Grunt-Maschine; in einem Anlauf hob der Schwert-Objektwächter den Warpstein (13,22) auf, den er bewacht. Beides kann ein Level unlösbar machen.
+- Offen, am Code gelesen, ohne beobachtete Wirkung: Beim Laden zählt jeder verdeckte Gegenstand mit gesetztem `points` zur Megaphon-Liste (`game.cpp`, Zweig `CoveredPowerup`), bei offen liegenden nur Megaphone.
 - Offen, beim Fahren beobachtet: Der Laufbefehl führt eigene Gruntz auch über Todeskacheln und Löcher, wenn das der kürzeste Weg ist (`Game::Impl::passable` sperrt sie nur für Computer-Gruntz), etwa Level 18 bei (47,22) oder Level 19 bei (18,21). Ob das Original so läuft, ist nicht geprüft. Die Routen setzen deshalb Zwischenziele.
 - Offen, einmal beobachtet und nicht untersucht: In Level 21 verschwand ein eigener Grunt auf (42,53), als ein zweiter über die Pfeile dorthin geschoben wurde.
 - Geprüft: Die Unverwundbarkeit hält 20 s wie `InvulnerabilityTime` in ATTRIBUTEZ, `struck_for_damage` lässt den Schaden dabei aus.
 
 ## Stand je Level
 
-23 von 36 Leveln gewonnen. Davon 21 am Stück vom Hauptmenü an (Training 1 bis Level 17), Level 19 direkt gestartet (für 18 fehlt die Route), Level 20 danach wieder über die Menüs. Ein direkter Start ist eine Hilfe im Sinn von Handbuch 30, weil die Level davor fehlen.
+24 von 36 Leveln gewonnen (voller Testlauf am 07.12.2026). Davon 21 am Stück vom Hauptmenü an (Training 1 bis Level 17), Level 19 direkt gestartet (für 18 fehlt die Route), Level 20 und 21 danach wieder über die Menüs. Ein direkter Start ist eine Hilfe im Sinn von Handbuch 30, weil die Level davor fehlen.
 
 Zu keinem offenen Level ist ein Fehler der Engine belegt. Die Level 24 bis 32 wurden zuletzt nicht angefahren. Die Gründe beschreiben, wo der Wegsucher oder die Fahrt nach Komplettlösung stehen blieb; ob dahinter ein Fehler steckt, ist damit nicht ausgeschlossen. Mehr je Level in [loesungsweg.md](loesungsweg.md).
 
@@ -97,8 +99,8 @@ Zu keinem offenen Level ist ein Fehler der Engine belegt. Die Level 24 bis 32 wu
 | Level 18 | offen: Nach der Komplettlösung bis Schritt 7 (zwei Gunhat-Verteidiger per Schlag und Rückzug). Schritt 8 (Unverwundbarkeit, Bombengruntz, zwei weitere Gunhats) ist nicht gelöst, die Schritte 9 bis 27 mit den Flügen sind nicht gefahren. | |
 | Level 19 | gewonnen, direkt gestartet | `23_level19.route` |
 | Level 20 | gewonnen | `24_level20.route` |
-| Level 21 | offen: Bis Schritt 16 (alle drei Gruntz auf den Kontrollpunktschaltern). Die zwei Gauntletz-Verteidiger danach überlebt unsere Gruppe nicht, vorbei kam sie auch nicht. | |
-| Level 22 | offen: Bis Schritt 3. In Schritt 4 überleben Keule und Strohhalm den Schwert-Objektwächter (54,38) nicht beide. | |
+| Level 21 | gewonnen | `25_level21.route` |
+| Level 22 | offen: Nach der Komplettlösung bis Schritt 13 (Keule auf dem Kontrollpunktschalter, Gauntletz auf dem roten Halteschalter). Schritt 14 (Bombengrunt zum Würfel locken) einmal versucht, nicht gelöst. Zwischenstand `.local/work3544/22.p`. | |
 | Level 23 | offen: Nach der Komplettlösung nur Schritt 1 angefahren (Bombengruntz weggelockt, Toob liegt frei). Der Ziegel (2,32) oben links ist noch nicht gesprengt, der Rest nicht gefahren. Zwischenstand `.local/work3544/23.p`. | |
 | Level 24 | offen: Pfeillabyrinth und Küchenschleim am Start geschafft (bis zum Grunt mit Steinen, 55,51). Danach Takt mit 57 Gefahren; laut Hilfebuch 13,26 zwei gebackene Gruntz vor dem blauen Wurmloch. | |
 | Level 25 | offen: Ein gebackener Grunt mit Dreirad (33,51). | |
