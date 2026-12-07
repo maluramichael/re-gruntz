@@ -417,6 +417,27 @@ GRUNTZ_TEST(feature_light_images) {
         "Index 128: halb Licht, halb Grund");
 }
 
+// Scheinwerfer (Karte 3538): Gruntz.exe hellt den Grund auf, statt eine Farbe darüber zu legen. Stufe = Farbindex
+// des Lichtbilds / 16, Grund je Farbanteil auf 4 Bit (Mitte des Schritts), mal 1 + 2 * 16 * Stufe / 255. Index 168 auf
+// (49, 8, 16) ergibt auf RGB565 (123, 16, 49), wie am Original in Level 17 gemessen.
+GRUNTZ_TEST(feature_spotlight_blend) {
+    PidImage img;
+    img.width = 3;
+    img.height = 1;
+    img.pixels = {168, 42, 168};
+    img.opaque = {1, 1, 0};
+    const Sprite light = Sprite::from_brighten(img);
+    Surface s(3, 1);
+    s.clear(rgb(49, 8, 16));
+    s.blit(light, 0, 0);
+    check(s.pixels()[0] == rgb(126, 18, 54), "Stufe 10: 2,25-fach");
+    check(s.pixels()[1] == rgb(70, 10, 30), "Stufe 2: 1,25-fach");
+    check(s.pixels()[2] == rgb(49, 8, 16), "durchsichtig: Grund bleibt");
+    s.clear(rgb(255, 200, 100));
+    s.blit(light, 0, 0);
+    check(s.pixels()[0] == rgb(255, 255, 234), "oben bei 255 begrenzt");
+}
+
 // Items | Coins (PickupController: Münze zählt für den Bootybildschirm; LevelTotals zählt sichtbare und verdeckte)
 GRUNTZ_TEST_DATA(feature_coins) {
     Mini m(game_dir);

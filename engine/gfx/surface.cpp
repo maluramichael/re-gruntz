@@ -46,6 +46,26 @@ Sprite Sprite::from_light(const PidImage& img, uint32_t color) {
     return s;
 }
 
+Sprite Sprite::from_brighten(const PidImage& img) {
+    Sprite s = from_light(img, 0);
+    s.brighten = true;
+    // Auch Index 0 zählt (er rundet den Grund), durchsichtig sind nur die übersprungenen Pixel.
+    for (size_t i = 0; i < img.pixels.size(); ++i) s.opaque[i] = img.opaque.empty() || img.opaque[i];
+    return s;
+}
+
+namespace {
+// Gruntz.exe: Grund je Farbanteil auf 4 Bit (Mitte des Schritts), mal 1 + 2 * (16 * Stufe) / 255, höchstens 255.
+uint32_t brightened(uint32_t c, uint32_t level) {
+    uint32_t out = 0;
+    for (int shift = 0; shift <= 16; shift += 8) {
+        const uint32_t step = ((c >> shift) & 0xf0) | 8;
+        out |= (std::min)(255u, step * (255 + 32 * level) / 255) << shift;
+    }
+    return out;
+}
+}  // namespace
+
 Surface::Surface(int width, int height) : width_(width), height_(height), pixels_(size_t(width) * size_t(height)) {
     if (width <= 0 || height <= 0) throw std::invalid_argument("Surface: Größe muss positiv sein");
 }
@@ -71,6 +91,10 @@ void Surface::blit(const Sprite& s, int x, int y, bool mirror) {
             const int sx = mirror ? s.width - 1 - (xx - x) : xx - x;
             const size_t i = src_row + size_t(sx);
             if (!s.opaque[i]) continue;
+            if (s.brighten) {
+                dst[xx] = brightened(dst[xx], s.alpha[i] / 16u);
+                continue;
+            }
             if (s.alpha.empty()) {
                 dst[xx] = s.pixels[i];
                 continue;

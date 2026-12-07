@@ -56,7 +56,7 @@ const Sprite* SpriteCache::image(const std::string& pid_path, const std::string&
     if (const RezEntry* e = data_.find(path)) {
         try {
             PidImage img = PidImage::decode(data_.data(*e));
-            // "@NN" am Ende: Deckkraft in Prozent (UFO 60, Scheinwerfer 60, Dizgruntled opacity).
+            // "@NN" am Ende: Deckkraft in Prozent (UFO 60, Dizgruntled opacity).
             std::string tint = color;
             int opacity = 100;
             const size_t at = tint.find('@');
@@ -64,7 +64,9 @@ const Sprite* SpriteCache::image(const std::string& pid_path, const std::string&
                 opacity = std::atoi(tint.c_str() + at + 1);
                 tint.resize(at);
             }
-            if (tint.size() == 7 && tint[0] == '#') {
+            if (tint == "brighten") {
+                sprite = std::make_unique<Sprite>(Sprite::from_brighten(img));
+            } else if (tint.size() == 7 && tint[0] == '#') {
                 const uint32_t c = uint32_t(std::strtoul(tint.c_str() + 1, nullptr, 16));
                 sprite = std::make_unique<Sprite>(Sprite::from_light(img, c));
             } else if (!tint.empty() && img.has_palette)

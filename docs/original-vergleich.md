@@ -157,9 +157,7 @@ Das vierte Warpstein-Teil ist beim Levelstart nie zu sehen, seine Lage ist ungep
 | Nur das Verfahren: Der ziehende Hintergrund bedeckt mehr als 15 % des Bilds. Von den übrigen Pixeln stimmen 99,99, 99,93 und 100 % | 15, 17, 18 | 16,7, 19,2 und 17,9 % ausgeblendet |
 | Nur das Verfahren: Ziehende Wolkenschatten bedecken mehr als 15 % des Bilds. Die Engine bewegt sie gleich (rund 60 Pixel je Sekunde), 99,85 % der übrigen Pixel stimmen | 28 | 21,3 % ausgeblendet |
 
-Daneben gesehen, Ursache nicht untersucht, an der Zahl ändern sie nichts:
-
-- Die Scheinwerfer in 17 sind im Original dunkler und satter: in der Mitte (123, 16, 49) auf dem Grund (49, 8, 8), in der Engine (132, 44, 49). Wie das Original mischt, ist offen. Die Stellen sind ausgeblendet.
+Daneben gesehen, an der Zahl ändert es nichts: Die Scheinwerfer in 17 waren im Original dunkler und satter als in der Engine. Behoben mit Karte 3538 (Abschnitt Mischfarbe der Scheinwerfer).
 
 Mit den jetzigen Regeln sind höchstens 32 von 36 erreichbar, und die sind erreicht: Die Maske kommt aus den Bildern des Originals, 15, 17, 18 und 28 bleiben also über 15 %, auch bei richtiger Engine. Möglich wäre, wandernde Flächen im selben Zeitpunkt zu vergleichen statt auszublenden; das wäre strenger, nicht lockerer, und ist offen.
 
@@ -175,11 +173,17 @@ Das WWD nennt für fast jedes Objekt mit Spiellogik eine Stelle neben der Kachel
 | Teleporter (Wurmlöcher) | 6 | 253 | 73 |
 | FortressFlag (Gegenprobe) | 5 | 48 | 3087 auf der Mitte, bleibt also an der WWD-Stelle |
 
-Die Reste liegen vermutlich an animierten Bildern (andere Phase), nicht einzeln geprüft. 7 der 55 Pickups wichen danach um 2 bis 17 Pixel mehr ab als vorher (T2, 02, 10, 17 zweimal, 23, 31). Candy liegt ebenfalls frei. Für CheckpointTrigger, GruntCreationPoint, ToobSpikez und ObjectDropper zeigt kein Startbild ein Objekt; Dizgruntled setzt auch sie auf die Mitte, hier unverändert und ungeprüft.
+7 der 55 Pickups wichen danach um 2 bis 17 Pixel mehr ab als vorher (T2, 02, 10, 17 zweimal, 23, 31). Ursache (Karte 3538): die Phase der Drehanimation, nicht die Lage. Für diese und die übrigen Pickups mit mehr als 8 abweichenden Pixeln gibt es je Aufnahme (die ersten Bilder nach dem Klick) einen Zeitpunkt der Engine, an dem der Ausschnitt von 36x36 Pixeln ohne einen abweichenden Pixel passt, beim ersten Bild 112 ms nach dem Levelstart. Der Vergleich zeichnet die Engine nach 48 ms und blendet nur aus, was sich zwischen den Aufnahmen des Originals ändert. Nichts an der Engine geändert. Candy liegt ebenfalls frei. Für CheckpointTrigger, GruntCreationPoint, ToobSpikez und ObjectDropper zeigt kein Startbild ein Objekt; Dizgruntled setzt auch sie auf die Mitte, hier unverändert und ungeprüft.
 
 ## Scheinwerfer (Karte 3530)
 
 Gemessen an den Aufnahmen von 17 (Schwerpunkt des Lichts in 15 Bildern über 13 s): Mittelpunkt auf der Kachelmitte, Radius `smarts` Kacheln (96 und 64 Pixel), `direction` 1 im Uhrzeigersinn, 0 dagegen, ein Umlauf in 2 * `damage` ms (8 s, rund 45 Grad je Sekunde). Das hatte die Engine schon. Beim Levelstart stehen beide Lichter links der Mitte (180 Grad), auch in einem zweiten Lauf mit 5 s längerem Warten auf dem Ladebildschirm (der gemessene Schwerpunkt eines Lichts war dort gestört, im Bild steht es links); die Engine begann nach Dizgruntled rechts. Die Dateien nennen in 19 drei und in 20 einen weiteren Scheinwerfer; die sind nicht aufgenommen.
+
+## Mischfarbe der Scheinwerfer (Karte 3538)
+
+Das Original legt keine Farbe über den Grund, es hellt ihn auf (statisch gelesen): Zeichenmodus 7 (`FUN_0054a4e0`) nimmt je Pixel die Stufe `Farbindex des Lichtbilds / 16` und schlägt den Grund in einer Tabelle nach. Für `powerup` 0, also jeden Scheinwerfer der Kampagne und die zwei Lichter des UFOs (`FUN_004b4a80`), rechnet sie je Farbanteil `min((Anteil auf 4 Bit * 16 + 8) * (1 + 2 * 16 * Stufe / 255), 255)` (`FUN_0054f360`, Aufbau in `FUN_0049d9f0`). Geprüft an den Aufnahmen von 17: Unter beiden Lichtern sind alle 1492 Pixel nach der Rundung auf RGB565 gleich, mit der alten Überblendung (`#FF6666`, 60 %, aus Dizgruntled) lagen 6 bis 10 % innerhalb von 8 Stufen. Die Lichter liegen über allem (z 850000, Gruntz bei y + 100000). UFO-Lichter nicht aufgenommen.
+
+Dieselbe Funktion baut farbige Tabellen für andere `powerup`-Werte und eine dunkle, mit der die Regenwolke gezeichnet wird. Die farbigen kommen in der Kampagne nicht vor; die Regenwolke der Engine ist unverändert (schwarzes Lichtbild, nicht verglichen).
 
 ## Die Ebene "Back" (Karte 3527)
 

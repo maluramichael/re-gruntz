@@ -4295,7 +4295,8 @@ struct Game::Impl {
         for (size_t i = 0; i < spots.size(); ++i) {
             int32_t x, y;
             spot_position(spots[i], 0, x, y);
-            replace_visual(spots[i].wwd_index, spots[i].visual, x, y, "AREA5/IMAGEZ/SPOTLIGHT", "", "#FF6666@60", 1);
+            // Über allem wie im Original (z 850000, Gruntz y + 100000).
+            replace_visual(spots[i].wwd_index, spots[i].visual, x, y, "AREA5/IMAGEZ/SPOTLIGHT", "", "brighten", 2);
             spot_check(i);
         }
         for (size_t i = 0; i < slimes.size(); ++i) {
@@ -4327,7 +4328,7 @@ struct Game::Impl {
                                area_dir() + "/ANIZ/UFO.ANI", "@60", 2);
                 for (int32_t& l : m.light) {
                     int none = -1;
-                    replace_visual(none, l, x, y, "AREA8/IMAGEZ/SPOTLIGHT", "", "#FFFFFF@40", 2);
+                    replace_visual(none, l, x, y, "AREA8/IMAGEZ/SPOTLIGHT", "", "brighten", 2);
                 }
                 schedule(uint32_t(m.rotate_rate), Task{TaskKind::UfoRotate, int32_t(i), 0, {}, 0});
             } else {

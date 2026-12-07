@@ -192,15 +192,16 @@ std::vector<ObjectVisual> visuals_at_anchor(const WwdLevel& level, const WwdObje
         out.push_back(cycle(area + "/IMAGEZ/STATICHAZARD",
                             area + "/ANIZ/STATICHAZARD" + (o.points > 0 ? "IDLE" : "GO") + ".ANI"));
     } else if (logic == "UFO") {
-        // Dizgruntled views/UFOView.ts: UFO mit Deckkraft 0,6, zwei weiße Scheinwerfer (Lichtbild, 0,4) 64 Pixel links
-        // und rechts. ponytail: die Scheinwerfer kreisen dort um das UFO, hier stehen sie still (Bewegung: Karte 3260).
+        // Dizgruntled views/UFOView.ts: UFO mit Deckkraft 0,6, zwei Scheinwerfer 64 Pixel links und rechts; die Exe
+        // legt sie als gewöhnliche Scheinwerfer an (FUN_004b4a80), also aufhellend. ponytail: die Scheinwerfer kreisen
+        // dort um das UFO, hier stehen sie still (Bewegung: Karte 3260).
         ObjectVisual ufo = cycle(images, level_area(level) + "/ANIZ/UFO.ANI");
         ufo.color = "@60";
         out.push_back(ufo);
         for (int dx : {64, -64}) {
             ObjectVisual spot = still("AREA8/IMAGEZ/SPOTLIGHT", o);
             spot.still_frame = 1;
-            spot.color = "#FFFFFF@40";
+            spot.color = "brighten";
             spot.dx = dx;
             out.push_back(spot);
         }
@@ -213,11 +214,11 @@ std::vector<ObjectVisual> visuals_at_anchor(const WwdLevel& level, const WwdObje
         v.floor_order = floor_order::kWormhole;
         out.push_back(v);
     } else if (logic == "SpotLight") {
-        // Dizgruntled views/SpotLightView.ts: Lichtbild in #FF6666 mit Deckkraft 0,6. Das Kreisen (Radius smarts)
-        // macht die Spiellogik, die dieses Bild beim Laden ersetzt (game/game.cpp, spot_position).
+        // Gruntz.exe hellt den Grund auf (Sprite::from_brighten). Das Kreisen (Radius smarts) macht die Spiellogik,
+        // die dieses Bild beim Laden ersetzt (game/game.cpp, spot_position).
         ObjectVisual v = still("AREA5/IMAGEZ/SPOTLIGHT", o);
         v.still_frame = 1;
-        v.color = "#FF6666@60";
+        v.color = "brighten";
         out.push_back(v);
     } else if (logic == "RainCloud") {
         // Dizgruntled views/RainCloudView.ts: Lichtbild in Schwarz (Schatten der Wolke). Zieht dort über Wegpunkte,
