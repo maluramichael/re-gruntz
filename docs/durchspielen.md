@@ -34,7 +34,7 @@ $env:GRUNTZ_BACKGROUND='1'
 
 ## Wegsucher
 
-Die Routen hat `tools/route/search.cpp` gefunden. Er probiert die Befehle eines Spielers durch, auf Kopien des Spielstands, wie jemand, der speichert, probiert und neu lädt. Heraus kommt eine Befehlsliste ab dem Levelstart. Ob sie gilt, entscheidet allein der Läufer, der keine Kopien kennt. Der Wegsucher ist nicht Teil des normalen Builds:
+Die meisten Routen hat `tools/route/search.cpp` gefunden, die von Level 5 und 11 sind nach einer veröffentlichten Komplettlösung zu Ende gebaut (Quelle in der ersten Zeile der Routendatei). Er probiert die Befehle eines Spielers durch, auf Kopien des Spielstands, wie jemand, der speichert, probiert und neu lädt. Heraus kommt eine Befehlsliste ab dem Levelstart. Ob sie gilt, entscheidet allein der Läufer, der keine Kopien kennt. Der Wegsucher ist nicht Teil des normalen Builds:
 
 ```
 cmake -S tools/route -B .local/build-route -A x64
@@ -53,7 +53,7 @@ Das belegt "gewinnbar", nicht "so spielt man es": Die Wege enthalten Umwege und 
 
 ## Stand je Level
 
-9 von 36 Leveln gewonnen. Davon 8 am Stück vom Hauptmenü an (Training 1 bis Level 4), 1 direkt gestartet. Ein direkter Start ist eine Hilfe im Sinn von Handbuch 30, weil die Level davor fehlen.
+11 von 36 Leveln gewonnen. Davon 10 am Stück vom Hauptmenü an (Training 1 bis Level 6), 1 direkt gestartet. Ein direkter Start ist eine Hilfe im Sinn von Handbuch 30, weil die Level davor fehlen.
 
 Zu keinem offenen Level ist ein Fehler der Engine belegt. Die Gründe beschreiben, wo der Wegsucher stehen blieb; ob dahinter ein Fehler steckt, ist damit nicht ausgeschlossen. Mehr je Level in [loesungsweg.md](loesungsweg.md).
 
@@ -67,13 +67,13 @@ Zu keinem offenen Level ist ein Fehler der Engine belegt. Die Gründe beschreibe
 | Level 2 | gewonnen | `06_level02.route` |
 | Level 3 | gewonnen | `07_level03.route` |
 | Level 4 | gewonnen | `08_level04.route` |
-| Level 5 | offen: Beide Gruntz mit Gauntletz und Schaufel im Nordosten vor der Taktbrücke (33,12). Dahinter wartet ein Wächter bei (33,14); angreifen kann man ihn nur von der Brücke aus, die nach 3 s sinkt. Es fehlen danach Warpstein (35,24) und die farbigen Ziegel ums Fort (Spion). | |
+| Level 5 | gewonnen | `09_level05.route` |
 | Level 6 | gewonnen | `10_level06.route` |
 | Level 7 | offen: Taktbrücken am Start geschafft, ein Goober-Grunt erreichte die Mitte (20,11). Der zweite Grunt bleibt unbewaffnet am Start; viele Wächter mit Schwert. | |
 | Level 8 | offen: Kontrollpunkt (16,6)/(16,7) geschafft (Goober und Gauntletz), bis zu vier eigene Gruntz. Es fehlt der Kontrollpunkt (34,26)/(35,26), der Jack-in-the-Box und Wasserball verlangt, danach Warpstein (8,27) und Fort. | |
 | Level 9 | offen: Gauntletz, Goober und ein gebackener Grunt mit Jack-in-the-Box; zwei davon im Osten (um 40,14). Mit 1 bis 14 Leben endet der Weg an den Wächtern mit Schild und Schwert. | |
 | Level 10 | offen: Ein Grunt mit Gauntletz im Osten (36,19), der zweite im Nordwesten mit Dreirad. Kampfschäden begrenzen den Weg. | |
-| Level 11 | offen: Weit gekommen: Gruntz mit Gauntletz und Schild, der zweite neben dem Warpstein (13,40). Es fehlt der Kontrollpunkt (3,12)/(4,12) hinter dem Stachelfeld; der Gauntletz-Grunt ist dafür zu schwach, und der Weg zur großen Heilung (11,31) wurde nicht gefunden. | |
+| Level 11 | gewonnen | `15_level11.route` |
 | Level 12 | offen: Bis zu vier eigene Gruntz, ein gebackener mit Gauntletz (20,16). Endteil nicht gefunden. | |
 | Level 13 | offen: Zwei gebackene Gruntz in der Mitte, Startgrunt verloren. Endteil nicht gefunden. | |
 | Level 14 | offen: Gauntletz, Goober und Bombe um (23,23). Die Bombe als Sprengmittel (Grunt rennt hinein und stirbt) kann der Wegsucher nicht einplanen. | |
