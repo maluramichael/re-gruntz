@@ -262,8 +262,14 @@ GRUNTZ_TEST_DATA(hilfe_spell_colors) {
         const Sprite* plain = sprites.frame(set, 1);
         const Sprite* red = sprites.frame(set, 1, "RED");
         const Sprite* white = sprites.frame(set, 1, "WHITE");
-        check(plain && red && white && red->pixels != plain->pixels && white->pixels != red->pixels,
-              std::string("Farbe wirkt auf das Bild: ") + set);
+        auto differ = [](const Sprite* a, const Sprite* b) {
+            int n = 0;
+            for (size_t i = 0; a && b && i < a->pixels.size() && i < b->pixels.size(); ++i)
+                n += a->opaque[i] && a->pixels[i] != b->pixels[i];
+            return n;
+        };
+        check(differ(red, plain) >= 20 && differ(white, red) >= 20,
+              std::string("Farbe wirkt sichtbar: ") + set + " (" + num(differ(red, plain)) + " Pixel)");
     }
 }
 
@@ -520,4 +526,24 @@ GRUNTZ_TEST_DATA(hilfe_five_ovens) {
     m.run(8000);
     check(m.game.cooked_grunts() == 5 && m.game.oven(4),
           "20 Pfützen, 5 Gruntz in den Öfen (" + num(m.game.cooked_grunts()) + ")");
+}
+
+// Destruct: während der König springt, kommt kein neuer Grunt aus dem Ofen, und am Ende ist das Level verloren.
+GRUNTZ_TEST_DATA(hilfe_destruct_blocks_ovens) {
+    Mini m(game_dir, 16, 10);
+    m.grunt(1, 4, "GOOBER");
+    m.add("GruntCreationPoint", 10, 4);
+    for (int i = 0; i < 4; ++i) m.add("GruntPuddle", 3 + i, 4);
+    m.start();
+    const int32_t me = m.ready(1, 4);
+    for (int i = 0; i < 4; ++i) {
+        m.run_until(10000, [&] { return m.info(me).stamina == 20 && m.idle(me); });
+        m.walk(me, 3 + i, 4, 20000, true);
+    }
+    m.run(8000);
+    check(m.game.cooked_grunts() == 1, "ein Grunt im Ofen");
+    check(m.game.command_destruct(), "Destruct");
+    check(m.game.drop_cooked_grunt(TilePos{10, 4}) == 0, "kein Nachschub während des Sprungs");
+    m.run(6000);
+    check(m.game.state() == GameState::Lost, "verloren");
 }

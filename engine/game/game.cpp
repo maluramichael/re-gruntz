@@ -3580,8 +3580,11 @@ struct Game::Impl {
                 time_up();
                 return;
             case TaskKind::DestructDone:
-                destructing = false;
-                check_lost();
+                // Der König ist weg: verloren, auch wenn inzwischen ein Grunt nachgekommen ist.
+                if (state == GameState::Running) {
+                    state = GameState::Lost;
+                    push_event(GameEventKind::Lost, 0, 0);
+                }
                 break;
             case TaskKind::WinDone:
                 for (Grunt& g : grunts)
@@ -4783,7 +4786,7 @@ int32_t Game::drop_cooked_grunt(TilePos p, int from_oven) {
     Impl& m = *impl_;
     m.log_command(GameCommand::Kind::DropGrunt, p.x, p.y, from_oven + 1);  // 0: erster voller (alte Spielstände)
     // InputController.dropGrunt: nur auf einen eigenen Erschaffungspunkt, ein Grunt dort wird zerquetscht.
-    if (m.state != GameState::Running || !m.valid(p)) return 0;
+    if (m.state != GameState::Running || m.destructing || !m.valid(p)) return 0;
     bool* oven = nullptr;
     if (from_oven >= 0 && from_oven < kOvens && m.ovens[0][from_oven]) oven = &m.ovens[0][from_oven];
     for (bool& o : m.ovens[0])
