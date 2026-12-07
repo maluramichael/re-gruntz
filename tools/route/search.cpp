@@ -93,6 +93,17 @@ bool swims(const GruntInfo& g) {
     return is_water_tool(g.tool);
 }
 
+bool arrow_near(const Game& game, TilePos p) {
+    for (int dy = -1; dy <= 1; ++dy)
+        for (int dx = -1; dx <= 1; ++dx) {
+            const TilePos n{p.x + dx, p.y + dy};
+            if (n.x < 0 || n.y < 0 || n.x >= game.tiles_x() || n.y >= game.tiles_y()) continue;
+            Facing f;
+            if (TileRules::arrow_direction(game.tile(n), f) || TileRules::is_intersection(game.tile(n))) return true;
+        }
+    return false;
+}
+
 // Was ein Grunt zu Fuß erreicht (grob: Pfeile wie Boden).
 std::vector<int> flood(const Game& game, const GruntInfo& g) {
     const int w = game.tiles_x(), h = game.tiles_y();
@@ -174,7 +185,9 @@ Judged judge(const Game& game, const Level& lv, size_t depth) {
         const bool on_switch = (game.traits(g.tile) & (kTraitSwitch | kTraitLowSwitch)) != 0;
         uint64_t part = 0;
         mix(part, region);
-        mix(part, uint64_t((g.tile.y / 5) * w + g.tile.x / 5));
+        // Zwischen Pfeilen zählt jede Kachel, sonst nur die Gegend.
+        mix(part, arrow_near(game, g.tile) ? uint64_t(g.tile.y * w + g.tile.x) + 7
+                                           : uint64_t((g.tile.y / 5) * w + g.tile.x / 5));
         mix(part, g.tool);
         mix(part, g.toy);
         mix(part, on_switch ? uint64_t(g.tile.y * w + g.tile.x) + 1 : 0);
@@ -282,7 +295,6 @@ std::vector<TilePos> landings(const Game& game, const Level& lv, const GruntInfo
     const int w = game.tiles_x();
     std::vector<int> from;
     clock_path(game, lv, g, TilePos{-1, -1}, &from);
-    const std::vector<int> now = flood(game, g);
     std::vector<TilePos> out;
     for (const int c : lv.clockwork) {
         if (from[size_t(c)] < 0) continue;
@@ -291,9 +303,10 @@ std::vector<TilePos> landings(const Game& game, const Level& lv, const GruntInfo
                 const TilePos n{c % w + dx, c / w + dy};
                 if (n.x < 0 || n.y < 0 || n.x >= w || n.y >= game.tiles_y()) continue;
                 const size_t at = size_t(n.y * w + n.x);
-                if (lv.clockwork.count(int(at)) || from[at] < 0 || now[at] >= 0 || out.size() >= 4) continue;
+                if (lv.clockwork.count(int(at)) || from[at] < 0 || out.size() >= 8) continue;
+                if (std::max(std::abs(g.tile.x - n.x), std::abs(g.tile.y - n.y)) < 2) continue;
                 bool near = false;
-                for (const TilePos& o : out) near |= std::max(std::abs(o.x - n.x), std::abs(o.y - n.y)) < 6;
+                for (const TilePos& o : out) near |= std::max(std::abs(o.x - n.x), std::abs(o.y - n.y)) < 4;
                 if (!near) out.push_back(n);
             }
     }
@@ -360,6 +373,20 @@ std::vector<std::vector<std::string>> actions(const Game& game, const Level& lv)
                 const TilePos p = open[(seed >> 8) % open.size()];
                 walk.insert({p.x, p.y});
             }
+        }
+        // Pfeile und Kreuzungen in der Nähe, und von dort jeder Schritt: so tastet man sich durch.
+        {
+            const bool among = arrow_near(game, g.tile);
+            for (int dy = -2; dy <= 2; ++dy)
+                for (int dx = -2; dx <= 2; ++dx) {
+                    const TilePos p{g.tile.x + dx, g.tile.y + dy};
+                    if (p.x < 0 || p.y < 0 || p.x >= w || p.y >= h) continue;
+                    Facing f;
+                    const bool arrow =
+                        TileRules::arrow_direction(game.tile(p), f) || TileRules::is_intersection(game.tile(p));
+                    if (arrow || (among && std::max(std::abs(dx), std::abs(dy)) == 1 && reachable(p)))
+                        walk.insert({p.x, p.y});
+                }
         }
         for (const auto& t : walk) {
             const TilePos p{t.first, t.second};
@@ -802,7 +829,7 @@ int main(int argc, char** argv) {
                     best_lines = c->lines;
                     best_state = host.g.snapshot();
                 }
-                if (live < 30000) {
+                if (live < 150000) {
                     c->state = host.g.snapshot();
                     ++live;
                     by_score.push(c);
