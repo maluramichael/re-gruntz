@@ -29,7 +29,9 @@ const TabInfo kTabs[] = {{SideBar::Tab::Gruntz, "TABZ/GRUNTZTAB", -60},
                          {SideBar::Tab::Statz, "TABZ/STATZTAB", 2},
                          {SideBar::Tab::Multiplayer, "TABZ/MULTIPLAYERTAB", 32},
                          {SideBar::Tab::Game, "TABZ/GAMETAB", 62}};
-constexpr int kTabY = -88;
+// Die Reiterbilder sind 43 Pixel hoch und stehen im Original ab y 130 (am laufenden Original pixelgenau verglichen,
+// Karte 3521). Dizgruntled setzt -88 mit mittigem Anker, das wäre 130,5 und hier 131.
+constexpr int kTabY = -89;
 // Überschrift im gelben Balken, auf allen Seiten gleich.
 constexpr int kTitleX = -12, kTitleY = -58;
 
@@ -541,7 +543,9 @@ void SideBar::draw(Surface& s, int left, const Game& game, int warpstones) {
         }
         case Tab::Game: {
             put(s, "TABZ/GAMETAB/WARPSTONE", 1, 0, -176);
-            const int stones[4][2] = {{-27, -198}, {26, -203}, {-26, -151}, {26, -156}};
+            // Teile 1 bis 3 am laufenden Original pixelgenau gemessen (Karte 3521). Teil 4 ist beim Levelstart nie zu
+            // sehen: Lage nach Dizgruntled, ungeprüft.
+            const int stones[4][2] = {{-27, -199}, {26, -201}, {-25, -154}, {26, -156}};
             for (int i = 0; i < 4 && i < warpstones; ++i)
                 put(s, "TABZ/GAMETAB/WARPSTONE", 2 + i, stones[i][0], stones[i][1]);
             put(s, "TABZ/GAMETAB/TITLETEXT", 1, kTitleX, kTitleY);

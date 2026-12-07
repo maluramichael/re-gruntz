@@ -484,3 +484,47 @@ GRUNTZ_TEST_DATA(ui_side_bar_statz_page) {
           "Hauptschirm zentriert auf den Grunt (Kamera " + num(lp.cam_x()) + "," + num(lp.cam_y()) + " erwartet " +
               num(ex) + "," + num(ey) + ")");
 }
+
+// Lage der Reiter wie im Original (Karte 3521, docs/original-vergleich.md): die Bilder stehen ab y 130.
+GRUNTZ_TEST_DATA(ui_side_bar_tab_position) {
+    const GameData data(game_dir);
+    Session s(data, 640, 480, nullptr);
+    s.start_level("AREA1/WORLDZ/LEVEL1.WWD");
+    s.update(16, SessionInput{});
+    Surface screen(640, 480);
+    s.draw(screen);
+    SpriteCache sprites(data);
+    const Sprite* tab = sprites.frame("GAME/IMAGEZ/STATUSBAR/TABZ/GRUNTZTAB", 1);
+    check(tab && tab->width == 32 && tab->height == 43, "Reiterbild Gruntz 32 x 43");
+    if (!tab) return;
+    int wrong = 0;
+    for (int y = 0; y < tab->height; ++y)
+        for (int x = 0; x < tab->width; ++x) {
+            const size_t p = size_t(y) * size_t(tab->width) + size_t(x);
+            if (tab->opaque[p]) wrong += screen.pixels()[size_t(130 + y) * 640 + size_t(484 + x)] != tab->pixels[p];
+        }
+    check(wrong == 0, "Reiter Gruntz ab (484, 130), " + std::to_string(wrong) + " Pixel ungleich");
+}
+
+// Warpstein-Teile im Reiter Game wie im Original (Karte 3521): in Stage 4 liegen die Teile 1 bis 3 an den gemessenen
+// Stellen. Dieselben Bilder dort noch einmal darüber gezeichnet ändern nichts.
+GRUNTZ_TEST_DATA(ui_side_bar_warpstone_position) {
+    const GameData data(game_dir);
+    Session s(data, 640, 480, nullptr);
+    s.start_level("AREA1/WORLDZ/LEVEL4.WWD");
+    s.update(16, SessionInput{});
+    Surface screen(640, 480);
+    s.draw(screen);
+    Surface again = screen;
+    SpriteCache sprites(data);
+    const char* dir = "GAME/IMAGEZ/STATUSBAR/TABZ/GAMETAB/WARPSTONE";
+    const int at[3][2] = {{503, 14}, {556, 15}, {507, 59}};
+    for (int i = 0; i < 3; ++i) {
+        const Sprite* sp = sprites.frame(dir, 2 + i);
+        check(sp != nullptr, "Warpstein-Teil " + std::to_string(i + 1));
+        if (sp) again.blit(*sp, at[i][0], at[i][1]);
+    }
+    int changed = 0;
+    for (int p = 0; p < 640 * 480; ++p) changed += again.pixels()[p] != screen.pixels()[p];
+    check(changed == 0, "Teile 1 bis 3 an den Stellen des Originals, " + std::to_string(changed) + " Pixel anders");
+}
