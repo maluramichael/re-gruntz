@@ -104,7 +104,7 @@ Nach der Hilfe (Thema "Hot Keyz", `GRUNTZ.HLP`). Tasten kommen als Flanken in `L
 
 Eigene Tasten ohne Entsprechung: P Pause, R Level neu, F9 zurück zum Kontrollpunkt. F1 zeigt die Hilfeseite über dem Level, Alt+F4 schließt das Fenster (Windows). Nicht umgesetzt: Enter (Chat, nur im Netzspiel).
 
-Das Original prüft für diese vier die Zeichen aus `WM_CHAR` (`FUN_004cbb20`: `[`, `]`, `-`, `+` und `=`), deshalb gelten Haupttastatur und Ziffernblock gleich. Die Engine prüft den Windows-Tastencode der US-Belegung: `[` und `]` sind `VK_OEM_4` und `VK_OEM_6`, auf deutscher Tastatur also die Tasten ß und ´. Wer dort `[` oder `]` mit AltGr+8 oder AltGr+9 tippt, schickt Strg+8 bzw. Strg+9 und weist eine Gruppe zu; im Original würde die Leiste wandern (offen).
+Diese vier gehen wie im Original nach dem getippten Zeichen (`WM_CHAR`, `FUN_004cbb20`: `[`, `]`, `-`, `+` und `=`), egal auf welcher Taste es liegt; Haupttastatur und Ziffernblock gelten gleich. `Window::take_keys` macht daraus die Codes aus `flow/keys.h`, die auch Skripte (`key 219`) benutzen. Auf deutscher Tastatur liegen `[` und `]` auf AltGr+8 und AltGr+9: solange AltGr (Strg+Alt) unten ist, kommen nur Zeichen an, keine Ziffern und kein Strg, also wird keine Gruppe zugewiesen (Tests `display_typed_bar_keys`, `ui_hotkeys_altgr_brackets`).
 
 ## Seitenleiste
 

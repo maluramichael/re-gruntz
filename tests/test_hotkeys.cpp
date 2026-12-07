@@ -1,6 +1,8 @@
 // Tastenbelegung nach der Hilfe "Hot Keyz" (Karte 3442): Seiten der Leiste, Gruppen, Forts, Kartenpunkte, Zentrieren,
 // Anhalten, Strg+Klick, Griffe aus der Grunt-Maschine, Sicherung und Ton. Tasten kommen über LevelInput bzw.
 // SessionInput, nie über echte Tasten.
+#include <windows.h>
+
 #include <direct.h>
 #include <algorithm>
 #include <cstdio>
@@ -16,6 +18,7 @@
 #include "flow/level_play.h"
 #include "flow/session.h"
 #include "flow/side_bar.h"
+#include "platform/window.h"
 
 using namespace gruntz;
 using gruntz::test::check;
@@ -246,4 +249,50 @@ GRUNTZ_TEST_DATA(ui_hotkeys_save_and_sound) {
     s.update(20, sx);
     check(s.frontend().options().sound == 0, "Strg+S: Geräusche aus");
     std::remove(save.c_str());
+}
+
+// Karte 3515, deutsche Tastatur: AltGr+8 und AltGr+9 verschieben die Leiste und weisen keine Gruppe zu. Die
+// Nachrichten gehen an ein unsichtbares Fenster und von dort wie in gruntz.exe ins Level.
+GRUNTZ_TEST_DATA(ui_hotkeys_altgr_brackets) {
+    const GameData data(game_dir);
+    LevelPlay lp(data, "AREA1/WORLDZ/LEVEL1.WWD", 640, 480, nullptr, true);
+    run(lp, 3000);
+    const std::vector<GruntInfo> g = own(lp);
+    check(!g.empty(), "ein eigener Grunt");
+    if (g.empty()) return;
+    lp.game().clear_selection();
+    lp.game().select(g[0].id);
+
+    Window window("ui_hotkeys_altgr", 160, 120, false);
+    HWND h = window.handle();
+    const auto frame = [&] {
+        LevelInput in;
+        in.keys = window.take_keys();
+        in.ctrl = in.pointer.ctrl = window.ctrl_down();
+        lp.update(16, in);
+    };
+    const auto alt_gr = [&](char digit, char ch) {
+        SendMessageA(h, WM_KEYDOWN, VK_CONTROL, 0);
+        SendMessageA(h, WM_KEYDOWN, VK_MENU, LPARAM(1) << 24);
+        SendMessageA(h, WM_KEYDOWN, WPARAM(digit), 0);
+        SendMessageA(h, WM_CHAR, WPARAM(ch), 0);
+        frame();
+        SendMessageA(h, WM_KEYUP, WPARAM(digit), 0);
+        SendMessageA(h, WM_KEYUP, VK_MENU, 0);
+        SendMessageA(h, WM_KEYUP, VK_CONTROL, 0);
+        frame();
+    };
+    alt_gr('8', '[');
+    check(lp.side_bar()->pos() == SideBar::Pos::Left, "AltGr+8: Leiste links");
+    alt_gr('9', ']');
+    check(lp.side_bar()->pos() == SideBar::Pos::Right, "AltGr+9: Leiste rechts");
+    check(lp.group(8).empty() && lp.group(9).empty(), "AltGr+8 und AltGr+9 weisen keine Gruppe zu");
+
+    // ß liegt auf dem Tastencode der US-Taste '[' und tut nichts.
+    SendMessageA(h, WM_KEYDOWN, VK_OEM_4, 0);
+    SendMessageA(h, WM_CHAR, 0xDF, 0);
+    frame();
+    SendMessageA(h, WM_KEYUP, VK_OEM_4, 0);
+    frame();
+    check(lp.side_bar()->pos() == SideBar::Pos::Right, "ß verschiebt die Leiste nicht");
 }

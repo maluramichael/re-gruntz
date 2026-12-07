@@ -8,7 +8,8 @@ constexpr int Up = 0x26, Down = 0x28;  // Pfeiltasten (Menü)
 constexpr int Num0 = 0x60, Num1 = 0x61, Num2 = 0x62, Num3 = 0x63, Num4 = 0x64, Num5 = 0x65, Num6 = 0x66, Num7 = 0x67,
               Num8 = 0x68, Num9 = 0x69, NumMultiply = 0x6A, NumDecimal = 0x6E, NumDivide = 0x6F, NumLock = 0x90;
 constexpr int F1 = 0x70, F2 = 0x71, F3 = 0x72, F5 = 0x74, F8 = 0x77, F9 = 0x78;
-constexpr int BracketLeft = 0xDB, BracketRight = 0xDD, Minus = 0xBD,
-              Plus = 0xBB;  // VK_OEM_4, VK_OEM_6, VK_OEM_MINUS, VK_OEM_PLUS
+// Diese vier stehen für das getippte Zeichen '[' ']' '-' '+', egal auf welcher Taste es liegt (Karte 3515,
+// platform/window.h take_keys). Die Zahlen sind die der US-Belegung: VK_OEM_4, VK_OEM_6, VK_OEM_MINUS, VK_OEM_PLUS.
+constexpr int BracketLeft = 0xDB, BracketRight = 0xDD, Minus = 0xBD, Plus = 0xBB;
 constexpr int NumAdd = 0x6B, NumSubtract = 0x6D;
 }  // namespace gruntz::key

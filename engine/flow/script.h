@@ -12,7 +12,7 @@
 //   rclick x y          Rechtsklick (laufen)
 //   drag x0 y0 x1 y1    Rahmen mit links aufziehen
 //   esc                 Esc drücken und loslassen
-//   key CODE            Taste im Level (Windows-Tastencode als Zahl, flow/keys.h: 219 '[', 221 ']', 189 '-', 187 '+')
+//   key CODE            Taste im Level (Windows-Tastencode als Zahl, flow/keys.h; 219 '[', 221 ']', 189 '-', 187 '+')
 //   button ID           Linksklick auf einen Menüknopf ("SINGLEPLAYER", "QUICKSTART", "STAGE1" ...)
 //                       oder im Level auf die Seitenleiste ("PAUSE", "QUIT", Reiter "TAB:GAMETAB" ...)
 //   grunt N             Linksklick auf den N-ten eigenen Grunt (1 = erster)

@@ -3,6 +3,7 @@
 
 #include <optional>
 #include <string>
+#include <vector>
 
 namespace gruntz {
 
@@ -61,6 +62,14 @@ public:
     int width() const { return width_; }
     int height() const { return height_; }
     bool key_down(int virtual_key) const { return keys_[virtual_key & 0xff]; }
+    // Strg allein. AltGr kommt als Strg+Alt an und ist Zeicheneingabe, kein Strg.
+    bool ctrl_down() const { return keys_[VK_CONTROL] && !keys_[VK_MENU]; }
+    // Seit dem letzten Aufruf neu gedrückte Tasten als Tastencodes (flow/keys.h), einmal je Druck, ohne Umschalt,
+    // Strg, Alt und das Enter von Alt+Enter. '[' ']' '-' '+' zählen nach dem getippten Zeichen (WM_CHAR, '=' wie '+',
+    // Karte 3515), nicht nach der Lage der Taste: ihre Codes VK_OEM_4, VK_OEM_6, VK_OEM_MINUS, VK_OEM_PLUS stehen für
+    // das Zeichen. Die Tasten dieser Codes und + - des Ziffernblocks melden VK_NONAME ("irgendeine Taste"). Solange
+    // AltGr (Strg+Alt) unten ist, kommen nur die Zeichen: AltGr+8 ist '[' und keine 8.
+    std::vector<int> take_keys();
     // Mausrad: Rasten seit dem letzten Aufruf (nach oben positiv).
     int take_wheel();
     // Mausposition in Fensterpixeln.
@@ -85,6 +94,8 @@ private:
     int height_ = 0;
     bool closed_ = false;
     bool keys_[256] = {};
+    bool was_down_[256] = {};  // Stand beim letzten take_keys
+    std::string typed_;        // Zeichen aus WM_CHAR seit dem letzten take_keys, nur "[]-+="
     int mouse_x_ = 0;
     int mouse_y_ = 0;
     bool mouse_left_ = false;

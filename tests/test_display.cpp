@@ -7,6 +7,8 @@
 #include <algorithm>
 #include <cstdlib>
 #include <string>
+#include <tuple>
+#include <vector>
 
 #include "check.h"
 #include "core/background.h"
@@ -181,6 +183,60 @@ GRUNTZ_TEST(display_input) {
     check(window.key_down(VK_MENU), "Alt gedrückt");
     SendMessageA(h, WM_KILLFOCUS, 0, 0);
     check(!window.key_down('W') && !window.key_down(VK_MENU), "Fokusverlust: alle Tasten los");
+}
+
+// Karte 3515: '[' ']' '-' '+' kommen als getipptes Zeichen (WM_CHAR), egal auf welcher Taste es liegt. Die
+// Nachrichtenfolgen sind die, die Windows auf US- bzw. deutscher Tastatur schickt.
+GRUNTZ_TEST(display_typed_bar_keys) {
+    Window window("display_typed_bar_keys", 160, 120, false);
+    HWND h = window.handle();
+    using Keys = std::vector<int>;
+    const LPARAM repeat = LPARAM(1) << 30;
+    const auto stroke = [&](WPARAM vk, int ch) {
+        SendMessageA(h, WM_KEYDOWN, vk, 0);
+        if (ch) SendMessageA(h, WM_CHAR, WPARAM(ch), 0);
+        const Keys got = window.take_keys();
+        SendMessageA(h, WM_KEYUP, vk, 0);
+        window.take_keys();
+        return got;
+    };
+    const auto has = [](const Keys& k, int code) { return std::find(k.begin(), k.end(), code) != k.end(); };
+
+    // US: die Tasten rechts neben P und neben der 0.
+    check(stroke(VK_OEM_4, '[') == Keys{VK_NONAME, VK_OEM_4}, "US '['");
+    check(stroke(VK_OEM_6, ']') == Keys{VK_NONAME, VK_OEM_6}, "US ']'");
+    check(stroke(VK_OEM_MINUS, '-') == Keys{VK_NONAME, VK_OEM_MINUS}, "US '-'");
+    check(stroke(VK_OEM_PLUS, '=') == Keys{VK_NONAME, VK_OEM_PLUS}, "US '=' zählt wie '+'");
+    // Deutsch: auf denselben Tastencodes liegen ß und ´ (tot, ohne Zeichen), '+' hat eine eigene Taste.
+    check(stroke(VK_OEM_4, 0xDF) == Keys{VK_NONAME}, "deutsches ß ist kein '['");
+    check(stroke(VK_OEM_6, 0) == Keys{VK_NONAME}, "deutsches ´ ist kein ']'");
+    check(stroke(VK_OEM_PLUS, '+') == Keys{VK_NONAME, VK_OEM_PLUS}, "deutsches '+'");
+    check(stroke(VK_OEM_PLUS, '*') == Keys{VK_NONAME}, "Umschalt+'+' ist '*', nichts für die Leiste");
+    // Ziffernblock: ein Zeichen, nicht doppelt (sonst stünde in der Adresse beim Beitreten "--").
+    check(stroke(VK_SUBTRACT, '-') == Keys{VK_NONAME, VK_OEM_MINUS}, "Ziffernblock -");
+    check(stroke(VK_ADD, '+') == Keys{VK_NONAME, VK_OEM_PLUS}, "Ziffernblock +");
+    check(stroke('A', 'a') == Keys{'A'}, "Buchstaben bleiben Tastencodes");
+    SendMessageA(h, WM_CHAR, '[', repeat);
+    check(window.take_keys().empty(), "gehalten (Wiederholung) zählt nicht nochmal");
+
+    // Deutsch AltGr+8 und AltGr+9: Windows meldet Strg und Alt, die Ziffer und das Zeichen.
+    for (const auto& [digit, ch, code] : {std::tuple<int, int, int>{'8', '[', VK_OEM_4}, {'9', ']', VK_OEM_6}}) {
+        SendMessageA(h, WM_KEYDOWN, VK_CONTROL, 0);
+        SendMessageA(h, WM_KEYDOWN, VK_MENU, LPARAM(1) << 24);
+        SendMessageA(h, WM_KEYDOWN, WPARAM(digit), 0);
+        SendMessageA(h, WM_CHAR, WPARAM(ch), 0);
+        check(!window.ctrl_down(), "AltGr ist kein Strg");
+        const Keys got = window.take_keys();
+        check(got == Keys{code}, std::string("AltGr+") + char(digit) + ": nur das Zeichen " + char(ch));
+        SendMessageA(h, WM_KEYUP, VK_CONTROL, 0);
+        SendMessageA(h, WM_KEYUP, VK_MENU, 0);
+        check(!has(window.take_keys(), digit), "AltGr zuerst losgelassen: die Ziffer kommt nicht nach");
+        SendMessageA(h, WM_KEYUP, WPARAM(digit), 0);
+        window.take_keys();
+    }
+    SendMessageA(h, WM_KEYDOWN, VK_CONTROL, 0);
+    SendMessageA(h, WM_KEYDOWN, '8', 0);
+    check(window.ctrl_down() && window.take_keys() == Keys{'8'}, "Strg+8 allein bleibt (Gruppe zuweisen)");
 }
 
 // 10. Hintergrundmodus (Abschnitt 18): ein sichtbar angefordertes Fenster kommt nie nach vorne, wird nie Vollbild und

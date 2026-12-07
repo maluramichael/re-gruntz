@@ -77,6 +77,24 @@ bool Window::take_fullscreen_toggle() {
     return t;
 }
 
+std::vector<int> Window::take_keys() {
+    const bool alt_gr = keys_[VK_CONTROL] && keys_[VK_MENU];
+    std::vector<int> out;
+    for (int k = VK_BACK; k < 256; ++k) {
+        const bool pressed = keys_[k] && !was_down_[k];
+        was_down_[k] = keys_[k];
+        if (!pressed || alt_gr || k == VK_SHIFT || k == VK_CONTROL || k == VK_MENU) continue;
+        if (k == VK_RETURN && keys_[VK_MENU]) continue;  // Alt+Enter schaltet um und ist kein Enter fürs Menü
+        const bool by_char =
+            k == VK_OEM_4 || k == VK_OEM_6 || k == VK_OEM_MINUS || k == VK_OEM_PLUS || k == VK_ADD || k == VK_SUBTRACT;
+        out.push_back(by_char ? VK_NONAME : k);
+    }
+    for (const char ch : typed_)
+        out.push_back(ch == '[' ? VK_OEM_4 : ch == ']' ? VK_OEM_6 : ch == '-' ? VK_OEM_MINUS : VK_OEM_PLUS);
+    typed_.clear();
+    return out;
+}
+
 int Window::take_wheel() {
     const int notches = wheel_ / WHEEL_DELTA;
     wheel_ -= notches * WHEEL_DELTA;
@@ -265,6 +283,12 @@ LRESULT Window::handle_message(UINT msg, WPARAM wp, LPARAM lp) {
             keys_[wp & 0xff] = true;
             if (wp == VK_ESCAPE && escape_closes_) closed_ = true;
             break;
+        case WM_CHAR: {  // von TranslateMessage, nach der Tastaturbelegung des Spielers
+            const char ch = static_cast<char>(wp);
+            const bool repeat = (lp & (1 << 30)) != 0;  // gehalten zählt nicht nochmal, wie bei den Tasten
+            if (!repeat && (ch == '[' || ch == ']' || ch == '-' || ch == '+' || ch == '=')) typed_ += ch;
+            return 0;
+        }
         case WM_KEYUP:
         case WM_SYSKEYUP:
             keys_[wp & 0xff] = false;
@@ -272,6 +296,7 @@ LRESULT Window::handle_message(UINT msg, WPARAM wp, LPARAM lp) {
         case WM_KILLFOCUS:
             disarm();
             for (bool& k : keys_) k = false;
+            typed_.clear();
             mouse_left_ = mouse_right_ = false;
             break;
         case WM_MOUSEWHEEL:

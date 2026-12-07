@@ -200,7 +200,7 @@ int run_session(const Options& opt, const GameData& data) {
         }
         if (!script) {
             in.pointer.shift = window.key_down(VK_SHIFT);
-            in.pointer.ctrl = in.ctrl = window.key_down(VK_CONTROL);
+            in.pointer.ctrl = in.ctrl = window.ctrl_down();
             in.escape = in.escape || window.key_down(VK_ESCAPE);
             in.pause = window.key_down('P');
             in.restart = window.key_down('R');
@@ -213,15 +213,7 @@ int run_session(const Options& opt, const GameData& data) {
             in.scroll_up = window.key_down(VK_UP);
             in.scroll_down = window.key_down(VK_DOWN);
             // Neu gedrückte Tasten dieses Bilds für die Tastenbelegung im Level.
-            static bool was_down[256] = {};
-            for (int k = 8; k < 256; ++k) {
-                const bool down = window.key_down(k);
-                // Alt+Enter schaltet das Fenster um und ist kein Enter fürs Menü.
-                const bool alt_enter = k == VK_RETURN && window.key_down(VK_MENU);
-                if (down && !was_down[k] && k != VK_SHIFT && k != VK_CONTROL && k != VK_MENU && !alt_enter)
-                    in.keys.push_back(k);
-                was_down[k] = down;
-            }
+            in.keys = window.take_keys();
         }
 
         // Speed-Modus: -speed Logikschritte je Bild. Skript und Aufnahmen hängen am Schritt, nicht am Bild, damit
