@@ -56,8 +56,9 @@ Das belegt "gewinnbar", nicht "so spielt man es": Die Wege enthalten Umwege und 
 - Behoben: Jeder Schnappschuss (Kontrollpunkt) kopierte die Liste aller WAV-Pfade der Archive. Sie ist nach dem Laden unveränderlich und wird jetzt geteilt; Kopien sind rund dreimal schneller und viel kleiner.
 - Offen, am Code gelesen und nicht im Spiel nachgestellt: Das Hilfebuch in Level 29 bei (77,64) sagt, ein Grunt auf einem Pfeil werde vom Schwammball trotzdem zurückgestoßen. `Game::Impl::slide` stößt nur Gruntz, die sich nicht bewegen (`!e.moving`), und wer auf einem Pfeil steht, wird gerade geschoben.
 
-- Offen, Verdacht aus Level 13: Die Komplettlösung bekehrt mit dem Konvertierungs-Powerup drei Verfolger und danach noch den Toob-Wächter. Bei uns reicht das Leben nur für die drei (Abzug 1 Punkt je 500 ms, nicht am Original belegt). Für den Sieg wird der Wächter nicht gebraucht.
-- Offen, Verdacht aus Level 10 und 14: Einzelne Kämpfe, die die Komplettlösung vorsieht, überlebt unser Grunt nicht (Boxhandschuh-Verteidiger, zwei Gunhats). Schaden und Nachladezeiten sind nicht am Original geprüft. Die Routen gehen daran vorbei.
+- Offen, Verdacht aus Level 13: Die Komplettlösung bekehrt mit dem Konvertierungs-Powerup drei Verfolger und danach noch den Toob-Wächter. Bei uns reicht das Leben nur für die drei. Der Takt von 500 ms stimmt mit ATTRIBUTEZ `ConversionTime` überein, die Höhe des Abzugs je Takt (bei uns 1 von 20) steht dort nicht und ist unbelegt. Für den Sieg wird der Wächter nicht gebraucht.
+- Offen, Verdacht aus Level 10 und 14: Einzelne Kämpfe, die die Komplettlösung vorsieht, überlebt unser Grunt nicht (Boxhandschuh-Verteidiger, zwei Gunhats). Nachladezeiten, Reichweite und Flugdauer des Geschosses von Gunhat und Boxhandschuhen stimmen mit ATTRIBUTEZ überein; Schadenswerte stehen dort nicht und sind unbelegt. Die Routen gehen daran vorbei.
+- Unbelegt, aus Level 13: Die Flugzeit der Wingz (20 Stufen zu 500 ms über Gefahren) steht nicht in ATTRIBUTEZ. Der Flug der Komplettlösung passt nur knapp hinein, über den Wegpunkt (14,38).
 
 ## Stand je Level
 
