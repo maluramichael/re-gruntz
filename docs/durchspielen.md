@@ -47,3 +47,46 @@ cmake --build .local/build-route --config Release
 Das belegt "gewinnbar", nicht "so spielt man es": Die Wege enthalten Umwege und unnötige Befehle. Nach Änderungen an Regeln, KI oder Zeiten kann eine Route brechen, dann neu suchen.
 
 ## Stand je Level
+
+8 von 36 Leveln gewonnen. Davon 8 am Stück vom Hauptmenü an (Training 1 bis Level 4), 0 direkt gestartet. Ein direkter Start ist eine Hilfe im Sinn von Handbuch 30, weil die Level davor fehlen.
+
+Zu keinem offenen Level ist ein Fehler der Engine belegt. Die Gründe beschreiben, wo der Wegsucher stehen blieb; ob dahinter ein Fehler steckt, ist damit nicht ausgeschlossen. Mehr je Level in [loesungsweg.md](loesungsweg.md).
+
+| Level | Stand | Route |
+|---|---|---|
+| Training 1 | gewonnen | `01_training1.route` |
+| Training 2 | gewonnen | `02_training2.route` |
+| Training 3 | gewonnen | `03_training3.route` |
+| Training 4 | gewonnen | `04_training4.route` |
+| Level 1 | gewonnen | `05_level01.route` |
+| Level 2 | gewonnen | `06_level02.route` |
+| Level 3 | gewonnen | `07_level03.route` |
+| Level 4 | gewonnen | `08_level04.route` |
+| Level 5 | offen: Wegsucher kam bis zu beiden Gruntz mit Gauntletz und Schaufel im Nordosten (um 33,10). Es fehlt die Strecke nach Süden: Brücke im Takt (33,12), dahinter ein Wächter (33,14), der den Grunt auf der Brücke bindet, bis sie sinkt, dann Warpstein (35,24) und die farbigen Ziegel ums Fort (Spion). | |
+| Level 6 | offen: Kontrollpunkt (27,15)/(27,16) geschafft, ein Gauntletz-Grunt war am Warpstein (11,16). Es fehlt der zweite Grunt für den Kontrollpunkt (2,10)/(3,10): sein Weg nach Westen führt über Pfeile und braucht Ziegel gegen die Rollkugeln (Hilfebuch 28,6). | |
+| Level 7 | offen: Taktbrücken am Start geschafft, ein Goober-Grunt erreichte die Mitte (20,11). Der zweite Grunt bleibt unbewaffnet am Start; viele Wächter mit Schwert. | |
+| Level 8 | offen: Mit gebackenen Gruntz vier Kämpfer im Nordwesten und Westen. Der Weg zum Warpstein samt Zeitpyramiden und Fort fehlt. | |
+| Level 9 | offen: Gauntletz, Goober und ein gebackener Grunt mit Jack-in-the-Box; zwei davon im Osten (um 40,14). Mit 1 bis 14 Leben endet der Weg an den Wächtern mit Schild und Schwert. | |
+| Level 10 | offen: Ein Grunt mit Gauntletz im Osten (36,19), der zweite im Nordwesten mit Dreirad. Kampfschäden begrenzen den Weg. | |
+| Level 11 | offen: Beide Gruntz mit Keule und Gauntletz weit gekommen (42,3 und 32,14), Zusammenführung für Kontrollpunkt und Fort fehlt. | |
+| Level 12 | offen: Bis zu vier eigene Gruntz, ein gebackener mit Gauntletz (20,16). Endteil nicht gefunden. | |
+| Level 13 | offen: Zwei gebackene Gruntz in der Mitte, Startgrunt verloren. Endteil nicht gefunden. | |
+| Level 14 | offen: Gauntletz, Goober und Bombe um (23,23). Die Bombe als Sprengmittel (Grunt rennt hinein und stirbt) kann der Wegsucher nicht einplanen. | |
+| Level 15 | offen: Zwei gebackene Gruntz mit Spielzeug, aber ohne Werkzeug. | |
+| Level 16 | offen: Gruntz mit Feder und Schaufel im Süden und Osten. | |
+| Level 17 | offen: Zwei Schwert-Gruntz im Westen, Bomben- und Zeitbomben-Gegner. | |
+| Level 18 | offen: Nur die ersten Schritte: Schwerter und Schweißbrenner am Start, Weg über Pogostock (Hilfebuch 35,32) und Wingz. | |
+| Level 19 | offen: Ein Grunt mit Gauntletz und Schriftrolle in der Westhälfte (13,28). | |
+| Level 20 | offen: Rollkugel-Rätsel: die 8-Kugel muss über Wechselpfeile gelenkt werden, ohne zu zerbrechen (Hilfebuch 7,8). Der Wegsucher kennt die Lage der Kugel nicht und gibt nach wenigen Zuständen auf. | |
+| Level 21 | offen: Drei Gruntz mit Gauntletz, Toob und Wingz verteilt; Zusammenspiel für die Kontrollpunkte fehlt. | |
+| Level 22 | offen: Keule und Goober, der zweite Grunt mit 2 Leben. | |
+| Level 23 | offen: Zeitbomben-Grunt im Nordosten, Toob-Grunt im Westen. Zeitbomben legen und weglaufen kann der Wegsucher nicht. | |
+| Level 24 | offen: Pfeillabyrinth und Küchenschleim am Start geschafft (bis zum Grunt mit Steinen, 55,51). Danach Takt mit 57 Gefahren; laut Hilfebuch 13,26 zwei gebackene Gruntz vor dem blauen Wurmloch. | |
+| Level 25 | offen: Ein gebackener Grunt mit Dreirad (33,51). | |
+| Level 26 | offen: Zeitbomben-Grunt (31,12), zweiter Grunt unbewaffnet. | |
+| Level 27 | offen: Zeitpyramidenfeld mit beiden Gruntz geschafft und Rollkugel bis zum schwarzen Schalter (Anfang von Hand). Am Ende überlebt nur ein Grunt bis zum Kontrollpunkt (24,2)/(24,3), der Schwert und Quietschtier gleichzeitig verlangt. | |
+| Level 28 | offen: Zwei Gruntz getrennt gestartet, einer mit Gauntletz. 70 Rollkugeln und Gefahren, Zauberstab. Der Wegsucher findet kein Timing. | |
+| Level 29 | offen: Start mit Schwammpistole: laut Hilfebuch 77,64 stößt man damit eigene Gruntz weiter (schießen, dann den zweiten Grunt in die Bahn schicken). Dieses Zusammenspiel kennt der Wegsucher nicht. In der Engine nicht geprüft. | |
+| Level 30 | offen: Drei Gruntz im Nordosten, einer mit Gauntletz und Lauflernhilfe. | |
+| Level 31 | offen: Bis zu fünf Gruntz verteilt, Schwerkraftstiefel und Gauntletz. Karte 80 mal 80. | |
+| Level 32 | offen: Start mit fünf Gruntz, nur wenige Zustände: Gefahren im Takt (89). | |

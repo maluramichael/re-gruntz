@@ -289,7 +289,7 @@ Judged judge(const Game& game, const Level& lv, size_t depth) {
     mix(key, uint64_t(game.goo()) * 100 + uint64_t(game.cooked_grunts()));
     mix(key, uint64_t(own) * 1000 + uint64_t(foes));
     score +=
-        own * 300 - foes * 40 - items * 10 - game.hidden_items() * 5 + game.cooked_grunts() * 200 + game.goo() * 40;
+        own * 1500 - foes * 40 - items * 10 - game.hidden_items() * 5 + game.cooked_grunts() * 200 + game.goo() * 40;
     // Kontrollpunkte sind bleibender Fortschritt: gesenkte Pyramiden zählen viel, passende Werkzeuge in Reichweite der
     // noch offenen Schalter auch.
     for (const TilePos& p : lv.check_pyramids)
@@ -315,6 +315,16 @@ Judged judge(const Game& game, const Level& lv, size_t depth) {
         score += value;
     }
     score -= double(depth) * 1.5;
+    // Läuft eine Zeitfolge, zählt auch die Uhr: gleiche Kacheln heißen dann nicht gleicher Stand.
+    for (int y = 0; y < h; ++y)
+        for (int x = 0; x < w; ++x) {
+            const uint64_t t = game.traits(TilePos{x, y});
+            if ((t & kTraitTimePyramid) && !(t & (kTraitSolid | kTraitNogo))) {
+                mix(key, game.time_ms() / 700);
+                y = h;
+                break;
+            }
+        }
     j.key = key;
     j.score = score;
     for (const TilePos& p : lv.check_pyramids) j.milestone += (game.traits(p) & (kTraitSolid | kTraitNogo)) ? 0 : 1;
@@ -496,12 +506,26 @@ std::vector<std::vector<std::string>> actions(const Game& game, const Level& lv)
             if (!g.toy.empty() && game.can_act(g.id, e.tile, Game::Aim::Toy)) out.push_back({str("toy", g.id, e.tile)});
         }
         if (g.tool == "WAND") out.push_back({"cast " + std::to_string(g.id)});
+        // Warten, wie ein Spieler vor einer Zeitpyramide: bis sie neben dem Erreichbaren unten ist.
+        {
+            int waits = 0;
+            for (int y = 0; y < h && waits < 3; ++y)
+                for (int x = 0; x < w && waits < 3; ++x) {
+                    const TilePos p{x, y};
+                    const uint64_t t = game.traits(p);
+                    if (!(t & kTraitTimePyramid) || !(t & (kTraitSolid | kTraitNogo)) || !next_to_reach(p)) continue;
+                    out.push_back({"until walkable " + std::to_string(x) + " " + std::to_string(y)});
+                    ++waits;
+                    x += 4;
+                }
+        }
         if (!lv.clockwork.empty())
             for (const TilePos& p : landings(game, lv, g)) out.push_back({str("cross", g.id, p)});
         const std::vector<std::string> slots = game.machine_slots();
         for (size_t s = 0; s < slots.size(); ++s)
             if (!slots[s].empty()) out.push_back({"give " + std::to_string(s) + " " + std::to_string(g.id)});
     }
+    out.push_back({"wait 4000"});
     if (game.cooked_grunts() > 0)
         for (const TilePos& p : lv.pads)
             if (game.creation_pad(p)) out.push_back({"drop " + std::to_string(p.x) + " " + std::to_string(p.y)});
@@ -790,7 +814,13 @@ int main(int argc, char** argv) {
         // Wie die Versuche: lange Wege in Etappen um Gefahren, "cross G X Y" über taktgesteuerte Brücken.
         for (std::string line; std::getline(in, line);) {
             if (line.empty() || line[0] == '#') continue;
-            if (!play(first, runner, lv, line, start_lines)) {
+            // Fertige Zeilen unverändert, nur "cross" wird in Schritte und Wartezeiten aufgelöst.
+            bool ok = true;
+            if (line.compare(0, 6, "cross ") == 0)
+                ok = play(first, runner, lv, line, start_lines);
+            else if ((ok = runner.run(line)))
+                start_lines.push_back(line);
+            if (!ok) {
                 std::printf("Vorlauf scheitert an '%s': %s\n", line.c_str(), runner.error().c_str());
                 for (const GruntInfo& g : first.g.grunts())
                     std::printf("  %d team %d (%d,%d) '%s' '%s' %d\n", g.id, g.team, g.tile.x, g.tile.y, g.tool.c_str(),

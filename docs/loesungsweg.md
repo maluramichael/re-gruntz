@@ -1,0 +1,371 @@
+# Lösungsweg
+
+Weg je Level in Spielreihenfolge (Karte 3544). Wie gefahren wird, steht in [durchspielen.md](durchspielen.md).
+
+Belege:
+
+- **gefahren**: die Routendatei gewinnt das Level im Test `playthrough_campaign`; die Schritte unten sind aus diesem Lauf abgelesen.
+- **aus Daten gelesen**: Angaben aus der WWD-Datei des Levels (`tools/route/dump.cpp`), kein Weg belegt.
+- **aus Komplettlösung**: kommt nicht vor, es wurde keine benutzt.
+
+Die Wege hat der Wegsucher gefunden. Sie enthalten Umwege; sie belegen, dass das Level gewinnbar ist, nicht den kürzesten oder gedachten Weg. Koordinaten sind Kacheln (Spalte, Zeile).
+
+## Training 1
+
+Gefahren. Karte 32x32, 1 eigene Gruntz, 0 Gegner, Fort (19,28), Warpstein (25,28).
+
+1. Grunt 1 zu Schalter SWITCH_CHECK (24,20)
+2. Grunt 1 zu WARPSTONEZ1 (25,28)
+3. Grunt 1 zu Fort (18,27)
+
+## Training 2
+
+Gefahren. Karte 32x32, 1 eigene Gruntz, 0 Gegner, Fort (22,20), Warpstein (26,19).
+
+1. Grunt 1 zu GAUNTLETZ (4,17)
+2. Grunt 1 (GAUNTLETZ) auf Fels oder Ziegel (6,13)
+3. Grunt 1 (GAUNTLETZ) auf Fels oder Ziegel (6,7)
+4. Grunt 1 zu Schalter SWITCH_CHECK (21,7)
+5. Grunt 1 (GOOBER) auf Grunt-Pfütze (11,2)
+6. Grunt 1 (GOOBER) auf Grunt-Pfütze (8,4)
+7. Grunt 1 (GOOBER) auf Grunt-Pfütze (17,4)
+8. Grunt 1 (GOOBER) auf Grunt-Pfütze (11,6)
+9. Grunt 1 zu Schalter SWITCH_CHECK (21,7)
+10. neuen Grunt auf den Erschaffungspunkt (15,2)
+11. Grunt 2 zu Schalter SWITCH_CHECK (21,6)
+12. Grunt 1 zu SHOVEL (24,16)
+13. Grunt 1 (SHOVEL) auf Loch (23,17)
+14. Grunt 1 (SHOVEL) auf Loch (27,12)
+15. Grunt 1 (SHOVEL) auf Loch (24,17)
+16. Grunt 1 zu WARPSTONEZ1 (26,19)
+17. Grunt 1 zu Fort (21,19)
+
+## Training 3
+
+Gefahren. Karte 32x32, 1 eigene Gruntz, 2 Gegner, Fort (7,26), Warpstein (10,27).
+
+1. Grunt 1 zu MEGAPHONEZ (9,14)
+2. Grunt 1 bekommt aus der Maschine GAUNTLETZ
+3. Grunt 1 greift Gegner 2 an (PostGuard) bei (23,11)
+4. Grunt 1 (GAUNTLETZ) auf Fels oder Ziegel (26,22)
+5. Grunt 1 zu Schalter SWITCH_CHECK (14,27)
+6. Grunt 1 zu WARPSTONEZ3 (10,27)
+7. Grunt 1 zu Fort (6,25)
+
+## Training 4
+
+Gefahren. Karte 32x32, 3 eigene Gruntz, 0 Gegner, Fort (21,25), Warpstein (20,30), Kontrollpunkte verlangen GAUNTLETZ, WARPSTONE.
+
+1. Grunt 1 zu Schalter SWITCH_GSTEP (10,28)
+2. Grunt 1 zu Schalter SWITCH_GHOLD (3,27)
+3. Grunt 2 zu Schalter SWITCH_ONE (3,19)
+4. Grunt 2 zu Schalter SWITCH_BHOLD (9,20)
+5. Grunt 1 zu Schalter SWITCH_BSTEP (7,12)
+6. Grunt 1 zu Schalter SWITCH_ORANGE (19,6)
+7. Grunt 1 zu Schalter SWITCH_ONE (18,1)
+8. Grunt 1 zu Schalter SWITCH_ORANGE (19,6)
+9. Grunt 1 zu Schalter SWITCH_ONE (23,6)
+10. Grunt 1 zu Schalter SWITCH_ORANGE (18,7)
+11. Grunt 1 zu Schalter SWITCH_ONE (18,11)
+12. Grunt 1 zu Schalter SWITCH_TIME (28,7)
+13. Grunt 1 zu Schalter SWITCH_ONE (27,14)
+14. Grunt 1 zu Schalter SWITCH_YSTEP (29,16)
+15. Grunt 1 zu Schalter SWITCH_TIME_LO (28,7)
+16. Grunt 2 zu Schalter SWITCH_ONE_LO (3,19)
+17. Grunt 1 zu Schalter SWITCH_CHECK (27,27)
+18. Grunt 1 zu GAUNTLETZ (30,30)
+19. Grunt 1 zu Schalter SWITCH_CHECK (24,27)
+20. Grunt 1 zu WARPSTONEZ4 (20,30)
+21. Grunt 1 zu Schalter SWITCH_CHECK (22,30)
+22. Grunt 1 zu Fort (20,24)
+
+## Level 1
+
+Gefahren. Karte 32x32, 2 eigene Gruntz, 1 Gegner, Fort (29,27), Warpstein (9,21), Kontrollpunkte verlangen GAUNTLETZ.
+
+1. Grunt 1 zu Schalter SWITCH_BSTEP (20,13)
+2. Grunt 1 zu GAUNTLETZ (27,10)
+3. Grunt 1 zu Schalter SWITCH_CHECK (20,2)
+4. Grunt 1 zu Schalter SWITCH_BSTEP (20,13)
+5. Grunt 1 (GAUNTLETZ) auf Fels oder Ziegel (3,16)
+6. Grunt 1 (GAUNTLETZ) auf Riesenfels (8,24)
+7. Grunt 1 zu WARPSTONEZ1 (9,21)
+8. Grunt 1 zu Fort (28,26)
+
+## Level 2
+
+Gefahren. Karte 32x32, 2 eigene Gruntz, 3 Gegner, Fort (26,27), Warpstein (17,2), Kontrollpunkte verlangen SHOVEL, WARPSTONE, Gefahren und Technik: RollingBall.
+
+1. Grunt 1 zu SHOVEL (5,2)
+2. Grunt 2 zu Schalter SWITCH_BHOLD (5,6)
+3. Grunt 1 zu Schalter SWITCH_BSTEP (5,10)
+4. Grunt 2 zu HEALTH2 (9,12)
+5. Grunt 2 greift Gegner 3 an (Defender) bei (5,24)
+6. Grunt 1 zu Schalter SWITCH_CHECK (8,28)
+7. Grunt 2 zu HEALTH1 (15,25)
+8. Grunt 1 (SHOVEL) auf Loch (14,15)
+9. Grunt 2 greift Gegner 4 an (Defender) bei (14,15)
+10. Grunt 2 zu GAUNTLETZ (16,3)
+11. Grunt 2 (GAUNTLETZ) auf Fels oder Ziegel (17,2)
+12. Grunt 2 zu WARPSTONEZ2 (17,2)
+13. Grunt 1 zu Schalter SWITCH_CHECK (20,3)
+14. Grunt 2 zu Schalter SWITCH_CHECK (20,4)
+15. Grunt 1 zu Schalter SWITCH_BSTEP (29,21)
+16. Grunt 2 zu Fort (25,26)
+
+## Level 3
+
+Gefahren. Karte 32x32, 2 eigene Gruntz, 4 Gegner, Fort (2,28), Warpstein (1,9), Kontrollpunkte verlangen GAUNTLETZ, GOKART, SHOVEL, Gefahren und Technik: RollingBall.
+
+1. Grunt 1 zu GAUNTLETZ (11,3)
+2. Grunt 1 (GAUNTLETZ) auf Fels oder Ziegel (29,3)
+3. Grunt 2 zu SHOVEL (29,3)
+4. Grunt 1 (GAUNTLETZ) auf Fels oder Ziegel (24,6)
+5. Grunt 1 zu Schalter SWITCH_YHOLD (29,10)
+6. Grunt 2 (SHOVEL) auf Loch (24,10)
+7. Grunt 2 (SHOVEL) auf Loch (24,11)
+8. Grunt 1 (GAUNTLETZ) auf Fels oder Ziegel (28,2)
+9. Grunt 2 (SHOVEL) auf Loch (25,11)
+10. Grunt 2 zu Schalter SWITCH_GHOLD (27,18)
+11. Grunt 1 (GAUNTLETZ) auf Fels oder Ziegel (22,20)
+12. Grunt 1 (GAUNTLETZ) auf Fels oder Ziegel (29,2)
+13. Grunt 1 (GAUNTLETZ) auf Fels oder Ziegel (21,20)
+14. Grunt 1 zu Schalter SWITCH_BSTEP (25,24)
+15. Grunt 1 zu Schalter SWITCH_CHECK (20,27)
+16. Grunt 2 zu Schalter SWITCH_CHECK (22,27)
+17. Grunt 1 zu Schalter SWITCH_ONE (8,30)
+18. Grunt 2 zu Schalter SWITCH_BSTEP (25,24)
+19. Grunt 1 (GAUNTLETZ) auf Riesenfels (5,9)
+20. Grunt 1 zu HEALTH1 (6,8)
+21. Grunt 2 zu Schalter SWITCH_CHECK (2,7)
+22. Grunt 2 zu GOKART (6,3)
+23. Grunt 2 zu Schalter SWITCH_CHECK (2,7)
+24. Grunt 1 zu Schalter SWITCH_CHECK (3,8)
+25. Grunt 1 zu WARPSTONEZ3 (1,9)
+26. Grunt 1 zu Schalter SWITCH_CHECK_LO (3,8)
+27. Grunt 2 (SHOVEL) auf Loch (3,22)
+28. Grunt 1 zu Fort (1,27)
+
+## Level 4
+
+Gefahren. Karte 32x32, 1 eigene Gruntz, 5 Gegner, Fort (3,4), Warpstein (22,11), Kontrollpunkte verlangen GAUNTLETZ, WARPSTONE, Gefahren und Technik: RollingBall, Teleporter.
+
+1. Grunt 1 zu GOOBER (8,19)
+2. Grunt 1 greift Gegner 2 an (Defender) bei (9,19)
+3. Grunt 1 (GOOBER) auf Grunt-Pfütze (7,19)
+4. Grunt 1 (GOOBER) auf Grunt-Pfütze (17,19)
+5. Grunt 1 (GOOBER) auf Grunt-Pfütze (16,16)
+6. Grunt 1 (GOOBER) auf Grunt-Pfütze (9,19)
+7. neuen Grunt auf den Erschaffungspunkt (9,19)
+8. Grunt 1 zu HEALTH2 (17,16)
+9. Grunt 7 zu CLUB (13,15)
+10. Grunt 1 zu Schalter SWITCH_YSTEP (17,20)
+11. Grunt 1 greift Gegner 3 an (Defender) bei (5,26)
+12. Grunt 1 zu Schalter SWITCH_GHOLD (18,30)
+13. Grunt 7 zu Schalter SWITCH_YSTEP (17,20)
+14. Grunt 7 zu MEGAPHONEZ (28,29)
+15. Grunt 1 bekommt aus der Maschine GAUNTLETZ
+16. Grunt 1 (GAUNTLETZ) auf Fels oder Ziegel (26,27)
+17. Grunt 7 zu Schalter SWITCH_GHOLD (23,27)
+18. Grunt 1 (GAUNTLETZ) auf Fels oder Ziegel (26,22)
+19. Grunt 1 zu Schalter SWITCH_GHOLD (24,27)
+20. Grunt 1 zu HEALTH1 (25,23)
+21. Grunt 1 (GAUNTLETZ) auf Fels oder Ziegel (8,29)
+22. Grunt 1 zu Schalter SWITCH_GHOLD (24,27)
+23. Grunt 7 zu Schalter SWITCH_GHOLD (24,27)
+24. Grunt 7 zu Schalter SWITCH_GHOLD (23,27)
+25. Grunt 1 zu Schalter SWITCH_SECRET (16,11)
+26. Grunt 7 zu Schalter SWITCH_GHOLD (23,27)
+27. Grunt 1 zu WARPSTONEZ4 (22,11)
+28. Grunt 1 zu Schalter SWITCH_SECRET_LO (16,11)
+29. Grunt 1 zu Schalter SWITCH_ONE (26,14)
+30. Grunt 7 zu Schalter SWITCH_CHECK (29,12)
+31. Grunt 1 zu Schalter SWITCH_CHECK (28,12)
+32. Grunt 1 zu GOKART (16,6)
+33. Grunt 1 zu Schalter SWITCH_MANY (20,5)
+34. Grunt 7 zu Schalter SWITCH_MANY (20,3)
+35. Grunt 1 zu Schalter SWITCH_MANY_LO (20,3)
+36. Grunt 7 zu Schalter SWITCH_GHOLD (24,27)
+37. Grunt 1 zu MEGAPHONEZ (25,2)
+38. Grunt 1 zu Schalter SWITCH_MANY (20,3)
+39. Grunt 7 bekommt aus der Maschine GOOBER
+40. Grunt 7 (GOOBER) auf Grunt-Pfütze (29,2)
+41. Grunt 7 (GOOBER) auf Grunt-Pfütze (24,6)
+42. Grunt 7 (GOOBER) auf Grunt-Pfütze (8,25)
+43. Grunt 7 (GOOBER) auf Grunt-Pfütze (28,4)
+44. Grunt 1 zu Schalter SWITCH_MANY (20,3)
+45. Grunt 7 zu Schalter SWITCH_MANY (20,5)
+46. neuen Grunt auf den Erschaffungspunkt (28,1)
+47. Grunt 8 zu Schalter SWITCH_BSTEP (17,4)
+48. Grunt 1 zu MEGAPHONEZ (7,4)
+49. Grunt 7 bekommt aus der Maschine GAUNTLETZ
+50. Grunt 7 (GAUNTLETZ) auf Fels oder Ziegel (5,4) (2-mal)
+51. Grunt 1 zu Fort (2,3)
+
+## Level 5
+
+Offen. Aus Daten gelesen: Karte 38x38, 2 eigene Gruntz, 9 Gegner, Fort (33,31), Warpstein (35,24), Kontrollpunkte verlangen GAUNTLETZ, SHOVEL, 5 selbstschaltende Kacheln, Gefahren und Technik: RollingBall.
+
+Wegsucher kam bis zu beiden Gruntz mit Gauntletz und Schaufel im Nordosten (um 33,10). Es fehlt die Strecke nach Süden: Brücke im Takt (33,12), dahinter ein Wächter (33,14), der den Grunt auf der Brücke bindet, bis sie sinkt, dann Warpstein (35,24) und die farbigen Ziegel ums Fort (Spion).
+
+## Level 6
+
+Offen. Aus Daten gelesen: Karte 38x38, 2 eigene Gruntz, 10 Gegner, Fort (7,35), Warpstein (11,16), Kontrollpunkte verlangen GAUNTLETZ, SHOVEL, WARPSTONE, 3 selbstschaltende Kacheln, Gefahren und Technik: RollingBall.
+
+Kontrollpunkt (27,15)/(27,16) geschafft, ein Gauntletz-Grunt war am Warpstein (11,16). Es fehlt der zweite Grunt für den Kontrollpunkt (2,10)/(3,10): sein Weg nach Westen führt über Pfeile und braucht Ziegel gegen die Rollkugeln (Hilfebuch 28,6).
+
+## Level 7
+
+Offen. Aus Daten gelesen: Karte 38x38, 2 eigene Gruntz, 12 Gegner, Fort (34,34), Warpstein (28,34), Kontrollpunkte verlangen GAUNTLETZ, GOOBER, 9 selbstschaltende Kacheln.
+
+Taktbrücken am Start geschafft, ein Goober-Grunt erreichte die Mitte (20,11). Der zweite Grunt bleibt unbewaffnet am Start; viele Wächter mit Schwert.
+
+## Level 8
+
+Offen. Aus Daten gelesen: Karte 38x38, 3 eigene Gruntz, 7 Gegner, Fort (7,33), Warpstein (8,27), Kontrollpunkte verlangen BEACHBALL, GAUNTLETZ, GOOBER, JACKINTHEBOX, 2 selbstschaltende Kacheln.
+
+Mit gebackenen Gruntz vier Kämpfer im Nordwesten und Westen. Der Weg zum Warpstein samt Zeitpyramiden und Fort fehlt.
+
+## Level 9
+
+Offen. Aus Daten gelesen: Karte 46x46, 2 eigene Gruntz, 10 Gegner, Fort (3,5), Warpstein (7,33), Kontrollpunkte verlangen BIGWHEEL, GAUNTLETZ, GOOBER, JACKINTHEBOX, 6 selbstschaltende Kacheln, Gefahren und Technik: RollingBall, StaticHazard.
+
+Gauntletz, Goober und ein gebackener Grunt mit Jack-in-the-Box; zwei davon im Osten (um 40,14). Mit 1 bis 14 Leben endet der Weg an den Wächtern mit Schild und Schwert.
+
+## Level 10
+
+Offen. Aus Daten gelesen: Karte 46x46, 2 eigene Gruntz, 14 Gegner, Fort (39,42), Warpstein (31,22), Kontrollpunkte verlangen BOMB, GAUNTLETZ, GOOBER, SHOVEL, Gefahren und Technik: ObjectDropper, RollingBall, StaticHazard, Teleporter.
+
+Ein Grunt mit Gauntletz im Osten (36,19), der zweite im Nordwesten mit Dreirad. Kampfschäden begrenzen den Weg.
+
+## Level 11
+
+Offen. Aus Daten gelesen: Karte 46x46, 2 eigene Gruntz, 15 Gegner, Fort (40,42), Warpstein (13,40), Kontrollpunkte verlangen CLUB, GAUNTLETZ, SHIELD, 2 selbstschaltende Kacheln, Gefahren und Technik: ObjectDropper, RollingBall, StaticHazard.
+
+Beide Gruntz mit Keule und Gauntletz weit gekommen (42,3 und 32,14), Zusammenführung für Kontrollpunkt und Fort fehlt.
+
+## Level 12
+
+Offen. Aus Daten gelesen: Karte 46x46, 4 eigene Gruntz, 14 Gegner, Fort (30,43), Warpstein (39,18), Kontrollpunkte verlangen GAUNTLETZ, GLOVEZ, GOOBER, SPY, 15 selbstschaltende Kacheln, Gefahren und Technik: ObjectDropper, RollingBall, Teleporter.
+
+Bis zu vier eigene Gruntz, ein gebackener mit Gauntletz (20,16). Endteil nicht gefunden.
+
+## Level 13
+
+Offen. Aus Daten gelesen: Karte 48x48, 2 eigene Gruntz, 19 Gegner, Fort (23,10), Warpstein (29,3), Kontrollpunkte verlangen CLUB, GOOBER, SHOVEL, 7 selbstschaltende Kacheln, Gefahren und Technik: RollingBall, StaticHazard.
+
+Zwei gebackene Gruntz in der Mitte, Startgrunt verloren. Endteil nicht gefunden.
+
+## Level 14
+
+Offen. Aus Daten gelesen: Karte 48x48, 3 eigene Gruntz, 10 Gegner, Fort (26,5), Warpstein (30,1), Kontrollpunkte verlangen GAUNTLETZ, SPY, Gefahren und Technik: RollingBall, StaticHazard, Teleporter.
+
+Gauntletz, Goober und Bombe um (23,23). Die Bombe als Sprengmittel (Grunt rennt hinein und stirbt) kann der Wegsucher nicht einplanen.
+
+## Level 15
+
+Offen. Aus Daten gelesen: Karte 48x48, 2 eigene Gruntz, 15 Gegner, Fort (43,14), Warpstein (33,9), Kontrollpunkte verlangen BRICK, GAUNTLETZ, 10 selbstschaltende Kacheln, Gefahren und Technik: ObjectDropper, RollingBall, StaticHazard, Teleporter.
+
+Zwei gebackene Gruntz mit Spielzeug, aber ohne Werkzeug.
+
+## Level 16
+
+Offen. Aus Daten gelesen: Karte 48x48, 2 eigene Gruntz, 18 Gegner, Fort (24,41), Warpstein (18,36), Kontrollpunkte verlangen GAUNTLETZ, NERFGUN, SHOVEL, SPRING, 9 selbstschaltende Kacheln, Gefahren und Technik: ObjectDropper, RollingBall, StaticHazard, Teleporter.
+
+Gruntz mit Feder und Schaufel im Süden und Osten.
+
+## Level 17
+
+Offen. Aus Daten gelesen: Karte 48x48, 3 eigene Gruntz, 10 Gegner, Fort (30,13), Warpstein (30,17), Kontrollpunkte verlangen SHOVEL, SPRING, SWORD, Gefahren und Technik: RollingBall, SpotLight, StaticHazard, Teleporter.
+
+Zwei Schwert-Gruntz im Westen, Bomben- und Zeitbomben-Gegner.
+
+## Level 18
+
+Offen. Aus Daten gelesen: Karte 48x48, 2 eigene Gruntz, 18 Gegner, Fort (43,44), Warpstein (33,41), Kontrollpunkte verlangen GLOVEZ, GOOBER, SPRING, WELDER, WINGZ, 4 selbstschaltende Kacheln, Gefahren und Technik: RollingBall, StaticHazard.
+
+Nur die ersten Schritte: Schwerter und Schweißbrenner am Start, Weg über Pogostock (Hilfebuch 35,32) und Wingz.
+
+## Level 19
+
+Offen. Aus Daten gelesen: Karte 48x48, 1 eigene Gruntz, 15 Gegner, Fort (44,44), Warpstein (36,43), Kontrollpunkte verlangen GAUNTLETZ, Gefahren und Technik: RollingBall, SpotLight, StaticHazard.
+
+Ein Grunt mit Gauntletz und Schriftrolle in der Westhälfte (13,28).
+
+## Level 20
+
+Offen. Aus Daten gelesen: Karte 32x32, 1 eigene Gruntz, 0 Gegner, Fort (3,28), Warpstein (12,27), Gefahren und Technik: RollingBall, SpotLight, StaticHazard, Teleporter.
+
+Rollkugel-Rätsel: die 8-Kugel muss über Wechselpfeile gelenkt werden, ohne zu zerbrechen (Hilfebuch 7,8). Der Wegsucher kennt die Lage der Kugel nicht und gibt nach wenigen Zuständen auf.
+
+## Level 21
+
+Offen. Aus Daten gelesen: Karte 60x60, 3 eigene Gruntz, 15 Gegner, Fort (5,23), Warpstein (13,22), Kontrollpunkte verlangen BRICK, GAUNTLETZ, SHOVEL, WINGZ, Gefahren und Technik: KitchenSlime, RollingBall, StaticHazard, Teleporter.
+
+Drei Gruntz mit Gauntletz, Toob und Wingz verteilt; Zusammenspiel für die Kontrollpunkte fehlt.
+
+## Level 22
+
+Offen. Aus Daten gelesen: Karte 60x60, 2 eigene Gruntz, 16 Gegner, Fort (43,55), Warpstein (43,52), Kontrollpunkte verlangen CLUB, GAUNTLETZ, TOOB, 7 selbstschaltende Kacheln, Gefahren und Technik: KitchenSlime, RollingBall, StaticHazard, Teleporter.
+
+Keule und Goober, der zweite Grunt mit 2 Leben.
+
+## Level 23
+
+Offen. Aus Daten gelesen: Karte 60x60, 2 eigene Gruntz, 22 Gegner, Fort (54,55), Warpstein (43,49), Kontrollpunkte verlangen GAUNTLETZ, NERFGUN, SWORD, TIMEBOMB, TOOB, WINGZ, Gefahren und Technik: KitchenSlime, RollingBall, StaticHazard, Teleporter.
+
+Zeitbomben-Grunt im Nordosten, Toob-Grunt im Westen. Zeitbomben legen und weglaufen kann der Wegsucher nicht.
+
+## Level 24
+
+Offen. Aus Daten gelesen: Karte 60x60, 1 eigene Gruntz, 18 Gegner, Fort (55,34), Warpstein (54,29), Kontrollpunkte verlangen CLUB, GOOBER, JACKINTHEBOX, NERFGUN, SHIELD, SHOVEL, TIMEBOMB, 28 selbstschaltende Kacheln, Gefahren und Technik: KitchenSlime, RollingBall, StaticHazard, Teleporter.
+
+Pfeillabyrinth und Küchenschleim am Start geschafft (bis zum Grunt mit Steinen, 55,51). Danach Takt mit 57 Gefahren; laut Hilfebuch 13,26 zwei gebackene Gruntz vor dem blauen Wurmloch.
+
+## Level 25
+
+Offen. Aus Daten gelesen: Karte 70x70, 1 eigene Gruntz, 21 Gegner, Fort (64,5), Warpstein (61,2), Kontrollpunkte verlangen BIGWHEEL, NERFGUN, SHOVEL, SPRING, TIMEBOMB, WINGZ, 44 selbstschaltende Kacheln, Gefahren und Technik: RainCloud, RollingBall, StaticHazard, Teleporter.
+
+Ein gebackener Grunt mit Dreirad (33,51).
+
+## Level 26
+
+Offen. Aus Daten gelesen: Karte 70x70, 2 eigene Gruntz, 21 Gegner, Fort (6,61), Warpstein (46,53), Kontrollpunkte verlangen GAUNTLETZ, GOOBER, SHOVEL, SPRING, SQUEAKTOY, 16 selbstschaltende Kacheln, Gefahren und Technik: RainCloud, RollingBall, StaticHazard, Teleporter.
+
+Zeitbomben-Grunt (31,12), zweiter Grunt unbewaffnet.
+
+## Level 27
+
+Offen. Aus Daten gelesen: Karte 42x42, 2 eigene Gruntz, 3 Gegner, Fort (3,23), Warpstein (7,23), Kontrollpunkte verlangen SQUEAKTOY, SWORD, 14 selbstschaltende Kacheln, Gefahren und Technik: RollingBall, StaticHazard, Teleporter.
+
+Zeitpyramidenfeld mit beiden Gruntz geschafft und Rollkugel bis zum schwarzen Schalter (Anfang von Hand). Am Ende überlebt nur ein Grunt bis zum Kontrollpunkt (24,2)/(24,3), der Schwert und Quietschtier gleichzeitig verlangt.
+
+## Level 28
+
+Offen. Aus Daten gelesen: Karte 70x70, 2 eigene Gruntz, 25 Gegner, Fort (63,5), Warpstein (64,9), Kontrollpunkte verlangen BOOMERANG, GAUNTLETZ, SPRING, SPY, 8 selbstschaltende Kacheln, Gefahren und Technik: RainCloud, RollingBall, StaticHazard, Teleporter.
+
+Zwei Gruntz getrennt gestartet, einer mit Gauntletz. 70 Rollkugeln und Gefahren, Zauberstab. Der Wegsucher findet kein Timing.
+
+## Level 29
+
+Offen. Aus Daten gelesen: Karte 80x80, 4 eigene Gruntz, 33 Gegner, Fort (72,39), Warpstein (75,48), Kontrollpunkte verlangen GAUNTLETZ, GOOBER, GRAVITYBOOTZ, NERFGUN, SHOVEL, SWORD, 46 selbstschaltende Kacheln, Gefahren und Technik: RollingBall, StaticHazard, Teleporter, UFO.
+
+Start mit Schwammpistole: laut Hilfebuch 77,64 stößt man damit eigene Gruntz weiter (schießen, dann den zweiten Grunt in die Bahn schicken). Dieses Zusammenspiel kennt der Wegsucher nicht. In der Engine nicht geprüft.
+
+## Level 30
+
+Offen. Aus Daten gelesen: Karte 80x80, 3 eigene Gruntz, 39 Gegner, Fort (7,72), Warpstein (4,54), Kontrollpunkte verlangen GAUNTLETZ, GOOBER, 66 selbstschaltende Kacheln, Gefahren und Technik: RollingBall, StaticHazard, Teleporter, UFO.
+
+Drei Gruntz im Nordosten, einer mit Gauntletz und Lauflernhilfe.
+
+## Level 31
+
+Offen. Aus Daten gelesen: Karte 80x80, 5 eigene Gruntz, 10 Gegner, Fort (15,56), Warpstein (3,75), Kontrollpunkte verlangen GAUNTLETZ, GOOBER, NERFGUN, SHOVEL, WARPSTONE, 33 selbstschaltende Kacheln, Gefahren und Technik: RollingBall, StaticHazard, Teleporter, UFO.
+
+Bis zu fünf Gruntz verteilt, Schwerkraftstiefel und Gauntletz. Karte 80 mal 80.
+
+## Level 32
+
+Offen. Aus Daten gelesen: Karte 80x80, 5 eigene Gruntz, 36 Gegner, Fort (72,8), Warpstein (72,5), Kontrollpunkte verlangen BEACHBALL, GAUNTLETZ, GOOBER, NERFGUN, SHIELD, SHOVEL, SQUEAKTOY, WARPSTONE, YOYO, 37 selbstschaltende Kacheln, Gefahren und Technik: RollingBall, StaticHazard, Teleporter, UFO.
+
+Start mit fünf Gruntz, nur wenige Zustände: Gefahren im Takt (89).
