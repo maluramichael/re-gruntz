@@ -454,12 +454,10 @@ GRUNTZ_TEST_DATA(game_death_tiles) {
         Game& g = l.game;
         const int32_t id = l.ready_player();
         g.set_tile(TilePos{17, 15}, 196);  // offenes Loch als Ziel
-        check(!g.find_path(id, TilePos{18, 15}).empty(), "Weg vorbei am Loch");
-        const std::vector<TilePos> around = g.find_path(id, TilePos{18, 15});
-        bool avoids = true;
-        for (const TilePos& p : around)
-            if (p == (TilePos{17, 15})) avoids = false;
-        check(avoids, "Wegsuche meidet das Loch, wenn es nicht das Ziel ist");
+        // Wie im Original (Karte 3521, Level 25): ein eigener Grunt weicht dem Loch nicht aus.
+        const std::vector<TilePos> through = g.find_path(id, TilePos{18, 15});
+        check(std::find(through.begin(), through.end(), TilePos{17, 15}) != through.end(),
+              "Wegsuche führt auch durch das Loch");
         g.take_events();
         l.walk(id, TilePos{17, 15}, 5000);
         bool hole = false;

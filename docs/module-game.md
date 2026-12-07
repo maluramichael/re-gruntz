@@ -81,11 +81,11 @@ Hauptquelle ist Dizgruntled (MIT, `_extern/gruntz-dizgruntled`, Stand `301536c`)
 
 ### Wegsuche
 
-A* von der Kachel des Grunts zum Ziel, 8 Richtungen in der Reihenfolge von Dizgruntled `DIRECTIONS`, Kosten 1000 gerade und 1001 diagonal (`utils/math.ts getWalkDistance`), Gleichstand nach Einfügereihenfolge (deterministisch). Gesperrt sind `nogo`, `solid`, Wasser ohne Schwimmwerkzeug und stehende Gegner ohne Auftrag (`utils/Flood.ts isValidPoint`). Ist das Ziel selbst nicht betretbar (Fels, Wand, Gegner) oder ist ein Werkzeug verlangt, endet der Weg auf einer Nachbarkachel (Dizgruntled erreicht das über die Flut vom Ziel aus). Der Weg wird nach jedem Schritt neu berechnet, damit Brücken und Pyramiden sofort zählen. Blockiert ein eigener Grunt, wird mit allen Grunts als Hindernis neu gesucht, sonst bis zu fünfmal 300 ms gewartet.
+A* von der Kachel des Grunts zum Ziel, 8 Richtungen in der Reihenfolge von Dizgruntled `DIRECTIONS`, Kosten 1000 gerade und 1001 diagonal (`utils/math.ts getWalkDistance`). Unter gleich teuren Wegen gewinnt der, der der Luftlinie zum Ziel am nächsten bleibt (kleinste Summe der Abstandsquadrate), danach die Einfügereihenfolge. Die Regel ist aus den Wegen des Originals abgeleitet (Aufnahmen, Karte 3521), nicht aus der Exe. Tod, Loch und Stacheln sperren und verteuern nur den Weg der KI: Eigene Gruntz laufen im Original geradewegs hinein (belegt an 14, 25, 28 und 32). Gesperrt sind `nogo`, `solid`, Wasser ohne Schwimmwerkzeug und stehende Gegner ohne Auftrag (`utils/Flood.ts isValidPoint`). Ist das Ziel selbst nicht betretbar (Fels, Wand, Gegner) oder ist ein Werkzeug verlangt, endet der Weg auf einer Nachbarkachel (Dizgruntled erreicht das über die Flut vom Ziel aus). Der Weg wird nach jedem Schritt neu berechnet, damit Brücken und Pyramiden sofort zählen. Blockiert ein eigener Grunt, wird mit allen Grunts als Hindernis neu gesucht, sonst bis zu fünfmal 300 ms gewartet.
 
 Abweichungen von Dizgruntled (eigene Entscheidung, nicht belegt):
 
-- Tod und Loch sind für den Spieler nur als Ziel erlaubt. Dizgruntled lässt den Spieler auch hindurch planen (`getFloodAllow`), dann laufen Grunts beim Umweg in Löcher. Stacheln und Pfeile bleiben für den Spieler begehbar, kosten aber 20 Kacheln Aufschlag; für die KI sind sie gesperrt wie in Dizgruntled.
+- Pfeile bleiben für den Spieler begehbar, kosten aber 20 Kacheln Aufschlag (am Original nicht geprüft); für die KI sind sie gesperrt wie in Dizgruntled.
 - Warten auf blockierende Grunts (Dizgruntled gibt sofort auf, mit Vermerk TODO).
 
 ## Befunde am Archiv

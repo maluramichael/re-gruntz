@@ -872,14 +872,14 @@ struct Game::Impl {
     }
 
     // ---- Wegsuche (Dizgruntled Flood.ts, als A* von der Startkachel) ----
-    // Kosten wie Dizgruntled math.ts getWalkDistance: gerade 1000, diagonal 1001.
-    // Gesperrt: nogo, solid, Wasser (ohne Schwimmwerkzeug). Tod und Loch nur als Ziel des Spielers
-    // (Dizgruntled lässt den Spieler auch hindurch planen: hier bewusst nicht, siehe Doku). Stacheln und Pfeile
-    // für den Spieler mit Aufschlag von 20 Kacheln, für die KI gesperrt (Flood.ts getFloodAllow).
+    // Kosten wie Dizgruntled math.ts getWalkDistance: gerade 1000, diagonal 1001; unter gleich teuren Wegen der, der
+    // dem Ziel (Luftlinie) am nächsten bleibt, wie die Wege des Originals (Karte 3521).
+    // Gesperrt: nogo, solid, Wasser (ohne Schwimmwerkzeug). Tod, Loch und Stacheln sperren und verteuern nur den Weg
+    // der KI: Eigene Gruntz laufen im Original geradewegs hinein (Aufnahmen von 14, 25, 28 und 32, Karte 3521; wie
+    // Flood.ts getFloodAllow). Pfeile kosten den Spieler 20 Kacheln Aufschlag (nicht am Original geprüft).
     // Stehende Gegner ohne Auftrag sperren (Flood.isValidPoint), mit block_grunts jeder andere Grunt.
     // through: Brechbares zählt als Weg, mit Aufschlag (nur für breaker).
-    bool passable(const Grunt& g, TilePos p, bool is_goal, bool block_grunts, int32_t& extra,
-                  bool through = false) const {
+    bool passable(const Grunt& g, TilePos p, bool block_grunts, int32_t& extra, bool through = false) const {
         extra = 0;
         if (!valid(p)) return false;
         const uint64_t tr = traits_at(p);
@@ -890,12 +890,10 @@ struct Game::Impl {
         if (tr & (kTraitNogo | kTraitSolid)) return false;
         if ((tr & kTraitWater) && !is_water_tool(g.tool)) return false;
         const bool flies = g.tool == "WINGZ" && g.flight > 0 && (tr & kTraitFly);
-        if ((tr & (kTraitDeath | kTraitHole)) && !flies) {
-            if (!(is_goal && human(g.team))) return false;
-        }
+        if ((tr & (kTraitDeath | kTraitHole)) && !flies && !human(g.team)) return false;
         if (tr & (kTraitPain | kTraitArrow)) {
             if (!human(g.team)) return false;
-            extra = 20000;
+            if (tr & kTraitArrow) extra = 20000;
         }
         const int32_t o = occ[size_t(index(p))];
         if (o && o != g.id) {
@@ -918,7 +916,7 @@ struct Game::Impl {
     }
     bool goal_adjacent(const Grunt& g, TilePos target, bool use_tool) const {
         int32_t extra;
-        return use_tool || !passable(g, target, true, false, extra);
+        return use_tool || !passable(g, target, false, extra);
     }
     // Weg ab der nächsten Kachel. found = false, wenn es keinen gibt. Ist from schon Ziel, ist der Weg leer.
     std::vector<TilePos> plan(const Grunt& g, TilePos from, TilePos target, bool use_tool, bool block_grunts,
@@ -935,6 +933,9 @@ struct Game::Impl {
         const size_t n = size_t(w) * size_t(h);
         std::vector<int32_t> best(n, INT32_MAX);
         std::vector<int32_t> parent(n, -1);
+        // Gleichstand: Summe der Quadrate der Luftlinien zum Ziel über alle Kacheln des Wegs. Wege gleicher Kosten
+        // haben gleich viele Schritte, der mit der kleineren Summe nähert sich früher.
+        std::vector<int32_t> off(n, 0);
         auto heuristic = [&](TilePos p) {
             const int dx = std::abs(p.x - target.x), dy = std::abs(p.y - target.y);
             int d = std::min(dx, dy), s = std::max(dx, dy) - d;
@@ -947,23 +948,26 @@ struct Game::Impl {
             return d * 1001 + s * 1000;
         };
         struct Open {
-            int32_t f;
+            int32_t f, off;
             uint64_t order;
             int32_t idx;
-            bool operator<(const Open& o) const { return f != o.f ? f > o.f : order > o.order; }
+            bool operator<(const Open& o) const {
+                if (f != o.f) return f > o.f;
+                return off != o.off ? off > o.off : order > o.order;
+            }
         };
         std::priority_queue<Open> open;
         uint64_t order = 0;
         const int32_t start = index(from);
         best[size_t(start)] = 0;
-        open.push(Open{heuristic(from), order++, start});
+        open.push(Open{heuristic(from), 0, order++, start});
         int32_t goal = -1;
         while (!open.empty()) {
             const Open cur = open.top();
             open.pop();
             const TilePos p{cur.idx % w, cur.idx / w};
             const int32_t gcost = best[size_t(cur.idx)];
-            if (cur.f > gcost + heuristic(p)) continue;  // veralteter Eintrag
+            if (cur.f > gcost + heuristic(p) || cur.off > off[size_t(cur.idx)]) continue;  // veralteter Eintrag
             if (is_goal(p)) {
                 goal = cur.idx;
                 break;
@@ -976,17 +980,20 @@ struct Game::Impl {
                     // Flood.ts mit spring: über die Kachel auf die übernächste springen
                     q = TilePos{p.x + 2 * d.dx, p.y + 2 * d.dy};
                     step *= 2;
-                    if (!passable(g, q, !adjacent && q == target, block_grunts, extra, through)) continue;
+                    if (!passable(g, q, block_grunts, extra, through)) continue;
                 } else {
-                    if (!passable(g, q, !adjacent && q == target, block_grunts, extra, through)) continue;
+                    if (!passable(g, q, block_grunts, extra, through)) continue;
                     if (!can_move_between(p, q)) continue;
                 }
                 const int32_t cost = gcost + step + extra;
                 const size_t qi = size_t(index(q));
-                if (cost >= best[qi]) continue;
+                const int ex = q.x - target.x, ey = q.y - target.y;
+                const int32_t aside = off[size_t(cur.idx)] + ex * ex + ey * ey;
+                if (cost > best[qi] || (cost == best[qi] && aside >= off[qi])) continue;
                 best[qi] = cost;
+                off[qi] = aside;
                 parent[qi] = cur.idx;
-                open.push(Open{cost + heuristic(q), order++, int32_t(qi)});
+                open.push(Open{cost + heuristic(q), aside, order++, int32_t(qi)});
             }
         }
         if (goal < 0) return path;
@@ -1349,8 +1356,7 @@ struct Game::Impl {
     // Freie Kachel für eine Kiste. Verdeckte Gegenstände zählen hier nicht, sonst verriete sie der Mauszeiger.
     bool box_fits(const Grunt& g, TilePos p) const {
         int32_t extra;
-        if (!passable(g, p, true, true, extra) || (traits_at(p) & (kTraitDeath | kTraitHole | kTraitWater)))
-            return false;
+        if (!passable(g, p, true, extra) || (traits_at(p) & (kTraitDeath | kTraitHole | kTraitWater))) return false;
         for (const ItemObj& it : items)
             if (it.present && !it.hidden && it.tile == p) return false;
         return true;
@@ -1904,7 +1910,7 @@ struct Game::Impl {
                 return true;  // Spion überall: er leuchtet ringsum (vermutet)
             if (g.tool == "SPRING") {
                 int32_t extra;
-                return passable(g, p, true, false, extra);
+                return passable(g, p, false, extra);
             }
             return tool_fits(g, p);
         }
@@ -3292,13 +3298,13 @@ struct Game::Impl {
             if (chebyshev(b, g.tile) > 1) continue;
             int32_t extra;
             const TilePos away{2 * g.tile.x - b.x, 2 * g.tile.y - b.y};
-            if (passable(g, away, false, false, extra) && walk_to(g, away)) return true;
+            if (passable(g, away, false, extra) && walk_to(g, away)) return true;
             TilePos best;
             size_t steps = SIZE_MAX;
             for (int dx = -2; dx <= 2; ++dx)
                 for (int dy = -2; dy <= 2; ++dy) {
                     const TilePos p{b.x + dx, b.y + dy};
-                    if (chebyshev(p, b) != 2 || !passable(g, p, false, false, extra)) continue;
+                    if (chebyshev(p, b) != 2 || !passable(g, p, false, extra)) continue;
                     bool found = false;
                     const size_t n = plan(g, g.tile, p, false, false, found).size();
                     if (found && n && n < steps) {

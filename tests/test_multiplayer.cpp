@@ -116,7 +116,11 @@ GRUNTZ_TEST_DATA(rules_multiplayer_local_team) {
                                                         ")");
     check(mismatches == 0, "900 Züge gleiche Prüfsumme (" + std::to_string(mismatches) + " Abweichungen)");
     const uint32_t sum = a.game.checksum();
-    a.game.give_tool(a.any_grunt(0) ? a.any_grunt(0) : a.any_grunt(3), "SHOVEL");
+    // Ein Werkzeug, das er noch nicht hat (nach 90 s kann er jedes tragen).
+    const int32_t some = a.any_grunt(0) ? a.any_grunt(0) : a.any_grunt(3);
+    GruntInfo info;
+    check(a.game.grunt(some, info), "ein Grunt lebt noch");
+    a.game.give_tool(some, info.tool == "SHOVEL" ? "WAND" : "SHOVEL");
     check(a.game.checksum() != sum, "eine Änderung ändert die Prüfsumme");
 }
 
