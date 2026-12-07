@@ -1,0 +1,84 @@
+# Level 20. Von Hand nach der Komplettlösung https://gooroosgruntz.info/5HR4.html (8-Kugel, Zeitschalter, Falltüren). Münzen und Geheimnisse ausgelassen.
+wait 8000
+walk 1 11 9
+wait 3000
+until walkable 9 12
+walk 1 9 14
+until walkable 9 15
+walk 1 9 19
+until walkable 8 19
+walk 1 7 19
+wait 13000
+until walkable 8 19
+walk 1 11 19
+expect at 1 11 19
+until walkable 11 18
+walk 1 11 16
+expect tool 1 GAUNTLETZ
+walk 1 11 19
+expect at 1 11 19
+until walkable 12 18
+walk 1 13 18
+use 1 15 7
+walk 1 15 6
+wait 7000
+walk 1 16 6
+wait 3600
+walk 1 15 6
+until walkable 22 6
+use 1 18 9
+walk 1 23 6
+expect tool 1 SPRING
+walk 1 22 10
+use 1 22 12
+walk 1 22 16
+use 1 22 18
+use 1 19 19
+use 1 21 20
+use 1 24 20
+walk 1 24 16
+drop 20 14
+walk 1 24 13
+walk 2 14 18
+walk 1 16 18
+wait 7600
+go 2 14 13
+walk 1 16 13
+wait 4500
+walk 1 10 25
+walk 1 9 25
+walk 1 9 26
+walk 1 8 26
+walk 1 8 27
+walk 1 8 28
+walk 1 8 29
+wait 400
+walk 1 8 30
+wait 400
+walk 1 9 30
+wait 400
+walk 1 10 30
+wait 400
+walk 1 10 29
+wait 400
+walk 1 10 28
+walk 1 10 27
+walk 1 11 27
+walk 1 12 27
+wait 1000
+walk 1 11 27
+walk 1 10 27
+wait 100
+walk 1 10 26
+walk 1 9 25
+walk 1 10 25
+wait 2400
+walk 1 9 26
+walk 1 8 26
+walk 1 8 27
+walk 1 8 28
+walk 1 7 28
+walk 1 6 28
+walk 1 5 27
+walk 1 4 27
+until won
