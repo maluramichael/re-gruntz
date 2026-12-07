@@ -870,11 +870,78 @@ Die Flügel haben 10 s Flugzeit über Gefahren, der Weg über (14,38) reicht. Di
 
 ## Level 14
 
-Offen. Aus Daten gelesen: Karte 48x48, 3 eigene Gruntz, 10 Gegner, Fort (26,5), Warpstein (30,1), Kontrollpunkte verlangen GAUNTLETZ, SPY, Gefahren und Technik: RollingBall, StaticHazard, Teleporter.
+Gefahren, aus Komplettlösung (https://gooroosgruntz.info/4HS2.html). Karte 48x48, 3 eigene Gruntz, 10 Gegner, Fort (26,5), Warpstein (30,1), Kontrollpunkte verlangen GAUNTLETZ, SPY, Gefahren und Technik: RollingBall, StaticHazard, Teleporter.
 
-Gauntletz, Goober und Bombe um (23,23). Die Bombe als Sprengmittel (Grunt rennt hinein und stirbt) kann der Wegsucher nicht einplanen.
+Die Zeitpyramiden (Schritte 16 und 17) dienen nur dem Buchstaben und entfallen, die Schaufel (20, 21) nur dem Geheimnis. Der Weg vom Osten zur Festung führt durch die zwei Riesenfelsen, die verdeckten Löcher daneben bleiben liegen. Den Ziegelstapel (28,6) bricht der Gauntletz-Grunt, nachdem er den Warpstein freigelegt hat.
 
-Komplettlösung, noch nicht nachgefahren: https://gooroosgruntz.info/4HS2.html
+1. Grunt 10 zu GAUNTLETZ (16,22)
+2. Grunt 10 greift Gegner 3 an (SmartChaser) bei (24,16)
+3. Grunt 2 zu BOMB (24,25)
+4. Grunt 10 (GAUNTLETZ) auf Fels oder Ziegel (23,12) (2-mal)
+5. Grunt 2 (BOMB) auf Fels oder Ziegel (23,12), ohne zu warten
+6. Grunt 1 zu GOOBER (26,16)
+7. Grunt 1 (GOOBER) auf Grunt-Pfütze (24,16)
+8. Grunt 1 (GOOBER) auf Gegner 4 (ToolThief)
+9. Grunt 10 (GAUNTLETZ) auf Gegner 4 (ToolThief)
+10. Grunt 1 greift Gegner 4 an (ToolThief, GOOBER) bei (19,10)
+11. Grunt 1 zu GOOBER (19,10)
+12. Grunt 1 (GOOBER) auf Grunt-Pfütze (19,10)
+13. Grunt 1 (GOOBER) auf Grunt-Pfütze (20,16)
+14. Grunt 10 zu HEALTH1 (12,2)
+15. Grunt 1 zu HEALTH1 (13,2)
+16. Grunt 1 (GOOBER) auf Grunt-Pfütze (7,3)
+17. neuen Grunt auf den Erschaffungspunkt (1,6)
+18. Grunt 10 zu Schalter SWITCH_MANY (4,2)
+19. Grunt 1 zu Schalter SWITCH_MANY (2,4)
+20. Grunt 14 zu Schalter SWITCH_RHOLD (1,8)
+21. Grunt 10 zu MEGAPHONEZ (11,13)
+22. Grunt 14 bekommt aus der Maschine BOMB
+23. Grunt 14 (BOMB) auf Fels oder Ziegel (2,14), ohne zu warten
+24. Grunt 1 zu MEGAPHONEZ (3,18)
+25. Grunt 1 bekommt aus der Maschine SPY
+26. Grunt 1 zu Schalter SWITCH_YSTEP (3,17) (7-mal)
+27. Grunt 1 zu Schalter SWITCH_ONE (7,21)
+28. Grunt 1 zu JUMPROPE (9,20)
+29. Grunt 1 zu Schalter SWITCH_ONE_LO (7,21) (4-mal)
+30. Grunt 1 zu Schalter SWITCH_ONE (3,23)
+31. Grunt 1 zu Schalter SWITCH_ONE_LO (3,23) (3-mal)
+32. Grunt 1 zu Schalter SWITCH_ONE (6,26)
+33. Grunt 1 zu Schalter SWITCH_ONE_LO (6,26)
+34. Grunt 10 zu Schalter SWITCH_ONE_LO (7,21)
+35. Grunt 10 zu Schalter SWITCH_ONE_LO (3,23)
+36. Grunt 10 zu Schalter SWITCH_ONE_LO (6,26) (2-mal)
+37. Grunt 1 gibt Spielzeug JUMPROPE an Gegner 13 (ObjectGuard) bei (9,38)
+38. Grunt 1 zu Schalter SWITCH_ONE (9,39)
+39. Grunt 1 zu Schalter SWITCH_CHECK (14,38)
+40. Grunt 10 zu Schalter SWITCH_CHECK (14,40)
+41. Grunt 10 (GAUNTLETZ) auf Fels oder Ziegel (17,40) (2-mal)
+42. Grunt 10 (GAUNTLETZ) auf Fels oder Ziegel (19,39)
+43. Grunt 10 (GAUNTLETZ) auf Fels oder Ziegel (20,40)
+44. Grunt 10 (GAUNTLETZ) auf Fels oder Ziegel (20,39)
+45. Grunt 10 (GAUNTLETZ) auf Fels oder Ziegel (21,40)
+46. Grunt 10 (GAUNTLETZ) auf Fels oder Ziegel (21,41)
+47. Grunt 1 zu Schalter SWITCH_YHOLD (21,43)
+48. Grunt 1 zu Schalter SWITCH_YHOLD (21,44)
+49. Grunt 1 zu Schalter SWITCH_YHOLD (21,45)
+50. Grunt 10 (GAUNTLETZ) auf Fels oder Ziegel (21,38)
+51. Grunt 10 (GAUNTLETZ) auf Fels oder Ziegel (20,38)
+52. Grunt 10 zu Schalter SWITCH_YHOLD (39,40)
+53. Grunt 10 zu HEALTH2 (40,38)
+54. Grunt 10 zu Schalter SWITCH_ONE (42,26)
+55. Grunt 10 (GAUNTLETZ) auf Fels oder Ziegel (40,21), ohne zu warten
+56. Grunt 10 (GAUNTLETZ) auf Fels oder Ziegel (43,3)
+57. Grunt 10 (GAUNTLETZ) auf Fels oder Ziegel (38,2)
+58. Grunt 10 (GAUNTLETZ) auf Riesenfels (33,11)
+59. Grunt 10 (GAUNTLETZ) auf Fels oder Ziegel (33,13)
+60. Grunt 10 (GAUNTLETZ) auf Fels oder Ziegel (32,14)
+61. Grunt 10 zu Erdhügel (33,14)
+62. Grunt 10 (GAUNTLETZ) auf Fels oder Ziegel (31,14)
+63. Grunt 10 (GAUNTLETZ) auf Riesenfels (30,14)
+64. Grunt 10 greift Gegner 8 an (SmartChaser) bei (28,10)
+65. Grunt 10 (GAUNTLETZ) auf Fels oder Ziegel (30,1)
+66. Grunt 10 (GAUNTLETZ) auf Fels oder Ziegel (28,6) (2-mal)
+67. Grunt 10 zu WARPSTONEZ2 (30,1)
+68. Grunt 10 zu Fort (26,5)
 
 ## Level 15
 
