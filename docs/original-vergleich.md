@@ -39,6 +39,32 @@ Begründung der Toleranz: Anfang und Ende werden in beiden nur je Bild erkannt (
 
 **Wiederholt** wird ein Lauf nur bei einem Fehler des Werkzeugs (Torprüfung, Absturz, keine Lage im Speicher gefunden, Bild des Originals länger als 100 ms während des Laufs), höchstens zweimal. Ändert sich das Verfahren selbst, laufen alle Level neu.
 
+### Stand 07.12.2026: 29 von 36
+
+Alle 36 Level in einer Reihe aufgenommen, jeder Lauf mit geprüftem ersten Bild und ohne Verstoß, keiner wiederholt. Der Rechtsklick lag bei rund 9,6 s Levelzeit. In den 29 gleichen Leveln braucht die Engine 1 bis 199 ms länger als das Original, im Mittel 75 ms (knappster Abstand zur Grenze: 19 ms in 22). Ein Kachelschritt dauert im Original im Median rund 590 ms, gerade wie schräg, in der Engine 600 ms wie `TimePerTile` in ATTRIBUTEZ. Woher die 10 ms kommen, ist offen; bei deutlich längeren Wegen fiele das auf.
+
+Behoben, mit Test (die Zahl blieb bei 29, die gleichen Level sind jetzt andere, und 34 statt 8 Wege stimmen Kachel für Kachel):
+
+| Ursache | gesehen in |
+|---|---|
+| Eigene Gruntz wichen Tod, Loch und Stacheln aus; das Original plant geradewegs hindurch | 14, 25, 28, 32 |
+| Unter gleich teuren Wegen nahm die Engine einen anderen; das Original bleibt an der Luftlinie zum Ziel | 24 weiteren Leveln |
+
+Die 7 übrigen:
+
+| Level | Befund |
+|---|---|
+| 07, 21 | Zeitgesteuerte Auslöser und Fallen laufen im Original ab dem Laden des Levels, also auch während der Ladebildschirm wartet; in der Engine ab dem Levelstart. Belegt an der Wasserbrücke in 07: 4 s längeres Warten auf dem Ladebildschirm verschiebt ihre Phase um 4 s. Die Steckdose in 21 passt mit demselben Versatz (rund 3,3 s in der Aufnahme). In 07 ertrinkt der Grunt des Originals auf dem Ziel, in 21 trifft die Falle den der Engine. Offen |
+| 14, 25, 28 | Der Grunt stirbt in beiden auf demselben Weg (Todeskachel, Loch, Todeskachel). Zählt nicht, weil niemand ankommt |
+| 23 | In beiden führt der Weg über ein Hilfebuch, die Tafel hält das Spiel an. Zählt nicht, weil niemand ankommt |
+| 24 | In beiden tötet der Küchenschleim den Grunt im ersten Schritt. Zählt nicht |
+
+Die Ziele von 14, 23, 25, 28 und 24 hat die Engine vor der Korrektur der Wegsuche gewählt, damals kam sie dort an. Die Wahl bleibt, wie oben festgelegt.
+
+Nicht gemacht: der Vergleich für Werkzeuge. Nur in 19 steht beim Start ein eigener Grunt mit Werkzeug (Gauntletz) im Bild, nirgends einer mit Schaufel.
+
+**Werkzeug.** `tests/test_original_walk.cpp` meldet `walk_like_original` aus `.local/orig-ref/walk/<kennung>/` (`plan.txt`, `track.log`, `gueltig.txt`). Ziele wählen (nur fehlende): `GRUNTZ_WALK_PLAN=1 .local/bin/gruntz_test.exe .local/game original_walk`. Aufnehmen: `pwsh -File .local/orig-run/tools/laufen.ps1 [-Level 07,21]`. Die Ersatz-`MSS32.DLL` sucht dafür das Wertepaar der Grunt-Lage im Speicher der Kopie und liest die Fundstellen bei jedem Flip, nur lesend.
+
 ## Regeln für Läufe mit dem Original
 
 - Vorhandenes Gerüst unter `.local/orig-run/` benutzen (Anleitung in `.local/research/audit-original-lauf.md`): eigener unsichtbarer Desktop, kein Ton, Speichergrenze, höchstens eine Instanz.
@@ -147,4 +173,4 @@ Nicht nachgebaut oder ungeprüft:
 - Der zweite Wert "mit Gruntz" im Testprotokoll ist zeitlich nicht abgeglichen (Engine 9 s, Original rund 17 s nach Levelstart). In den meisten Leveln stimmen trotzdem über 99 %, also stehen die eigenen Gruntz an derselben Stelle. In den Trainingsleveln liegt dort die Tafel mit dem Hilfetext.
 - Die Pfeiltasten haben die Kamera des Originals im Versuchsaufbau nicht bewegt (Maus am Bildrand schon); nicht als Befund gewertet.
 - Eigene Level und Battlez-Karten haben in der Engine die Musik der ersten Stufe ihres Gebiets, seit der Korrektur also `INTRO0` statt `INTRO1`. Die Exe wählt dort anscheinend zufällig (`FUN_004da230`); nicht geprüft.
-- Stufe 3 (kurze Anfänge) und Stufe 4 (Endwerte) sind nicht begonnen.
+- Stufe 4 (Endwerte) ist nicht begonnen.

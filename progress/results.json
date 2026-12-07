@@ -96,6 +96,7 @@
   "feature_selection_marker",
   "feature_skip_intro_ini",
   "feature_spotlight",
+  "feature_spotlight_start_level17",
   "feature_stamina",
   "feature_stamina_blocks_tool",
   "feature_static_hazard",
@@ -192,6 +193,7 @@
   "launcher_play_starts_engine",
   "launcher_settings_and_play",
   "level_fort_position",
+  "level_objects_on_tile_center",
   "level_puddle_colors",
   "level_view_resolves_images",
   "mouse_dynamic_pointer",
@@ -213,6 +215,8 @@
   "objects_brickz",
   "original_compare_rules",
   "original_level_start",
+  "original_walk",
+  "original_walk_rules",
   "powerup_conversion",
   "powerup_deathtouch",
   "powerup_ghost",
@@ -300,6 +304,10 @@
  "progress": {
   "same_as_original": [
    32,
+   36
+  ],
+  "walk_like_original": [
+   29,
    36
   ]
  }

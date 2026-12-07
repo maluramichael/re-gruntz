@@ -16,6 +16,8 @@ You need your own copy of Gruntz. No game data is included.
 
 **Same as the original (start screen and sound at level start): 32 of 36 levels.** See [docs/original-vergleich.md](docs/original-vergleich.md).
 
+**Same as the original (first walk order, tile reached and travel time): 29 of 36 levels.** See [docs/original-vergleich.md](docs/original-vergleich.md).
+
 ![Progress](docs/progress.svg)
 <!-- status:end -->
 
