@@ -106,7 +106,7 @@ LEVEL1 (Gebiet 1): 3 Grunts (Startgrunt bei (15,14), gefangener Keulen-Grunt bei
 - Kampf und KI stark vereinfacht: Nahkampf mit Schaden und Ausdauer aus `GruntInfo.ts`, Gegner greifen Nachbarn an, Jäger-KI (DumbChaser, SmartChaser, HitAndRun) verfolgt innerhalb der Alarmweite. Keine Fernwaffen, kein Ausweichen, keine Wachposten, keine Teleporter, Rollkugeln, Statische Gefahren, UFOs, Schleim, Regenwolken.
 - Schwarze Ziegel als Sprengsatz und goldene Ziegel mit Gauntletz fehlen.
 - Grunt-Maschine (Megaphon): wie Dizgruntled `TeamController.megaphone` geht ein Gegenstand verloren, wenn seine Spalte voll ist, und Ziegel (`BRICK`) landen in der Spalte Toolz, weil `item_type("BRICK")` ein Werkzeug ist; die Spalte Brickz bekommt nur, was weder Werkzeug noch Spielzeug ist. Ein Hilfetext in `Gruntz.exe` sagt: "Brickz can only be given to a Grunt with BRICK LAYING TOOLZ". Das Werkzeug `BRICK` gehört also zu Toolz, die Spalte Brickz ist für die farbigen Ziegel. Welche Pickup-Nummern farbige Ziegel aus einem Megaphon tragen und ob sie dort einsortiert werden, ist offen: Die Chips 33 bis 38 sind Ziegelbilder, `pickup_item` kennt für 33 bis 49 aber nichts (wie Dizgruntled). Am Original nicht geprüft, der XP-Testrechner war am 06.12.2026 nicht erreichbar.
-- Goo: eine Pfütze füllt ein Viertel des Brunnens (GLE-Doku: Standardwert 25 %), bei vier kocht der erste freie Ofen; sind alle vier voll, verfällt das Goo (wie gruntz-unityverse `GooWell.Fill`).
+- Goo: eine Pfütze füllt ein Viertel des Brunnens (GLE-Doku: Standardwert 25 %), bei vier kocht der erste freie Ofen; es gibt fünf Öfen (Karte 3456, `Gruntz.exe` 1.01: der volle Brunnen nimmt in Questz und Battlez den ersten freien von fünf, `FUN_005055b0`, `FUN_00505840`); sind alle voll, verfällt das Goo (wie gruntz-unityverse `GooWell.Fill`; das Original hält den Brunnen dann voll, noch nicht nachgebaut).
 - Warpstein-Teil: in Questz 1 bis 32 aus der Levelnummer (ATTRIBUTEZ `[WarpStone]`), auch bei sichtbaren Steinen. Ohne Nummer (Training, Geheimlevel, eigene Level) gilt das Bild des Levels, ein verdeckter Stein wird `WARPSTONEZ1` (vermutet).
 - Toob im Wasser schaltet sofort auf `TOOBWATER` ohne die Ein- und Aussteigezeit (1400/1520 ms).
 - Teamfarbe des Spielers (ORANGE) ist Dizgruntled-Deutung.
@@ -172,9 +172,9 @@ Diese Regeln folgen der Spielhilfe des Originals und gehen den älteren Angaben 
 - Jäger lassen ab, wenn der Gegner außer Reichweite ist. Smart Chaser wehren sich auch gegen Stärkere, Post Guards bleiben stehen.
 - Gauntletz- und Timebomber-Gegner brechen sich zum Gegner durch und zerschlagen ohne Anlass nichts.
 - Der Bomben-Grunt rennt zum befohlenen Ort. Bomber zünden beim Entdecken und rennen geradeaus.
-- Wingz blasen Tornados (Reichweite 4). Der Tornado wird noch nicht gezeichnet.
+- Wingz blasen Tornados (Reichweite 4), mit Schatten und Einschlag gezeichnet (Karte 3456).
 - Stöße gehen auch ins Wasser. Toob Spikez lassen den Reifen platzen.
-- Spione übernehmen Spielzeugkisten, Kisten werden in Teamfarbe gezeichnet. Den Inhalt zeigt die Oberfläche noch nicht.
+- Spione übernehmen Spielzeugkisten, Kisten werden in Teamfarbe gezeichnet. Über der ausspionierten Kiste steht das Symbol ihres Spielzeugs (Karte 3456, Darstellung vermutet).
 - Ein Treffer beendet das Spielen mit Spielzeug. Unverwundbare verbrennen nicht, reaktive Rüstung wirkt auch gegen Geschosse, Bekehrte verlieren ihre KI.
 - Schriftrollen bleiben beim Besitzer, Werkzeugdiebe jagen nur Gruntz mit Werkzeug.
 
@@ -192,3 +192,4 @@ Prüfungen in `tests/test_hilfe_rest.cpp`.
 - Stäbe und Rollen am Boden tragen in Questz-Leveln die Farbe ihres Zaubers (Weiß Frost, Grün Heilung, Orange Auferstehung, Rot Rollkugeln).
 - Unsichtbare Gruntz werden mit 20 % Deckkraft gezeichnet (Wert nach Dizgruntled, vermutet); Balken und Übersichtskarte zeigen sie weiterhin.
 - Destruct (`Game::command_destruct`, Befehl `K` im Spielstand): "verloren" erst nach dem Sprung des Königs (4460 ms).
+- Noch nicht gezeichnet: die Geschosse von Stein, Gun Hat, Nerfgun, Schweißgerät und Bumerang.

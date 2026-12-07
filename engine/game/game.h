@@ -240,7 +240,10 @@ public:
     uint32_t machine_slot_time(int slot) const;  // Levelzeit, zu der der Platz gefüllt wurde
     std::string next_megaphone_item() const;     // kommt mit dem nächsten Megaphon, "" wenn keiner mehr
     int goo(int team = 0) const;                 // aufgesaugte Pfützen im Brunnen (0 bis 3)
-    bool oven(int index, int team = 0) const;    // Ofen 0 bis 3 hat einen gekochten Grunt
+    // Fünf Öfen je Team; ein voller Brunnen backt im ersten freien (Gruntz.exe 1.01, FUN_005055b0 und FUN_00505840,
+    // derselbe Weg in Questz und Battlez).
+    static constexpr int kOvens = 5;
+    bool oven(int index, int team = 0) const;  // Ofen 0 bis 4 hat einen gekochten Grunt
     bool give_slot(int slot, int32_t grunt_id);
     // Grunt-Pfützen am Boden (beim Glibber-Tod entstanden oder aus dem Level), Goober saugt sie auf; vier Pfützen
     // kochen in 5 s einen Grunt (Dizgruntled ToolController.cookGrunt). cooked_grunts zählt die fertigen des Teams,

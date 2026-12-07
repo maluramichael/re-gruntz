@@ -25,7 +25,7 @@ struct BattleTeam {
     int max_gruntz = 8;
     int well = 0;  // Goo im Brunnen 0 bis 100
     uint32_t next_goo = 0, next_item = 0, next_grunt = 0, next_resource = 0;
-    uint32_t oven_done[4] = {};  // Zeitpunkt, zu dem der backende Grunt fertig ist, 0 = keiner
+    uint32_t oven_done[Game::kOvens] = {};  // Zeitpunkt, zu dem der backende Grunt fertig ist, 0 = keiner
     int forts = 0, kills = 0, made = 0, tools = 0, toys = 0, powerups = 0, curses = 0;
     uint32_t curse_until[4] = {};  // BLACKSCREEN, MINICAM, RANDOMCOLORZ, SCREENSHAKE (Levelzeit, 0 = aus)
 };
@@ -55,7 +55,7 @@ int alive_count(int team) const {
 }
 int oven_count(int team) const {
     int n = 0;
-    for (int i = 0; i < 4; ++i) n += ovens[team][i] || bt[team].oven_done[i];
+    for (int i = 0; i < Game::kOvens; ++i) n += ovens[team][i] || bt[team].oven_done[i];
     return n;
 }
 static uint32_t ai_time(uint32_t base, int difficulty) {
@@ -113,7 +113,7 @@ void start_battle(const Game::BattleSetup& s) {
             b.next_grunt = now + ai_time(kAiGruntTimeMs, b.difficulty);
             b.next_resource = now + ai_time(kAiResourceTimeMs, b.difficulty);
         }
-        for (int i = 0; i < 4; ++i) ovens[t][i] = false;
+        for (int i = 0; i < Game::kOvens; ++i) ovens[t][i] = false;
         goo_count[t] = 0;
     }
     for (FortObj& f : forts) {
@@ -207,14 +207,14 @@ void battle_tick() {
         }
         // Brunnen voll: der Grunt backt im ersten freien Ofen, der Brunnen läuft von vorn (FUN_005055b0).
         if (b.well >= kWellFull) {
-            for (int i = 0; i < 4; ++i)
+            for (int i = 0; i < Game::kOvens; ++i)
                 if (!ovens[t][i] && !b.oven_done[i]) {
                     b.oven_done[i] = now + kOvenBakeMs;
                     b.well = 0;
                     break;
                 }
         }
-        for (int i = 0; i < 4; ++i)
+        for (int i = 0; i < Game::kOvens; ++i)
             if (b.oven_done[i] && now >= b.oven_done[i]) {
                 b.oven_done[i] = 0;
                 ovens[t][i] = true;

@@ -440,3 +440,84 @@ GRUNTZ_TEST_DATA(hilfe_destruct) {
     run(5000);
     check(!s.level() && s.last_booty().deaths > 0, "Bootybildschirm mit den Toden");
 }
+
+// Wingz: der Tornado ist zu sehen, fliegt zum Ziel und verschwindet beim Einschlag.
+GRUNTZ_TEST_DATA(hilfe_tornado_drawn) {
+    Mini m(game_dir, 16, 10);
+    m.grunt(2, 4, "WINGZ");
+    m.grunt(6, 4, "", 1);
+    m.start();
+    const int32_t me = m.ready(2, 4);
+    m.game.take_object_changes();
+    m.order(me, 6, 4, true);
+    int32_t tornado = 0, moved_to = 0;
+    bool gone = false, impact = false;
+    SpriteCache sprites(m.data);
+    bool loads = false;
+    m.run_until(8000, [&] {
+        for (const ObjectChange& c : m.game.take_object_changes()) {
+            if (c.kind == ObjectChange::Kind::Added && c.image_set == "GRUNTZ/IMAGEZ/WINGZGRUNT/PROJECTILE/OBJECT") {
+                tornado = c.item_id;
+                const SpriteClip* clip = sprites.clip(c.image_set, c.ani, c.color);
+                loads = clip && clip->complete();
+            }
+            if (tornado && c.item_id == tornado && c.kind == ObjectChange::Kind::Moved) moved_to = c.x;
+            if (tornado && c.item_id == tornado && c.kind == ObjectChange::Kind::Removed) gone = true;
+        }
+        for (const GameEvent& e : m.game.take_events())
+            impact |= e.animation == "GRUNTZ/ANIZ/WINGZGRUNT/PROJECTILEIMPACT";
+        return gone;
+    });
+    check(tornado != 0 && loads, "Tornado erscheint mit ladbaren Bildern");
+    check(moved_to > tile_center(3), "fliegt zum Ziel (" + num(moved_to) + ")");
+    check(gone && impact, "beim Einschlag weg, mit Einschlagbild");
+}
+
+// Spyz: der Inhalt der ausspionierten Spielzeugkiste ist zu sehen und verschwindet mit ihr.
+GRUNTZ_TEST_DATA(hilfe_spied_toybox_shows_toy) {
+    Mini m(game_dir, 16, 10);
+    m.grunt(5, 4, "GAUNTLETZ");
+    m.grunt(7, 4, "SPY");
+    m.set(6, 4, "ROCK");
+    WwdObject& box = m.add("CoveredPowerup", 6, 4);
+    box.powerup = pickup_index("TOYBOX");
+    box.points = pickup_index("BEACHBALL");
+    box.score = 1;  // Kiste des Gegners
+    m.start();
+    const int32_t smash = m.ready(5, 4), spy = m.ready(7, 4);
+    m.walk(smash, 6, 4, 20000, true);
+    m.walk(smash, 2, 4);
+    m.game.take_object_changes();
+    m.walk(spy, 6, 4, 20000, true);
+    const std::string icon = "GAME/IMAGEZ/STATUSBAR/TABZ/STATZTAB/SMALLICONZ/FRAME";
+    int32_t label = 0;
+    std::string image;
+    for (const ObjectChange& c : m.game.take_object_changes())
+        if (c.kind == ObjectChange::Kind::Added && c.image_set.compare(0, icon.size(), icon) == 0) {
+            label = c.item_id;
+            image = c.image_set;
+        }
+    SpriteCache sprites(m.data);
+    check(label != 0 && sprites.frame(image, 1), "Symbol über der Kiste (" + image + ")");
+    m.walk(spy, 6, 4);
+    bool gone = false;
+    for (const ObjectChange& c : m.game.take_object_changes())
+        gone |= c.kind == ObjectChange::Kind::Removed && c.item_id == label;
+    check(gone && m.info(spy).toy == "BEACHBALL", "mit der Kiste weg (" + m.info(spy).toy + ")");
+}
+
+// Grunt Ovenz: fünf Öfen; der fünfte backt, wenn vier voll sind.
+GRUNTZ_TEST_DATA(hilfe_five_ovens) {
+    Mini m(game_dir, 40, 10);
+    m.grunt(1, 4, "GOOBER");
+    for (int i = 0; i < 20; ++i) m.add("GruntPuddle", 3 + i, 4);
+    m.start();
+    const int32_t me = m.ready(1, 4);
+    for (int i = 0; i < 20; ++i) {
+        m.run_until(10000, [&] { return m.info(me).stamina == 20 && m.idle(me); });
+        m.walk(me, 3 + i, 4, 20000, true);
+    }
+    m.run(8000);
+    check(m.game.cooked_grunts() == 5 && m.game.oven(4),
+          "20 Pfützen, 5 Gruntz in den Öfen (" + num(m.game.cooked_grunts()) + ")");
+}

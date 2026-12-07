@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <climits>
 #include <cmath>
+#include <cstdio>
 #include <cstdlib>
 #include <map>
 #include <queue>
@@ -340,6 +341,7 @@ struct ItemObj {
     int spell = 0;           // Schriftrolle: Zauber
     uint32_t effect_ms = 0;  // Powerup: Dauer aus dem Level, 0 = Vorgabe
     int team = 0;            // TOYBOX: wem die Kiste gehört (ein anderes Team spielt sofort damit)
+    int32_t peek = 0;        // TOYBOX: Symbol des ausspionierten Inhalts über der Kiste
 };
 
 struct TriggerObj {
@@ -410,6 +412,7 @@ struct Game::Impl {
         uint32_t start = 0, duration = 0;
         int dx = 0, dy = 0;  // Flugrichtung (für das Wegrutschen nach dem Nerf-Treffer)
         std::vector<int32_t> hit;
+        int32_t visual = 0, shadow = 0;  // gezeichnet (nur der Tornado)
     };
     std::vector<Projectile> projectiles;
     int32_t next_projectile = 1;
@@ -542,7 +545,7 @@ struct Game::Impl {
     std::vector<PoopObj> poops;
     int32_t next_poop = 1;
     int goo_count[4] = {0, 0, 0, 0};
-    bool ovens[4][4] = {};
+    bool ovens[4][Game::kOvens] = {};
     std::vector<ItemObj> items;
     std::vector<TriggerObj> triggers;
     std::vector<SwitchObj> switches;
@@ -1606,6 +1609,7 @@ struct Game::Impl {
         return item;
     }
     void remove_item(ItemObj& it) {
+        remove_visual(it.peek);
         it.present = false;
         ObjectChange c;
         c.kind = ObjectChange::Kind::Removed;
@@ -2525,6 +2529,15 @@ struct Game::Impl {
         c.item = it.item;
         object_changes.push_back(c);
         show_item(it);
+        // Spielhilfe "Spyz": der eigene Spion sieht, was in der Kiste ist. Wie das Original es zeigt, ist nicht belegt;
+        // hier steht das kleine Symbol des Spielzeugs über der Kiste, bis sie weg ist.
+        remove_visual(it.peek);
+        if (team != 0 || it.toy.empty()) return;
+        char image[80];
+        std::snprintf(image, sizeof(image), "GAME/IMAGEZ/STATUSBAR/TABZ/STATZTAB/SMALLICONZ/FRAME%03d",
+                      int(pickup_index(it.toy)));
+        int none = -1;
+        replace_visual(none, it.peek, tile_center(it.tile.x), tile_center(it.tile.y) - 24, image, "", "", 2);
     }
     // ToolController.finishWand: Zauber des Stabs, kostet 5 Lebenspunkte.
     void finish_wand(Grunt& g) {
@@ -2762,6 +2775,15 @@ struct Game::Impl {
         if (tool == "WINGZ")
             p.duration =
                 uint32_t(kTornadoMsPerTile * std::hypot(double(target.x - g.tile.x), double(target.y - g.tile.y)));
+        // Tornado und sein Schatten (Dizgruntled views/ProjectileView.ts: Schatten halb deckend darunter). Die anderen
+        // Geschosse werden noch nicht gezeichnet.
+        if (tool == "WINGZ") {
+            int none = -1;
+            const int32_t x = tile_center(g.tile.x), y = tile_center(g.tile.y);
+            const char* ani = "GRUNTZ/ANIZ/WINGZGRUNT/PROJECTILE1.ANI";
+            replace_visual(none, p.shadow, x, y, "GRUNTZ/IMAGEZ/WINGZGRUNT/PROJECTILE/SHADOW", ani, "@50", 1);
+            replace_visual(none, p.visual, x, y, "GRUNTZ/IMAGEZ/WINGZGRUNT/PROJECTILE/OBJECT", ani, "", 2);
+        }
         projectiles.push_back(p);
         schedule(p.duration, Task{TaskKind::ProjectileImpact, p.id, 0, {}, 0});
         if (tool == "BOOMERANG" || tool == "WINGZ") schedule(kHitTick, Task{TaskKind::ProjectileTick, p.id, 0, {}, 0});
@@ -2855,7 +2877,12 @@ struct Game::Impl {
             const int32_t x = tile_center(p->target.x), y = tile_center(p->target.y);
             if (r && *r->impact) sound(r->impact, x, y);
             projectile_hit(*p, x, y);
+            if (p->type == "WINGZ")
+                animate("GRUNTZ/ANIZ/WINGZGRUNT/PROJECTILEIMPACT", "GRUNTZ/IMAGEZ/WINGZGRUNT/PROJECTILE/OBJECT",
+                        p->target);
         }
+        remove_visual(p->visual);
+        remove_visual(p->shadow);
         remove_projectile(id);
     }
     void projectile_tick(int32_t id) {
@@ -2868,6 +2895,8 @@ struct Game::Impl {
         } else {  // Tornado: gerade vom Werfer zum Ziel
             x = tile_center(p->from.x) + int32_t(std::lround((tile_center(p->target.x) - tile_center(p->from.x)) * t));
             y = tile_center(p->from.y) + int32_t(std::lround((tile_center(p->target.y) - tile_center(p->from.y)) * t));
+            move_visual(p->shadow, x, y);
+            move_visual(p->visual, x, y);
         }
         projectile_hit(*p, x, y);
         schedule(kHitTick, Task{TaskKind::ProjectileTick, id, 0, {}, 0});
@@ -4466,7 +4495,7 @@ int Game::goo(int team) const {
     return impl_->goo_count[team & 3];
 }
 bool Game::oven(int index, int team) const {
-    return impl_->ovens[team & 3][index & 3];
+    return index >= 0 && index < kOvens && impl_->ovens[team & 3][index];
 }
 
 bool Game::give_slot(int slot, int32_t grunt_id) {
@@ -4756,7 +4785,7 @@ int32_t Game::drop_cooked_grunt(TilePos p, int from_oven) {
     // InputController.dropGrunt: nur auf einen eigenen Erschaffungspunkt, ein Grunt dort wird zerquetscht.
     if (m.state != GameState::Running || !m.valid(p)) return 0;
     bool* oven = nullptr;
-    if (from_oven >= 0 && from_oven < 4 && m.ovens[0][from_oven]) oven = &m.ovens[0][from_oven];
+    if (from_oven >= 0 && from_oven < kOvens && m.ovens[0][from_oven]) oven = &m.ovens[0][from_oven];
     for (bool& o : m.ovens[0])
         if (o && !oven) oven = &o;
     if (!creation_pad(p) || !oven) return 0;

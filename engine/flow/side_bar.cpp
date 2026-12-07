@@ -83,7 +83,7 @@ int toy_icon(const std::string& toy) {
         if (toy == kStatzToys[i]) return kIconToy0 + i;
     return 0;
 }
-// Fünf Öfen untereinander (gebacken wird in vieren), Schredder unten (zwei Bilder übereinander).
+// Fünf Öfen untereinander, Schredder unten (zwei Bilder übereinander).
 constexpr int kOvenX = -32, kOvenY = -7, kOvenStep = 54, kTopShredderY = 214, kBottomShredderY = 228;
 constexpr int kChipStartY = 38;  // Chips fallen von hier auf ihren Platz (Dizgruntled tween)
 constexpr uint32_t kChipFallMs = 1000;
@@ -268,7 +268,7 @@ SideBar::Action SideBar::update(const PointerInput& p, int left, const Game& gam
             return Action::None;
         }
     if (tab_ == Tab::Gruntz) {
-        for (int i = 0; i < 4; ++i)
+        for (int i = 0; i < Game::kOvens; ++i)
             if (game.oven(i) && hit("TABZ/GRUNTZTAB/GRUNTOVEN", kOvenX, kOvenY + i * kOvenStep, p.x, p.y)) {
                 oven_press_ = i;
                 break;
@@ -340,16 +340,15 @@ void SideBar::draw(Surface& s, int left, const Game& game, int warpstones) {
             else if (game.is_battle())
                 if (const int well = game.battle_team(0).well; well > 0)
                     put(s, "TABZ/GRUNTZTAB/WELLGOO", 1, 40, 197 - well * 90 / 100, kTeam);
-            // Fünf Öfen wie im Original; die Spiellogik backt bisher nur in vieren, der unterste bleibt leer.
             int taken = -1;  // Ofen des Grunts am Zeiger
             if (carried_) {
                 if (carried_oven_ >= 0 && game.oven(carried_oven_)) taken = carried_oven_;
-                for (int i = 0; i < 4 && taken < 0; ++i)
+                for (int i = 0; i < Game::kOvens && taken < 0; ++i)
                     if (game.oven(i)) taken = i;
             }
-            for (int i = 0; i < 5; ++i)
-                put(s, "TABZ/GRUNTZTAB/GRUNTOVEN", i < 4 && i != taken && game.oven(i) ? 26 : 1, kOvenX,
-                    kOvenY + i * kOvenStep, kTeam);
+            for (int i = 0; i < Game::kOvens; ++i)
+                put(s, "TABZ/GRUNTZTAB/GRUNTOVEN", i != taken && game.oven(i) ? 26 : 1, kOvenX, kOvenY + i * kOvenStep,
+                    kTeam);
             put(s, "TABZ/GRUNTZTAB/WELL", 1, 34, 91);
             put(s, "TABZ/GRUNTZTAB/WELLTEXT", 1, 40, 228);
             put(s, "TABZ/GRUNTZTAB/TITLETEXT", 1, kTitleX, kTitleY);
