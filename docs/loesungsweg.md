@@ -348,11 +348,61 @@ Gefahren. Karte 38x38, 2 eigene Gruntz, 10 Gegner, Fort (7,35), Warpstein (11,16
 
 ## Level 7
 
-Offen. Aus Daten gelesen: Karte 38x38, 2 eigene Gruntz, 12 Gegner, Fort (34,34), Warpstein (28,34), Kontrollpunkte verlangen GAUNTLETZ, GOOBER, 9 selbstschaltende Kacheln.
+Gefahren, aus Komplettlösung (https://gooroosgruntz.info/2Gr3.html). Karte 38x38, 2 eigene Gruntz, 12 Gegner, Fort (34,34), Warpstein (28,34), Kontrollpunkte verlangen GAUNTLETZ, GOOBER, 9 selbstschaltende Kacheln.
 
-Taktbrücken am Start geschafft, ein Goober-Grunt erreichte die Mitte (20,11). Der zweite Grunt bleibt unbewaffnet am Start; viele Wächter mit Schwert.
+Abweichung: Der Bomber wird nur ausgelöst und umgangen; in die Eisfläche vor Münze 6 wird er nicht gelockt (die Münze zählt nicht zum Sieg). Münzen und Geheimnisse sind ausgelassen.
 
-Komplettlösung, noch nicht nachgefahren: https://gooroosgruntz.info/2Gr3.html
+1. Grunt 1 zu MEGAPHONEZ (35,22)
+2. Grunt 1 bekommt aus der Maschine GAUNTLETZ
+3. Grunt 1 (GAUNTLETZ) auf Fels oder Ziegel (32,14)
+4. Grunt 1 (GAUNTLETZ) auf Fels oder Ziegel (28,13)
+5. Grunt 2 zu GOOBER (28,13)
+6. Grunt 1 zu Schalter SWITCH_GSTEP (22,4)
+7. Grunt 1 (GAUNTLETZ) auf Fels oder Ziegel (23,8)
+8. Grunt 1 zu Schalter SWITCH_CHECK (20,11)
+9. Grunt 2 (GOOBER) auf Grunt-Pfütze (30,12)
+10. Grunt 2 (GOOBER) auf Grunt-Pfütze (35,14)
+11. Grunt 2 zu Schalter SWITCH_CHECK (21,11)
+12. Grunt 1 greift Gegner 6 an (Defender, GOOBER) bei (20,15)
+13. Grunt 2 (GOOBER) auf Grunt-Pfütze (17,10)
+14. Grunt 2 (GOOBER) auf Grunt-Pfütze (20,14)
+15. Grunt 2 zu Schalter SWITCH_MANY (18,16)
+16. Grunt 1 (GAUNTLETZ) auf Fels oder Ziegel (22,15)
+17. Grunt 1 (GAUNTLETZ) auf Fels oder Ziegel (22,16)
+18. Grunt 1 zu Schalter SWITCH_MANY (23,16)
+19. neuen Grunt auf den Erschaffungspunkt (26,10)
+20. Grunt 15 zu Schalter SWITCH_ONE (11,2)
+21. Grunt 1 (GAUNTLETZ) auf Riesenfels (13,12)
+22. Grunt 1 zu Schalter SWITCH_GSTEP (12,12)
+23. Grunt 2 zu Schalter SWITCH_CHECK (6,9)
+24. Grunt 1 zu Schalter SWITCH_CHECK (6,10)
+25. Grunt 1 greift Gegner 8 an (SmartChaser, GOOBER) bei (4,10)
+26. Grunt 1 zu HEALTH2 (1,12)
+27. Grunt 1 (GAUNTLETZ) auf Fels oder Ziegel (1,7)
+28. Grunt 1 zu HEALTH2 (1,7)
+29. Grunt 2 (GOOBER) auf Grunt-Pfütze (4,10)
+30. Grunt 2 (GOOBER) auf Grunt-Pfütze (5,6)
+31. Grunt 1 zu Schalter SWITCH_ONE (5,15)
+32. Grunt 1 greift Gegner 11 an (SmartChaser, GOOBER) bei (3,15)
+33. Grunt 2 (GOOBER) auf Grunt-Pfütze (3,15)
+34. Grunt 2 (GOOBER) auf Grunt-Pfütze (1,18)
+35. Grunt 2 zu Schalter SWITCH_MANY (1,20)
+36. neuen Grunt auf den Erschaffungspunkt (1,15)
+37. Grunt 16 zu Schalter SWITCH_MANY (1,24)
+38. Grunt 1 zu SUPERSPEED (4,22)
+39. Grunt 1 zu Schalter SWITCH_ONE (21,22)
+40. Grunt 1 zu BEACHBALL (18,24)
+41. Grunt 1 gibt Spielzeug BEACHBALL (23,26)
+42. Grunt 1 zu Schalter SWITCH_YSTEP (20,31)
+43. Grunt 1 zu Schalter SWITCH_GSTEP (1,29)
+44. Grunt 1 (GAUNTLETZ) auf Fels oder Ziegel (2,32)
+45. Grunt 2 zu HEALTH2 (4,33)
+46. Grunt 16 zu HEALTH2 (3,36)
+47. Grunt 1 greift Gegner 9 an (SmartChaser, GOOBER) bei (10,35)
+48. Grunt 1 zu MEGAPHONEZ (12,34)
+49. Grunt 1 bekommt aus der Maschine JACKINTHEBOX
+50. Grunt 16 zu WARPSTONEZ3 (28,34)
+51. Grunt 16 zu Fort (34,34)
 
 ## Level 8
 
