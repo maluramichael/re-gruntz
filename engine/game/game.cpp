@@ -4651,6 +4651,7 @@ uint32_t Game::checksum() const {
         for (const uint32_t o : b.oven_done) f.u(o);
         for (const uint32_t c : b.curse_until) f.u(c);
         f.i(m.goo_count[t]);
+        f.i(int(m.cooking[t]));
         for (const bool o : m.ovens[t]) f.i(o);
         for (const int32_t id : m.selection[t]) f.i(id);
         for (const std::string& item : m.slots[t]) f.s(item);

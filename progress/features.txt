@@ -197,7 +197,7 @@ Sound | Grunt voices (select, command, pickup, death) | feature_voices
 Sound | Object and tool sounds | feature_object_sounds
 
 # Mehrspieler
-Multiplayer | Network game (LAN) | -
+Multiplayer | Network game (LAN) | flow_net_game_memory,flow_net_game_tcp,net_lockstep_memory,net_tcp_loopback,rules_multiplayer_local_team
 Multiplayer | Battlez maps with computer players | feature_menu_battlez,rules_battlez_start,rules_battlez_goo_well,rules_battlez_conquer_fort,rules_battlez_win,rules_battlez_ai,flow_battlez_booty
 Multiplayer | Team colours per player | display_battlez_conquer_recolor
 

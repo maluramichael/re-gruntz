@@ -334,7 +334,9 @@ void SideBar::draw(Surface& s, int left, const Game& game, int warpstones) {
             put(s, "TABZ/GRUNTZTAB/WELLGOO", 2, 40, 199, team);
             // Goo im Brunnen: das obere Bild je aufgesaugter Pfütze 45 Pixel höher (Dizgruntled schneidet es auf
             // diese Höhe zu; hier steht es ganz, nur höher, eigene Vereinfachung).
-            if (const int goo = game.goo(); goo > 0) put(s, "TABZ/GRUNTZTAB/WELLGOO", 1, 40, 197 - goo * 45 / 2, team);
+            // Mehr als voll (4) zeigt der Brunnen nicht, auch wenn während des Kochens schon neues Goo dazukam.
+            if (const int goo = (std::min)(game.goo(), 4); goo > 0)
+                put(s, "TABZ/GRUNTZTAB/WELLGOO", 1, 40, 197 - goo * 45 / 2, team);
             // Battlez: der Brunnen füllt sich von selbst, 0 bis 100 (bei 100 backt ein Grunt); volle Höhe wie vier
             // Pfützen.
             else if (game.is_battle())
