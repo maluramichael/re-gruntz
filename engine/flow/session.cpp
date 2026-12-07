@@ -1,6 +1,7 @@
 #include "flow/session.h"
 
 #include <algorithm>
+#include <cstdlib>
 #include <exception>
 #include <fstream>
 #include <stdexcept>
@@ -220,12 +221,57 @@ bool Session::restart_from_checkpoint() {
 void Session::set_progress_file(const std::string& path) {
     progress_path_ = path;
     int unlocked = 1;
+    for (int& w : warp_) w = 0;
     std::ifstream in(path);
-    std::string key, eq;
-    int value = 0;
-    while (in >> key >> eq >> value)
-        if (key == "unlocked" && eq == "=") unlocked = value;
+    std::string line;
+    while (std::getline(in, line)) {
+        const size_t eq = line.find('=');
+        if (eq == std::string::npos) continue;
+        std::string key = line.substr(0, eq);
+        while (!key.empty() && (key.back() == ' ' || key.back() == '\t')) key.pop_back();
+        const int value = std::atoi(line.c_str() + eq + 1);
+        if (key == "unlocked") unlocked = value;
+        if (key.compare(0, 4, "warp") == 0) {
+            const int n = std::atoi(key.c_str() + 4);
+            if (n >= 1 && n <= Frontend::kLevelCount) warp_[n - 1] = value & 15;
+        }
+    }
     frontend_.set_unlocked(unlocked);
+}
+
+int Session::quest_level(const std::string& path) const {
+    const std::string p = normalize_rez_path(path);
+    const size_t at = p.rfind("/LEVEL");
+    if (at == std::string::npos || !data_.find(p)) return 0;
+    const int n = std::atoi(p.c_str() + at + 6);
+    return n >= 1 && n <= Frontend::kLevelCount ? n : 0;
+}
+
+std::string Session::warp_letters(int area) const {
+    if (area < 1 || area > 8) return std::string();
+    int bits = 0;
+    for (int s = 0; s < 4; ++s) bits |= warp_[(area - 1) * 4 + s];
+    std::string out;
+    for (int i = 0; i < 4; ++i)
+        if (bits & (1 << i)) out += "WARP"[i];
+    return out;
+}
+
+// Sieg: nächstes Level freischalten, WARP-Buchstaben merken, progress.ini schreiben.
+void Session::level_completed() {
+    const std::string path = level_->path();
+    frontend_.level_won(path);
+    const int n = quest_level(path);
+    if (!n) return;
+    for (const char c : level_->game().secret_letters())
+        for (int i = 0; i < 4; ++i)
+            if (c == "WARP"[i]) warp_[n - 1] |= 1 << i;
+    if (progress_path_.empty()) return;
+    std::ofstream out(progress_path_, std::ios::trunc);
+    out << "unlocked = " << frontend_.unlocked() << "\n";
+    for (int i = 0; i < Frontend::kLevelCount; ++i)
+        if (warp_[i]) out << "warp" << i + 1 << " = " << warp_[i] << "\n";
+    log_line("Spielstand: Level 1 bis %d frei (%s)", frontend_.unlocked(), progress_path_.c_str());
 }
 
 void Session::enter_level(const std::string& level_path) {
@@ -261,15 +307,15 @@ void Session::enter_level(const std::string& level_path) {
 void Session::leave_level(bool booty) {
     if (!level_) return;
     paused_ = false;
-    if (level_->state() == GameState::Won && frontend_.level_won(level_->path()) && !progress_path_.empty()) {
-        std::ofstream out(progress_path_, std::ios::trunc);
-        out << "unlocked = " << frontend_.unlocked() << "\n";
-        log_line("Spielstand: Level 1 bis %d frei (%s)", frontend_.unlocked(), progress_path_.c_str());
-    }
+    if (level_->state() == GameState::Won) level_completed();
     // Nach dem letzten Level das Finale (danach der Bootybildschirm; Reihenfolge vermutet).
     const bool final_level = level_->state() == GameState::Won && level_->path() == "AREA8/WORLDZ/LEVEL32.WWD";
     if (booty) {
         last_booty_ = level_->booty();
+        if (const int n = quest_level(level_->path())) {
+            last_booty_.stage = (n - 1) % 4 + 1;
+            last_booty_.warp_letters = warp_letters((n - 1) / 4 + 1);
+        }
         log_line("Level %s beendet (%s): %d ms, Münzen %d von %d, Geheimnisse %d von %d, %d Tode",
                  level_->path().c_str(), level_->state() == GameState::Won ? "geschafft" : "verloren",
                  last_booty_.time_ms, last_booty_.coins, last_booty_.coins_total, last_booty_.secrets,

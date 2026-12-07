@@ -1,10 +1,15 @@
 // Restliche Abweichungen von der Spielhilfe (Karte 3456): je Punkt ein Fall.
 #include <algorithm>
+#include <cstdio>
+#include <fstream>
 #include <string>
 #include <vector>
 
 #include "anim/grunt_anim.h"
 #include "check.h"
+#include "flow/autopilot.h"
+#include "flow/level_play.h"
+#include "flow/session.h"
 #include "mini_level.h"
 #include "scene/grunt_view.h"
 #include "scene/sprite_cache.h"
@@ -67,4 +72,108 @@ GRUNTZ_TEST_DATA(hilfe_wingz_bar) {
     check(up >= 0 && drawn_at(m, pose(m, me), kGruntFlightOffsetY), "über Wasser gezeichnet (" + num(up) + ")");
     m.run_until(20000, [&] { return m.idle(me); });
     check(m.info(me).alive && pose(m, me).flight < 0, "gelandet, kein Balken");
+}
+
+// Completing a Questz Level: Toolz, Toyz und Powerupz zählen, was eigene Gruntz finden; Survivorz die beim Sieg
+// lebenden.
+GRUNTZ_TEST_DATA(hilfe_quest_stats) {
+    Mini m(game_dir, 16, 10);
+    m.grunt(2, 4);
+    m.grunt(2, 7);
+    m.icon(3, 4, "GAME_INGAMEICONZ_TOOLZ_GAUNTLETZ");
+    m.icon(4, 4, "GAME_INGAMEICONZ_TOYZ_BEACHBALLZ");
+    m.icon(5, 4, "GAME_INGAMEICONZ_POWERUPZ_ROIDZ");
+    m.add("ExitTrigger", 12, 4);
+    m.start();
+    const int32_t me = m.ready(2, 4);
+    for (int x = 3; x <= 5; ++x) m.walk(me, x, 4);
+    const Game::QuestStats q = m.game.quest_stats();
+    check(q.tools == 1 && q.toys == 1 && q.powerups == 1,
+          "je eins gefunden (" + num(q.tools) + ", " + num(q.toys) + ", " + num(q.powerups) + ")");
+    m.game.give_tool(me, "WARPSTONEZ1");
+    m.game.place_grunt(me, TilePos{12, 5}, true);
+    m.run_until(20000, [&] { return m.game.state() == GameState::Won; });
+    check(m.game.state() == GameState::Won && m.game.quest_stats().survivors == 2,
+          "beide überleben (" + num(m.game.quest_stats().survivors) + ")");
+}
+
+// Secretz: der geheime Schalter und der geheime Teleporter, nicht die WARP-Buchstaben.
+GRUNTZ_TEST_DATA(hilfe_secretz) {
+    Mini m(game_dir, 16, 10);
+    m.set(4, 4, "SWITCH_SECRET");
+    m.add("TileTriggerSwitch", 4, 4);
+    WwdObject& t = m.add("TileSecretTrigger", 8, 8);
+    t.move_rect.left = Mini::link(4, 4);
+    t.smarts = 1;
+    WwdObject& tele = m.add("SecretTeleporterTrigger", 6, 4);
+    tele.score = 10;  // Eingang
+    tele.points = 8;
+    tele.powerup = 11;  // Ausgang
+    tele.damage = 8;
+    tele.speed_x = 12;  // Ziel
+    tele.speed_y = 8;
+    tele.speed = 5000;
+    m.icon(5, 4, "GAME_INGAMEICONZ_SECRETW");
+    m.grunt(2, 4);
+    m.start();
+    const int32_t me = m.ready(2, 4);
+    check(m.game.quest_stats().secrets == 0 && m.game.quest_stats().secrets_total == 2, "0 von 2");
+    m.walk(me, 4, 4);
+    check(m.game.quest_stats().secrets == 1, "Schalter zählt");
+    m.walk(me, 5, 4);
+    check(m.game.quest_stats().secrets == 1 && m.game.secret_letters() == "W", "Buchstabe ist kein Secret");
+    m.walk(me, 6, 4);
+    check(m.game.quest_stats().secrets == 2, "Teleporter zählt");
+}
+
+// Die Questz-Level haben je einen geheimen Schalter, einen geheimen Teleporter und den Buchstaben ihrer Stufe.
+GRUNTZ_TEST_DATA(hilfe_secretz_all_levels) {
+    const GameData data(game_dir);
+    std::string bad;
+    for (int n = 1; n <= 32; ++n) {
+        LevelPlay play(data, find_level_path(data, std::to_string(n)), 640, 480, nullptr);
+        const BootyStats b = play.booty();
+        if (b.secrets_total != 2 || b.letters_total != 1)
+            bad += " " + std::to_string(n) + "(" + num(b.secrets_total) + "," + num(b.letters_total) + ")";
+    }
+    check(bad.empty(), "je 2 Secretz und 1 Buchstabe" + bad);
+}
+
+// WARP Letterz: die Buchstaben bleiben über die vier Level eines Gebiets in progress.ini.
+GRUNTZ_TEST_DATA(hilfe_warp_letters_saved) {
+    const GameData data(game_dir);
+    const std::string file = "warp_progress_test.ini";
+    std::ofstream(file, std::ios::trunc) << "unlocked = 5\nwarp2 = 2\n";
+    auto win = [&](Session& s, const std::string& level, const char* letter) {
+        s.start_level(find_level_path(data, level));
+        Game& game = s.level()->game();
+        s.level()->update(100, LevelInput());
+        for (int i = 0; i < 600; ++i) s.update(20, SessionInput());
+        const int32_t id = first_own_grunt(game);
+        GruntInfo info;
+        game.grunt(id, info);
+        bool got = false;
+        for (int dx = -2; dx <= 2 && !got; ++dx)
+            for (int dy = -2; dy <= 2 && !got; ++dy) {
+                const TilePos p{info.tile.x + dx, info.tile.y + dy};
+                if ((dx || dy) && !game.grunt_at(p) && game.drop_item(p, letter)) got = game.place_grunt(id, p, true);
+            }
+        for (int i = 0; i < 100; ++i) s.update(20, SessionInput());
+        const bool won = solve_level(*s.level()).won;
+        s.update(20, SessionInput());
+        return got && won;
+    };
+    {
+        Session s(data, 640, 480, nullptr);
+        s.set_progress_file(file);
+        check(s.warp_letters(1) == "A", "aus der Datei gelesen (" + s.warp_letters(1) + ")");
+        check(win(s, "1", "SECRETW"), "Level 1 mit Buchstabe gewonnen");
+        check(s.warp_letters(1) == "WA" && s.last_booty().warp_letters == "WA" && s.last_booty().stage == 1,
+              "Gebiet 1 hat W und A (" + s.warp_letters(1) + ")");
+    }
+    Session s(data, 640, 480, nullptr);
+    s.set_progress_file(file);
+    std::remove(file.c_str());
+    check(s.warp_letters(1) == "WA" && s.warp_letters(2).empty() && s.frontend().unlocked() == 5,
+          "gespeichert, Freischaltung bleibt");
 }

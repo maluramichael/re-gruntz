@@ -74,9 +74,12 @@ public:
     const BootyStats& last_booty() const { return last_booty_; }
     int levels_started() const { return levels_started_; }
 
-    // Spielstand der Levelwahl (Frontend::set_unlocked): liest "unlocked = N" aus path (fehlt die Datei: nur Level 1)
-    // und schreibt nach jedem Sieg, der etwas freischaltet. Ohne Aufruf bleibt alles frei und nichts wird geschrieben.
+    // Spielstand der Levelwahl in path, Zeilen "schlüssel = zahl": "unlocked" (Frontend::set_unlocked, fehlt die Datei:
+    // nur Level 1) und "warpN" (in Level N gefundene WARP-Buchstaben als Bits W A R P). Geschrieben wird nach jedem
+    // Sieg in einem Questz-Level. Ohne Aufruf bleibt alles frei und nichts wird geschrieben.
     void set_progress_file(const std::string& path);
+    // WARP-Buchstaben eines Gebiets (1 bis 8) aus seinen vier Leveln, in der Reihenfolge W A R P.
+    std::string warp_letters(int area) const;
     // Optionen (Frontend-Seite OPTIONZ): liest path, wendet an und schreibt nach jeder Änderung. Ohne Aufruf gelten
     // die Vorgaben, nichts wird geschrieben (Hintergrundmodus).
     void set_options_file(const std::string& path);
@@ -135,6 +138,10 @@ private:
     bool checkpoint_was_down_ = false;
     bool paused_ = false;
     std::string progress_path_;
+    int warp_[Frontend::kLevelCount] = {};
+    // Nummer 1 bis 32 eines Questz-Levels aus dem Archiv, sonst 0 (Training, Geheimlevel, eigene Level, Battlez).
+    int quest_level(const std::string& path) const;
+    void level_completed();
     std::string options_path_;
     std::string save_path_;
     std::string record_path_;

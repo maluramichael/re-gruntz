@@ -185,3 +185,5 @@ Vermutet (die Hilfe sagt dazu nichts): Ablageort der Zeitbombe beim Timebomber, 
 Prüfungen in `tests/test_hilfe_rest.cpp`.
 
 - Balken über dem Grunt: pink für die Restzeit eines Spielzeugs (`GRUNTTOYTIMESPRITE`), grau beim Fliegen (`GRUNTWINGZTIMESPRITE`), je 21 Bilder.
+- Endstatistik (`Game::quest_stats`): gefundene Toolz, Toyz, Powerupz (vom Boden aufgehoben), Survivorz (beim Sieg lebend), Secretz (geheimer Schalter und geheimer Teleporter, laut Hilfe je einer pro Level; an allen 32 Leveln geprüft).
+- WARP-Buchstaben bleiben über die vier Level eines Gebiets in `progress.ini`. Die Belohnung des Originals (Cheatcodes) fehlt.

@@ -105,7 +105,7 @@ LevelPlay::LevelPlay(const GameData& data, const std::string& level_path, int vi
             }
     }
     log_line("Level %s: \"%s\", Gebiet %d, %zu Grunts, %d Münzen, %d Geheimbuchstaben, %zu Objekte animiert",
-             level_path.c_str(), level_.name.c_str(), area_, game_.grunts().size(), totals_.coins, totals_.secrets,
+             level_path.c_str(), level_.name.c_str(), area_, game_.grunts().size(), totals_.coins, totals_.letters,
              view_->animated_objects());
 
     // Forts: Heimatfort (H) und Tab; in Battlez zuerst das eigene (Team 0), sonst in Levelreihenfolge.
@@ -1363,9 +1363,15 @@ BootyStats LevelPlay::booty() const {
     b.time_ms = int(game_.time_ms());
     b.coins = game_.coins();
     b.coins_total = totals_.coins;
-    b.secrets = int(game_.secret_letters().size());
+    const Game::QuestStats q = game_.quest_stats();
+    b.secrets = q.secrets;
+    b.secrets_total = q.secrets_total;
     b.letters = game_.secret_letters();
-    b.secrets_total = totals_.secrets;
+    b.letters_total = totals_.letters;
+    b.survivors = q.survivors;
+    b.tools = q.tools;
+    b.toys = q.toys;
+    b.powerups = q.powerups;
     b.deaths = deaths_;
     if (game_.is_battle()) {
         b.battle = true;

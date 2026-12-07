@@ -204,6 +204,12 @@ public:
     int hidden_items() const;            // noch verdeckt (unter Fels oder Ziegel)
     int coins() const;                   // vom Spieler eingesammelte Münzen
     std::string secret_letters() const;  // eingesammelte Buchstaben (W, A, R, P)
+    // Endstatistik (Spielhilfe "Completing a Questz Level or World"). Secretz sind der geheime Schalter und der geheime
+    // Teleporter (Spielhilfe "Secretz": je einer pro Level); survivors zählt beim Sieg.
+    struct QuestStats {
+        int survivors = 0, tools = 0, toys = 0, powerups = 0, secrets = 0, secrets_total = 0;
+    };
+    QuestStats quest_stats() const;
     // Fehlende Ton- oder Bildpfade, die die Logik nennen wollte (sollte 0 sein).
     size_t missing_assets() const;
 

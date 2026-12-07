@@ -362,7 +362,7 @@ GRUNTZ_TEST_DATA(integration_level_view_changes) {
     for (const GruntPose& p : play.poses())
         if (p.id == id) normal = p.tool == "NORMAL" && p.action != GruntAction::Item;
     check(normal, "nach dem Aufheben wieder NORMAL");
-    check(play.booty().coins == 1 && play.booty().coins_total == 3 && play.booty().secrets_total == 1,
+    check(play.booty().coins == 1 && play.booty().coins_total == 3 && play.booty().letters_total == 1,
           "Booty: 1 von 3 Münzen (1 sichtbar, 2 verdeckt), 1 Geheimbuchstabe im Level");
 }
 

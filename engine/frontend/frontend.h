@@ -40,7 +40,13 @@ struct BootyStats {
     int coins = 0, coins_total = 0;
     int secrets = 0, secrets_total = 0;
     int deaths = 0;
-    std::string letters;  // gefundene Geheimbuchstaben, z. B. "WA"
+    int survivors = 0, tools = 0, toys = 0, powerups = 0;
+    std::string letters;  // in diesem Level gefundene WARP-Buchstaben, z. B. "W"
+    int letters_total = 0;
+    // WARP-Zeile (nur Questz-Level 1 bis 32): Stufe 1 bis 4 im Gebiet und die in allen vier Stufen gefundenen
+    // Buchstaben (Session aus progress.ini). stage 0 = keine Zeile.
+    int stage = 0;
+    std::string warp_letters;
     // Battlez (Karte 3406): Battle Statz je Team (Hilfe "Completing a Battlez Game"): Fortz, Killz, Gruntz, Toolz,
     // Toyz, Powerupz, Cursez; winner = als einziges nicht besiegt.
     bool battle = false;

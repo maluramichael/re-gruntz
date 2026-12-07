@@ -6,6 +6,10 @@ Entscheidungen, die beim Bauen selbst getroffen wurden, mit Begründung. Neueste
 
 | Entscheidung | Begründung |
 |---|---|
+| "Secretz" gelten als gefunden, wenn ein eigener Grunt den geheimen Schalter drückt bzw. den unsichtbaren Auslöser des geheimen Teleporters betritt | Die Hilfe nennt beide als die Secretz, nicht den Zeitpunkt. Vermutet |
+| In "Toolz", "Toyz", "Powerupz" zählt nur, was vom Boden aufgehoben wird, nichts aus der Grunt-Maschine | Die Hilfe spricht von "found". Vermutet |
+| Bootybildschirm: acht Zahlen in zwei Spalten, WARP-Zeile des Gebiets darunter, "PERFECT!" oben links | Die Lage im Original ist nicht gesehen |
+| WARP-Buchstaben eines Gebiets sind die Vereinigung der vier Level, gespeichert wird nur bei einem Sieg; statt der Cheatcodes des Originals steht eine Meldung | Die Engine hat keine Cheats |
 | Die Übersichtskarte zeigt vorerst die mittlere Kachelfarbe statt der Originalfarben | Projektinhaber hat "beim Start berechnen" gewählt. v0.2.0 hat dafür die Farbfunktionen der Spieler-Exe in einem kleinen x86-Interpreter ablaufen lassen. Das ist Ausführen von Exe-Code und widerspricht `CLAUDE.md`; reines Auslesen der Werte reicht nicht (Karte 3493). Bis zu einer Entscheidung ist der Interpreter entfernt, ein `git revert` holt ihn zurück. Der Branch `keep/minimap-farben` bleibt lokal |
 | Solange ein Grunt gebacken ist, schickt ein Linksklick niemanden auf den eigenen Erschaffungspunkt | Der Doppelklick setzt den Grunt dort ab; sonst zerquetscht er den, der gerade dorthin geschickt wurde. Der Rechtsklick läuft weiterhin hin |
 | Linksklick mit der Hand lässt die gewählten Gruntz laufen | Die Spielhilfe nennt fürs Laufen nur die rechte Taste, der Klick mit der Hand tut im Original sonst nichts Erkennbares. Vermutet |

@@ -578,6 +578,11 @@ struct Game::Impl {
     bool exit_started = false;
     int coins = 0;
     std::string letters;
+    // Endstatistik (Karte 3456), hier in Impl, damit Kontrollpunkt und Spielstand sie mitführen.
+    int found_tools = 0, found_toys = 0, found_powerups = 0, survivors = 0;
+    std::set<int32_t> secret_switch_tiles;  // Schalter, die einen TileSecretTrigger auslösen
+    bool has_secret_switch = false, has_secret_teleporter = false;
+    bool found_secret_switch = false, found_secret_teleporter = false;
     // Grunt-Maschine des Spielers (TeamController): Megaphon-Gegenstände in Reihenfolge, 3 Reihen zu 4 Plätzen
     // (Werkzeuge, Spielzeuge, Rest).
     std::multimap<int32_t, std::string> megaphone_items;
@@ -1615,6 +1620,16 @@ struct Game::Impl {
             return;
         }
         const ItemType type = item_type(it.item);
+        // Spielhilfe "Completing a Questz Level": gefundene Werkzeuge, Spielzeuge und Powerups. Was aus der
+        // Grunt-Maschine kommt (ohne Gegenstandsnummer), ist nicht gefunden (vermutet).
+        if (g.team == 0 && it.id) {
+            if (type == ItemType::Tool)
+                ++found_tools;
+            else if (type == ItemType::Toy)
+                ++found_toys;
+            else if (type == ItemType::Powerup)
+                ++found_powerups;
+        }
         if (battle && g.team >= 0 && g.team < 4) {
             if (type == ItemType::Tool)
                 ++bt[g.team].tools;
@@ -2066,6 +2081,7 @@ struct Game::Impl {
             if (wormhole_triggers[i].tile == p) {
                 const WormholeTriggerObj t = wormhole_triggers[i];
                 wormhole_triggers.erase(wormhole_triggers.begin() + std::ptrdiff_t(i));
+                if (g.team == 0) found_secret_teleporter = true;  // gefunden = ausgelöst (vermutet)
                 spawn_wormhole(t.enter, t.target, "Red", false, t.duration, &t.exit);
                 voice(g, "VOICES/SECRETSPOT/SECRETSPOT", {"A", "B", "C", "D", "E", "F", "G"});
                 break;
@@ -3319,6 +3335,8 @@ struct Game::Impl {
                 }
             }
         }
+        if (g && g->team == 0 && ((tr & kTraitSecretSwitch) || secret_switch_tiles.count(index(s.tile))))
+            found_secret_switch = true;
         if (tr & kTraitSecretSwitch) {
             sound("GAME/SOUNDZ/SECRETSWITCH", sx, sy);
             if (g) voice(*g, "VOICES/SECRETSWITCH/SECRETSWITCH", {"A", "B", "C", "D", "E", "F", "G", "H"});
@@ -3366,6 +3384,9 @@ struct Game::Impl {
         exit_started = true;
         voice(by, voices_exit());
         push_event(GameEventKind::LevelExit, tile_center(by.tile.x), tile_center(by.tile.y), by.id);
+        survivors = 0;
+        for (const Grunt& g : grunts)
+            if (g.team == 0 && g.alive()) ++survivors;
         for (Grunt& g : grunts) {
             if (g.team != by.team || !g.alive()) continue;
             interrupt(g);
@@ -4010,6 +4031,8 @@ struct Game::Impl {
                     t.set_tile = o.smarts;
                 t.links = read_links(o);
                 for (const TilePos& l : t.links) links[index(l)].push_back(LinkRef{false, triggers.size()});
+                if (logic == "TileSecretTrigger")
+                    for (const TilePos& l : t.links) secret_switch_tiles.insert(index(l));
                 triggers.push_back(t);
             } else if (logic == "TileTriggerSwitch") {
                 SwitchObj s;
@@ -4051,9 +4074,13 @@ struct Game::Impl {
             const std::string& type = rules->type_name(tile_at(b.tile));
             if (starts_with(type, "BRICKZ_")) b.value = type.substr(7);
         }
+        // Secretz des Levels. Ein geheimer Schalter kann verdeckt liegen: dann trägt seine Kachel das Merkmal noch
+        // nicht, aber ein TileSecretTrigger nennt ihn.
+        has_secret_teleporter = !wormhole_triggers.empty();
         // Schalter, die unten beginnen, gelten als gedrückt (SwitchController.init).
         for (SwitchObj& s : switches) {
             const uint64_t tr = traits_at(s.tile);
+            if ((tr & kTraitSecretSwitch) || secret_switch_tiles.count(index(s.tile))) has_secret_switch = true;
             if (tr & kTraitLowSwitch) {
                 if (tr & kTraitOrangeSwitch) s.disabled = true;
                 s.pressed = true;
@@ -4564,6 +4591,18 @@ int Game::hidden_items() const {
 int Game::coins() const {
     return impl_->coins;
 }
+Game::QuestStats Game::quest_stats() const {
+    const Impl& m = *impl_;
+    QuestStats s;
+    s.tools = m.found_tools;
+    s.toys = m.found_toys;
+    s.powerups = m.found_powerups;
+    s.secrets = int(m.found_secret_switch) + int(m.found_secret_teleporter);
+    s.secrets_total = int(m.has_secret_switch) + int(m.has_secret_teleporter);
+    s.survivors = m.survivors;
+    return s;
+}
+
 std::string Game::secret_letters() const {
     return impl_->letters;
 }

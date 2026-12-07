@@ -447,7 +447,7 @@ GRUNTZ_TEST_DATA(feature_secret_letters) {
     for (int i = 0; i < 4; ++i) m.walk(g, 4 + 2 * i, 2);
     std::string got = m.game.secret_letters();
     std::sort(got.begin(), got.end());
-    check(totals.secrets == 4, "Geheimbuchstaben im Level: 4 (" + num(totals.secrets) + ")");
+    check(totals.letters == 4, "Geheimbuchstaben im Level: 4 (" + num(totals.letters) + ")");
     check(got == "APRW", "alle vier Buchstaben eingesammelt (" + m.game.secret_letters() + ")");
 }
 

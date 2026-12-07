@@ -36,7 +36,7 @@ frontend.buttons(); frontend.button_center("STAGE2", x, y);  // Knöpfe der aktu
 - `StartLevel` kommt genau einmal, danach bleibt der Ladebildschirm stehen, bis der Aufrufer `show_booty` oder `show_menu` ruft. So kann der Aufrufer während des Ladens weiter `draw` aufrufen.
 - Klicks lösen beim Loslassen über demselben Knopf aus, auf dem gedrückt wurde. Tasten, die beim Start schon gedrückt sind, lösen nichts aus.
 - Esc führt eine Seite zurück, im Hauptmenü meldet es `Quit`. Auf Titelbild, Hilfe, Abspann und Booty wirkt Esc wie ein Klick.
-- `BootyStats`: `level_path`, `level_name` (leer = aus der Namensliste), `time_ms`, `coins`/`coins_total`, `secrets`/`secrets_total`, `deaths`.
+- `BootyStats`: `level_path`, `level_name` (leer = aus der Namensliste), `time_ms`, `survivors`, `deaths`, `tools`, `toys`, `powerups`, `coins`/`coins_total`, `secrets`/`secrets_total` (geheimer Schalter und geheimer Teleporter), `letters`/`letters_total`, `stage` und `warp_letters` (WARP-Zeile).
 - Sprungziele: `attract`, `main`, `single`, `questz`, `training`, `area1` bis `area8`, `multi`, `moviez`, `help`, `credits`, `loading` (Level 1), `booty` (Vorführwerte, keine Spielergebnisse).
 
 ## Formatbefunde
@@ -110,7 +110,7 @@ Zustände: `Attract` (Titelbilder) → `Menu` (Seiten) → `Loading` → Ergebni
 | Gebiet | Stage 1 bis 4 (gesperrt, wenn das Level fehlt), darunter der Levelname des gewählten Stage |
 | Moviez | Creditz (Abspann aus `STATEZ/CREDITZ/CREDITZ.TXT` über `CREDITS.PCX`); Intro, Final, Logo spielen die Smacker-Filme, wenn `MOVIEZ/GRUNTZ.FEC` im Spielordner liegt, sonst gesperrt (`docs/module-movies.md`) |
 | Loading | Gebietsbild, oben Gebietsname und "Stage n", unten Levelname, Ladebalken (1,5 s), "Loading..."; danach auf halbe Helligkeit mit "Click a mouse button or press any key to continue...", Maus oder Taste ergibt `StartLevel`. Lagen und Schriften pixelgenau am Original gemessen (Karte 3465); die Überschriften für Training, eigene Level und Battlez sind vermutet |
-| Booty | `BG.PCX`, "Booty!", Levelname, Time, Coinz, Secretz, Deathz, "PERFECT!" wenn alles gefunden, Münze im Loch |
+| Booty | `BG.PCX`, "Booty!", Levelname, die acht Zahlen der Spielhilfe in zwei Spalten (Time, Survivorz, Deathz, Toolz, Toyz, Powerupz, Coinz, Secretz), in Questz-Leveln die WARP-Buchstaben des Gebiets (gefundene drehen sich, verpasste Stufen mit `MISSED`), "PERFECT!" bei allen Münzen, Secretz und dem Buchstaben, Münze im Loch |
 
 Töne: `SELECT.WAV` beim Wechsel auf einen anderen Knopf, `ACTIVATE.WAV` beim Auslösen, `PERFECT.WAV` oder `FANFARE.WAV` beim Bootybildschirm. Musik (`music()`): Titel `ATTRACT/SOUNDZ/TITLE.WAV`, Menü `MENU/SOUNDZ/MENU.WAV`, Abspann `CREDITZ/MIDIZ/PLAY.XMI`, Booty `BOOTY/SOUNDZ/LOOP.WAV`.
 
@@ -127,7 +127,7 @@ Vermutet (nicht aus dem Original belegt, Dizgruntled baut das Originalmenü nich
 - Gesperrt ohne `FRAME003`: `FRAME001` auf 45 % abgedunkelt.
 - Ladebalken: Lage gemessen, die Schrittweite der überlappenden Füllstücke und die Dauer von 1,5 s sind vermutet (das Original lädt, so lange es dauert).
 - Punktweiser Übergang zwischen Menübildschirmen (`gfx/dissolve.h`, 300 ms): im Original gesehen, Dauer und Pixelreihenfolge eigene Wahl; nur im bedienten Fenster, Aufnahmen bleiben unberührt.
-- Bootybildschirm: Anordnung und Beschriftung (englisch wie das Spiel, die Schriften haben keine Umlaute); die Buchstaben W, A, R, P (Geheimnisse) sind noch nicht eingebaut.
+- Bootybildschirm: Anordnung und Beschriftung (englisch wie das Spiel, die Schriften haben keine Umlaute); Anordnung nicht am Original gesehen.
 - Abspann: Zeilen ohne Einrückung als Überschrift (MEDIUM, gelb), eingerückte als Namen (SMALL, weiß), 40 Pixel je Sekunde.
 - Töne und Musik je Zustand wie oben.
 - Optionz und Custom Levelz: das Original öffnete dafür Windows-Dialoge der Exe (Ressourcen in `Gruntz.exe` 1.01: "Sound Effectz", "Music", "Scroll Speed", "Disable Sound Effectz", "Disable Music", "Load Custom Level"; Zeichenketten "\custom\*.wwd", "Custom Questz Level: "). Projektinhaber wollte am 06.12.2026 Menüseiten im Stil des Spiels; Anordnung, Wertebereiche und die Geschwindigkeiten 200, 300, 400, 550, 700 Pixel je Sekunde sind eigene Wahl. Titel ist jeweils das Knopfbild, das zur Seite führt (`MAINMENU/OPTIONZ`, `SINGLEPLAYER/CUSTOMLEVELZ`). "<", ">" und "%" zeichnen die Spielschriften als leere Kästchen, deshalb "-", "+" und Zahlen ohne Prozent. Battlez-Karten erkennt die Liste am Namen im Kopf ("Gruntz - Battlez n", vermutet, alle Beispielkarten des Editors heißen so) und lässt sie weg (Karte 3406). Ein eigenes Level schaltet nichts frei; Musik: erste Stufe seines Gebiets.
@@ -144,8 +144,8 @@ Karte 3264 unter `<bilder>/re-gruntz/3264/`: `optionen.png`, `eigene-level.png`,
 ## Offene Punkte
 
 - Battlez: siehe docs/module-battlez.md (Kartenliste, Setup, Statz-Seite). Mehrspieler HOST und JOIN fehlen, die Knöpfe sind gesperrt (Karte 3440). Optionen ohne eigene Stimmenlautstärke und ohne "High Detail" (beides im Dialog des Originals). Mehr als 8 eigene Level werden nicht geblättert.
-- Quick Start startet immer Level 1 (kein Spielstand). Freischalten von Leveln fehlt, alle sind wählbar.
-- Bootybildschirm ohne Geheimbuchstaben W, A, R, P und ohne `MISSED`-Zeichen, ohne Glitzern (`GLITTER1.ANI`).
+- Bootybildschirm ohne Glitzern (`GLITTER1.ANI`) und ohne Weltstatistik nach der vierten Stufe.
+- Sind alle vier WARP-Buchstaben eines Gebiets da, gibt das Original nach der vierten Stufe Cheatcodes aus (`[BootyCheatz]` in ATTRIBUTEZ nennt je Gebiet drei Einträge). Die Engine hat keine Cheats und zeigt nur eine Meldung.
 - `STATEZ/BOOTY/SCREENZ/MULTI.PCX` und `CUSTOMLEVEL.PCX` werden noch nicht genutzt.
 - Ob die FNT-Pixelwerte Deckkraft oder Palettenindizes sind, ist offen.
 - Lauf auf dem XP-Testrechner steht aus (dieses Paket lief nur auf dem Entwicklungsrechner).

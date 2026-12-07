@@ -141,6 +141,11 @@ int level_number(const std::string& path) {
     return at == std::string::npos ? 0 : std::atoi(p.c_str() + at + 6);
 }
 
+// Alles gefunden: Münzen, Secretz und der WARP-Buchstabe des Levels (Bedingung für "Perfect" vermutet).
+bool perfect_run(const BootyStats& s) {
+    return s.coins >= s.coins_total && s.secrets >= s.secrets_total && int(s.letters.size()) >= s.letters_total;
+}
+
 // Gebiet aus einem Levelpfad: "AREA3/..." -> 3, Trainingslevel -> 0.
 int area_of(const std::string& path) {
     const std::string p = normalize_rez_path(path);
@@ -266,7 +271,7 @@ void Frontend::show_booty(const BootyStats& stats) {
     time_ms_ = 0;
     buttons_.clear();
     hover_ = pressed_ = -1;
-    const bool perfect = stats.coins >= stats.coins_total && stats.secrets >= stats.secrets_total;
+    const bool perfect = perfect_run(stats);
     sound(perfect ? "STATEZ/BOOTY/SOUNDZ/PERFECT.WAV" : "STATEZ/BOOTY/SOUNDZ/FANFARE.WAV");
 }
 
@@ -334,10 +339,17 @@ bool Frontend::jump_to(const std::string& target) {
         demo.level_path = level_path(1, 1);
         demo.time_ms = 4 * 60 * 1000 + 17 * 1000;
         demo.coins = demo.coins_total = 20;
-        demo.secrets = 2;
-        demo.secrets_total = 4;
-        demo.letters = "WA";
+        demo.secrets = 1;
+        demo.secrets_total = 2;
+        demo.letters = "A";
+        demo.letters_total = 1;
+        demo.stage = 3;
+        demo.warp_letters = "WA";
         demo.deaths = 3;
+        demo.survivors = 2;
+        demo.tools = 5;
+        demo.toys = 1;
+        demo.powerups = 2;
         show_booty(demo);
     } else
         return false;
@@ -371,7 +383,7 @@ std::string Frontend::music() const {
 // Seiten und Knöpfe
 
 std::string Frontend::page_dir() const {
-    const char* name = "MAINMENU";
+    const char* name = nullptr;
     switch (page_) {
         case Page::Main:
             name = "MAINMENU";
@@ -698,6 +710,7 @@ void Frontend::draw_options(Surface& s, int ox, int oy) {
 
 std::vector<Frontend::ButtonInfo> Frontend::buttons() const {
     std::vector<ButtonInfo> out;
+    out.reserve(buttons_.size());
     for (const Button& b : buttons_) out.push_back(ButtonInfo{b.id, b.r.x, b.r.y, b.r.w, b.r.h, b.enabled});
     return out;
 }
@@ -1170,47 +1183,46 @@ void Frontend::draw_booty(Surface& s, int ox, int oy) {
     if (font_large_) font_large_->draw_shadowed(s, ox + 60, oy + 40, "Booty!", yellow);
     if (font_medium_) {
         draw_name(s, ox + kScreenW / 2, oy + 185, booty_.level_name, white, 2);
-        struct Row {
-            const char* label;
-            std::string value;
+        // Acht Zeilen in der Reihenfolge der Spielhilfe, in zwei Spalten (Anordnung eigene Wahl). Kein "/": das
+        // Zeichen ist in den Schriften nur ein Platzhalterkästchen (docs/module-frontend.md).
+        auto of = [](int a, int b) { return std::to_string(a) + " of " + std::to_string(b); };
+        const std::pair<const char*, std::string> rows[8] = {
+            {"Time", format_time(booty_.time_ms)},           {"Survivorz", std::to_string(booty_.survivors)},
+            {"Deathz", std::to_string(booty_.deaths)},       {"Toolz", std::to_string(booty_.tools)},
+            {"Toyz", std::to_string(booty_.toys)},           {"Powerupz", std::to_string(booty_.powerups)},
+            {"Coinz", of(booty_.coins, booty_.coins_total)}, {"Secretz", of(booty_.secrets, booty_.secrets_total)},
         };
-        const Row rows[] = {
-            {"Time", format_time(booty_.time_ms)},
-            // Kein "/": das Zeichen ist in den Schriften nur ein Platzhalterkästchen (docs/module-frontend.md).
-            {"Coinz", std::to_string(booty_.coins) + " of " + std::to_string(booty_.coins_total)},
-            // Vier Buchstaben W A R P: statt der Zahl als Bilder (unten), sonst "n of m".
-            {"Secretz", booty_.secrets_total == 4
-                            ? std::string()
-                            : std::to_string(booty_.secrets) + " of " + std::to_string(booty_.secrets_total)},
-            {"Deathz", std::to_string(booty_.deaths)},
-        };
-        int y = 240;
-        for (const Row& r : rows) {
-            font_medium_->draw_shadowed(s, ox + 100, oy + y, r.label, yellow);
-            font_medium_->draw_shadowed(s, ox + 540 - font_medium_->text_width(r.value), oy + y, r.value, white);
-            y += 40;
+        for (int i = 0; i < 8; ++i) {
+            const int left = ox + (i < 4 ? 50 : 350), y = oy + 225 + (i % 4) * 34;
+            font_medium_->draw_shadowed(s, left, y, rows[i].first, yellow);
+            font_medium_->draw_shadowed(s, left + 240 - font_medium_->text_width(rows[i].second), y, rows[i].second,
+                                        white);
         }
     }
-    // Geheimbuchstaben (Karte 3264): STATEZ/BOOTY/IMAGEZ/DIMSECRET<W|A|R|P> (je 15 Bilder), gefundene drehen sich mit
-    // CYCLE100.ANI (Bild 0 = alle Bilder des Ordners je 100 ms), verpasste stehen still mit MISSED darüber. Lage und
-    // Bedeutung vermutet, nicht am Original gesehen.
-    if (booty_.secrets_total == 4) {
-        int x = ox + 340;
-        for (const char c : std::string("WARP")) {
+    // WARP-Buchstaben des Gebiets (Karte 3456): STATEZ/BOOTY/IMAGEZ/DIMSECRET<W|A|R|P> (je 15 Bilder), gefundene drehen
+    // sich mit CYCLE100.ANI (Bild 0 = alle Bilder des Ordners je 100 ms), verpasste stehen still mit MISSED darüber,
+    // die der noch offenen Stufen ohne. Lage und Bedeutung vermutet, nicht am Original gesehen.
+    if (booty_.stage > 0) {
+        int x = ox + 242;
+        for (int i = 0; i < 4; ++i) {
+            const char c = "WARP"[i];
             const std::string set = std::string("STATEZ/BOOTY/IMAGEZ/DIMSECRET") + c;
-            const bool found = booty_.letters.find(c) != std::string::npos;
+            const bool found = booty_.warp_letters.find(c) != std::string::npos;
             const SpriteClip* clip = found ? sprites_.clip(set, "") : nullptr;  // CYCLE100: alle Bilder je 100 ms
             const Sprite* l = clip ? clip->at(clock_ms_, PlayMode::Loop) : sprites_.frame(set, 1);
-            if (l) s.blit_anchored(*l, x, oy + 330);
-            if (!found)
-                if (const Sprite* m = sprites_.frame("STATEZ/BOOTY/IMAGEZ/MISSED", 1)) s.blit_anchored(*m, x, oy + 330);
+            if (l) s.blit_anchored(*l, x, oy + 385);
+            if (!found && i < booty_.stage)
+                if (const Sprite* m = sprites_.frame("STATEZ/BOOTY/IMAGEZ/MISSED", 1)) s.blit_anchored(*m, x, oy + 385);
             x += 52;
         }
+        // Die Belohnung des Originals sind Cheatcodes, die die Engine nicht hat: nur die Meldung (eigener Wortlaut).
+        if (booty_.stage == 4 && booty_.warp_letters.size() == 4 && font_small_)
+            font_small_->draw_centered(s, ox + kScreenW / 2, oy + 408, "All four WARP letterz of this world found!",
+                                       yellow, 2);
     }
-    const bool perfect = booty_.coins >= booty_.coins_total && booty_.secrets >= booty_.secrets_total;
-    if (perfect)
+    if (perfect_run(booty_))
         if (const Sprite* p = sprites_.image("STATEZ/BOOTY/IMAGEZ/PERFECT/PERFECT.PID"))
-            s.blit(*p, ox + (kScreenW - p->width) / 2, oy + 408);
+            s.blit(*p, ox + 60, oy + 112);  // unten ist kein Platz mehr
 }
 
 void Frontend::draw_credits(Surface& s, int ox, int oy) {

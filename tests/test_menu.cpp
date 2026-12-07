@@ -266,9 +266,8 @@ GRUNTZ_TEST_DATA(feature_booty_letters) {
     auto shot = [&](const std::string& letters, int wait) {
         BootyStats s;
         s.level_path = "AREA1/WORLDZ/LEVEL1.WWD";
-        s.secrets_total = 4;
-        s.secrets = int(letters.size());
-        s.letters = letters;
+        s.stage = 4;
+        s.warp_letters = letters;
         Menu m(game_dir);
         m.f.show_booty(s);
         m.f.update(16 + wait, FrontendInput());
@@ -276,8 +275,8 @@ GRUNTZ_TEST_DATA(feature_booty_letters) {
     };
     const Surface none = shot("", 0), two = shot("WA", 0), two_later = shot("WA", 250);
     long long row = 0, spin = 0;
-    for (int y = 300; y < 360; ++y)
-        for (int x = 300; x < 560; ++x) {
+    for (int y = 360; y < 410; ++y)
+        for (int x = 215; x < 425; ++x) {
             const size_t i = size_t(y * 640 + x);
             row += none.pixels()[i] != two.pixels()[i];
             spin += two.pixels()[i] != two_later.pixels()[i];

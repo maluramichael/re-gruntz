@@ -17,7 +17,7 @@ LevelTotals count_level_totals(const WwdLevel& level) {
         if (item == "COIN")
             ++t.coins;
         else if (item.size() == 7 && item.compare(0, 6, "SECRET") == 0)
-            ++t.secrets;
+            ++t.letters;
     }
     return t;
 }
