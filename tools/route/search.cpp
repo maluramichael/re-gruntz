@@ -11,6 +11,7 @@
 #include <chrono>
 #include <cstdio>
 #include <fstream>
+#include <map>
 #include <mutex>
 #include <queue>
 #include <set>
@@ -736,8 +737,55 @@ void explain(GameHost& host, Runner& runner, const Level& lv, std::istream& in) 
     std::printf("%s\n", host.won() ? "gewonnen" : "nicht gewonnen");
 }
 
+// "reach G X Y": Kachel für Kachel mit Warten, auf Kopien (A* über Ort und Zeit): Taktbrücken, Pyramiden im Takt,
+// Pfeile, Löcher. Heraus kommen gewöhnliche walk- und wait-Zeilen.
+bool reach(GameHost& host, Runner& runner, int id, TilePos to, std::vector<std::string>& lines) {
+    struct State {
+        std::shared_ptr<const Game::Impl> game;
+        std::vector<std::string> lines;
+        uint32_t time;
+    };
+    const auto cost = [&](uint32_t time, TilePos p) {
+        return int64_t(time) + 600 * int64_t(std::max(std::abs(p.x - to.x), std::abs(p.y - to.y)));
+    };
+    GruntInfo g;
+    if (!host.game() || !host.g.grunt(id, g)) return false;
+    const uint32_t start = host.g.time_ms();
+    const std::shared_ptr<const Game::Impl> origin = host.g.snapshot();
+    std::multimap<int64_t, State> todo{{cost(start, g.tile), State{origin, {}, start}}};
+    std::set<std::pair<int, uint32_t>> seen;
+    for (int n = 0; n < 30000 && !todo.empty(); ++n) {
+        const State s = todo.begin()->second;
+        todo.erase(todo.begin());
+        for (int k = 0; k < 9; ++k) {
+            host.g.restore(s.game);
+            if (!host.g.grunt(id, g)) break;
+            std::string line = "wait 500";
+            if (k < 8) {
+                static const int kx[] = {-1, 0, 1, -1, 1, -1, 0, 1}, ky[] = {-1, -1, -1, 0, 0, 1, 1, 1};
+                const TilePos p{g.tile.x + kx[k], g.tile.y + ky[k]};
+                if (host.g.find_path(id, p).size() != 1) continue;
+                line = "walk " + std::to_string(id) + " " + std::to_string(p.x) + " " + std::to_string(p.y);
+            }
+            if (!runner.run(line) || !host.game() || !host.g.grunt(id, g) || !g.alive || g.health == 0) continue;
+            const uint32_t time = host.g.time_ms();
+            if (time > start + 120000 || !seen.insert({g.tile.y * host.g.tiles_x() + g.tile.x, time / 500}).second)
+                continue;
+            State next{host.g.snapshot(), s.lines, time};
+            next.lines.push_back(line);
+            if (g.tile == to) {
+                lines.insert(lines.end(), next.lines.begin(), next.lines.end());
+                return true;
+            }
+            todo.emplace(cost(time, g.tile), std::move(next));
+        }
+    }
+    host.g.restore(origin);
+    return false;
+}
+
 // -play: eine Datei Zeile für Zeile fahren und zeigen, was passiert (Hilfe beim Schreiben der Routen). Zusätzlich zu
-// den Befehlen aus route.h: "cross G X Y" (über taktgesteuerte Brücken), "show", "map X0 Y0 X1 Y1", "path G X Y",
+// den Befehlen aus route.h: "cross G X Y" (über taktgesteuerte Brücken), "reach G X Y","show", "map X0 Y0 X1 Y1", "path G X Y",
 // "trace 0|1", "clock X0 Y0 X1 Y1". Diese Hilfszeilen kommen nicht in die Ausgabedatei.
 void show_state(const Game& g) {
     std::printf("  t=%u ms, Brunnen %d, gebacken %d\n", g.time_ms(), g.goo(), g.cooked_grunts());
@@ -814,8 +862,10 @@ int play_script(GameHost& host, Runner& runner, Level lv, std::istream& in, cons
             std::printf("\n");
             continue;
         }
-        const bool ok = verb == "cross" ? play(host, runner, lv, line, lines) : runner.run(line);
-        if (ok && verb != "cross") lines.push_back(line);
+        const bool ok = verb == "cross"   ? play(host, runner, lv, line, lines)
+                        : verb == "reach" ? reach(host, runner, a, TilePos{b, c}, lines)
+                                          : runner.run(line);
+        if (ok && verb != "cross" && verb != "reach") lines.push_back(line);
         if (!ok) {
             std::printf("FEHLER Zeile %d '%s': %s\n", number, line.c_str(), runner.error().c_str());
             show_state(host.g);
