@@ -702,6 +702,12 @@ void explain(GameHost& host, Runner& runner, const Level& lv, std::istream& in) 
             } else if (verb == "use") {
                 host.g.grunt(a, g);
                 say = who + " (" + g.tool + ") auf " + thing_at(host.g, lv, TilePos{x, y}) + where;
+            } else if (verb == "fire" && y > 0) {
+                host.g.grunt(a, g);
+                say = who + " (" + g.tool + ") auf " + thing_at(host.g, lv, TilePos{x, y}) + where + ", ohne zu warten";
+            } else if ((verb == "useon" || verb == "fire") && host.g.grunt(x, e)) {
+                host.g.grunt(a, g);
+                say = who + " (" + g.tool + ") auf Gegner " + std::to_string(x) + " (" + e.ai + ")";
             } else if (verb == "toy") {
                 host.g.grunt(a, g);
                 say = who + " gibt Spielzeug " + g.toy + where;
