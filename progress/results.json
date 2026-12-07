@@ -65,6 +65,7 @@
   "feature_giant_rock",
   "feature_grunt_puddles",
   "feature_hold_switch",
+  "feature_hold_switch_death",
   "feature_item_switch",
   "feature_kitchen_slime",
   "feature_light_images",
@@ -102,6 +103,7 @@
   "feature_stamina_blocks_tool",
   "feature_static_hazard",
   "feature_step_switch",
+  "feature_switch_ignores_duration",
   "feature_teleporter",
   "feature_timer_switch",
   "feature_ufo",
@@ -312,7 +314,7 @@
  ],
  "progress": {
   "autopilot_levels": [
-   11,
+   18,
    36
   ],
   "same_as_original": [
