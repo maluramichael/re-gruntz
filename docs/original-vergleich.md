@@ -41,9 +41,11 @@ Begründung der Toleranz: Anfang und Ende werden in beiden nur je Bild erkannt (
 
 ### Stand 07.12.2026: 29 von 36
 
-Alle 36 Level in einer Reihe aufgenommen, jeder Lauf mit geprüftem ersten Bild und ohne Verstoß, keiner wiederholt. Der Rechtsklick lag bei rund 9,6 s Levelzeit. In den 29 gleichen Leveln braucht die Engine 1 bis 199 ms länger als das Original, im Mittel 75 ms (knappster Abstand zur Grenze: 19 ms in 22). Ein Kachelschritt dauert im Original im Median rund 590 ms, gerade wie schräg, in der Engine 600 ms wie `TimePerTile` in ATTRIBUTEZ. Woher die 10 ms kommen, ist offen; bei deutlich längeren Wegen fiele das auf.
+Alle 36 Level aufgenommen (Level 1 zuerst als Probe, die übrigen 35 in einer Reihe), jeder Lauf mit geprüftem ersten Bild und ohne Verstoß, keiner wiederholt. Der Rechtsklick lag bei rund 9,6 s Levelzeit. In den 29 gleichen Leveln braucht die Engine 1 bis 199 ms länger als das Original, im Mittel 75 ms (knappster Abstand zur Grenze: 19 ms in 22). Ein Kachelschritt dauert im Original im Median rund 590 ms, gerade wie schräg, in der Engine 600 ms wie `TimePerTile` in ATTRIBUTEZ. Woher die 10 ms kommen, ist offen; bei deutlich längeren Wegen fiele das auf.
 
-Behoben, mit Test (die Zahl blieb bei 29, die gleichen Level sind jetzt andere, und 34 statt 8 Wege stimmen Kachel für Kachel):
+Nach dem ersten Vergleich an der Auswertung berichtigt: Der Wert 0x80000000 heißt "Grunt tot" und beendet die Spur, Wegkacheln zählen nur an ihrer Mitte. Toleranz und Regeln blieben, die Zahl auch.
+
+Behoben, mit Test (die Zahl blieb bei 29, die gleichen Level sind jetzt andere, und 34 statt 8 Wege stimmen Kachel für Kachel). Die Regel für gleich teure Wege ist an genau diesen 36 Aufnahmen gewonnen; die 34 sind deshalb keine unabhängige Bestätigung:
 
 | Ursache | gesehen in |
 |---|---|
@@ -54,14 +56,14 @@ Die 7 übrigen:
 
 | Level | Befund |
 |---|---|
-| 07, 21 | Zeitgesteuerte Auslöser und Fallen laufen im Original ab dem Laden des Levels, also auch während der Ladebildschirm wartet; in der Engine ab dem Levelstart. Belegt an der Wasserbrücke in 07: 4 s längeres Warten auf dem Ladebildschirm verschiebt ihre Phase um 4 s. Die Steckdose in 21 passt mit demselben Versatz (rund 3,3 s in der Aufnahme). In 07 ertrinkt der Grunt des Originals auf dem Ziel, in 21 trifft die Falle den der Engine. Offen |
+| 07, 21 | Zeitgesteuerte Brücken laufen im Original ab dem Laden des Levels, also auch während der Ladebildschirm wartet; in der Engine ab dem Levelstart. Belegt an der Wasserbrücke in 07: 4 s längeres Warten auf dem Ladebildschirm verschiebt ihre Phase um 4 s. Vermutet, an einem Lauf: Die Fallen tun dasselbe, die Steckdose in 21 passt mit demselben Versatz (rund 3,3 s). Die Scheinwerfer tun es nicht. In 07 ertrinkt der Grunt des Originals auf dem Ziel, in 21 trifft die Falle den der Engine. Offen |
 | 14, 25, 28 | Der Grunt stirbt in beiden auf demselben Weg (Todeskachel, Loch, Todeskachel). Zählt nicht, weil niemand ankommt |
 | 23 | In beiden führt der Weg über ein Hilfebuch, die Tafel hält das Spiel an. Zählt nicht, weil niemand ankommt |
 | 24 | In beiden tötet der Küchenschleim den Grunt im ersten Schritt. Zählt nicht |
 
 Die Ziele von 14, 23, 25, 28 und 24 hat die Engine vor der Korrektur der Wegsuche gewählt, damals kam sie dort an. Die Wahl bleibt, wie oben festgelegt.
 
-Nicht gemacht: der Vergleich für Werkzeuge. Nur in 19 steht beim Start ein eigener Grunt mit Werkzeug (Gauntletz) im Bild, nirgends einer mit Schaufel.
+Nicht gemacht: der Vergleich für Werkzeuge. Beim Start steht nur in 19 ein eigener Grunt mit Handschuhen im Bild (in 29 einer mit Nerfgun, die nichts bricht oder gräbt), nirgends einer mit Schaufel.
 
 **Werkzeug.** `tests/test_original_walk.cpp` meldet `walk_like_original` aus `.local/orig-ref/walk/<kennung>/` (`plan.txt`, `track.log`, `gueltig.txt`). Ziele wählen (nur fehlende): `GRUNTZ_WALK_PLAN=1 .local/bin/gruntz_test.exe .local/game original_walk`. Aufnehmen: `pwsh -File .local/orig-run/tools/laufen.ps1 [-Level 07,21]`. Die Ersatz-`MSS32.DLL` sucht dafür das Wertepaar der Grunt-Lage im Speicher der Kopie und liest die Fundstellen bei jedem Flip, nur lesend.
 
@@ -146,11 +148,11 @@ Das WWD nennt für fast jedes Objekt mit Spiellogik eine Stelle neben der Kachel
 | Teleporter (Wurmlöcher) | 6 | 253 | 73 |
 | FortressFlag (Gegenprobe) | 5 | 48 | 3087 auf der Mitte, bleibt also an der WWD-Stelle |
 
-Die Reste liegen an animierten Bildern (andere Phase). Candy liegt ebenfalls frei. Für CheckpointTrigger, GruntCreationPoint, ToobSpikez und ObjectDropper zeigt kein Startbild ein Objekt; Dizgruntled setzt auch sie auf die Mitte, hier unverändert und ungeprüft.
+Die Reste liegen vermutlich an animierten Bildern (andere Phase), nicht einzeln geprüft. 7 der 55 Pickups wichen danach um 2 bis 17 Pixel mehr ab als vorher (T2, 02, 10, 17 zweimal, 23, 31). Candy liegt ebenfalls frei. Für CheckpointTrigger, GruntCreationPoint, ToobSpikez und ObjectDropper zeigt kein Startbild ein Objekt; Dizgruntled setzt auch sie auf die Mitte, hier unverändert und ungeprüft.
 
 ## Scheinwerfer (Karte 3530)
 
-Gemessen an den Aufnahmen von 17 (Schwerpunkt des Lichts in 15 Bildern über 13 s): Mittelpunkt auf der Kachelmitte, Radius `smarts` Kacheln (96 und 64 Pixel), `direction` 1 im Uhrzeigersinn, 0 dagegen, ein Umlauf in 2 * `damage` ms (8 s, rund 45 Grad je Sekunde). Das hatte die Engine schon. Beim Levelstart stehen beide Lichter links der Mitte (180 Grad), auch in einem zweiten Lauf mit 5 s längerem Warten auf dem Ladebildschirm; die Engine begann nach Dizgruntled rechts. Die Dateien nennen in 19 drei und in 20 einen weiteren Scheinwerfer; die sind nicht aufgenommen.
+Gemessen an den Aufnahmen von 17 (Schwerpunkt des Lichts in 15 Bildern über 13 s): Mittelpunkt auf der Kachelmitte, Radius `smarts` Kacheln (96 und 64 Pixel), `direction` 1 im Uhrzeigersinn, 0 dagegen, ein Umlauf in 2 * `damage` ms (8 s, rund 45 Grad je Sekunde). Das hatte die Engine schon. Beim Levelstart stehen beide Lichter links der Mitte (180 Grad), auch in einem zweiten Lauf mit 5 s längerem Warten auf dem Ladebildschirm (der gemessene Schwerpunkt eines Lichts war dort gestört, im Bild steht es links); die Engine begann nach Dizgruntled rechts. Die Dateien nennen in 19 drei und in 20 einen weiteren Scheinwerfer; die sind nicht aufgenommen.
 
 ## Die Ebene "Back" (Karte 3527)
 

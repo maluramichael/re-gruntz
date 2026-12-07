@@ -114,6 +114,8 @@ Zuordnung nach Dizgruntled `logic/buildLogic.ts` und `views/*View.ts`:
 | StaticHazard | `<GEBIET>/ANIZ/STATICHAZARDIDLE` (points > 0) oder `STATICHAZARDGO` | sortiert |
 | UFO | `AREA8/ANIZ/UFO` | sortiert |
 
+InGameIcon (mit Glitzern), InGameText, GruntPuddle, Teleporter und ExitTrigger zeichnet die Engine auf der Mitte ihrer Kachel, nicht an der Stelle aus dem WWD (am Original gemessen, Karten 3521 und 3529).
+
 - Belegt: 3.411 Objekte mit EyeCandyAni oder BehindCandyAni in den 54 Leveln, 2.945 davon mit ANI-Verweis im 4. Feld; jede findet ANI und alle Bilder. Bei GlobalAmbientSound ist dasselbe Feld ein Tonverweis.
 - Belegt: Über alle 54 Level animiert `LevelView` 7.620 Objektbilder; 98 fallen auf ein Standbild zurück, alle sind StaticHazard im Leerlauf in AREA4 und AREA8 (deren IDLE-ANI nur die Endmarke hat). Dizgruntled zeigt dort nichts, hier steht die Falle als Standbild (vermutet: WAP behält bei Bild 0 das bisherige Bild).
 - Zeichenreihenfolge: Boden zuerst, geordnet nach den Dizgruntled-zIndex-Werten (BehindCandy 10, GruntCreationPoint 50, Pfütze 75, Auswahl 100, Pickups 150), dann Objekte und Grunts nach WWD-z und Unterkante des Bilds (wie Dizgruntled `getZIndex`, das die Unterkante nimmt; Meilenstein 2 sortierte nach dem Ankerpunkt), zuletzt Lebensbalken. Zusatzbilder eines Objekts (Warlord, Glitzern) übernehmen den Schlüssel des Hauptbilds und liegen darüber. Grunts haben z = 0.
@@ -136,8 +138,8 @@ Zuordnung nach Dizgruntled `logic/buildLogic.ts` und `views/*View.ts`:
 
 ## Offene Punkte
 
-- Erledigt (Karte 3266): Lichtbilder der Levelobjekte in den Farben aus Dizgruntled, Deckkraft aus dem Farbindex: Wurmloch (`Teleporter`, `GAME/IMAGEZ/WORMHOLE` mit `TELEPORTER.ANI`, blau `#0088FF` bei smarts 1, sonst grün `#00FF00`, Boden 80), Scheinwerfer (`AREA5/IMAGEZ/SPOTLIGHT`, `#FF6666`, 60 %), Regenwolke (`AREA7/IMAGEZ/RAINCLOUD`, schwarz), UFO zu 60 % deckend mit zwei weißen Scheinwerfern (40 %) 64 Pixel links und rechts. Farbe und Deckkraft gehen als `#RRGGBB@NN` an `SpriteCache::image`. Test `anim_light_objects_all_levels` (83 Wurmlöcher, 8 Scheinwerfer, 32 Regenwolken, 102 UFO-Bilder). Scheinwerfer, Wolke und UFO stehen noch still (Bewegung gehört zu Karte 3260).
-- Pfützen ohne Durchsichtigkeit (Dizgruntled: 0,5 bei Schatten); Pfützen zeichnet die Engine noch nicht.
+- Erledigt (Karte 3266): Lichtbilder der Levelobjekte in den Farben aus Dizgruntled, Deckkraft aus dem Farbindex: Wurmloch (`Teleporter`, `GAME/IMAGEZ/WORMHOLE` mit `TELEPORTER.ANI`, blau `#0088FF` bei smarts 1, sonst grün `#00FF00`, Boden 80), Scheinwerfer (`AREA5/IMAGEZ/SPOTLIGHT`, `#FF6666`, 60 %), Regenwolke (`AREA7/IMAGEZ/RAINCLOUD`, schwarz), UFO zu 60 % deckend mit zwei weißen Scheinwerfern (40 %) 64 Pixel links und rechts. Farbe und Deckkraft gehen als `#RRGGBB@NN` an `SpriteCache::image`. Test `anim_light_objects_all_levels` (83 Wurmlöcher, 8 Scheinwerfer, 32 Regenwolken, 102 UFO-Bilder). Scheinwerfer, Wolke und UFO bewegt die Spiellogik ([module-game.md](module-game.md)).
+- Pfützen ohne Durchsichtigkeit (Dizgruntled: 0,5 bei Schatten).
 - BOMBGRUNT/ATTACK.ANI nutzt die Bilder 1 bis 5, einen ATTACK-Ordner gibt es nicht; genommen wird ITEM (13 Bilder, vermutet). SPRINGGRUNT hat keinen ITEM-Ordner (nur ATTACK, IDLE, STRUCK, WALK), ITEM.ANI zeigt Bilder 1 bis 9; Dizgruntled springt mit der Laufanimation, hier ebenso, ITEM fällt auf den Leerlauf zurück. USE-ITEM gibt es nur bei SHOVELGRUNT.
 - FLYUP.ANI zeigt Bilder 1 bis 21 (am Ende 20 21 20), der Ordner `GRUNTZ/IMAGEZ/DEATHZ/FLYUP` hat 16. Woher 17 bis 21 kommen, ist offen (gemessen 06.12.2026).
 - Spielerfarbe ORANGE und z-Reihenfolge über Grunts sind nach Dizgruntled bzw. vermutet, nicht am Original gesehen.
