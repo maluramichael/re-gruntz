@@ -8,7 +8,7 @@ Belege:
 - **aus Daten gelesen**: Angaben aus der WWD-Datei des Levels (`tools/route/dump.cpp`), kein Weg belegt.
 - **aus Komplettlösung**: kommt nicht vor, es wurde keine benutzt.
 
-Die Wege hat der Wegsucher gefunden. Sie enthalten Umwege; sie belegen, dass das Level gewinnbar ist, nicht den kürzesten oder gedachten Weg. Koordinaten sind Kacheln (Spalte, Zeile).
+Die Wege hat der Wegsucher gefunden, bei Level 2 und 4 mit einem Anfang von Hand. Sie enthalten Umwege; sie belegen, dass das Level gewinnbar ist, nicht den kürzesten oder gedachten Weg. Koordinaten sind Kacheln (Spalte, Zeile).
 
 ## Training 1
 
@@ -206,7 +206,7 @@ Gefahren. Karte 32x32, 1 eigene Gruntz, 5 Gegner, Fort (3,4), Warpstein (22,11),
 
 Offen. Aus Daten gelesen: Karte 38x38, 2 eigene Gruntz, 9 Gegner, Fort (33,31), Warpstein (35,24), Kontrollpunkte verlangen GAUNTLETZ, SHOVEL, 5 selbstschaltende Kacheln, Gefahren und Technik: RollingBall.
 
-Wegsucher kam bis zu beiden Gruntz mit Gauntletz und Schaufel im Nordosten (um 33,10). Es fehlt die Strecke nach Süden: Brücke im Takt (33,12), dahinter ein Wächter (33,14), der den Grunt auf der Brücke bindet, bis sie sinkt, dann Warpstein (35,24) und die farbigen Ziegel ums Fort (Spion).
+Beide Gruntz mit Gauntletz und Schaufel im Nordosten vor der Taktbrücke (33,12). Dahinter wartet ein Wächter bei (33,14); angreifen kann man ihn nur von der Brücke aus, die nach 3 s sinkt. Es fehlen danach Warpstein (35,24) und die farbigen Ziegel ums Fort (Spion).
 
 ## Level 6
 
@@ -224,7 +224,7 @@ Taktbrücken am Start geschafft, ein Goober-Grunt erreichte die Mitte (20,11). D
 
 Offen. Aus Daten gelesen: Karte 38x38, 3 eigene Gruntz, 7 Gegner, Fort (7,33), Warpstein (8,27), Kontrollpunkte verlangen BEACHBALL, GAUNTLETZ, GOOBER, JACKINTHEBOX, 2 selbstschaltende Kacheln.
 
-Mit gebackenen Gruntz vier Kämpfer im Nordwesten und Westen. Der Weg zum Warpstein samt Zeitpyramiden und Fort fehlt.
+Kontrollpunkt (16,6)/(16,7) geschafft (Goober und Gauntletz), bis zu vier eigene Gruntz. Es fehlt der Kontrollpunkt (34,26)/(35,26), der Jack-in-the-Box und Wasserball verlangt, danach Warpstein (8,27) und Fort.
 
 ## Level 9
 
@@ -242,7 +242,7 @@ Ein Grunt mit Gauntletz im Osten (36,19), der zweite im Nordwesten mit Dreirad. 
 
 Offen. Aus Daten gelesen: Karte 46x46, 2 eigene Gruntz, 15 Gegner, Fort (40,42), Warpstein (13,40), Kontrollpunkte verlangen CLUB, GAUNTLETZ, SHIELD, 2 selbstschaltende Kacheln, Gefahren und Technik: ObjectDropper, RollingBall, StaticHazard.
 
-Beide Gruntz mit Keule und Gauntletz weit gekommen (42,3 und 32,14), Zusammenführung für Kontrollpunkt und Fort fehlt.
+Weit gekommen: Gruntz mit Gauntletz und Schild, der zweite neben dem Warpstein (13,40). Es fehlt der Kontrollpunkt (3,12)/(4,12) hinter dem Stachelfeld; der Gauntletz-Grunt ist dafür zu schwach, und der Weg zur großen Heilung (11,31) wurde nicht gefunden.
 
 ## Level 12
 

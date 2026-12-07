@@ -67,13 +67,13 @@ Zu keinem offenen Level ist ein Fehler der Engine belegt. Die Gründe beschreibe
 | Level 2 | gewonnen | `06_level02.route` |
 | Level 3 | gewonnen | `07_level03.route` |
 | Level 4 | gewonnen | `08_level04.route` |
-| Level 5 | offen: Wegsucher kam bis zu beiden Gruntz mit Gauntletz und Schaufel im Nordosten (um 33,10). Es fehlt die Strecke nach Süden: Brücke im Takt (33,12), dahinter ein Wächter (33,14), der den Grunt auf der Brücke bindet, bis sie sinkt, dann Warpstein (35,24) und die farbigen Ziegel ums Fort (Spion). | |
+| Level 5 | offen: Beide Gruntz mit Gauntletz und Schaufel im Nordosten vor der Taktbrücke (33,12). Dahinter wartet ein Wächter bei (33,14); angreifen kann man ihn nur von der Brücke aus, die nach 3 s sinkt. Es fehlen danach Warpstein (35,24) und die farbigen Ziegel ums Fort (Spion). | |
 | Level 6 | offen: Kontrollpunkt (27,15)/(27,16) geschafft, ein Gauntletz-Grunt war am Warpstein (11,16). Es fehlt der zweite Grunt für den Kontrollpunkt (2,10)/(3,10): sein Weg nach Westen führt über Pfeile und braucht Ziegel gegen die Rollkugeln (Hilfebuch 28,6). | |
 | Level 7 | offen: Taktbrücken am Start geschafft, ein Goober-Grunt erreichte die Mitte (20,11). Der zweite Grunt bleibt unbewaffnet am Start; viele Wächter mit Schwert. | |
-| Level 8 | offen: Mit gebackenen Gruntz vier Kämpfer im Nordwesten und Westen. Der Weg zum Warpstein samt Zeitpyramiden und Fort fehlt. | |
+| Level 8 | offen: Kontrollpunkt (16,6)/(16,7) geschafft (Goober und Gauntletz), bis zu vier eigene Gruntz. Es fehlt der Kontrollpunkt (34,26)/(35,26), der Jack-in-the-Box und Wasserball verlangt, danach Warpstein (8,27) und Fort. | |
 | Level 9 | offen: Gauntletz, Goober und ein gebackener Grunt mit Jack-in-the-Box; zwei davon im Osten (um 40,14). Mit 1 bis 14 Leben endet der Weg an den Wächtern mit Schild und Schwert. | |
 | Level 10 | offen: Ein Grunt mit Gauntletz im Osten (36,19), der zweite im Nordwesten mit Dreirad. Kampfschäden begrenzen den Weg. | |
-| Level 11 | offen: Beide Gruntz mit Keule und Gauntletz weit gekommen (42,3 und 32,14), Zusammenführung für Kontrollpunkt und Fort fehlt. | |
+| Level 11 | offen: Weit gekommen: Gruntz mit Gauntletz und Schild, der zweite neben dem Warpstein (13,40). Es fehlt der Kontrollpunkt (3,12)/(4,12) hinter dem Stachelfeld; der Gauntletz-Grunt ist dafür zu schwach, und der Weg zur großen Heilung (11,31) wurde nicht gefunden. | |
 | Level 12 | offen: Bis zu vier eigene Gruntz, ein gebackener mit Gauntletz (20,16). Endteil nicht gefunden. | |
 | Level 13 | offen: Zwei gebackene Gruntz in der Mitte, Startgrunt verloren. Endteil nicht gefunden. | |
 | Level 14 | offen: Gauntletz, Goober und Bombe um (23,23). Die Bombe als Sprengmittel (Grunt rennt hinein und stirbt) kann der Wegsucher nicht einplanen. | |

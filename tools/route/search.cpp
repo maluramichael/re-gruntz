@@ -260,7 +260,7 @@ Judged judge(const Game& game, const Level& lv, size_t depth) {
             score += 60;
         }
         score += g.toy.empty() ? 0 : lv.toy_value;
-        score += g.health;
+        score += g.health * 12;
     }
     if (best_fort < 100000) score += 2000;
     int nearest = 500;
