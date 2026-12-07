@@ -146,6 +146,23 @@ GRUNTZ_TEST_DATA(feature_one_multi_switch) {
     check(m.type(10, 6) == "BRIDGE_LO", "Mehrfachschalter: der zweite geht, Brücke bleibt unten");
 }
 
+// Rules | Timer switches (Gruntz.exe 1.01 FUN_0046c000): Dauer im Auslöser wirkt nur bei Zeit- und geheimen Schaltern,
+// ein Trittschalter schaltet sofort und bleibend (Level 8: Todesbrücken mit Dauer 2500 am blauen Schalter)
+GRUNTZ_TEST_DATA(feature_switch_ignores_duration) {
+    Mini m(game_dir);
+    m.grunt(2, 2);
+    m.set(4, 2, "SWITCH_BSTEP");
+    m.add("TileTriggerSwitch", 4, 2);
+    m.set(8, 6, "BRIDGE_LO");
+    m.trigger(8, 6, {Mini::link(4, 2)}, 500, 3000);
+    m.start();
+    const int32_t g = m.ready(2, 2);
+    m.walk(g, 4, 2);
+    check(m.type(8, 6) == "BRIDGE", "Trittschalter schaltet sofort, ohne Verzögerung");
+    m.run(6000);
+    check(m.type(8, 6) == "BRIDGE", "und bleibt, trotz Dauer 3000 (" + m.type(8, 6) + ")");
+}
+
 // Rules | Timer switches (SwitchController: Zeitschalter gesperrt bis Verzögerung + Dauer, TriggerController
 // schaltet nach der Dauer zurück)
 GRUNTZ_TEST_DATA(feature_timer_switch) {

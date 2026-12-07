@@ -3399,9 +3399,17 @@ struct Game::Impl {
         const auto it = links.find(index(p));
         return it == links.end() ? nullptr : &it->second;
     }
-    void trigger_toggle(size_t ti) {
+    // Verzögerung und Dauer eines Auslösers gelten nur für Zeit- und geheime Schalter. Alle anderen Schalter schalten
+    // sofort und bleibend, auch wenn im Level Werte stehen (Gruntz.exe 1.01, FUN_0046c000: die Schalterarten rufen den
+    // Auslöser direkt auf, nur Zeit und geheim hängen ihn an die Zeitliste, FUN_005129b0; Level 8: Todesbrücken am
+    // blauen Trittschalter mit Dauer 2500).
+    void trigger_toggle(size_t ti, bool timed) {
         TriggerObj& t = triggers[ti];
         const int32_t current = tile_at(t.tile);
+        if (!timed) {
+            trigger_down(t);
+            return;
+        }
         if (t.delay)
             schedule(uint32_t(t.delay), Task{TaskKind::TriggerDown, int32_t(ti), ++t.gen_down, {}, 0});
         else
@@ -3481,6 +3489,7 @@ struct Game::Impl {
         set_pressed(s, true);
         std::vector<LinkRef> refs;
         if (std::vector<LinkRef>* l = links_of(s.tile)) refs = *l;
+        const bool timed = (tr & (kTraitTimeSwitch | kTraitSecretSwitch)) != 0;
         if (tr & kTraitTimeSwitch) {
             s.disabled = true;
             int32_t max_time = 0;
@@ -3495,7 +3504,7 @@ struct Game::Impl {
                     if (r.checkpoint)
                         reach_checkpoint(checkpoints[r.index]);
                     else
-                        trigger_toggle(r.index);
+                        trigger_toggle(r.index, timed);
                 }
                 if (tr & kTraitCheckpointSwitch)
                     for (const LinkRef& r : refs)
@@ -3507,7 +3516,7 @@ struct Game::Impl {
             toggle_red_pyramids();
         } else {
             for (const LinkRef& r : refs)
-                if (!r.checkpoint) trigger_toggle(r.index);
+                if (!r.checkpoint) trigger_toggle(r.index, timed);
             if (tr & kTraitOrangeSwitch) {
                 for (const TilePos& sw : s.links) {
                     SwitchObj* o = switch_at(sw);
@@ -3516,7 +3525,7 @@ struct Game::Impl {
                     if (std::vector<LinkRef>* l = links_of(sw)) {
                         const std::vector<LinkRef> copy = *l;
                         for (const LinkRef& r : copy)
-                            if (!r.checkpoint) trigger_toggle(r.index);
+                            if (!r.checkpoint) trigger_toggle(r.index, timed);
                     }
                 }
             }
@@ -3554,13 +3563,13 @@ struct Game::Impl {
             // Spielhilfe "Switchez": zurück nur, wenn vorher alle Schalter der Gruppe gedrückt waren.
             if (others_pressed(refs, s.tile))
                 for (const LinkRef& r : refs)
-                    if (!r.checkpoint) trigger_toggle(r.index);
+                    if (!r.checkpoint) trigger_toggle(r.index, false);
         } else if (tr & kTraitHoldSwitch) {
             if (tr & kTraitRedSwitch)
                 toggle_red_pyramids();
             else
                 for (const LinkRef& r : refs)
-                    if (!r.checkpoint) trigger_toggle(r.index);
+                    if (!r.checkpoint) trigger_toggle(r.index, false);
         }
     }
 

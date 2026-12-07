@@ -74,7 +74,7 @@ Rules | Bridges raised and lowered by switches | game_switch_bridge_pickup
 Rules | Coloured step switches | feature_step_switch
 Rules | Coloured hold switches | feature_hold_switch,feature_hold_switch_death
 Rules | One-time and multi switches | feature_one_multi_switch
-Rules | Timer switches | feature_timer_switch
+Rules | Timer switches | feature_timer_switch,feature_switch_ignores_duration
 Rules | Orange and red switches | feature_orange_red_switch
 Rules | Secret switches and secret tiles | feature_secret_switch
 Rules | Switches that need an item | feature_item_switch
