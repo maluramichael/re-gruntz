@@ -16,6 +16,7 @@
 //   useon G E      Werkzeug auf den Grunt E, ebenso (Fernwaffe: Wurf auf seine jetzige Kachel)
 //   attack G E     auf den Grunt E losgehen, warten bis E oder G nicht mehr da ist
 //   cast G         Zauberstab
+//   read G         Schriftrolle lesen (Klick auf ihr Symbol in den Action Optionz)
 //   give S G       Chip aus Platz S (0 bis 11) der Grunt-Maschine an G
 //   drop X Y       gebackenen Grunt auf den Erschaffungspunkt setzen
 //   stop G         G bleibt stehen (Taste Z)
@@ -83,6 +84,7 @@ public:
             if (!pick(num(0)) || !host_.game()->command_cast()) return fail("Zaubern geht nicht");
             return settle(num(0), TilePos{-1, -1});
         }
+        if (verb == "read") return read(num(0));
         if (verb == "stop") {
             if (!pick(num(0))) return false;
             host_.game()->stop_selection();
@@ -185,6 +187,23 @@ private:
             if (!host_.game()) return won_or_fail();
         }
         return fail("der Gegner " + std::to_string(enemy) + " fällt nicht");
+    }
+    // Wie LevelPlay::use_slot für das Symbol der Schriftrolle: command_toy auf die eigene Kachel.
+    bool read(int id) {
+        for (int t = 0; t <= kOrderCapMs; t += kStepMs) {
+            GruntInfo i;
+            if (!info(id, i)) return fail("Grunt " + std::to_string(id) + " ist weg");
+            if (i.toy != "SCROLL") return fail("Grunt " + std::to_string(id) + " hat keine Schriftrolle");
+            if (!i.busy) {
+                if (!pick(id)) return false;
+                if (!host_.game()->command_toy(tile_center(i.tile.x), tile_center(i.tile.y)))
+                    return fail("Befehl nicht angenommen");
+                return settle(id, TilePos{-1, -1});
+            }
+            host_.step();
+            if (!host_.game()) return fail("das Level ist zu Ende");
+        }
+        return fail("Grunt " + std::to_string(id) + " wird nicht bereit");
     }
     bool give(int slot, int id) {
         for (int t = 0; t <= kOrderCapMs; t += kStepMs) {
