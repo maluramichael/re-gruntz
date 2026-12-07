@@ -89,7 +89,7 @@ Nach der Hilfe (Thema "Hot Keyz", `GRUNTZ.HLP`). Tasten kommen als Flanken in `L
 | A, S, D, F, G | Seiten der Leiste: Gruntz, Resource, Statz, Battlez (nur in Battlez), Game |
 | Strg+Ziffer, Ziffer | Gruppe 1 bis 9 zuweisen bzw. wählen; nochmal dieselbe Ziffer zentriert auf die Gruppe |
 | C, Strg+C | auf die Auswahl zentrieren; Strg+C schaltet bei genau einem gewählten Grunt die Grunt-Kamera ein (Karte 3512) |
-| [, ], -, + | Leiste nach links, nach rechts, einklappen, wiederholen auf die alte Seite (Ziffernblock - und + ebenso, vermutet) |
+| [, ], -, + | Leiste nach links, nach rechts, einklappen, zurückholen auf die alte Seite (Ziffernblock - und + ebenso) |
 | Strg+Linksklick | Grunt an- oder abwählen |
 | Z | die gewählten Gruntz bleiben stehen (ein begonnener Schritt wird beendet) |
 | H, Tab, Umschalt+Tab | Heimatfort, Forts vor- und rückwärts |
@@ -104,7 +104,7 @@ Nach der Hilfe (Thema "Hot Keyz", `GRUNTZ.HLP`). Tasten kommen als Flanken in `L
 
 Eigene Tasten ohne Entsprechung: P Pause, R Level neu, F9 zurück zum Kontrollpunkt. F1 zeigt die Hilfeseite über dem Level, Alt+F4 schließt das Fenster (Windows). Nicht umgesetzt: Enter (Chat, nur im Netzspiel).
 
-Geprüft wird der Windows-Tastencode, nicht das Zeichen: `[` und `]` sind `VK_OEM_4` und `VK_OEM_6`, auf deutscher Tastatur also die Tasten ß und ´. Wer dort `[` oder `]` mit AltGr+8 oder AltGr+9 tippt, schickt Strg+8 bzw. Strg+9 und weist eine Gruppe zu (offen).
+Das Original prüft für diese vier die Zeichen aus `WM_CHAR` (`FUN_004cbb20`: `[`, `]`, `-`, `+` und `=`), deshalb gelten Haupttastatur und Ziffernblock gleich. Die Engine prüft den Windows-Tastencode der US-Belegung: `[` und `]` sind `VK_OEM_4` und `VK_OEM_6`, auf deutscher Tastatur also die Tasten ß und ´. Wer dort `[` oder `]` mit AltGr+8 oder AltGr+9 tippt, schickt Strg+8 bzw. Strg+9 und weist eine Gruppe zu; im Original würde die Leiste wandern (offen).
 
 ## Seitenleiste
 
@@ -131,7 +131,7 @@ Nach der Hilfe ("Statz Page", "Side Tab Arrowz", "Side Tabz", "Hot Keyz"). Lagen
 | Side Tab | je Statz-Zeile ein Reiter von 28 x 17 Pixeln außen an der Leiste zum Spielfeld hin, Höhe wie die Zeile (200 + 18 i): `STATZTAB/TABONLEFT` bei Leiste rechts, `TABONRIGHT` bei Leiste links, darauf nur der Kopf (grün, gelb, rot, Totenkopf), 1 Pixel zur Leiste hin | `FUN_005051a0`, `FUN_004e9730`, `FUN_004e9980`, `FUN_004e9af0` |
 | Öffnen, schließen | Pfeil der Zeile (`ARROW` Bild 4 zu und 1 offen bei Leiste rechts, links umgekehrt), Doppelklick auf den eigenen Grunt, Rechtsklick auf den Reiter; geht mit dem Grunt zu. Ton `GAME/SOUNDZ/STATZTABTOGGLE` nur auf der Statz-Seite | `FUN_004ea220`, `FUN_004ea2a0`, `FUN_00507bd0`, `FUN_004ce690`, `FUN_004ceb10`, `FUN_00504f90` |
 | Klick | Linksklick auf Side Tab oder Statz-Zeile wählt den Grunt und zentriert, Doppelklick dazu die Grunt-Kamera. In der Pause wird nur zentriert (eigene Wahl). Die Zeilen der Battlez-Seite zentrieren nur | `FUN_00505930` (ruft die Auswahl auf, `FUN_0046bea0`), `FUN_004cdb40`, `FUN_004ff980` |
-| Grunt-Kamera | der Hauptschirm folgt dem Grunt, unten rechts im Spielfeld steht `GAME/IMAGEZ/CAMERASPRITE` (640x480: bei Leiste rechts um (440, 440), sonst um (600, 440)). Aus durch Zentrieren, Scrollen, Rechtsklick auf einen Side Tab, andere Auswahl, Tod | `FUN_004787a0`, `FUN_00478830`, `FUN_004d5f30`, `FUN_00478300`, `FUN_00478130` |
+| Grunt-Kamera | der Hauptschirm folgt dem Grunt, unten rechts im Spielfeld steht `GAME/IMAGEZ/CAMERASPRITE` (640x480: bei Leiste rechts um (440, 440), sonst um (600, 440)). Aus durch Zentrieren, Rechtsklick auf einen Side Tab, andere Auswahl, Tod; auch durch Scrollen (vermutet) | `FUN_004787a0`, `FUN_00478830`, `FUN_004d5f30`, `FUN_00478300`, `FUN_00478130` |
 | Leiste verschieben | `[` `]` oder die Pfeile neben der Überschrift (Felder 12 x 12 ab (124, 173) und (138, 173) in der Leiste) | `FUN_004fff10`, `FUN_004fe590`, `FUN_004fe650`, Spielfeld `FUN_004d8c90` |
 | Einklappen | `-` oder der Knopf darunter (ab (131, 187), Höhe am Bild abgelesen). Das Spielfeld geht über das ganze Bild, Karte und Side Tabz sind weg, `GAME/IMAGEZ/STATUSBARSPRITE` steht um (571, 432). Zurück mit `+` oder Doppelklick darauf, auf die vorige Seite | `FUN_004fe730`, `FUN_00504f00`, `FUN_004ce690`, `FUN_004fe7a0` |
 

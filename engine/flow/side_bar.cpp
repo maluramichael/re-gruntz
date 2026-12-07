@@ -373,6 +373,13 @@ SideBar::Action SideBar::update(const PointerInput& p, int left, const Game& gam
     was_right_ = p.right;
     if (!p.left) holds_left_ = false;
     if (!p.right) holds_right_ = false;
+    // Vor allen Rückgaben: ein gezogener Chip fällt auch über einem Side Tab.
+    if (release && drag_slot_ >= 0) {
+        drop_slot_ = drag_slot_;
+        drop_x_ = p.x;
+        drop_y_ = p.y;
+        drag_slot_ = -1;
+    }
     if (pos_ == Pos::Hidden) {
         const int dx = p.x - (view_w_ - kRestoreDx), dy = p.y - (view_h_ - kRestoreDy);
         if (press && dx >= -kRestoreW / 2 && dx < kRestoreW / 2 && dy >= -kRestoreH / 2 && dy < kRestoreH / 2) {
@@ -392,12 +399,6 @@ SideBar::Action SideBar::update(const PointerInput& p, int left, const Game& gam
             cam_stop_ = true;
         }
         return Action::None;
-    }
-    if (release && drag_slot_ >= 0) {
-        drop_slot_ = drag_slot_;
-        drop_x_ = p.x;
-        drop_y_ = p.y;
-        drag_slot_ = -1;
     }
     if (!press || p.x < left || p.x >= left + kWidth) return Action::None;
     for (const BarButton& b : kBarButtons)

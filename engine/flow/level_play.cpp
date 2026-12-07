@@ -278,7 +278,7 @@ void LevelPlay::update(int ms, const LevelInput& in) {
     if (in.scroll_right || (edge && p.x >= view_w_ - kEdge)) cx += step;
     if (in.scroll_up || (edge && p.y < kEdge)) cy -= step;
     if (in.scroll_down || (edge && p.y >= view_h_ - kEdge)) cy += step;
-    if (cx != cam_x_ || cy != cam_y_) follow_id_ = 0;  // wer scrollt (Tasten, Bildrand), beendet die Grunt-Kamera
+    if (cx != cam_x_ || cy != cam_y_) follow_id_ = 0;  // wer scrollt, beendet die Grunt-Kamera (vermutet)
     cam_x_ = clamp_camera(cx, view_->width(), play_w());
     cam_y_ = clamp_camera(cy, view_->height(), view_h_);
 
@@ -389,7 +389,8 @@ void LevelPlay::draw_curses(Surface& target) {
 }
 
 // Tastenbelegung nach der Hilfe "Hot Keyz" (Karte 3442, 3512). Nicht umgesetzt: Enter (Chat, nur im Netzspiel).
-// Alt+F4 erledigt Windows.
+// Alt+F4 erledigt Windows. Für [ ] - + prüft das Original die Zeichen aus WM_CHAR (FUN_004cbb20: '[' ']' '-' '+' '='),
+// hier sind es die Tastencodes der US-Belegung.
 void LevelPlay::handle_keys(const LevelInput& in) {
     static const int kGrab[12] = {key::Num1, key::Num4,      key::Num7, key::NumLock, key::Num2, key::Num5,
                                   key::Num8, key::NumDivide, key::Num3, key::Num6,    key::Num9, key::NumMultiply};
@@ -443,7 +444,7 @@ void LevelPlay::handle_keys(const LevelInput& in) {
             set_bar_pos(SideBar::Pos::Left);
         else if (k == key::BracketRight)
             set_bar_pos(SideBar::Pos::Right);
-        else if (k == key::Minus || k == key::NumSubtract)  // Ziffernblock: vermutet
+        else if (k == key::Minus || k == key::NumSubtract)
             set_bar_pos(SideBar::Pos::Hidden);
         else if (k == key::Plus || k == key::NumAdd) {
             if (bar_ && bar_->pos() == SideBar::Pos::Hidden) set_bar_pos(bar_->restore_pos());

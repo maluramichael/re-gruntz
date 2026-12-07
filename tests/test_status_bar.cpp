@@ -13,6 +13,8 @@
 #include "flow/session.h"
 #include "flow/side_bar.h"
 #include "gfx/surface.h"
+#include "mini_level.h"
+#include "scene/sprite_cache.h"
 
 using namespace gruntz;
 using gruntz::test::check;
@@ -193,6 +195,44 @@ GRUNTZ_TEST_DATA(ui_side_tabs) {
     check(!lp.game().grunt(id, gone) && !bar.side_tab_open(0), "mit dem Grunt weg geht der Reiter zu");
 }
 
+// Ein aus der Grunt-Maschine gezogener Chip fällt auch, wenn die Taste über einem Side Tab losgelassen wird.
+GRUNTZ_TEST_DATA(ui_side_tab_chip_release) {
+    gruntz::test::Mini m(game_dir, 16, 8);
+    m.grunt(2, 2);
+    m.set(13, 6, "ROCK");
+    WwdObject& covered = m.add("CoveredPowerup", 13, 6);
+    covered.powerup = pickup_index("COIN");
+    covered.points = pickup_index("SHOVEL");
+    covered.score = 0;
+    m.icon(5, 2, "GAME_INGAMEICONZ_MEGAPHONEZ");
+    m.start();
+    const int32_t g = m.ready(2, 2);
+    m.order(g, 5, 2);
+    m.run_until(5000, [&] { return !m.game.machine_slots()[0].empty(); });
+    m.run(1000);
+    SpriteCache sprites(m.data);
+    SideBar bar(sprites);
+    bar.sync(m.game);
+    bar.toggle_side_tab(0, m.game);
+    check(bar.side_tab_open(0), "Side Tab offen");
+    bar.set_tab(SideBar::Tab::Resource);
+    PointerInput p;
+    p.x = 560 - 39;  // Platz 0
+    p.y = 240 + 188;
+    bar.update(p, 480, m.game);
+    p.left = true;
+    bar.update(p, 480, m.game);
+    check(bar.dragging() == 0, "Chip gegriffen");
+    p.x = 466;
+    p.y = 209;
+    bar.update(p, 480, m.game);
+    p.left = false;
+    bar.update(p, 480, m.game);
+    int slot = -1, x = 0, y = 0;
+    check(bar.dragging() < 0 && bar.take_drop(slot, x, y) && slot == 0,
+          "über dem Side Tab losgelassen: der Chip ist nicht mehr am Zeiger");
+}
+
 // Interface | Grunt Cam: Doppelklick auf Statz-Zeile oder Side Tab und Strg+C; der Hauptschirm folgt dem Grunt und
 // zeigt die Kamera unten rechts. Zentrieren, Rechtsklick auf den Reiter und eine andere Auswahl beenden sie.
 GRUNTZ_TEST_DATA(ui_grunt_cam) {
@@ -360,7 +400,7 @@ GRUNTZ_TEST_DATA(ui_status_bar_minimize) {
     // Zurück auf die alte Seite: von links eingeklappt kommt sie links wieder.
     key_press(s, key::BracketLeft);
     key_press(s, key::NumSubtract);
-    check(bar.pos() == SideBar::Pos::Hidden, "Ziffernblock - (vermutet)");
+    check(bar.pos() == SideBar::Pos::Hidden, "Ziffernblock -");
     key_press(s, key::NumAdd);
     check(bar.pos() == SideBar::Pos::Left && lp.play_x() == 160, "+: wieder links");
     click(s, "BARMIN");

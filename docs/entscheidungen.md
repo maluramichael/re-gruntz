@@ -7,6 +7,8 @@ Entscheidungen, die beim Bauen selbst getroffen wurden, mit Begründung. Neueste
 | Entscheidung | Begründung |
 |---|---|
 | Linksklick auf eine Statz-Zeile oder einen Side Tab wählt den Grunt auch aus, nicht nur zentrieren | Die Hilfe nennt nur das Zentrieren; `Gruntz.exe` wählt dabei aus (statisch gelesen), und die Grunt-Kamera hängt an der Auswahl |
+| Scrollen (Pfeiltasten, Bildrand) beendet die Grunt-Kamera | Am Original nicht belegt. Sonst würde die Kamera jedes Scrollen sofort zurücksetzen |
+| `[` und `]` hängen an den Tasten der US-Belegung, nicht am Zeichen | Das Original wertet das Zeichen aus (`WM_CHAR`); die Engine liest nur Tastenzustände. Auf deutscher Tastatur liegen die beiden deshalb auf ß und ´ |
 | In der Pause zentriert der Klick nur | Ein Auswahlbefehl in stehender Zeit ist am Original nicht geprüft |
 | Die Seite der Leiste wird nur bis zum Programmende gemerkt | Das Original merkt sie in der Registry; eine neue Einstellung in `options.ini` bräuchte auch ein Feld im Launcher |
 | Das eingeklappte Bild lässt sich nicht verschieben | Nicht verlangt; das Original kann es |
