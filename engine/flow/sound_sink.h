@@ -22,8 +22,8 @@ public:
     // Hintergrundmusik: intro einmal, danach theme in Schleife. XMI läuft über MIDI, WAV als Tonschleife;
     // intro leer = gleich das Thema, beide leer = Stille. Gleiche Musik wie bisher läuft ungestört weiter.
     virtual void music(const std::string& intro, const std::string& theme) = 0;
-    // Lautstärke der Optionen (0..1): sound für alle neuen Geräusche und Stimmen, music für die Musik (auch die
-    // laufende). Vorgabe: nichts (Testsinks).
+    // Lautstärke der Optionen (0..1): sound für alle neuen Geräusche, music für die Musik (auch die laufende), für neue
+    // Stimmen set_voice_level. Vorgabe: nichts (Testsinks).
     // Fertige Proben abspielen (Filmton, Karte 3265), einmal; 0 ohne Gerät. Vorgabe: nichts (Testsinks).
     // NOLINTNEXTLINE(performance-unnecessary-value-param): eine Umsetzung darf den Clip behalten
     virtual Handle play_clip(std::shared_ptr<const SoundClip> clip, float volume) {
@@ -41,6 +41,12 @@ public:
         (void)sound;
         (void)music;
     }
+    virtual void set_voice_level(float voice) { (void)voice; }
+};
+
+// Stimmen liegen in GRUNTZ.VRZ unter VOICES/ und haben eine eigene Lautstärke.
+inline bool is_voice_path(const std::string& path) {
+    return path.size() > 7 && (path[0] == 'V' || path[0] == 'v') && path.compare(1, 6, "OICES/") == 0;
 };
 
 }  // namespace gruntz

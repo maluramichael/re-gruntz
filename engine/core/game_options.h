@@ -13,6 +13,7 @@ struct GameOptions {
     static constexpr int kSteps = 10;        // Lautstärke in Schritten von 10 %
     static constexpr int kScrollLevels = 5;  // Scrollgeschwindigkeit 1 bis 5
     int sound = 10;                          // 0 bis kSteps
+    int voice = 10;                          // Stimmen der Gruntz (Spielhilfe "Optionz", Voicez)
     int music = 10;
     int scroll = 3;  // 1 bis kScrollLevels; 3 = 400 Pixel je Sekunde wie bisher
     // Battlez Setup (Karte 3406, Dialog "Battlez Setup" des Originals): Gegner auf den Plätzen 1 bis 3, 0 None, 1 easy,
@@ -25,13 +26,14 @@ struct GameOptions {
     bool skip_intro = true;
 
     float sound_volume() const { return sound / float(kSteps); }
+    float voice_volume() const { return voice / float(kSteps); }
     float music_volume() const { return music / float(kSteps); }
     // Pixel je Sekunde: 200, 300, 400, 550, 700 (eigene Festlegung, das Original nicht gemessen).
     double scroll_speed() const;
     // Werte in ihren Bereich holen.
     void clamp();
     bool operator==(const GameOptions& o) const {
-        return sound == o.sound && music == o.music && scroll == o.scroll &&
+        return sound == o.sound && voice == o.voice && music == o.music && scroll == o.scroll &&
                battle_opponent[0] == o.battle_opponent[0] && battle_opponent[1] == o.battle_opponent[1] &&
                battle_opponent[2] == o.battle_opponent[2] && battle_max_gruntz == o.battle_max_gruntz &&
                skip_intro == o.skip_intro;

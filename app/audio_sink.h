@@ -22,6 +22,7 @@ public:
     void stop_all() override;
     void music(const std::string& intro, const std::string& theme) override;
     void set_levels(float sound, float music) override;
+    void set_voice_level(float voice) override { voice_level_ = voice; }
     Handle play_clip(std::shared_ptr<const SoundClip> clip, float volume) override {
         return audio_.mixer().play(clip, volume * sound_level_);
     }
@@ -34,7 +35,7 @@ private:
     MusicPlayer player_;
     std::string intro_, theme_;
     Handle wav_music_ = 0;
-    float sound_level_ = 1.0f, music_level_ = 1.0f;
+    float sound_level_ = 1.0f, music_level_ = 1.0f, voice_level_ = 1.0f;
 };
 
 }  // namespace gruntz

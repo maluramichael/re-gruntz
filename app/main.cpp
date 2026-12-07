@@ -205,7 +205,10 @@ int run_session(const Options& opt, const GameData& data) {
             static bool was_down[256] = {};
             for (int k = 8; k < 256; ++k) {
                 const bool down = window.key_down(k);
-                if (down && !was_down[k] && k != VK_SHIFT && k != VK_CONTROL && k != VK_MENU) in.keys.push_back(k);
+                // Alt+Enter schaltet das Fenster um und ist kein Enter fürs Menü.
+                const bool alt_enter = k == VK_RETURN && window.key_down(VK_MENU);
+                if (down && !was_down[k] && k != VK_SHIFT && k != VK_CONTROL && k != VK_MENU && !alt_enter)
+                    in.keys.push_back(k);
                 was_down[k] = down;
             }
         }

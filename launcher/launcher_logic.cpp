@@ -114,6 +114,7 @@ const std::vector<LauncherSwitch>& launcher_switches() {
 const std::vector<LauncherOptionList>& launcher_option_lists() {
     static const std::vector<LauncherOptionList> lists = {
         {"sound_volume", IDC_SOUNDVOL, 0, GameOptions::kSteps + 1, [](GameOptions& o) -> int& { return o.sound; }},
+        {"voice_volume", IDC_VOICEVOL, 0, GameOptions::kSteps + 1, [](GameOptions& o) -> int& { return o.voice; }},
         {"music_volume", IDC_MUSICVOL, 0, GameOptions::kSteps + 1, [](GameOptions& o) -> int& { return o.music; }},
         {"scroll_speed", IDC_SCROLL, 1, GameOptions::kScrollLevels, [](GameOptions& o) -> int& { return o.scroll; }},
         {"battle_opponent1", IDC_OPPONENT1, 0, 4, [](GameOptions& o) -> int& { return o.battle_opponent[0]; }},
@@ -132,6 +133,7 @@ const std::vector<LauncherIniKey>& launcher_ini_keys() {
         {"gruntz.ini", "borders", CONTROL_ID(IDC_BORDERS)},
         {"options.ini", "skip_intro", CONTROL_ID(IDC_SKIPINTRO)},
         {"options.ini", "sound_volume", CONTROL_ID(IDC_SOUNDVOL)},
+        {"options.ini", "voice_volume", CONTROL_ID(IDC_VOICEVOL)},
         {"options.ini", "music_volume", CONTROL_ID(IDC_MUSICVOL)},
         {"options.ini", "scroll_speed", CONTROL_ID(IDC_SCROLL)},
         {"options.ini", "battle_opponent1", CONTROL_ID(IDC_OPPONENT1)},

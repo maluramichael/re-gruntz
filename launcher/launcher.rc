@@ -18,12 +18,14 @@ BEGIN
 
     // Tab "Game"
     AUTOCHECKBOX    "Skip the logo and intro movies at start (Esc or a click skips a running movie)", IDC_SKIPINTRO, 20, 90, 316, 10
-    LTEXT           "Sound effects volume:", IDC_L_SOUNDVOL, 20, 108, 100, 9
-    COMBOBOX        IDC_SOUNDVOL, 20, 118, 100, 120, CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
-    LTEXT           "Music volume:", IDC_L_MUSICVOL, 128, 108, 100, 9
-    COMBOBOX        IDC_MUSICVOL, 128, 118, 100, 120, CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
-    LTEXT           "Scroll speed:", IDC_L_SCROLL, 236, 108, 100, 9
-    COMBOBOX        IDC_SCROLL, 236, 118, 100, 100, CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    LTEXT           "Sound effects:", IDC_L_SOUNDVOL, 20, 108, 76, 9
+    COMBOBOX        IDC_SOUNDVOL, 20, 118, 74, 120, CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    LTEXT           "Voices:", IDC_L_VOICEVOL, 100, 108, 76, 9
+    COMBOBOX        IDC_VOICEVOL, 100, 118, 74, 120, CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    LTEXT           "Music:", IDC_L_MUSICVOL, 180, 108, 76, 9
+    COMBOBOX        IDC_MUSICVOL, 180, 118, 74, 120, CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    LTEXT           "Scroll speed:", IDC_L_SCROLL, 260, 108, 76, 9
+    COMBOBOX        IDC_SCROLL, 260, 118, 74, 100, CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
     LTEXT           "Battlez setup (computer teams and team size):", IDC_L_BATTLEZ, 20, 142, 300, 9
     LTEXT           "Opponent 1:", IDC_L_OPPONENT1, 20, 156, 100, 9
     COMBOBOX        IDC_OPPONENT1, 20, 166, 100, 80, CBS_DROPDOWNLIST | WS_TABSTOP

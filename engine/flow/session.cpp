@@ -10,6 +10,7 @@
 #include "core/file.h"
 #include "core/log.h"
 #include "flow/autopilot.h"
+#include "flow/keys.h"
 #include "flow/save_game.h"
 #include "gfx/surface.h"
 #include "scene/sprite_cache.h"
@@ -134,6 +135,11 @@ FrontendResult Session::step_frontend(int ms, const SessionInput& in) {
     fi.mouse_right = in.pointer.right;
     fi.escape = in.escape;
     fi.key = !in.keys.empty();
+    for (const int k : in.keys) {
+        fi.up |= k == key::Up;
+        fi.down |= k == key::Down;
+        fi.enter |= k == key::Enter;
+    }
     const FrontendResult r = frontend_.update(ms, fi);
     for (const std::string& s : frontend_.take_sounds())
         if (sink_) sink_->play(s, 1.0f, 0.0f, false);
@@ -145,12 +151,13 @@ FrontendResult Session::step_frontend(int ms, const SessionInput& in) {
     return r;
 }
 
-// Strg+M / Strg+S (Hilfe "Hot Keyz"): Musik bzw. Geräusche an und aus; der alte Wert kommt beim nächsten Druck zurück.
-// Strg+V (Stimmen) fehlt, die Engine hat noch keine eigene Stimmenlautstärke.
-void Session::toggle_sound(bool music) {
+// Strg+M / Strg+S / Strg+V (Hilfe "Hot Keyz"): Musik, Geräusche bzw. Stimmen an und aus; der alte Wert kommt beim
+// nächsten Druck zurück.
+void Session::toggle_sound(const std::string& what) {
     GameOptions o = frontend_.options();
-    int& v = music ? o.music : o.sound;
-    int& saved = music ? saved_music_ : saved_sound_;
+    const bool music = what == "music", voice = what == "voice";
+    int& v = music ? o.music : voice ? o.voice : o.sound;
+    int& saved = music ? saved_music_ : voice ? saved_voice_ : saved_sound_;
     if (v > 0) {
         saved = v;
         v = 0;
@@ -164,7 +171,10 @@ void Session::toggle_sound(bool music) {
 
 void Session::apply_options() {
     const GameOptions& o = frontend_.options();
-    if (sink_) sink_->set_levels(o.sound_volume(), o.music_volume());
+    if (sink_) {
+        sink_->set_levels(o.sound_volume(), o.music_volume());
+        sink_->set_voice_level(o.voice_volume());
+    }
     if (level_) level_->set_scroll_speed(o.scroll_speed());
 }
 
@@ -222,6 +232,7 @@ void Session::set_progress_file(const std::string& path) {
     progress_path_ = path;
     int unlocked = 1;
     for (int& w : warp_) w = 0;
+    completed_ = false;
     std::ifstream in(path);
     std::string line;
     while (std::getline(in, line)) {
@@ -231,12 +242,14 @@ void Session::set_progress_file(const std::string& path) {
         while (!key.empty() && (key.back() == ' ' || key.back() == '\t')) key.pop_back();
         const int value = std::atoi(line.c_str() + eq + 1);
         if (key == "unlocked") unlocked = value;
+        if (key == "completed") completed_ = value != 0;
         if (key.compare(0, 4, "warp") == 0) {
             const int n = std::atoi(key.c_str() + 4);
             if (n >= 1 && n <= Frontend::kLevelCount) warp_[n - 1] = value & 15;
         }
     }
     frontend_.set_unlocked(unlocked);
+    frontend_.set_final_unlocked(completed_);
 }
 
 int Session::quest_level(const std::string& path) const {
@@ -263,6 +276,10 @@ void Session::level_completed() {
     frontend_.level_won(path);
     const int n = quest_level(path);
     if (!n) return;
+    if (n == Frontend::kLevelCount) {
+        completed_ = true;
+        frontend_.set_final_unlocked(true);
+    }
     for (const char c : level_->game().secret_letters())
         for (int i = 0; i < 4; ++i)
             if (c == "WARP"[i]) warp_[n - 1] |= 1 << i;
@@ -271,6 +288,7 @@ void Session::level_completed() {
     out << "unlocked = " << frontend_.unlocked() << "\n";
     for (int i = 0; i < Frontend::kLevelCount; ++i)
         if (warp_[i]) out << "warp" << i + 1 << " = " << warp_[i] << "\n";
+    if (completed_) out << "completed = 1\n";
     log_line("Spielstand: Level 1 bis %d frei (%s)", frontend_.unlocked(), progress_path_.c_str());
 }
 
@@ -449,8 +467,8 @@ void Session::update(int ms, const SessionInput& in) {
                 save_game();
             else if (r == "load" && load_game())
                 return;
-            else if (r == "music" || r == "sfx")
-                toggle_sound(r == "music");
+            else if (r == "music" || r == "sfx" || r == "voice")
+                toggle_sound(r);
             else if (r == "help")
                 open_over_level(true);
             else

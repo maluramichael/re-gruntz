@@ -13,6 +13,7 @@ double GameOptions::scroll_speed() const {
 void GameOptions::clamp() {
     auto c = [](int v, int lo, int hi) { return v < lo ? lo : v > hi ? hi : v; };
     sound = c(sound, 0, kSteps);
+    voice = c(voice, 0, kSteps);
     music = c(music, 0, kSteps);
     scroll = c(scroll, 1, kScrollLevels);
     for (int& b : battle_opponent) b = c(b, 0, 3);
@@ -31,6 +32,8 @@ void read_game_options(const std::string& path, GameOptions& o) {
         const int v = std::atoi(line.c_str() + eq + 1);
         if (key == "sound_volume")
             o.sound = v;
+        else if (key == "voice_volume")
+            o.voice = v;
         else if (key == "music_volume")
             o.music = v;
         else if (key == "scroll_speed")
@@ -53,6 +56,7 @@ bool write_game_options(const std::string& path, const GameOptions& o) {
     std::ofstream out(path, std::ios::trunc);
     out << "# re-gruntz, Optionen aus dem Menü (0 bis 10, Scrollgeschwindigkeit 1 bis 5)\n"
         << "sound_volume = " << o.sound << "\n"
+        << "voice_volume = " << o.voice << "\n"
         << "music_volume = " << o.music << "\n"
         << "scroll_speed = " << o.scroll << "\n"
         << "# Battlez Setup: Gegner 1 bis 3 (0 none, 1 easy, 2 normal, 3 difficult), MaxGruntz 1 bis 15\n"

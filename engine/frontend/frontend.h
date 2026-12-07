@@ -22,6 +22,8 @@ struct FrontendInput {
     bool escape = false;       // Esc gedrückt (Zustand, keine Flanke)
     bool mouse_right = false;  // Zustand; zählt nur beim Warten nach dem Laden
     bool key = false;          // in diesem Schritt eine Taste neu gedrückt (Flanke), ebenso
+    // Spielhilfe "Menu Navigation": Pfeil hoch, Pfeil runter und Enter, in diesem Schritt neu gedrückt (Flanke).
+    bool up = false, down = false, enter = false;
 };
 
 // Ergebnis eines Schritts an den Aufrufer.
@@ -125,6 +127,12 @@ public:
     static constexpr int kCustomMax = 8;
     // Einzelspieler LOADGAME ist wählbar, wenn ein Spielstand da ist (Session, Karte 3262); Klick meldet LoadGame.
     // Moviez INTRO, FINAL, LOGO wählbar, wenn die Filmdatei da ist (Session, Karte 3265); Klick meldet PlayMovie.
+    // Spielhilfe "Moviez": das Finale erst, wenn das Spiel durchgespielt ist. Vorgabe frei (Prüfläufe, -menu); die
+    // Session setzt den Stand aus progress.ini.
+    void set_final_unlocked(bool on) {
+        final_unlocked_ = on;
+        if (state_ == State::Menu) layout_page();
+    }
     void set_movies_available(bool on) {
         movies_ = on;
         if (state_ == State::Menu) layout_page();
@@ -226,8 +234,11 @@ private:
     Rect title_rect_;
     int origin_x_ = 0, origin_y_ = 0;  // Lage der 640x480 im Surface beim letzten draw
     int credits_height_ = 0;
-    int hover_ = -1;
+    int hover_ = -1;  // hervorgehobener Knopf, von Maus oder Pfeiltasten
     int pressed_ = -1;
+    // Zuletzt gesehene Maus: nur eine bewegte Maus nimmt den Pfeiltasten die Hervorhebung weg.
+    int last_mouse_x_ = -100000, last_mouse_y_ = -100000;
+    bool final_unlocked_ = true;
     bool mouse_was_down_ = false;
     bool right_was_down_ = false;
     bool escape_was_down_ = false;

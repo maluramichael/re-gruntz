@@ -95,10 +95,10 @@ Nach der Hilfe (Thema "Hot Keyz", `GRUNTZ.HLP`). Tasten kommen als Flanken in `L
 | Ziffernblock 3, 6, 9, * | Ziegel 1 bis 4 greifen |
 | Ziffernblock Komma, 0 | gegriffenen Gegenstand schreddern; gebackenen Grunt greifen (Klick auf ein eigenes Pad; Rechtsklick oder Esc legen zurück) |
 | F2, F5, F3, F8 | speichern, Schnellspeichern, laden, Schnellladen (ein Stand, `savegame.txt`) |
-| Strg+M, Strg+S | Musik bzw. Geräusche aus und an |
+| Strg+M, Strg+S, Strg+V | Musik, Geräusche bzw. Stimmen aus und an |
 | T, Y, Esc | Werkzeug bzw. Spielzeug vormerken, Aktion abbrechen bzw. Rückfrage zum Verlassen |
 
-Eigene Tasten ohne Entsprechung: P Pause, R Level neu, F9 zurück zum Kontrollpunkt. F1 zeigt die Hilfeseite über dem Level. Nicht umgesetzt: Strg+V Stimmen, `[` `]` und `-` `+` (Leiste verschieben und verkleinern), Enter (Chat, nur im Netzspiel).
+Eigene Tasten ohne Entsprechung: P Pause, R Level neu, F9 zurück zum Kontrollpunkt. F1 zeigt die Hilfeseite über dem Level. Nicht umgesetzt: `[` `]` und `-` `+` (Leiste verschieben und verkleinern), Enter (Chat, nur im Netzspiel).
 
 ## Seitenleiste
 

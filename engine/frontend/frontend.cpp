@@ -247,6 +247,7 @@ void Frontend::enter_page(Page p, int area) {
     if (p == Page::Area) area_ = area;
     time_ms_ = 0;
     hover_ = pressed_ = -1;
+    last_mouse_x_ = last_mouse_y_ = -100000;
     layout_page();
 }
 
@@ -584,7 +585,7 @@ void Frontend::layout_page() {
             break;
         case Page::Moviez:
             add_button("INTRO", movies_);
-            add_button("FINAL", movies_);
+            add_button("FINAL", movies_ && final_unlocked_);
             add_button("LOGO", movies_);
             add_button("CREDITZ", true);
             add_button("BACK", true);
@@ -661,10 +662,10 @@ void Frontend::layout_page() {
 
 namespace {
 // Zeilen der Optionsseite: Bezeichnung (wie im Dialog des Originals: "Sound Effectz", "Music", "Scroll Speed").
-const char* const kOptionLabels[3] = {"Sound Effectz", "Music", "Scroll Speed"};
+const char* const kOptionLabels[4] = {"Sound Effectz", "Voicez", "Music", "Scroll Speed"};
 const char kSkipIntroLabel[] = "Skip Intro Movies";
-const char* const kOptionIds[3] = {"SOUND", "MUSIC", "SCROLL"};
-constexpr int kOptionTop = 150, kOptionStep = 58, kOptionLabelX = 90, kOptionMinusX = 380, kOptionValueX = 455,
+const char* const kOptionIds[4] = {"SOUND", "VOICE", "MUSIC", "SCROLL"};
+constexpr int kOptionTop = 140, kOptionStep = 50, kOptionLabelX = 90, kOptionMinusX = 380, kOptionValueX = 455,
               kOptionPlusX = 540;
 }  // namespace
 
@@ -672,39 +673,39 @@ void Frontend::layout_options() {
     // Eigene Anordnung (das Original hatte einen Windows-Dialog): je Zeile Bezeichnung links, "-" Wert "+" rechts.
     const Sprite* t = sprites_.frame(title_dir(), 1);
     title_rect_ = t ? Rect{(kScreenW - t->width) / 2, 40, t->width, t->height} : Rect{};
-    for (int i = 0; i < 3; ++i) {
+    for (int i = 0; i < 4; ++i) {
         const int y = kOptionTop + i * kOptionStep;
         add_text_button(std::string(kOptionIds[i]) + "-", "-", true);
         if (!buttons_.empty()) buttons_.back().r.x = kOptionMinusX, buttons_.back().r.y = y;
         add_text_button(std::string(kOptionIds[i]) + "+", "+", true);
         if (!buttons_.empty()) buttons_.back().r.x = kOptionPlusX, buttons_.back().r.y = y;
     }
-    // Vierte Zeile: Logo und Intro beim Start überspringen (Karte 3424), ein Knopf mit dem Wert ON oder OFF.
+    // Fünfte Zeile: Logo und Intro beim Start überspringen (Karte 3424), ein Knopf mit dem Wert ON oder OFF.
     add_text_button("SKIPINTRO", options_.skip_intro ? "ON" : "OFF", true);
     if (!buttons_.empty()) {
         Button& b = buttons_.back();
         b.r.x = kOptionValueX - b.r.w / 2;
-        b.r.y = kOptionTop + 3 * kOptionStep;
+        b.r.y = kOptionTop + 4 * kOptionStep;
     }
     add_button("BACK", true, std::string(kMenuImages) + "/SINGLEPLAYER/BACK");
     if (!buttons_.empty() && buttons_.back().id == "BACK") {
         Button& b = buttons_.back();
         b.r.x = (kScreenW - b.r.w) / 2;
-        b.r.y = kOptionTop + 4 * kOptionStep + 10;
+        b.r.y = kOptionTop + 5 * kOptionStep + 10;
     }
 }
 
 void Frontend::draw_options(Surface& s, int ox, int oy) {
     if (!font_medium_) return;
     // Lautstärke 0 bis 10, Scrollen 1 bis 5. "<", ">" und "%" sind in den Spielschriften leere Kästchen.
-    const int values[3] = {options_.sound, options_.music, options_.scroll};
-    for (int i = 0; i < 3; ++i) {
+    const int values[4] = {options_.sound, options_.voice, options_.music, options_.scroll};
+    for (int i = 0; i < 4; ++i) {
         const int y = oy + kOptionTop + i * kOptionStep;
         font_medium_->draw_shadowed(s, ox + kOptionLabelX, y, kOptionLabels[i], rgb(255, 255, 255));
         const std::string v = std::to_string(values[i]);
         font_medium_->draw_centered(s, ox + kOptionValueX, y, v, rgb(255, 216, 0), 2);
     }
-    font_medium_->draw_shadowed(s, ox + kOptionLabelX, oy + kOptionTop + 3 * kOptionStep, kSkipIntroLabel,
+    font_medium_->draw_shadowed(s, ox + kOptionLabelX, oy + kOptionTop + 4 * kOptionStep, kSkipIntroLabel,
                                 rgb(255, 255, 255));
 }
 
@@ -793,6 +794,8 @@ FrontendResult Frontend::click(const Button& b) {
             const int delta = id.back() == '+' ? 1 : -1;
             if (id.compare(0, 5, "SOUND") == 0)
                 options_.sound += delta;
+            else if (id.compare(0, 5, "VOICE") == 0)
+                options_.voice += delta;
             else if (id.compare(0, 5, "MUSIC") == 0)
                 options_.music += delta;
             else if (id.compare(0, 6, "SCROLL") == 0)
@@ -886,6 +889,7 @@ FrontendResult Frontend::update(int ms, const FrontendInput& in) {
     const bool release = input_armed_ && !down && mouse_was_down_;
     const bool esc_press = input_armed_ && esc && !escape_was_down_;
     const bool right_press = input_armed_ && in.mouse_right && !right_was_down_;
+    const bool enter_press = input_armed_ && in.enter;
     right_was_down_ = in.mouse_right;
     mouse_was_down_ = down;
     escape_was_down_ = esc;
@@ -895,20 +899,42 @@ FrontendResult Frontend::update(int ms, const FrontendInput& in) {
     switch (state_) {
         case State::Attract:
             if (!title_screens_.empty()) title_index_ = (time_ms_ / kTitleMs) % int(title_screens_.size());
-            if (press || esc_press) {
+            if (press || esc_press || enter_press) {
                 sound(kSoundActivate);
                 enter_page(Page::Main);
             }
             break;
         case State::Menu: {
-            int hover = -1;
-            for (int i = 0; i < int(buttons_.size()); ++i) {
-                const Rect& r = buttons_[size_t(i)].r;
-                if (buttons_[size_t(i)].enabled && mx >= r.x && mx < r.x + r.w && my >= r.y && my < r.y + r.h)
-                    hover = i;
+            if (mx != last_mouse_x_ || my != last_mouse_y_ || press || release) {
+                int hover = -1;
+                for (int i = 0; i < int(buttons_.size()); ++i) {
+                    const Rect& r = buttons_[size_t(i)].r;
+                    if (buttons_[size_t(i)].enabled && mx >= r.x && mx < r.x + r.w && my >= r.y && my < r.y + r.h)
+                        hover = i;
+                }
+                if (hover != hover_ && hover >= 0) sound(kSoundSelect);
+                hover_ = hover;
+                last_mouse_x_ = mx;
+                last_mouse_y_ = my;
             }
-            if (hover != hover_ && hover >= 0) sound(kSoundSelect);
-            hover_ = hover;
+            // Pfeil hoch und runter wandern über die wählbaren Knöpfe und laufen am Ende um (Umlauf vermutet).
+            if (input_armed_ && (in.up || in.down)) {
+                const int n = int(buttons_.size()), step = in.down ? 1 : -1;
+                const int from = hover_ >= 0 ? hover_ : in.down ? -1 : n;
+                for (int k = 1; k <= n; ++k) {
+                    const int i = ((from + step * k) % n + n) % n;
+                    if (!buttons_[size_t(i)].enabled) continue;
+                    hover_ = i;
+                    sound(kSoundSelect);
+                    break;
+                }
+            }
+            if (enter_press && hover_ >= 0 && buttons_[size_t(hover_)].enabled) {
+                sound(kSoundActivate);
+                const Button b = buttons_[size_t(hover_)];  // Kopie: click baut die Seite neu auf
+                result = click(b);
+                break;
+            }
             if (press) pressed_ = hover_;
             if (release) {
                 const int hit = pressed_;
@@ -928,7 +954,7 @@ FrontendResult Frontend::update(int ms, const FrontendInput& in) {
             break;
         }
         case State::Help:
-            if (press || esc_press) {
+            if (press || esc_press || enter_press) {
                 if (over_level_)
                     over_level_ = false;
                 else
@@ -937,7 +963,7 @@ FrontendResult Frontend::update(int ms, const FrontendInput& in) {
             break;
         case State::Credits: {
             const int scrolled = int(int64_t(time_ms_) * kCreditsSpeed / 1000);
-            if (press || esc_press || (credits_height_ > 0 && scrolled > credits_height_ + kScreenH))
+            if (press || esc_press || enter_press || (credits_height_ > 0 && scrolled > credits_height_ + kScreenH))
                 enter_page(Page::Moviez);
             break;
         }
@@ -951,7 +977,7 @@ FrontendResult Frontend::update(int ms, const FrontendInput& in) {
             }
             break;
         case State::Booty:
-            if (time_ms_ >= kBootyLockMs && (press || esc_press)) {
+            if (time_ms_ >= kBootyLockMs && (press || esc_press || enter_press)) {
                 sound(kSoundActivate);
                 if (custom_started_)
                     enter_page(Page::Custom);

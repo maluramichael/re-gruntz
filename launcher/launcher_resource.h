@@ -38,6 +38,7 @@
 #define IDC_GRUNTS 1035
 #define IDC_GALLERY 1036
 #define IDC_ASSWITCHES 1037
+#define IDC_VOICEVOL 1038
 // Beschriftungen, die mit ihrem Reiter ein- und ausgeblendet werden.
 #define IDC_L_SOUNDVOL 1100
 #define IDC_L_MUSICVOL 1101
@@ -63,3 +64,4 @@
 #define IDC_L_REPLAY 1121
 #define IDC_L_MUSIC 1122
 #define IDC_L_SOUND 1123
+#define IDC_L_VOICEVOL 1124

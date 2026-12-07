@@ -75,8 +75,9 @@ public:
     int levels_started() const { return levels_started_; }
 
     // Spielstand der Levelwahl in path, Zeilen "schlüssel = zahl": "unlocked" (Frontend::set_unlocked, fehlt die Datei:
-    // nur Level 1) und "warpN" (in Level N gefundene WARP-Buchstaben als Bits W A R P). Geschrieben wird nach jedem
-    // Sieg in einem Questz-Level. Ohne Aufruf bleibt alles frei und nichts wird geschrieben.
+    // nur Level 1), "warpN" (in Level N gefundene WARP-Buchstaben als Bits W A R P) und "completed" (Level 32
+    // gewonnen). Geschrieben wird nach jedem Sieg in einem Questz-Level. Ohne Aufruf bleibt alles frei und nichts wird
+    // geschrieben.
     void set_progress_file(const std::string& path);
     // WARP-Buchstaben eines Gebiets (1 bis 8) aus seinen vier Leveln, in der Reihenfolge W A R P.
     std::string warp_letters(int area) const;
@@ -139,6 +140,7 @@ private:
     bool paused_ = false;
     std::string progress_path_;
     int warp_[Frontend::kLevelCount] = {};
+    bool completed_ = false;  // Level 32 gewonnen (Finale im Menü frei)
     // Nummer 1 bis 32 eines Questz-Levels aus dem Archiv, sonst 0 (Training, Geheimlevel, eigene Level, Battlez).
     int quest_level(const std::string& path) const;
     void level_completed();
@@ -150,8 +152,8 @@ private:
     std::unique_ptr<MoviePlay> movie_;
     std::vector<std::string> movie_queue_;
     bool movie_skip_armed_ = false;
-    int saved_music_ = 0, saved_sound_ = 0;
-    void toggle_sound(bool music);
+    int saved_music_ = 0, saved_sound_ = 0, saved_voice_ = 0;
+    void toggle_sound(const std::string& what);  // "music", "sfx" oder "voice"
     bool next_movie();
     int end_timer_ms_ = -1;
     bool quit_ = false;

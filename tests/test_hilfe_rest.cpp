@@ -9,9 +9,11 @@
 #include "anim/object_anim.h"
 #include "check.h"
 #include "flow/autopilot.h"
+#include "flow/keys.h"
 #include "flow/level_play.h"
 #include "flow/session.h"
 #include "flow/side_bar.h"
+#include "flow/sound_sink.h"
 #include "gfx/surface.h"
 #include "mini_level.h"
 #include "scene/grunt_view.h"
@@ -288,4 +290,113 @@ GRUNTZ_TEST_DATA(hilfe_ghost_faint) {
     m.run(2000);
     const int faint = strongest();
     check(pose(m, g).ghost && faint > 0 && faint <= 51, "kaum zu sehen (" + num(faint) + " von 255)");
+}
+
+// Moviez: das Finale erst, wenn das Spiel durchgespielt ist.
+GRUNTZ_TEST_DATA(hilfe_final_movie_locked) {
+    const GameData data(game_dir);
+    const std::string file = "final_progress_test.ini";
+    std::remove(file.c_str());
+    auto final_enabled = [](Session& s) {
+        s.frontend().set_movies_available(true);
+        s.jump_to("moviez");
+        bool on = false;
+        for (const Frontend::ButtonInfo& b : s.frontend().buttons())
+            if (b.id == "FINAL") on = b.enabled;
+        return on;
+    };
+    {
+        Session s(data, 640, 480, nullptr);
+        check(final_enabled(s), "ohne Spielstand (Prüflauf) frei");
+        s.set_progress_file(file);
+        check(!final_enabled(s), "neuer Spielstand: gesperrt");
+        s.start_level(find_level_path(data, "32"));
+        check(solve_level(*s.level()).won, "Level 32 gewonnen");
+        s.update(20, SessionInput());
+        check(final_enabled(s), "nach Level 32 frei");
+    }
+    Session s(data, 640, 480, nullptr);
+    s.set_progress_file(file);
+    std::remove(file.c_str());
+    check(final_enabled(s), "bleibt frei");
+}
+
+// Menu Navigation: Pfeil hoch und runter, Enter.
+GRUNTZ_TEST_DATA(hilfe_menu_arrow_keys) {
+    const GameData data(game_dir);
+    Session s(data, 640, 480, nullptr);
+    Frontend& f = s.frontend();
+    auto tap = [&](int key, int mouse_x, int mouse_y) {
+        SessionInput in;
+        in.pointer.x = mouse_x;
+        in.pointer.y = mouse_y;
+        if (key) in.keys.push_back(key);
+        s.update(16, in);
+    };
+    s.jump_to("main");
+    tap(0, -1, -1);
+    tap(key::Down, -1, -1);
+    tap(key::Down, -1, -1);  // MULTIPLAYER ist gesperrt und wird übersprungen
+    tap(key::Enter, -1, -1);
+    check(f.page() == Frontend::Page::Options, "zweimal runter, Enter: Optionz");
+    s.jump_to("main");
+    tap(0, -1, -1);
+    tap(key::Up, -1, -1);
+    tap(key::Enter, -1, -1);
+    check(s.quit(), "von oben nach oben: Quit");
+
+    Session t(data, 640, 480, nullptr);
+    t.jump_to("single");
+    int x = 0, y = 0;
+    t.frontend().button_center("BACK", x, y);
+    SessionInput in;
+    in.pointer.x = x;
+    in.pointer.y = y;
+    t.update(16, in);  // Maus ruht auf BACK
+    in.keys = {key::Down};
+    t.update(16, in);  // weiter zum ersten Eintrag (Quick Start)
+    in.keys = {key::Down};
+    t.update(16, in);
+    in.keys = {key::Enter};
+    t.update(16, in);
+    check(t.frontend().page() == Frontend::Page::Questz, "eine ruhende Maus nimmt die Wahl nicht zurück");
+}
+
+// Optionz "Voicez" und Strg+V: eigene Lautstärke für die Stimmen.
+GRUNTZ_TEST_DATA(hilfe_voice_volume) {
+    struct VoiceSink : SoundSink {
+        float voice = -1, sound = -1;
+        Handle play(const std::string&, float, float, bool) override { return 0; }
+        void stop(Handle) override {}
+        void set_volume(Handle, float) override {}
+        void stop_all() override {}
+        void music(const std::string&, const std::string&) override {}
+        void set_levels(float v, float) override { sound = v; }
+        void set_voice_level(float v) override { voice = v; }
+    } sink;
+    check(is_voice_path("VOICES/DEATHZ/HOLEA.WAV") && !is_voice_path("GAME/SOUNDZ/TREASURE"), "Stimmen am Pfad");
+    const GameData data(game_dir);
+    Session s(data, 640, 480, &sink);
+    s.jump_to("options");
+    ScriptStep step;
+    step.kind = ScriptStep::Kind::Button;
+    step.text = "VOICE-";
+    SessionInput in;
+    check(s.locate(step, in.pointer.x, in.pointer.y), "Knopf VOICE- auf der Optionsseite");
+    s.update(16, in);
+    in.pointer.left = true;
+    s.update(16, in);
+    in.pointer.left = false;
+    s.update(16, in);
+    check(s.frontend().options().voice == 9 && sink.voice > 0.89f && sink.voice < 0.91f && sink.sound == 1.0f,
+          "Stimmen leiser, Geräusche nicht");
+    s.start_level(find_level_path(data, "1"));
+    SessionInput keys;
+    s.update(16, keys);
+    keys.ctrl = true;
+    keys.keys = {'V'};
+    s.update(16, keys);
+    check(s.frontend().options().voice == 0 && sink.voice == 0.0f && sink.sound == 1.0f, "Strg+V: Stimmen aus");
+    s.update(16, keys);
+    check(s.frontend().options().voice == 9, "noch einmal: wieder da");
 }

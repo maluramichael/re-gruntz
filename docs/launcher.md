@@ -15,7 +15,7 @@ Jeder Schalter aus `app/options.cpp` und jeder Schlüssel von `gruntz.ini` und `
 | Reiter | Bedienelement | Wirkt als | Gespeichert in |
 |---|---|---|---|
 | Game | Haken "Skip the logo and intro movies" (Karte 3424, Vorgabe an) | `skip_intro` | `options.ini` |
-| Game | Lautstärke Geräusche und Musik, Scrollgeschwindigkeit | `sound_volume`, `music_volume`, `scroll_speed` | `options.ini` |
+| Game | Lautstärke Geräusche, Stimmen und Musik, Scrollgeschwindigkeit | `sound_volume`, `voice_volume`, `music_volume`, `scroll_speed` | `options.ini` |
 | Game | Battlez Setup: drei Gegner, Gruntz je Team | `battle_opponent1..3`, `battle_max_gruntz` | `options.ini` |
 | Graphics | Darstellung, Ziel von Alt+Enter, ganzzahlige Skalierung, unscharfe Ränder | `window`, `fullscreen`, `integer_scale`, `borders` | `gruntz.ini` |
 | Graphics | Bildgröße, Fensterfaktor | `-res`, `-scale` (leer bzw. 1x: kein Schalter) | `launcher.ini` (`res`, `scale`) |

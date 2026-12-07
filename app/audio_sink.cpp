@@ -22,7 +22,7 @@ DeviceSink::DeviceSink(HWND window, const GameData& data) : audio_(window, data)
 }
 
 SoundSink::Handle DeviceSink::play(const std::string& path, float volume, float pan, bool loop) {
-    return audio_.play(path, volume * sound_level_, loop, pan);
+    return audio_.play(path, volume * (is_voice_path(path) ? voice_level_ : sound_level_), loop, pan);
 }
 
 void DeviceSink::set_levels(float sound, float music) {
