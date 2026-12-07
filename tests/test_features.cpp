@@ -74,6 +74,27 @@ GRUNTZ_TEST_DATA(feature_step_switch) {
     check(m.type(8, 6) == "BRIDGE_LO", "zweiter Druck: Brücke wieder unten");
 }
 
+// Rules | Hold switches pop up when the Grunt on them dies (Spielhilfe "Green Hold Switchez": zurück, wenn der Grunt
+// nicht mehr darauf steht). In 11 Leveln startet ein Gegner auf einem gedrückten Halteschalter; Level 8 braucht den
+// Doppelpfeil, der erst nach seinem Tod nach Osten zeigt.
+GRUNTZ_TEST_DATA(feature_hold_switch_death) {
+    Mini m(game_dir);
+    m.grunt(2, 2, "GAUNTLETZ");
+    m.grunt(4, 2, "", 1);
+    m.set(4, 2, "SWITCH_GHOLD_LO");
+    m.add("TileTriggerSwitch", 4, 2);
+    m.set(8, 6, "BRIDGE");
+    m.trigger(8, 6, {Mini::link(4, 2)});
+    m.start();
+    const int32_t own = m.ready(2, 2), guard = m.ready(4, 2);
+    check(m.game.set_health(guard, 1), "Wache auf dem gedrückten Schalter");
+    m.order(own, 4, 2, true);
+    GruntInfo i;
+    check(m.run_until(20000, [&] { return !m.game.grunt(guard, i); }) >= 0, "die Wache fällt");
+    check(m.type(4, 2) == "SWITCH_GHOLD" && m.type(8, 6) == "BRIDGE_LO",
+          "tot auf dem Halteschalter: Schalter hoch, Brücke zurück (" + m.type(4, 2) + ", " + m.type(8, 6) + ")");
+}
+
 // Rules | Coloured hold switches (SwitchController.release: Halteschalter schaltet beim Verlassen zurück)
 GRUNTZ_TEST_DATA(feature_hold_switch) {
     Mini m(game_dir);

@@ -1601,6 +1601,7 @@ struct Game::Impl {
         interrupt(g);
         if (valid(g.tile) && occ[size_t(index(g.tile))] == g.id) occ[size_t(index(g.tile))] = 0;
         if (g.moving && occ[size_t(index(g.move_to))] == g.id) occ[size_t(index(g.move_to))] = 0;
+        const bool standing = !g.moving;  // beim Laufen ist die alte Kachel schon losgelassen (exit_tile)
         g.moving = false;
         g.walking = false;
         g.hurting = false;
@@ -1608,6 +1609,11 @@ struct Game::Impl {
         g.death_kind = kind == "DEATH" ? "" : kind;
         set_action(g, GruntAction::Death);
         unselect(g.id);
+        // Wer tot ist, steht nicht mehr auf dem Schalter: Halte- und Mehrfachschalter gehen hoch. Die Level rechnen
+        // damit (Gegner starten auf gedrückten Halteschaltern, Level 8: erst sein Tod dreht den Doppelpfeil).
+        if (standing)
+            for (SwitchObj& s : switches)
+                if (s.tile == g.tile) release_switch(s);
         push_event(GameEventKind::Death, g.death_x, g.death_y, g.id).detail = kind;
         Task t{TaskKind::DeathDone, g.id, g.gen, {}, 0};
         schedule(duration ? duration : death_time(kind), t);

@@ -51,6 +51,7 @@ Das belegt "gewinnbar", nicht "so spielt man es": Die Wege enthalten Umwege und 
 
 ## Befunde an der Engine
 
+- Behoben (aus Level 8 der Komplettlösung): Starb ein Grunt auf einem Halteschalter, blieb der Schalter für immer gedrückt. Belege: Spielhilfe "Green Hold Switchez" (zurück, wenn der Grunt nicht mehr darauf steht); in den Leveln 4, 8, 9, 16, 18, 22, 23, 24, 28, 29 und 30 startet ein Gegner auf einem gedrückten Schalter; in Level 8 zeigt der Doppelpfeil (29,6) erst nach seinem Tod auf (34,6) nach Osten, sonst führt kein Weg zu den Pfützen. Test `feature_hold_switch_death`.
 - Behoben: Jeder Schnappschuss (Kontrollpunkt) kopierte die Liste aller WAV-Pfade der Archive. Sie ist nach dem Laden unveränderlich und wird jetzt geteilt; Kopien sind rund dreimal schneller und viel kleiner.
 - Offen, am Code gelesen und nicht im Spiel nachgestellt: Das Hilfebuch in Level 29 bei (77,64) sagt, ein Grunt auf einem Pfeil werde vom Schwammball trotzdem zurückgestoßen. `Game::Impl::slide` stößt nur Gruntz, die sich nicht bewegen (`!e.moving`), und wer auf einem Pfeil steht, wird gerade geschoben.
 
