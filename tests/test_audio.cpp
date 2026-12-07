@@ -444,8 +444,13 @@ GRUNTZ_TEST_DATA(audio_sound_table) {
             music_ok = music_ok && data.find(m.intro) && data.find(m.theme);
         }
     const LevelMusic l3 = level_music_for_path("area2\\worldz\\level13.wwd");
-    check(music_ok && l3.intro == "AREA2/MIDIZ/INTRO1.XMI" && l3.theme == "AREA2/MIDIZ/AMBIENT1.XMI",
-          "Levelmusik aller Gebiete vorhanden, LEVEL13 in AREA2 = INTRO1/AMBIENT1");
+    check(music_ok && l3.intro == "AREA2/MIDIZ/INTRO0.XMI" && l3.theme == "AREA2/MIDIZ/AMBIENT0.XMI",
+          "Levelmusik aller Gebiete vorhanden, ungerade Level nehmen INTRO0/AMBIENT0 (Original)");
+    // Training zählt als Level 37 bis 40: 1 und 3 die 0, 2 und 4 die 1.
+    check(level_music_for_path("AREA1/WORLDZ/TRAINING1.WWD").theme == "AREA1/MIDIZ/AMBIENT0.XMI" &&
+              level_music_for_path("AREA1/WORLDZ/TRAINING2.WWD").theme == "AREA1/MIDIZ/AMBIENT1.XMI" &&
+              level_music_for_path("AREA1/WORLDZ/LEVEL2.WWD").intro == "AREA1/MIDIZ/INTRO1.XMI",
+          "Levelmusik: Trainingslevel abwechselnd, Level 2 die 1");
     check(data.find(music::kMenuChord) && data.find(music::kCredits) && data.find(music::kCreditsLogo) &&
               data.find(music::kMonolith) && data.find(music::kCurse),
           "übrige Musik vorhanden");
@@ -473,7 +478,7 @@ GRUNTZ_TEST_DATA(audio_sound_table) {
     check(missing_sounds.empty(), "alle Geräusche der Tabelle in GRUNTZ.REZ" + missing_sounds);
 
     // Ambient-Objekte aller Level (Gebiet aus dem Bildverweis LEVEL_ des Levels).
-    size_t ambient = 0, ambient_found = 0, loops = 0;
+    size_t ambient = 0, ambient_found = 0, loops = 0, silent = 0;
     std::string ambient_missing;
     for (const RezArchive* archive : {&data.rez(), data.patch()}) {
         for (const RezEntry& e : archive->entries()) {
@@ -486,13 +491,18 @@ GRUNTZ_TEST_DATA(audio_sound_table) {
                 ++ambient;
                 if (o.move_rect.right == 0) ++loops;
                 const std::string p = ambient_sound_path(area, o.sound);
-                if (!p.empty() && has_wav(data, p))
+                // "AREA6LOOP" liegt nicht im Archiv, das Original bleibt still (Karte 3521).
+                if (p.empty() && o.sound.find("AREA6LOOP") != std::string::npos) {
+                    ++silent;
+                    ++ambient_found;
+                } else if (!p.empty() && has_wav(data, p))
                     ++ambient_found;
                 else
                     ambient_missing += " " + e.path + ":" + o.sound;
             }
         }
     }
+    check(silent > 0 && ambient_sound_path(6, "LEVEL_AMBIENT_AREA6LOOP").empty(), "AREA6LOOP bleibt stumm");
     check(ambient > 0 && ambient_found == ambient, "alle " + num(ambient) +
                                                        " GlobalAmbientSound-Objekte finden ihre WAV (" + num(loops) +
                                                        " als Schleife)" + ambient_missing);

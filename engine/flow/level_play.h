@@ -218,6 +218,7 @@ private:
         int32_t play_min = 0, play_max = 0, pause_min = 0, pause_max = 0;
         bool paused = false;
         int32_t next_ms = 0;
+        bool on = false;  // Dauerschleife angefordert
         SoundSink::Handle handle = 0;
     };
 
@@ -231,6 +232,8 @@ private:
     void grunt_animation_sounds();
     void object_animation_sounds();
     void update_ambient();
+    // Dauerschleife starten oder stoppen, je nachdem ob die Mitte des Spielfelds im Rechteck liegt.
+    void update_ambient_loop(Ambient& a, int mid_x, int mid_y);
     std::string help_string(uint32_t id);
     void load_texts();  // Gruntz.exe und die Schriften, einmal
     void dialog_origin(int& x, int& y) const;

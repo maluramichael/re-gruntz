@@ -387,9 +387,9 @@ GRUNTZ_TEST_DATA(integration_session_flow) {
     bool menu_music = false, level_music = false;
     for (const auto& m : sink.musics) {
         if (m.second == "STATEZ/MENU/SOUNDZ/MENU.WAV") menu_music = true;
-        if (m.first == "AREA1/MIDIZ/INTRO1.XMI" && m.second == "AREA1/MIDIZ/AMBIENT1.XMI") level_music = true;
+        if (m.first == "AREA1/MIDIZ/INTRO0.XMI" && m.second == "AREA1/MIDIZ/AMBIENT0.XMI") level_music = true;
     }
-    check(menu_music && level_music, "Musik: Menü als WAV, im Level AREA1 INTRO1 dann AMBIENT1 (XMI)");
+    check(menu_music && level_music, "Musik: Menü als WAV, im Level AREA1 INTRO0 dann AMBIENT0 (XMI)");
     check(sink.played("STATEZ/MENU/SOUNDZ/ACTIVATE"), "Menütöne aus Frontend::take_sounds");
 
     // Eintritt (6370 ms) abwarten, dann Grunt 1 wählen und per Rechtsklick laufen lassen.
@@ -685,8 +685,9 @@ GRUNTZ_TEST_DATA(flow_restart_level) {
           "R: Level 1 neu, Spielzeit " + num(s.level() ? s.level()->game().time_ms() : 9999));
 }
 
-// Objects | Ambient sounds (GlobalAmbientSound, Dizgruntled SoundController/SoundView): Dauerschleifen laufen ab dem
-// Laden, Geräusche mit Pause spielen nach der Pause einmal, wenn die Bildmitte in ihrem Rechteck liegt.
+// Objects | Ambient sounds (GlobalAmbientSound, Dizgruntled SoundController/SoundView): Dauerschleifen ohne Rechteck
+// laufen ab dem Laden, solche mit Rechteck nur, solange die Mitte des Spielfelds darin liegt (am Original gemessen,
+// Karte 3521); Geräusche mit Pause spielen nach der Pause einmal, wenn die Bildmitte in ihrem Rechteck liegt.
 GRUNTZ_TEST_DATA(feature_ambient_sounds) {
     const GameData data(game_dir);
     size_t loops = 0, timed = 0, levels = 0;
@@ -700,10 +701,10 @@ GRUNTZ_TEST_DATA(feature_ambient_sounds) {
         for (const WwdObject& o : lp.level().main_plane().objects) {
             if (o.logic != "GlobalAmbientSound") continue;
             const std::string p = ambient_sound_path(lp.area(), o.sound);
-            if (o.move_rect.right == 0)
-                loop_path = p;
-            else if (!timed_obj)
+            if (o.move_rect.right != 0 && !timed_obj)
                 timed_obj = &o, timed_path = p;
+            else if (o.move_rect.right == 0 && o.max_x <= o.min_x)
+                loop_path = p;
         }
         if (loop_path.empty() && !timed_obj) continue;
         ++levels;
@@ -712,12 +713,30 @@ GRUNTZ_TEST_DATA(feature_ambient_sounds) {
         if (!loop_path.empty()) (looped ? ++loops : (missing += " Schleife " + path, 0));
         if (timed_obj) {
             const WwdObject& o = *timed_obj;
-            lp.set_camera((o.min_x + o.max_x) / 2 - 320, (o.min_y + o.max_y) / 2 - 240);
+            lp.set_camera((o.min_x + o.max_x) / 2 - lp.play_w() / 2, (o.min_y + o.max_y) / 2 - 240);
             for (int t = 0; t < o.move_rect.bottom + 2000; t += 20) lp.update(20, LevelInput());
             bool once = false;
             for (const RecordingSink::Play& p : sink.plays) once |= !p.loop && p.path == timed_path;
             once ? ++timed : (missing += " Pause " + path, 0);
         }
+    }
+    // Level 3: Wasser-Rechteck (300, 300) bis (1000, 1000), die Startkamera liegt darüber.
+    {
+        RecordingSink sink;
+        LevelPlay lp(data, find_level_path(data, "3"), 640, 480, &sink);
+        const auto water = [&sink] {
+            size_t n = 0;
+            for (const RecordingSink::Play& p : sink.plays) n += p.loop && p.path == "AREA1/SOUNDZ/AMBIENT/WATER";
+            return n;
+        };
+        check(water() == 0, "Schleife mit Rechteck: außerhalb beim Laden nicht angefordert");
+        lp.set_camera(300, 300);
+        for (int t = 0; t < 200; t += 20) lp.update(20, LevelInput());
+        check(water() == 1, "im Rechteck angefordert, und nur einmal");
+        const int stops = sink.stops;
+        lp.set_camera(300, 0);
+        for (int t = 0; t < 200; t += 20) lp.update(20, LevelInput());
+        check(water() == 1 && sink.stops > stops, "beim Verlassen gestoppt");
     }
     check(levels >= 2 && missing.empty(), "Umgebungsgeräusche in " + num(levels) + " Leveln: " + num(loops) +
                                               " Schleifen, " + num(timed) + " nach Pause gespielt" + missing);

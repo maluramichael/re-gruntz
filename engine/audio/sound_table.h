@@ -18,11 +18,12 @@ struct LevelMusic {
     std::string theme;  // danach in Schleife
 };
 
-// Dizgruntled Game.ts getMap: intro = A<gebiet>_I<level % 2>, Thema = A<gebiet>_A<level % 2>. Dizgruntled
-// spielt vorab gewandelte MIDs dieses Namens; die Zuordnung zu AREAn/MIDIZ/INTRO<0|1>.XMI und
-// AMBIENT<0|1>.XMI ist vermutet (Namensgleichheit, je Gebiet genau diese vier XMI im Archiv).
+// intro = AREAn/MIDIZ/INTRO<i>.XMI, Thema = AREAn/MIDIZ/AMBIENT<i>.XMI mit i = (level + 1) % 2: Level 1 nimmt die 0.
+// Belegt an der Exe (FUN_004da230, Formate "INTRO%d" und "AMBIENT%d") und an den Anforderungen des laufenden
+// Originals in allen 36 Leveln (docs/original-vergleich.md, Karte 3521). Dizgruntled Game.ts rechnet level % 2.
 LevelMusic level_music(int area, int level);
-// Dasselbe aus einem Levelpfad wie "AREA1/WORLDZ/LEVEL3.WWD"; leere Pfade, wenn der Pfad kein AREAn/LEVELm hat.
+// Dasselbe aus einem Levelpfad wie "AREA1/WORLDZ/LEVEL3.WWD" oder ".../TRAINING2.WWD" (als Level 38); leere Pfade,
+// wenn der Pfad kein AREAn mit LEVELm oder TRAININGm hat.
 LevelMusic level_music_for_path(const std::string& wwd_path);
 
 // Musik außerhalb der Level. Zuordnung nach Dateinamen und Ordnern, vermutet.
@@ -122,8 +123,9 @@ std::string area_sound_path(int area, const std::string& name);
 std::string static_hazard_sound_path(int area);
 
 // GlobalAmbientSound im Level: Feld "sound" des WWD-Objekts ("LEVEL_AMBIENT_WATER") nach
-// AREAn/SOUNDZ/AMBIENT/WATER. Zwei Objekte in AREA6 nennen "AREA6LOOP", im Archiv liegt nur
-// AMBIENT6LOOP (Dizgruntled getWorldRez.ts merkt das an): wird umgelenkt. Leer, wenn kein AMBIENT-Verweis.
+// AREAn/SOUNDZ/AMBIENT/WATER. Objekte in AREA6 nennen "AREA6LOOP", im Archiv liegt nur AMBIENT6LOOP
+// (Dizgruntled getWorldRez.ts lenkt um). Das Original bleibt dort still (LEVEL24, Karte 3521): leer. Leer auch, wenn
+// kein AMBIENT-Verweis.
 // Lautstärke wie Dizgruntled SoundView: damage / 100 * 0,2; Schleife, wenn move_rect.right (Pause) 0 ist.
 std::string ambient_sound_path(int area, const std::string& wwd_sound);
 float ambient_volume(int damage);

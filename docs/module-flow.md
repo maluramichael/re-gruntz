@@ -162,7 +162,7 @@ Prüfung: `tests/test_side_bar.cpp` (`ui_side_bar_game_tab`: Reiter, Pause an un
 - Lautstärke und Balance nach Lage zur Kamera (eigene Festlegung, nicht am Original geprüft): im Bild voll, außerhalb bis zu einer halben Bildbreite Abstand linear leiser, Balance bis 0,7.
 - ANI-Ereignistöne der Grunts: beim Wechsel auf ein Bild mit Ereignis einer der genannten Töne (`animation_event_sounds`, mehrere Namen: zufällig einer). Belegt im Log: `ENTRANCEZ/ONE.ANI` Bild 17 (Aufprall), `GAUNTLETZGRUNT/ITEM.ANI` Bild 1 (Schwung), `SHOVELGRUNT/ITEM.ANI` (Graben), `GOOBERGRUNT/ATTACK1.ANI` Bild 4, `EXITZ/ONE.ANI` Bild 22. Laufen hat in NORMALGRUNT kein Ereignis, Schritte sind also still.
 - Derselbe Ton höchstens einmal je Schritt. Die Logik meldete Schwung (`USEGAUNTLETSWING`) und Graben (`SHOVELGRUNTUI1`) zusätzlich selbst, rund 150 ms vor dem ANI-Ereignis; diese beiden Aufrufe sind in `game.cpp` entfernt (siehe `docs/module-game.md`, Integration).
-- Ambient (`GlobalAmbientSound`): Dauerschleifen beim Levelstart, die übrigen nach Spiel- und Pausenzeit (Dizgruntled `SoundController.ts`, `SoundView.ts`); Lautstärke nach Lage der Bildmitte im Rechteck des Objekts (Dizgruntled `SoundManager.flush`).
+- Ambient (`GlobalAmbientSound`): Dauerschleifen ohne Rechteck laufen ab dem Levelstart, solche mit Rechteck nur, solange die Mitte des Spielfelds darin liegt (am laufenden Original gemessen, [original-vergleich.md](original-vergleich.md)); die übrigen nach Spiel- und Pausenzeit (Dizgruntled `SoundController.ts`, `SoundView.ts`). Lautstärke nach Lage der Mitte des Spielfelds im Rechteck des Objekts (Dizgruntled `SoundManager.flush`). `AREA6LOOP` bleibt stumm wie im Original.
 
 ## Testskript (-script)
 

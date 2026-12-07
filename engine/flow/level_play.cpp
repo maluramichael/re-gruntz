@@ -156,14 +156,32 @@ LevelPlay::LevelPlay(const GameData& data, const std::string& level_path, int vi
     update_poses();
 }
 
+// Eine Dauerschleife mit Rechteck fordert das Original nur an, solange die Mitte des Spielfelds darin liegt (rechter
+// und unterer Rand ausgeschlossen), und stoppt sie beim Verlassen; ohne Rechteck läuft sie immer. Gemessen an den
+// Tonanforderungen des laufenden Originals (docs/original-vergleich.md, Karte 3521).
+void LevelPlay::update_ambient_loop(Ambient& a, int mid_x, int mid_y) {
+    const WwdRect& r = a.rect;
+    const bool audible = r.right <= r.left || r.bottom <= r.top ||
+                         (mid_x >= r.left && mid_x < r.right && mid_y >= r.top && mid_y < r.bottom);
+    const float volume = ambient_rect_volume(a.volume, r, mid_x, mid_y);
+    if (audible && !a.on) {
+        a.handle = sink_->play(a.path, volume, 0.0f, true);
+    } else if (!audible && a.on) {
+        if (a.handle) sink_->stop(a.handle);
+        a.handle = 0;
+    } else if (a.handle) {
+        sink_->set_volume(a.handle, volume);
+    }
+    a.on = audible;
+}
+
 // Dauerschleifen (neu) starten und die Pausen der übrigen ab der Levelzeit planen: beim Laden und nach jedem Sprung.
 void LevelPlay::start_ambient() {
     for (Ambient& a : ambient_) {
+        a.on = false;
+        a.handle = 0;
         if (a.loop) {
-            if (sink_)
-                a.handle = sink_->play(
-                    a.path, ambient_rect_volume(a.volume, a.rect, screen_left() + view_w_ / 2, cam_y() + view_h_ / 2),
-                    0.0f, true);
+            if (sink_) update_ambient_loop(a, cam_x() + play_w() / 2, cam_y() + view_h_ / 2);
         } else {
             const int32_t span = (std::max)(0, a.pause_max - a.pause_min);
             a.paused = true;
@@ -1135,14 +1153,14 @@ void LevelPlay::object_animation_sounds() {
 
 void LevelPlay::update_ambient() {
     if (!sink_) return;
-    const int mid_x = screen_left() + view_w_ / 2, mid_y = cam_y() + view_h_ / 2;
+    const int mid_x = cam_x() + play_w() / 2, mid_y = cam_y() + view_h_ / 2;  // Mitte des Spielfelds
     const int32_t now = int32_t(game_.time_ms());
     for (Ambient& a : ambient_) {
-        const float volume = ambient_rect_volume(a.volume, a.rect, mid_x, mid_y);
         if (a.loop) {
-            if (a.handle) sink_->set_volume(a.handle, volume);
+            update_ambient_loop(a, mid_x, mid_y);
             continue;
         }
+        const float volume = ambient_rect_volume(a.volume, a.rect, mid_x, mid_y);
         if (now < a.next_ms) continue;
         if (a.paused) {
             // SoundView: beim Fortsetzen einmal abspielen, dann nach der Spielzeit wieder Pause.

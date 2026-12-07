@@ -47,7 +47,7 @@ music.play("STATEZ/MENU/MIDIZ/CHORD", false); music.stop(); music.set_volume(0.7
 
 | Funktion | Ergebnis | Herkunft |
 |---|---|---|
-| `level_music(area, level)`, `level_music_for_path(wwd)` | `AREAn/MIDIZ/INTRO<level%2>.XMI`, `AMBIENT<level%2>.XMI` | Dizgruntled `game/Game.ts` getMap (`A<n>_I<id%2>`, `A<n>_A<id%2>`), Zuordnung zu den XMI-Namen vermutet |
+| `level_music(area, level)`, `level_music_for_path(wwd)` | `AREAn/MIDIZ/INTRO<i>.XMI`, `AMBIENT<i>.XMI`, i = (level + 1) % 2, Training als Level 37 bis 40 | Exe `FUN_004da230`, an allen 36 Leveln des laufenden Originals bestätigt ([original-vergleich.md](original-vergleich.md)); Dizgruntled `game/Game.ts` rechnet `id%2` |
 | `music::kMenuChord` usw. | übrige XMI | nach Datei- und Ordnernamen, vermutet |
 | `voice_path(Voice, pick)` | 25 Stimmgruppen, 318 Dateien: Auswahl (normal, ärgerlich ab 3, wütend ab 5 Klicks), Befehl gut/schlecht/Angriff, Erscheinen, Ausgang, Gegner entdeckt, Geheimnisse, Stacheln, Tode, Werkzeuge, Schwimmring, König | Dizgruntled `data/GruntVoices.ts`, `game/CommandController.ts`, Controller |
 | `pickup_voice_path`, `megaphone_voice_path`, `area_trigger_voice_path` | `VOICES/PICKUPZ/<X>PICKUP<A/B>`, `VOICES/MEGAPHONEZ/<X>PHONEZ<A/B>`, `VOICES/AREATRIGGER/<CONFUSED/SCARED/TIMING><A..>` | Dizgruntled `PickupController`, `VoiceController` |

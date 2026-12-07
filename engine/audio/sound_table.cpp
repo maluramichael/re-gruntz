@@ -89,15 +89,19 @@ static_assert(sizeof(kVoices) / sizeof(kVoices[0]) == size_t(Voice::Count), "Sti
 
 LevelMusic level_music(int area, int level) {
     const std::string dir = area_dir(area) + "/MIDIZ/";
-    const char* parity = (level % 2) ? "1" : "0";
+    // FUN_004da230 der Exe: bei einem Questz-Level aus dem Menü (level + 1) % 2.
+    const char* parity = (level % 2) ? "0" : "1";
     return {dir + "INTRO" + parity + ".XMI", dir + "AMBIENT" + parity + ".XMI"};
 }
 
 LevelMusic level_music_for_path(const std::string& wwd_path) {
     const std::string p = normalize_rez_path(wwd_path);
-    const size_t a = p.find("AREA"), l = p.find("LEVEL");
-    if (a == std::string::npos || l == std::string::npos) return {};
-    const int area = std::atoi(p.c_str() + a + 4), level = std::atoi(p.c_str() + l + 5);
+    // TRAINING1 bis 4 laufen im Original als Level 37 bis 40 (Befehlstabelle bei 0x486210).
+    const size_t a = p.find("AREA"), l = p.find("/LEVEL"), t = p.find("/TRAINING");
+    if (a == std::string::npos || (l == std::string::npos && t == std::string::npos)) return {};
+    const int area = std::atoi(p.c_str() + a + 4);
+    const int number = l != std::string::npos ? std::atoi(p.c_str() + l + 6) : std::atoi(p.c_str() + t + 9);
+    const int level = l != std::string::npos || number < 1 ? number : 36 + number;
     if (area < 1 || level < 1) return {};
     return level_music(area, level);
 }
@@ -159,8 +163,8 @@ std::string ambient_sound_path(int area, const std::string& wwd_sound) {
     if (starts_with(s, "LEVEL_")) s = s.substr(6);
     if (!starts_with(s, "AMBIENT_")) return {};
     s = s.substr(8);
-    // "AREA6LOOP" statt "AMBIENT6LOOP" (siehe sound_table.h).
-    if (starts_with(s, "AREA") && s.size() > 4 && s.compare(s.size() - 4, 4, "LOOP") == 0) s = "AMBIENT" + s.substr(4);
+    // "AREA6LOOP" (LEVEL24): unter diesem Namen liegt nichts im Archiv, das Original bleibt still (siehe sound_table.h).
+    if (starts_with(s, "AREA") && s.size() > 4 && s.compare(s.size() - 4, 4, "LOOP") == 0) return {};
     return area_dir(area) + "/SOUNDZ/AMBIENT/" + s;
 }
 
