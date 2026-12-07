@@ -96,7 +96,7 @@ LevelPlay::LevelPlay(const GameData& data, const std::string& level_path, int vi
     // Nummer des Questz-Levels aus dem Archivpfad ("AREAn/WORLDZ/LEVELk.WWD"), für das Warpstein-Teil.
     const size_t number_at = path_.rfind("LEVEL");
     const bool quest = data.find(level_path) && number_at != std::string::npos;
-    game_.load(data, level_, quest ? std::atoi(path_.c_str() + number_at + 5) : 0);
+    game_.load(data, level_, quest ? std::atoi(path_.c_str() + number_at + 5) : 0, Game::kLoadingLeadMs);
     game_.set_local_team(local_team);
     if (game_.is_battle())
         game_.start_battle(

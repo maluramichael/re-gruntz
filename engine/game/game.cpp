@@ -46,6 +46,7 @@ constexpr uint32_t kSpellBallTime = 5000;  // ATTRIBUTEZ [Spellz] RollingBallzTi
 constexpr int kBoomerangMsPerTile = 400;
 // ATTRIBUTEZ [Projectile] WingzProjectileTimePerTile; dass der Wert hier wirklich je Kachel gilt, ist vermutet.
 constexpr int kTornadoMsPerTile = 500;
+constexpr int kHazardAniPad = 500;  // ATTRIBUTEZ [Hazardz] AniPad: Fallenfenster = Animation + AniPad (FUN_004fb8d0)
 // ATTRIBUTEZ [Hazardz] ObjectDropperDelay, DroppedObjectYOffset, DroppedObjectTimePerTile (200 ms je 32 Pixel).
 constexpr uint32_t kDropperDelay = 5000;
 constexpr int kDropHeight = 160;
@@ -2198,24 +2199,49 @@ struct Game::Impl {
                        area_dir() + "/IMAGEZ/STATICHAZARD",
                        area_dir() + "/ANIZ/STATICHAZARD" + (hz.idle ? "IDLE" : "GO") + ".ANI", "", 1);
     }
-    void hazard_emit(size_t i) {
+    int hazard_time() const {
+        const int time = rules->area_info().static_hazard_time;
+        return time ? time : 1000;
+    }
+    // Ausbruch von length ms, der nächste beginnt next ms nach diesem Anfang.
+    void hazard_emit(size_t i, int length, int next) {
         HazardObj& hz = hazards[i];
         hz.idle = false;
         show_hazard(hz);
         const AreaInfo& a = rules->area_info();
         const int kill = a.static_hazard_kill_time ? a.static_hazard_kill_time : 250;
-        const int time = a.static_hazard_time ? a.static_hazard_time : 1000;
-        for (int t = kill; t < time - 250; t += 100)
+        for (int t = kill; t < hazard_time() - 250 && t < length; t += 100)
             schedule(uint32_t(t), Task{TaskKind::HazardKill, int32_t(i), 0, {}, 0});
-        schedule(uint32_t(time), Task{TaskKind::HazardIdle, int32_t(i), 0, {}, 0});
+        schedule(uint32_t(length), Task{TaskKind::HazardIdle, int32_t(i), 0, {}, next - length});
         if (*a.static_hazard_sound)
             sound(area_dir() + "/SOUNDZ/" + a.static_hazard_sound, tile_center(hz.tile.x), tile_center(hz.tile.y));
     }
-    void hazard_idle(size_t i) {
+    void hazard_emit(size_t i) { hazard_emit(i, hazard_time(), hazard_time() + kHazardAniPad + hazards[i].period); }
+    void hazard_idle(size_t i, int wait) {
         HazardObj& hz = hazards[i];
         hz.idle = true;
         show_hazard(hz);
-        schedule(uint32_t(hz.period + 400), Task{TaskKind::HazardEmit, int32_t(i), 0, {}, 0});  // COOLDOWN_TIME
+        schedule(uint32_t(wait), Task{TaskKind::HazardEmit, int32_t(i), 0, {}, 0});
+    }
+    // Gruntz.exe FUN_004fc1e0/FUN_004fc2d0: ab points ms nach dem Laden ein Takt aus Fenster (Animation + AniPad) und
+    // Pause (damage; ohne damage so lang wie das Fenster, die Animation läuft dann in beiden Hälften). Ein Ausbruch
+    // beginnt, sobald die Falle im Fenster rechnet, und endet spätestens mit ihm.
+    void hazard_start(size_t i, uint32_t lead) {
+        HazardObj& hz = hazards[i];
+        const int on = hazard_time() + kHazardAniPad;
+        const int cycle = on + (hz.period ? hz.period : on);
+        int wait = hz.delay - int(lead);
+        if (wait <= 0) {
+            const int phase = int((lead - uint32_t(hz.delay)) % uint32_t(cycle));
+            if (phase < on) {
+                hazard_emit(i, std::min(hazard_time(), on - phase), (hz.period ? cycle : on) - phase);
+                return;
+            }
+            wait = cycle - phase;
+        }
+        hz.idle = true;
+        show_hazard(hz);
+        schedule(uint32_t(wait), Task{TaskKind::HazardEmit, int32_t(i), 0, {}, 0});
     }
     void hazard_kill(size_t i) {
         const HazardObj& hz = hazards[i];
@@ -3389,14 +3415,19 @@ struct Game::Impl {
             toggle_tile(t.tile);
         update_tile(t.tile);
     }
-    void trigger_loop(size_t ti) {
+    // elapsed: so viel dieses Umlaufs ist schon vorbei (nur beim Laden mit Vorlauf).
+    void trigger_loop(size_t ti, uint32_t elapsed = 0) {
         TriggerObj& t = triggers[ti];
-        toggle_tile(t.tile);
-        update_tile(t.tile);
+        const bool down = !t.duration || elapsed < uint32_t(t.duration);  // noch in der umgeschalteten Hälfte
+        if (down) {
+            toggle_tile(t.tile);
+            update_tile(t.tile);
+        }
         if (t.duration) {
-            schedule(uint32_t(t.duration), Task{TaskKind::TriggerDown, int32_t(ti), ++t.gen_down, {}, 0});
+            if (down)
+                schedule(uint32_t(t.duration) - elapsed, Task{TaskKind::TriggerDown, int32_t(ti), ++t.gen_down, {}, 0});
             if (t.release)
-                schedule(uint32_t(t.duration + t.release),
+                schedule(uint32_t(t.duration + t.release) - elapsed,
                          Task{TaskKind::TriggerLoop, int32_t(ti), ++t.gen_loop, {}, 0});
         }
     }
@@ -3562,7 +3593,7 @@ struct Game::Impl {
                 hazard_kill(size_t(t.owner));
                 return;
             case TaskKind::HazardIdle:
-                hazard_idle(size_t(t.owner));
+                hazard_idle(size_t(t.owner), t.value);
                 return;
             case TaskKind::SpotCheck:
                 spot_check(size_t(t.owner));
@@ -3939,7 +3970,7 @@ struct Game::Impl {
         return "WARPSTONEZ" + std::to_string((quest_level - 1) % 4 + 1);
     }
 
-    void load(const GameData& data, const WwdLevel& level, int quest_level) {
+    void load(const GameData& data, const WwdLevel& level, int quest_level, uint32_t lead_ms) {
         build_asset_index(data);
         battle = level.name.find("Battlez") != std::string::npos;
         rules = std::make_shared<const TileRules>(level_area_number(level));
@@ -4035,7 +4066,6 @@ struct Game::Impl {
                 hz.tile = p;
                 hz.delay = o.points;
                 hz.period = o.damage;
-                hz.idle = o.points > 0;
                 hazards.push_back(hz);
             } else if (logic == "SpotLight") {
                 // buildLogic.ts SpotLight: Radius smarts (Kacheln), Umlauf damage * 2 ms, direction 1 = im
@@ -4245,20 +4275,23 @@ struct Game::Impl {
         for (int32_t y = 0; y < h; ++y)
             for (int32_t x = 0; x < w; ++x)
                 if (has(TilePos{x, y}, kTraitRedPyramid)) red_pyramids.push_back(TilePos{x, y});
+        // Selbstlaufende Brücken und Fallen rechnen im Original aus der Levelzeit seit dem Laden (Gruntz.exe
+        // FUN_00512aa0, FUN_004fc1e0); alles andere bewegt sich erst ab dem Levelstart. Battlez ist nicht geprüft.
+        const uint32_t lead = battle ? 0 : lead_ms;
         // Selbstlaufende Auslöser (TriggerController.init).
         for (size_t i = 0; i < triggers.size(); ++i) {
             TriggerObj& t = triggers[i];
             if (!has(t.tile, kTraitAuto)) continue;
-            if (t.delay)
-                schedule(uint32_t(t.delay), Task{TaskKind::TriggerLoop, int32_t(i), ++t.gen_loop, {}, 0});
-            else
-                trigger_loop(i);
+            if (uint32_t(t.delay) > lead) {
+                schedule(uint32_t(t.delay) - lead, Task{TaskKind::TriggerLoop, int32_t(i), ++t.gen_loop, {}, 0});
+                continue;
+            }
+            uint32_t elapsed = lead - uint32_t(t.delay);
+            if (t.duration && t.release) elapsed %= uint32_t(t.duration + t.release);
+            trigger_loop(i, elapsed);
         }
         // Fallen und Scheinwerfer starten (StaticHazardController.init, SpotLightController.init).
-        for (size_t i = 0; i < hazards.size(); ++i) {
-            show_hazard(hazards[i]);
-            schedule(uint32_t(hazards[i].delay), Task{TaskKind::HazardEmit, int32_t(i), 0, {}, 0});
-        }
+        for (size_t i = 0; i < hazards.size(); ++i) hazard_start(i, lead);
         for (size_t i = 0; i < spots.size(); ++i) {
             int32_t x, y;
             spot_position(spots[i], 0, x, y);
@@ -4332,9 +4365,9 @@ void Game::restore(const std::shared_ptr<const Impl>& s) {
 }
 Game::~Game() = default;
 
-void Game::load(const GameData& data, const WwdLevel& level, int quest_level) {
+void Game::load(const GameData& data, const WwdLevel& level, int quest_level, uint32_t lead_ms) {
     impl_ = std::make_unique<Impl>();
-    impl_->load(data, level, quest_level);
+    impl_->load(data, level, quest_level, lead_ms);
 }
 
 bool Game::begin_command(GameCommand::Kind kind, int32_t a, int32_t b, int32_t c, int32_t d, bool add) {

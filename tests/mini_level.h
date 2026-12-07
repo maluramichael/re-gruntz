@@ -73,7 +73,8 @@ struct Mini {
         for (size_t i = 0; i < switch_links.size() && i < 4; ++i) *slots[i] = switch_links[i];
         return o;
     }
-    void start() { game.load(data, level); }
+    // lead: Vorlauf der Uhr zeitgesteuerter Objekte wie beim Start vom Ladebildschirm (Game::load).
+    void start(uint32_t lead = 0) { game.load(data, level, 0, lead); }
     int32_t tile(int x, int y) const { return game.tile(TilePos{x, y}); }
     const std::string& type(int x, int y) const { return rules.type_name(tile(x, y)); }
 

@@ -69,7 +69,7 @@ GRUNTZ_TEST_DATA(feature_secret_teleporter) {
 }
 
 // Objects | Static hazards (StaticHazardController): bricht nach points ms aus, tötet von 250 bis 650 ms auf der
-// eigenen Kachel (Gebiet ohne eigene Werte: SINK), ruht damage + 400 ms; ein Grunt eine Kachel daneben überlebt.
+// eigenen Kachel (Gebiet ohne eigene Werte: SINK), ruht damage + 500 ms; ein Grunt eine Kachel daneben überlebt.
 GRUNTZ_TEST_DATA(feature_static_hazard) {
     Mini m(game_dir, 16, 10);
     m.grunt(2, 2);

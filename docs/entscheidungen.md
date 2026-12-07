@@ -2,6 +2,15 @@
 
 Entscheidungen, die beim Bauen selbst getroffen wurden, mit Begründung. Neueste oben. Wer eine anders haben will, ändert sie; sie sind alle umkehrbar.
 
+## Vorlauf vom Ladebildschirm (07.12.2026, Karte 3536)
+
+| Entscheidung | Begründung |
+|---|---|
+| Selbstlaufende Brücken und Fallen beginnen jedes Level mit fest 3000 ms Vorlauf (`Game::kLoadingLeadMs`), auch nach Neustart und Laden | Im Original ist der Vorlauf die Zeit, die der Ladebildschirm auf den Klick wartet, also je nach Spieler anders (am Original gelesen: 2375 ms beim Klick des Versuchsaufbaus, 6927 ms bei 4 s längerem Warten). Fest bleibt der Ablauf in Spielständen, Netzspiel und Tests derselbe. 3 s sind eine gewählte Zahl nahe am Versuchsaufbau, kein Wert des Spiels |
+| Nicht an die Wartezeit im eigenen Ladebildschirm gekoppelt | Das wäre dem Original näher, die Wartezeit müsste dann mit in den Spielstand und im Netzspiel vom Host kommen. Auf Wunsch nachrüstbar |
+| In Battlez kein Vorlauf | Dort nicht geprüft; die Exe überspringt im Mehrspielermodus anscheinend das Warten (vermutet) |
+| Spielstände aus Versionen davor laufen anders | Sie spielen die Befehle gegen die neuen Takte nach |
+
 ## Schrittzeit beim Laufen (07.12.2026, Karte 3537)
 
 | Entscheidung | Begründung |

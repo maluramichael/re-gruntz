@@ -196,6 +196,8 @@
   "level_objects_on_tile_center",
   "level_puddle_colors",
   "level_view_resolves_images",
+  "load_lead_bridge",
+  "load_lead_hazard",
   "mouse_dynamic_pointer",
   "mouse_left_click_walks",
   "mouse_oven_and_shredder",
@@ -310,7 +312,7 @@
    36
   ],
   "walk_like_original": [
-   29,
+   30,
    36
   ]
  }

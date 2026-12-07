@@ -39,7 +39,7 @@ Begründung der Toleranz: Anfang und Ende werden in beiden nur je Bild erkannt (
 
 **Wiederholt** wird ein Lauf nur bei einem Fehler des Werkzeugs (Torprüfung, Absturz, keine Lage im Speicher gefunden, Bild des Originals länger als 100 ms während des Laufs), höchstens zweimal. Ändert sich das Verfahren selbst, laufen alle Level neu.
 
-### Stand 07.12.2026: 29 von 36
+### Stand 07.12.2026: 29 von 36, seit Karte 3536 30 von 36
 
 Alle 36 Level aufgenommen (Level 1 zuerst als Probe, die übrigen 35 in einer Reihe), jeder Lauf mit geprüftem ersten Bild und ohne Verstoß, keiner wiederholt. Der Rechtsklick lag bei rund 9,6 s Levelzeit. In den 29 gleichen Leveln braucht die Engine 1 bis 199 ms länger als das Original, im Mittel 75 ms (knappster Abstand zur Grenze: 19 ms in 22). Diese Zahlen gelten für den Stand vor Karte 3537; seitdem braucht die Engine in denselben Leveln 4 bis 70 ms länger, im Mittel 34 ms.
 
@@ -52,16 +52,30 @@ Behoben, mit Test (die Zahl blieb bei 29, die gleichen Level sind jetzt andere, 
 | Eigene Gruntz wichen Tod, Loch und Stacheln aus; das Original plant geradewegs hindurch | 14, 25, 28, 32 |
 | Unter gleich teuren Wegen nahm die Engine einen anderen; das Original bleibt an der Luftlinie zum Ziel | 24 weiteren Leveln |
 
-Die 7 übrigen:
+Die 7 beim ersten Vergleich übrigen:
 
 | Level | Befund |
 |---|---|
-| 07, 21 | Zeitgesteuerte Brücken laufen im Original ab dem Laden des Levels, also auch während der Ladebildschirm wartet; in der Engine ab dem Levelstart. Belegt an der Wasserbrücke in 07: 4 s längeres Warten auf dem Ladebildschirm verschiebt ihre Phase um 4 s. Vermutet, an einem Lauf: Die Fallen tun dasselbe, die Steckdose in 21 passt mit demselben Versatz (rund 3,3 s). Die Scheinwerfer tun es nicht. In 07 ertrinkt der Grunt des Originals auf dem Ziel, in 21 trifft die Falle den der Engine. Offen |
+| 07, 21 | Zeitgesteuerte Brücken liefen in der Engine erst ab dem Levelstart. Behoben mit Karte 3536 (Abschnitt Vorlauf): 21 zählt seitdem. In 07 ertrinkt der Grunt jetzt in beiden am Ziel, im Original nach der Ankunft, in der Engine im letzten Schritt davor; ankommen und bleiben kann er in keinem, das Level zählt nicht |
 | 14, 25, 28 | Der Grunt stirbt in beiden auf demselben Weg (Todeskachel, Loch, Todeskachel). Zählt nicht, weil niemand ankommt |
 | 23 | In beiden führt der Weg über ein Hilfebuch, die Tafel hält das Spiel an. Zählt nicht, weil niemand ankommt |
 | 24 | In beiden tötet der Küchenschleim den Grunt im ersten Schritt. Zählt nicht |
 
 Die Ziele von 14, 23, 25, 28 und 24 hat die Engine vor der Korrektur der Wegsuche gewählt, damals kam sie dort an. Die Wahl bleibt, wie oben festgelegt.
+
+### Vorlauf (Karte 3536)
+
+Die Levelzeit des Originals (`DAT_006464e0`, Summe der Bildzeiten, je Bild höchstens 100 ms) wird beim Laden auf 0 gesetzt (`FUN_004ca230`) und läuft, während der Ladebildschirm auf den Klick wartet. Die Ersatz-DLL liest sie an den Marken mit: 2375 ms beim ersten Bild im Level nach dem üblichen Klick, 6927 ms nach 4 s längerem Warten (`pwsh -File .local/orig-run/tools/vorlauf.ps1 -Level 07 -Extra 0`, ein zweiter Aufruf mit `-Extra 4000`).
+
+Aus dieser Zeit seit dem Laden rechnen (statisch gelesen):
+
+| Objekt | Rechnung in der Exe | in der Kampagne |
+|---|---|---|
+| Selbstlaufende Brücke | ab `points` ms: umgeschaltet, solange `(Zeit - points) % (damage + health) < damage`; ohne `health` gilt `damage` (`FUN_00516820`, `FUN_00512aa0`) | 20 Level |
+| Falle | ab `points` ms: Fenster aus Animation + `AniPad` 500, Pause `damage`, ohne `damage` so lang wie das Fenster (`FUN_004fb8d0`, `FUN_004fc1e0`, `FUN_004fc2d0`) | 23 Level |
+| Rollkugel | Startverzögerung `points` | kein Level hat eine, nicht nachgebaut |
+
+Die Scheinwerfer stehen während des Wartens (an den Aufnahmen aus Karte 3530 gesehen). Regenwolken und Flieger bewegen sich im Code je Bild, der Küchenschleim liest die Levelzeit nicht; sie bekommen keinen Vorlauf (aus dem Code geschlossen, nicht am Original gesehen). Das UFO ist nicht einzeln gelesen. Nebenbei berichtigt: Die Falle ruht `damage` + 500 ms, die Engine hatte 400 (aus Dizgruntled).
 
 ### Schrittzeit (Karte 3537)
 

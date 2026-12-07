@@ -134,6 +134,9 @@ class Game {
 public:
     static constexpr int32_t kTileSize = 32;
     static constexpr uint32_t kStepMs = 10;
+    // Vorlauf zeitgesteuerter Objekte beim Start vom Ladebildschirm (Karte 3536). Im Original läuft die Levelzeit,
+    // während der Bildschirm auf den Klick wartet; die Engine nimmt dafür fest 3 s (docs/entscheidungen.md).
+    static constexpr uint32_t kLoadingLeadMs = 3000;
 
     Game();
     ~Game();
@@ -142,8 +145,9 @@ public:
 
     // Baut den Levelzustand aus der Hauptebene. data dient nur zum Prüfen von Ton- und Bildpfaden
     // (Ereignisse nennen nur vorhandene Dateien) und muss während load gültig sein. quest_level = Nummer des
-    // Questz-Levels (1 bis 32, bestimmt das Warpstein-Teil), 0 = keine.
-    void load(const GameData& data, const WwdLevel& level, int quest_level = 0);
+    // Questz-Levels (1 bis 32, bestimmt das Warpstein-Teil), 0 = keine. lead_ms: so lange liefen selbstlaufende
+    // Brücken und Fallen schon, wenn die Levelzeit bei 0 beginnt (in Battlez ohne Wirkung).
+    void load(const GameData& data, const WwdLevel& level, int quest_level = 0, uint32_t lead_ms = 0);
 
     // Mehrspieler (Karte 3440, docs/module-netz.md). Das lokale Team ist reine Anzeige: Auswahl, Öfen, Maschine,
     // Zeiger, Farben unter dem Fluch und Sieg oder Niederlage in state() gelten für dieses Team. Am Spielablauf ändert
