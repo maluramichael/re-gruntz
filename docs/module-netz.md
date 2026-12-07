@@ -1,0 +1,118 @@
+# Modul netz: Mehrspieler über das Netz (Karte 3440)
+
+Stand 07.12.2026. Bis zu vier Spieler spielen eine Battlez-Karte, jeder Platz ist ein Mensch, ein Computer oder leer. Eigenes Lockstep über TCP (Winsock 2). Mit dem Netzspiel des Originals (DirectPlay) ist das nicht kompatibel und soll es nicht sein. Belegt ist vom Original nur der Befund aus Karte 3406: DirectPlay mit Lockstep und Out-of-Sync-Prüfung, Host-Dialog mit Spielername und Spielname, Start-Dialog mit vier Plätzen, Spieler rauswerfen. Alles Weitere hier ist eigene Festlegung.
+
+Geprüft ist es auf Build-Rechner (Windows 11) in einem Prozess und mit zwei Prozessen auf 127.0.0.1. **Nicht geprüft:** zwei Rechner im LAN, XP (XP-Testrechner), die Firewall-Abfrage beim ersten Host, Ruckeln und Verzögerung einer echten Leitung.
+
+## Bedienung
+
+- Hauptmenü MULTIPLAYER, dann HOST oder JOIN.
+- HOST: Name tippen, Karte anklicken (die acht Karten aus `GAME/MULTI`, byteidentisch zu `GAME/BATTLEZ` ohne die Übung). Es folgt die Lobby.
+- JOIN: Name und Adresse tippen (`192.0.2.20` oder `192.0.2.20:28800`), CONNECT oder Enter. Tippen geht mit Buchstaben, Ziffern, Punkt, Minus, Doppelpunkt (Adresse) bzw. Leerzeichen (Name) und Rückschritt.
+- Lobby: Der Host wechselt mit Klick die Karte, MaxGruntz und die Plätze 2 bis 4 (OPEN, COMPUTER EASY, NORMAL, DIFFICULT, NONE). Klick auf einen Mitspieler wirft ihn raus. START geht, sobald mindestens ein Gegner da ist; offene Plätze bleiben leer.
+- Startschalter: `-host` (mit `-level GAME/MULTI/<Karte>`, Unterstrich statt Leerzeichen), `-join <adresse[:port]>`, `-port`, `-name`. Im Launcher im Reiter Network.
+- Der Host braucht den TCP-Port (Vorgabe 28800) offen. Windows fragt beim ersten Mal nach.
+
+## Aufbau
+
+```
+engine/net     Link (TCP oder Speicher), Protokoll, MatchHost und MatchClient (Lobby und Lockstep)
+               kennt weder Spiel noch Fenster
+engine/flow    net_game (Befehle übersetzen, Spiel als net::Simulation), session_net (Menü, Start, Ende)
+engine/game    Befehle mit Team, Befehlssenke, Prüfsumme, mehrere Menschen
+```
+
+Ablauf eines Befehls: Die Oberfläche ruft wie immer `Game::select`, `command_move` usw. auf. Im Netzspiel hat das Spiel eine Senke (`set_command_sink`): die Funktion ändert nichts, sondern reicht den Befehl weiter. Der Mitspieler schickt ihn an den Host. Der Host legt ihn in den nächsten Zug. Alle Rechner, auch der Host, führen ihn vor diesem Zug mit `Game::apply` aus.
+
+## Lockstep
+
+- Stern um den Host. Ein Zug sind 100 ms Spielzeit (10 Schritte zu 10 ms).
+- Der Host erzeugt einen Zug, wenn seine eigene Rechnung ihn braucht, und schickt ihn an alle. Niemand rechnet einen Zug, den er nicht hat.
+- Ein Befehl wirkt also nach dem Hin- und Rückweg plus höchstens einem Zug (beim Host selbst: höchstens ein Zug).
+- Der Host läuft einem Mitspieler höchstens 20 Züge (2 s) voraus, dann wartet er und das Spiel zeigt "Waiting for <Name>...". Wer Züge auf Halde hat, rechnet schneller, bis sie abgebaut sind.
+- Nach jedem Zug meldet der Mitspieler `Ack` mit seiner Prüfsumme. Der Host vergleicht sie mit der eigenen desselben Zugs. Weichen sie ab, beendet er die Partie für alle: "Out of sync. The game was ended."
+- Vor dem ersten Zug vergleicht der Host die Prüfsumme des frisch geladenen Levels. Weicht sie ab, wird der Mitspieler getrennt ("different version").
+
+## Leitung und Nachrichten
+
+Eine Nachricht auf TCP ist 2 Byte Länge (little-endian, 1 bis 4096) und der Inhalt. Das erste Byte ist die Art. Zahlen little-endian, Zeichenketten als Längenbyte und druckbares ASCII.
+
+| Art | Richtung | Inhalt |
+|---|---|---|
+| 1 Hello | an den Host | u32 Kennung `RGZ1`, u16 Protokollversion (1), Name (bis 16) |
+| 2 Welcome | vom Host | u8 eigener Platz |
+| 3 Lobby | vom Host | Karte (bis 80), u8 MaxGruntz (1 bis 15), je Platz u8 Art und Name |
+| 4 Start | vom Host | wie Lobby, dazu u32 Größe und u32 FNV-1a der Kartendatei |
+| 5 Ready | an den Host | u32 Prüfsumme des geladenen Levels |
+| 6 Input | an den Host | u8 Anzahl, je Befehl u8 Team, u8 Art, u8 add, vier i32 |
+| 7 Turn | vom Host | u32 Zugnummer, dann wie Input |
+| 8 Ack | an den Host | u32 Zugnummer, u32 Prüfsumme |
+| 9 Desync | vom Host | u32 Zugnummer |
+| 10 Left | vom Host | u8 Platz, der gegangen ist |
+| 11 Bye | beide | u8 Grund (voll, läuft schon, Version, rausgeworfen, Karte, Daten, Zeit ...) |
+
+Die Befehlsart ist der Buchstabe aus `GameCommand::Kind` (S, R, C, M, U, T, G, D, X, Z, H, W, K, Q). Neu ist Q (Resign, aufgeben).
+
+## Fristen
+
+| Wartet auf | Frist |
+|---|---|
+| Hello nach der Verbindung (Host) | 5 s |
+| Welcome (Mitspieler) | 10 s |
+| Ready nach Start (Host) | 60 s |
+| erster Zug (bereiter Mitspieler) | 90 s |
+| Quittung, während der Host deshalb steht | 20 s |
+| irgendetwas vom Host, während Züge fehlen | 30 s |
+
+Wer das Fenster festhält oder verschiebt, hält unter Windows seine Hauptschleife an. Das übrige Netzspiel wartet dann; nach 20 s bzw. 30 s wird getrennt.
+
+## Misstrauen gegenüber dem Gegenüber
+
+- `decode` prüft Länge, Anzahl, Art, Team, Platz, Zeichen und lehnt auch Überhang ab. Jeder Verstoß trennt die Verbindung, nichts wirft nach außen.
+- Das Team eines Befehls setzt der Host nach dem Platz der Verbindung; was im Paket steht, zählt nicht.
+- `Game::valid_command` prüft Art und Werte (Koordinaten im Level, Plätze 0 bis 11, Öfen). Der Host trennt, wer Unmögliches schickt; ein Mitspieler trennt, wenn der Zug des Hosts Unmögliches enthält.
+- Die Spiellogik lehnt fremde Gruntz, Erschaffungspunkte, Öfen und Maschinenplätze ab.
+- Grenzen: 32 Befehle je Spieler und Zug (der Rest wartet), 256 wartende, 8 Verbindungen ohne Anmeldung, 4096 Byte je Nachricht, 256 KB Puffer je Verbindung.
+- Vom Gegenüber wird nichts auf die Platte geschrieben. Die Karte muss im eigenen Archiv unter `GAME/MULTI` oder `GAME/BATTLEZ` liegen und nach Größe und Prüfsumme gleich sein, sonst lehnt der Mitspieler ab. Der Pfad des Hosts öffnet nie eine Datei von der Platte.
+
+Nicht abgedeckt: Verschlüsselung, Anmeldung mit Kennwort, Schutz gegen Mitlesen. Wer die Adresse kennt und einen offenen Platz findet, kommt herein; der Host kann ihn rauswerfen. Ein zugelassener Mitspieler mit verändertem Programm kann alles sehen (jeder rechnet das ganze Spiel) und mit vielen Befehlen die Wegsuche belasten.
+
+## Mehrere Menschen in der Spiellogik
+
+- Drei verschiedene "Teams": das Team eines Befehls (`GameCommand::team`), die Regel "hier spielt ein Mensch" (`Game::is_human`, Questz: Team 0, Battlez: Platz ohne Computer) und das lokale Team (`set_local_team`). Das lokale Team ist reine Anzeige und liegt in `Game`, nicht in `Game::Impl`; die Regeln können es nicht lesen.
+- Auswahl und Grunt-Maschine gibt es je Team.
+- Die Partie endet, wenn kein Mensch oder höchstens ein Team übrig ist. Jeder sieht aus seiner Sicht Sieg oder Niederlage. Wer ausscheidet, während andere weiterspielen, schaut zu ("You are out. Press Esc to leave.").
+- Wer die Partie verlässt oder die Verbindung verliert, dessen Team gibt auf (Befehl Resign in einem Zug): seine Gruntz sprengen sich.
+- Verlässt der Host die Partie, endet sie für alle.
+- Antworten auf Befehle (Stimmen) hört nur, wer befohlen hat; den Blick des Spions in die Kiste sieht nur sein Team.
+
+## Im Netzspiel abgeschaltet
+
+Pause, Speichern, Laden, Neustart, Kontrollpunkt, Destruct, Hilfebücher, `-speed`, `-record` und die Skripthilfen `teleport` und `give`. Die Knöpfe der Seitenleiste dafür sind noch gezeichnet, tun aber nichts. Rückfrage, Optionz und Hilfe halten das Spiel nicht an.
+
+Die Auswahl kommt erst mit einem Zug an. Wer innerhalb dieser Zeit (im LAN gut 0,1 s) nach der Auswahl mit links klickt, gibt noch einen Laufbefehl statt des Werkzeugbefehls.
+
+## Prüfsumme
+
+FNV-1a über Spielzeit, Zufallsgenerator, Aufgabenwarteschlange (Anzahl und laufende Nummer), Kacheln, Gruntz (Platz, Weg, Aktion, Leben, Ausdauer, Werkzeug, Spielzeug, Powerup, KI), Gegenstände, Pfützen, Erschaffungspunkte, Forts, Geschosse, Zeitbomben, Wurmlöcher, Kugeln, Schleime, Ziegel, Schalter und je Team Brunnen, Öfen, Statistik, Flüche, Auswahl und Maschine. Nicht enthalten: Ereignisse, Bildänderungen, alles Lokale. Was nicht drin ist, fällt erst auf, wenn es sich auf etwas davon auswirkt. Wer der Spiellogik neuen Zustand gibt, nimmt ihn in `Game::checksum` auf.
+
+## Tests
+
+| Datei | Prüft | Spieldaten |
+|---|---|---|
+| `tests/test_net.cpp` | Protokoll samt abgeschnittener, überlanger und zufälliger Pakete; Lockstep mit einer Ersatzsimulation über Speicher (3000 Züge, drei Spieler) und TCP auf 127.0.0.1 (1000 Züge); Abweichung, Weggang, Rauswurf, volle Lobby, feindliche Gegenüber, Warten und Trennen | nein, läuft auf GitHub |
+| `tests/test_multiplayer.cpp` | fremde Gruntz, fünf Spielstände mit verschiedenem lokalem Team über 900 Züge gleich, Partieende, Befehlssenke | ja |
+| `tests/test_net_session.cpp` | zwei Sessions in einem Prozess vom Menü bis zur Statistik, über Speicher und TCP, Out of sync, Verlassen, abweichende Karte, Textfelder | ja |
+
+Die Tests lauschen nur auf 127.0.0.1. Die Engine tut das im Hintergrundmodus ebenfalls, erzwungen an der Stelle, die den Port öffnet.
+
+Bilder aus der Engine (`-headless -script`): `<bilder>/re-gruntz/3440/`.
+
+## Offen
+
+- Test mit zwei Rechnern, XP auf XP-Testrechner.
+- Die eigene Adresse zeigt die Lobby nicht an.
+- Kein Spielname, keine Suche im LAN, kein Chat (Original: Enter).
+- Name und letzte Adresse merkt sich nur der Launcher (Name und Port), nicht das Spielmenü.
+- Hello trägt keine Programmfassung: zwei verschiedene re-gruntz-Fassungen mit anderen Regeln fallen erst als "Out of sync" auf, sofern der Anfangsstand gleich ist.
+- Eigene Karten (`Custom`) stehen nicht zur Wahl.

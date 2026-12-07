@@ -11,6 +11,7 @@ launcher/, setup/          own executables, share setup/game_check and engine/co
 engine/flow                a running session: menu, level, movies, save games, input
         |
 engine/frontend            menus, loading and booty screens (draws into a Surface)
+engine/net                 multiplayer transport, lobby and lockstep: no game, no window
 engine/scene               draws a level (tiles, objects, grunts, minimap data)
 engine/game                game rules: no drawing, no sound, no Windows headers
         |
@@ -20,7 +21,7 @@ engine/assets              REZ/VRZ/ZZZ archives, PID images, ANI, WWD levels, Sm
 engine/core                files, bytes, inflate, logging, ini files, options
 ```
 
-Dependencies point downward. `engine/game` does not include anything from `scene`, `flow`, `frontend` or the platform layer, so tests run the rules without a window.
+Dependencies point downward. `engine/game` does not include anything from `scene`, `flow`, `frontend` or the platform layer, so tests run the rules without a window. `engine/net` depends on nothing but Winsock; `engine/flow` connects it to the game.
 
 There is one time source: the app loop counts milliseconds with `re::Timeline` (`common/`, shared code of the re projects) and hands them to `Session::update`. Anything that keeps its own position (movie audio, ambient loops) realigns after jumps; the picture of a movie follows its audio.
 
@@ -34,6 +35,19 @@ There is one time source: the app loop counts milliseconds with `re::Timeline` (
 
 Because the game is deterministic, a save game is the level plus the command log (`flow/save_game`); loading replays the commands.
 
+## Multiplayer
+
+The same determinism carries network games (`docs/module-netz.md`). Only commands travel, in turns of 100 ms ordered by the host:
+
+1. `LevelPlay` calls `Game` as usual. A network game installs a command sink, so the call changes nothing and hands the `GameCommand` (with the team of the player) to `net::Match`.
+2. The host collects the commands of all players into the next turn and sends it out. The team is taken from the seat of the connection, never from the packet.
+3. Every machine, the host included, applies the commands of a turn and then advances ten steps. Nobody runs a turn it does not have.
+4. Each client reports a checksum of its state after every turn; a mismatch ends the match.
+
+Three notions of "team" are kept apart: the team of a command, whether a human plays a team (a rule, identical everywhere), and the local team, which only affects what is shown and lives outside the state of the rules.
+
+`net::Link` has two implementations, TCP (`net/tcp`) and an in-memory pair (`net/memory_link`), so tests drive two sessions in one process with or without sockets. Everything received is bounds checked; a violation drops the connection.
+
 ## Where things are
 
 | Topic | Location |
@@ -44,6 +58,7 @@ Because the game is deterministic, a save game is the level plus the command log
 | Side bar, cursor, hotkeys | `engine/flow` (`side_bar`, `level_play`, `keys.h`) |
 | Speed mode (`-speed`, `-headless`, autopilot, record/replay) | `app/main.cpp`, `engine/flow` (`autopilot`, `script`, `save_game`) |
 | Menus and screens | `engine/frontend` |
+| Network games | `engine/net` (protocol, lockstep), `engine/flow` (`net_game`, `session_net`) |
 | Settings files (`gruntz.ini`, `options.ini`) | `engine/core` (`display_ini`, `game_options`), shared with the launcher |
 | Installer and game-folder check | `setup/` (the check is reused by the launcher) |
 | Launcher | `launcher/` (`launcher_logic` maps every engine switch and ini key to a control; tests enforce it) |
@@ -54,6 +69,7 @@ Module notes in German, with evidence for rules and measured values, are in `doc
 ## Testing and tooling
 
 - `tests/` builds `gruntz_test.exe`. Cases that need game data are skipped without it (CI).
+- Network tests only ever listen on 127.0.0.1 (anything else makes the Windows firewall open a dialog), and so does the engine in background mode.
 - The test process limits its own memory with a job object (`tests/mem_limit.h`).
 - Windows are created hidden and inputs go through test switches or window messages; tests never use the real keyboard or mouse.
 - `tools/progress.py` turns the recorded test run into `docs/progress.md` and the progress graph.

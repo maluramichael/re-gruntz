@@ -22,6 +22,8 @@ Jeder Schalter aus `app/options.cpp` und jeder Schlüssel von `gruntz.ini` und `
 | Developer | Tempo, Level, Menüseite, Kamera, Ende, Aufnahme, Skript, Befehlsstand, Tonproben | `-speed`, `-level`, `-menu`, `-cam`, `-quit`, `-shot`, `-shot-at`, `-script`, `-record`, `-replay`, `-music`, `-sound` | nirgends |
 | Developer | Haken Autopilot, kopflos, Hintergrund, Vorschau-Grunts, Prüfbild | `-solve`, `-headless`, `-background`, `-grunts`, `-grunt-gallery` | nirgends |
 | Developer | Haken "Pass display and intro settings as switches" | `-mode`, `-integer`, `-borders`, `-skipintro` oder `-intro` | nirgends |
+| Network | Spielername, Port (Karte 3440) | `-name`, `-port` (leer: kein Schalter) | `launcher.ini` (`name`, `port`) |
+| Network | Haken "Open a game lobby right away", Adresse zum Beitreten | `-host`, `-join` | nirgends |
 
 - Die Werte aus `gruntz.ini` und `options.ini` gehen nicht auf die Kommandozeile. Im Hintergrundmodus der Engine (`-background`, `-shot`, `-quit`, `-script`, `-headless`) liest sie beide Dateien nicht; dann nimmt der letzte Haken Anzeige und Intro als Schalter mit. Lautstärke, Scrollen und Battlez haben keinen Schalter und gelten dort mit ihren Vorgaben.
 - `-solve` geht nur mit Level oder Befehlsstand mit. Ein ungültiger Wert (auch ein Anführungszeichen) startet nicht, die Meldung steht unter dem Ordnerfeld.

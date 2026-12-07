@@ -9,7 +9,7 @@ Stand 06.12.2026. Spiellogik in `engine/game/game_battle.inc` (eingebunden in `G
 
 ## Regeln (belegt)
 
-**Teams und Start.** Jede Karte hat vier Teams (Forts 0 bis 3, Warlords KING, NAPOLEAN, PATTON, VIKING, Farben ORANGE, GREEN, BLUE, RED). Platz 0 ist der Mensch, die Plätze 1 bis 3 sind None, Computer (easy), Computer (normal) oder Computer (difficult); mindestens ein Gegner (Dialog "Battlez Setup", `FUN_00414d10`). Jedes Team beginnt mit einem Grunt ohne Werkzeug auf jedem eigenen Erschaffungspunkt, höchstens MaxGruntz (Standard 8, Obergrenze 15; die Karten haben 4 bis 6 Pads je Team, Training 1 bis 2). Der Brunnen und die Öfen beginnen leer (`StartingGruntz = 0`).
+**Teams und Start.** Jede Karte hat vier Teams (Forts 0 bis 3, Warlords KING, NAPOLEAN, PATTON, VIKING, Farben ORANGE, GREEN, BLUE, RED). Im Einzelspiel ist Platz 0 der Mensch, die Plätze 1 bis 3 sind None, Computer (easy), Computer (normal) oder Computer (difficult); mindestens ein Gegner (Dialog "Battlez Setup", `FUN_00414d10`). Im Netzspiel kann jeder Platz ein Mensch sein (`docs/module-netz.md`); das Partieende mit mehreren Menschen steht dort. Jedes Team beginnt mit einem Grunt ohne Werkzeug auf jedem eigenen Erschaffungspunkt, höchstens MaxGruntz (Standard 8, Obergrenze 15; die Karten haben 4 bis 6 Pads je Team, Training 1 bis 2). Der Brunnen und die Öfen beginnen leer (`StartingGruntz = 0`).
 
 **Goo und Grunts.** Der Brunnen steigt alle 600 ms um 1 (`TimePerGoo`), bei 100 backt ein Grunt in 5000 ms (`GruntOvenDelay` 200 ms mal 25 Schritte) im ersten freien Ofen, der Brunnen beginnt von vorn. Der Mensch zieht den fertigen Grunt aus dem Ofen auf ein eigenes Pad. Es gibt fünf Öfen; sind alle voll, bleibt der Brunnen voll, bis einer frei wird.
 
@@ -44,7 +44,7 @@ Einzelspieler BATTLEZ listet die Karten aus `GAME/BATTLEZ` (Übung zuerst, dann 
 
 ## Offen
 
-- Mehrspieler über das Netz (DirectPlay mit Lockstep und Out-of-Sync-Prüfung im Original, Verbindungsarten Serial, Modem, TcpIp, Ipx): Karte 3440. Die Spiellogik ist deterministisch (feste Schritte, eigener Zufallsgenerator), also ist Lockstep über Befehle der richtige Weg.
+- Mehrspieler über das Netz ist mit eigenem Lockstep über TCP umgesetzt (Karte 3440, `docs/module-netz.md`). Das Original nutzt DirectPlay (Verbindungsarten Serial, Modem, TcpIp, Ipx).
 - Werte am Original auf XP-Testrechner messen: Dauer der Ausgangs-Animation, GuardPoint-Wirkung, Rollenverteilung der KI, Ziegelfarben in der Grunt-Maschine.
 - `Team+0x20` und `Team+0x2c` der Exe (Bedeutung widersprüchlich bzw. nicht gefunden): wann ein Team ohne Fortverlust ausscheidet.
 - Speichern und Laden einer Battlez-Partie: der Spielstand trägt das Setup (Gegner, MaxGruntz) noch nicht.

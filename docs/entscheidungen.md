@@ -2,6 +2,21 @@
 
 Entscheidungen, die beim Bauen selbst getroffen wurden, mit Begründung. Neueste oben. Wer eine anders haben will, ändert sie; sie sind alle umkehrbar.
 
+## Mehrspieler über das Netz (07.12.2026, Karte 3440)
+
+| Entscheidung | Begründung |
+|---|---|
+| Kein Netzspiel mit dem Original: eigenes Lockstep über TCP statt DirectPlay | DirectPlay ist abgekündigt, sein Protokoll und das Spielprotokoll darüber sind nicht beschrieben; Kompatibilität ist nicht Ziel. Übertragen werden nur Befehle, das Spiel ist deterministisch |
+| Stern um den Host: er ordnet die Befehle in Züge, alle rechnen dieselben Züge | Einfacher als jeder mit jedem, nur der Host braucht einen offenen Port. Preis: geht der Host, endet die Partie für alle |
+| Zug 100 ms, der Host höchstens 2 s voraus, Port 28800 | Im LAN kaum zu spüren, hält Pakete klein; die Werte sind nicht auf einer echten Leitung erprobt |
+| Nach jedem Zug Prüfsumme an den Host, bei Abweichung Ende der Partie ohne Reparatur | Ein auseinandergelaufenes Spiel weiterzuspielen hilft niemandem |
+| Die Karte muss im eigenen Archiv liegen und byteidentisch sein, eigene Karten stehen nicht zur Wahl | Vom Gegenüber wird nichts auf die Platte geschrieben |
+| Eine Partie mit mehreren Menschen endet, wenn kein Mensch oder höchstens ein Team übrig ist; wer ausscheidet, schaut zu | Das Original ist dazu nicht beobachtet. Vermutet |
+| Wer geht oder die Verbindung verliert, dessen Team gibt auf: seine Gruntz sprengen sich | Wie beim eroberten Fort; herrenlose Gruntz blieben sonst stehen |
+| Keine Pause, kein Speichern, kein Neustart, kein Destruct, keine Hilfebücher im Netzspiel; die Knöpfe bleiben gezeichnet | Alles davon hielte die anderen an oder ließe die Stände auseinanderlaufen. Eine gemeinsame Pause wäre ein eigener Befehl |
+| HOST und JOIN als eigene Menüseiten mit Textfeldern; Klick auf einen Platz schaltet ihn weiter bzw. wirft den Spieler raus; kein Spielname | Das Original nutzt Windows-Dialoge. Ohne Spielsuche braucht es keinen Spielnamen |
+| Im Hintergrundmodus lauscht der Host nur auf 127.0.0.1 | Sonst fragt die Windows-Firewall mit einem Dialog nach |
+
 ## Nacht vom 06. auf den 07.12.2026
 
 | Entscheidung | Begründung |
