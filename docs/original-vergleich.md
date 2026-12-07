@@ -73,16 +73,17 @@ Das vierte Warpstein-Teil ist beim Levelstart nie zu sehen, seine Lage ist ungep
 
 | Ursache | Level | Zahlen |
 |---|---|---|
-| Die Hintergrundebene zieht im Original bei stehender Kamera nach links (rund 16 Pixel je Sekunde, in 13 und 18 durch reine Verschiebung deckungsgleich); die Engine bewegt sie nur mit der Kamera, und auch ihre Lage passt nicht | 13, 15, 17, 18 | 13: 98,85 %. 15, 17, 18: über 15 % ausgeblendet |
+| Die Hintergrundebene zieht im Original bei stehender Kamera nach links (rund 16 Pixel je Sekunde, in 13 und 18 durch reine Verschiebung deckungsgleich); die Engine bewegt sie nur mit der Kamera. Die Startlage passt auch nicht; ob das nur die Phase der Eigenbewegung ist: offen | 13, 15, 17, 18 | 13: 98,85 %. 15, 17, 18: über 15 % ausgeblendet |
 | Nur das Verfahren: Ziehende Wolkenschatten bedecken mehr als 15 % des Bilds. Die Engine bewegt sie gleich (rund 60 Pixel je Sekunde), 99,82 % der übrigen Pixel stimmen | 28 | 21,3 % ausgeblendet |
 
 **Level 14 zählt, obwohl derselbe Hintergrundfehler dort vorliegt:** Die bewegte Fläche (14,2 %, davon 12,0 % in der Engine still) liegt knapp unter der Grenze und wird deshalb nicht verglichen.
 
-Für 15, 17, 18 und 28 reicht das jetzige Verfahren auch bei richtiger Engine nicht. Möglich wäre, wandernde Flächen im selben Zeitpunkt zu vergleichen statt auszublenden; das wäre strenger, nicht lockerer, und ist offen.
+Mit den jetzigen Regeln sind höchstens 32 von 36 erreichbar: Die Maske kommt aus den Bildern des Originals, 15, 17, 18 und 28 bleiben also über 15 %, auch bei richtiger Engine. Nur 13 kann noch dazukommen. Möglich wäre, wandernde Flächen im selben Zeitpunkt zu vergleichen statt auszublenden; das wäre strenger, nicht lockerer, und ist offen.
 
 ### Vom Versuchsaufbau oder ungeprüft, keine Fehler
 
 - Im Level steht nach dem Ladebildschirm noch einmal "Click a mouse button ..." (blinkend), erst danach kommen Gruntz und Musik. Die Engine startet beides sofort. Ob das am nie aktiven Fenster liegt, ist offen.
 - Der zweite Wert "mit Gruntz" im Testprotokoll ist zeitlich nicht abgeglichen (Engine 9 s, Original rund 17 s nach Levelstart). In den meisten Leveln stimmen trotzdem über 99 %, also stehen die eigenen Gruntz an derselben Stelle. In den Trainingsleveln liegt dort die Tafel mit dem Hilfetext.
 - Die Pfeiltasten haben die Kamera des Originals im Versuchsaufbau nicht bewegt (Maus am Bildrand schon); nicht als Befund gewertet.
+- Eigene Level und Battlez-Karten haben in der Engine die Musik der ersten Stufe ihres Gebiets, seit der Korrektur also `INTRO0` statt `INTRO1`. Die Exe wählt dort anscheinend zufällig (`FUN_004da230`); nicht geprüft.
 - Stufe 3 (kurze Anfänge) und Stufe 4 (Endwerte) sind nicht begonnen.
