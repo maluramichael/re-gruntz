@@ -9,7 +9,8 @@ Ergänzung zu [loesungsweg.md](loesungsweg.md) und [durchspielen.md](durchspiele
 | 19 | gewonnen (direkt gestartet) | `23_level19.route` |
 | 20 | gewonnen | `24_level20.route` |
 | 21, 22 | offen: angefahren, siehe [durchspielen.md](durchspielen.md) | |
-| 23 bis 32 | offen: nicht angefangen | |
+| 23 | offen: nur Schritt 1 angefahren | |
+| 24 bis 32 | offen: nicht angefangen | |
 
 ## Level 20
 

@@ -69,7 +69,7 @@ Das belegt "gewinnbar", nicht "so spielt man es": Die Wege enthalten Umwege und 
 
 23 von 36 Leveln gewonnen. Davon 21 am Stück vom Hauptmenü an (Training 1 bis Level 17), Level 19 direkt gestartet (für 18 fehlt die Route), Level 20 danach wieder über die Menüs. Ein direkter Start ist eine Hilfe im Sinn von Handbuch 30, weil die Level davor fehlen.
 
-Zu keinem offenen Level ist ein Fehler der Engine belegt. Die Level 23 bis 32 wurden zuletzt nicht angefahren. Die Gründe beschreiben, wo der Wegsucher oder die Fahrt nach Komplettlösung stehen blieb; ob dahinter ein Fehler steckt, ist damit nicht ausgeschlossen. Mehr je Level in [loesungsweg.md](loesungsweg.md).
+Zu keinem offenen Level ist ein Fehler der Engine belegt. Die Level 24 bis 32 wurden zuletzt nicht angefahren. Die Gründe beschreiben, wo der Wegsucher oder die Fahrt nach Komplettlösung stehen blieb; ob dahinter ein Fehler steckt, ist damit nicht ausgeschlossen. Mehr je Level in [loesungsweg.md](loesungsweg.md).
 
 | Level | Stand | Route |
 |---|---|---|
@@ -99,7 +99,7 @@ Zu keinem offenen Level ist ein Fehler der Engine belegt. Die Level 23 bis 32 wu
 | Level 20 | gewonnen | `24_level20.route` |
 | Level 21 | offen: Bis Schritt 16 (alle drei Gruntz auf den Kontrollpunktschaltern). Die zwei Gauntletz-Verteidiger danach überlebt unsere Gruppe nicht, vorbei kam sie auch nicht. | |
 | Level 22 | offen: Bis Schritt 3. In Schritt 4 überleben Keule und Strohhalm den Schwert-Objektwächter (54,38) nicht beide. | |
-| Level 23 | offen: Zeitbomben-Grunt im Nordosten, Toob-Grunt im Westen. Zeitbomben legen und weglaufen kann der Wegsucher nicht. | |
+| Level 23 | offen: Nach der Komplettlösung nur Schritt 1 angefahren (Bombengruntz weggelockt, Toob liegt frei). Der Ziegel (2,32) oben links ist noch nicht gesprengt, der Rest nicht gefahren. Zwischenstand `.local/work3544/23.p`. | |
 | Level 24 | offen: Pfeillabyrinth und Küchenschleim am Start geschafft (bis zum Grunt mit Steinen, 55,51). Danach Takt mit 57 Gefahren; laut Hilfebuch 13,26 zwei gebackene Gruntz vor dem blauen Wurmloch. | |
 | Level 25 | offen: Ein gebackener Grunt mit Dreirad (33,51). | |
 | Level 26 | offen: Zeitbomben-Grunt (31,12), zweiter Grunt unbewaffnet. | |
