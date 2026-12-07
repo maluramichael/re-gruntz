@@ -42,6 +42,7 @@ struct FlagObj {
 bool battle = false;
 bool battle_started = false;
 bool battle_over = false;
+int battle_winner = -1;  // Team, das übrig ist, -1: niemand bzw. noch offen
 BattleTeam bt[4];
 std::vector<BattlePointObj> waypoints;
 std::vector<BattlePointObj> guardpoints;
@@ -101,11 +102,14 @@ void start_battle(const Game::BattleSetup& s) {
     if (!battle) return;
     battle_started = true;
     battle_over = false;
+    battle_winner = -1;
     for (int t = 0; t < 4; ++t) {
+        selection[t].clear();
+        for (std::string& slot : slots[t]) slot.clear();
         BattleTeam& b = bt[t];
         b = BattleTeam{};
         b.in_game = s.active[t];
-        b.difficulty = t == 0 ? -1 : s.difficulty[t];
+        b.difficulty = std::max(-1, std::min(2, s.difficulty[t]));  // -1 Mensch, auf jedem Platz
         b.max_gruntz = std::max(1, std::min(15, s.max_gruntz[t]));
         b.next_goo = now + kTimePerGoo;
         b.next_item = now + kTimePerResource;
@@ -161,9 +165,9 @@ void battle_give_machine_item(int team) {
     const ItemType type = item_type(item);
     const int row = type == ItemType::Tool ? 0 : type == ItemType::Toy ? 1 : 2;
     for (int s = 0; s < 4; ++s)
-        if (slots[row * 4 + s].empty()) {
-            slots[row * 4 + s] = item;
-            slot_time[row * 4 + s] = now;
+        if (slots[team][row * 4 + s].empty()) {
+            slots[team][row * 4 + s] = item;
+            slot_time[team][row * 4 + s] = now;
             ++bt[team].tools;  // Statistik "Toolz/Toyz" zählt gefundene oder ausgegebene Gegenstände
             if (type == ItemType::Toy) {
                 --bt[team].tools;
@@ -218,7 +222,11 @@ void battle_tick() {
             if (b.oven_done[i] && now >= b.oven_done[i]) {
                 b.oven_done[i] = 0;
                 ovens[t][i] = true;
-                if (t == 0) sound("GAME/SOUNDZ/COOKINGCOMPLETE", 0, 0);
+                if (b.difficulty < 0) {
+                    const size_t first = events.size();
+                    sound("GAME/SOUNDZ/COOKINGCOMPLETE", 0, 0);
+                    private_since(first, t);
+                }
             }
         if (b.difficulty < 0) {
             if (now >= b.next_item) {
@@ -300,33 +308,50 @@ void battle_exit(int32_t grunt_id) {
         }
     check_lost();
 }
-// Sieg: kein anderes Team im Spiel ist übrig; Niederlage: das Fort des Menschen ist gefallen (3 s Verzögerung).
+// Ende der Partie: kein Mensch oder höchstens ein Team ist übrig (3 s Verzögerung). Im Einzelspiel wie bisher: Sieg,
+// wenn kein Computer mehr da ist, Niederlage, wenn das Fort des Menschen fällt.
 void battle_check_end() {
     if (battle_over || state != GameState::Running) return;
-    int human = -1, others = 0;
+    int alive = 0, humans = 0, last = -1;
     for (int t = 0; t < 4; ++t) {
         if (!bt[t].in_game || bt[t].defeated) continue;
-        if (bt[t].difficulty < 0)
-            human = t;
-        else
-            ++others;
+        ++alive;
+        last = t;
+        if (bt[t].difficulty < 0) ++humans;
     }
-    if (human >= 0 && others > 0) return;
+    if (humans > 0 && alive > 1) return;
     battle_over = true;
-    schedule(kBattleEndDelay, Task{TaskKind::BattleEnd, 0, 0, {}, human >= 0 ? 1 : 2});
+    battle_winner = alive == 1 ? last : -1;
+    schedule(kBattleEndDelay, Task{TaskKind::BattleEnd, 0, 0, {}, 0});
 }
-void battle_end(int32_t won) {
+void battle_end() {
     if (state != GameState::Running) return;
-    state = won == 1 ? GameState::Won : GameState::Lost;
-    push_event(won == 1 ? GameEventKind::Won : GameEventKind::Lost, 0, 0);
+    // Internes Ergebnis: hat ein Mensch gewonnen? Was der lokale Spieler sieht, sagt Game::state().
+    const bool won = battle_winner >= 0 && bt[battle_winner].difficulty < 0;
+    state = won ? GameState::Won : GameState::Lost;
+    push_event(won ? GameEventKind::Won : GameEventKind::Lost, 0, 0);
 }
-// Niederlage auch ohne Fort-Verlust: keine Gruntz mehr und keine in den Öfen (FUN_0047c2a0, Fall 4).
+// Ausscheiden auch ohne Fort-Verlust: keine Gruntz mehr und keine in den Öfen (FUN_0047c2a0, Fall 4).
 void battle_check_no_grunts() {
-    if (battle_over || !battle_started || bt[0].defeated) return;
-    if (alive_count(0) == 0 && oven_count(0) == 0) {
-        battle_over = true;
-        schedule(kBattleEndDelay, Task{TaskKind::BattleEnd, 0, 0, {}, 2});
+    if (battle_over || !battle_started) return;
+    bool out = false;
+    for (int t = 0; t < 4; ++t) {
+        if (!human(t) || bt[t].defeated || alive_count(t) != 0 || oven_count(t) != 0) continue;
+        bt[t].defeated = true;
+        out = true;
     }
+    if (out) battle_check_end();
+}
+// Ein Spieler gibt auf (Netzspiel): seine Gruntz sprengen sich, sein Team scheidet aus.
+bool resign(int team) {
+    if (!battle || !battle_started || battle_over || state != GameState::Running) return false;
+    if (!bt[team].in_game || bt[team].defeated) return false;
+    bt[team].defeated = true;
+    selection[team].clear();
+    for (Grunt& g : grunts)
+        if (g.team == team && g.alive() && !g.exiting) explode(g);
+    battle_check_end();
+    return true;
 }
 
 // Computergegner (FUN_00426750): Verteidiger laufen die WayPoints ihres Teams ab, Angreifer marschieren zum Fort
@@ -390,5 +415,5 @@ void time_up() {
     if (!time_limit_end || now < time_limit_end || state != GameState::Running) return;
     time_limit_end = 0;
     for (Grunt& g : grunts)
-        if (g.team == 0 && g.alive() && !g.exiting) explode(g);
+        if (human(g.team) && g.alive() && !g.exiting) explode(g);
 }

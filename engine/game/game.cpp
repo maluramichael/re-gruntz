@@ -562,20 +562,29 @@ struct Game::Impl {
     std::vector<TilePos> red_pyramids;
     std::set<int32_t> toob_spikes;  // Kachelindex der ToobSpikez
     std::set<int32_t> crumbling;
-    std::vector<int32_t> selection;
-    std::vector<GameCommand> commands;  // Befehle des Spielers (Speichern, Karte 3262)
-    void log_command(GameCommand::Kind k, int32_t a = 0, int32_t b = 0, int32_t c = 0, int32_t d = 0,
-                     bool add = false) {
-        GameCommand g;
-        g.time_ms = now;
-        g.kind = k;
-        g.a = a;
-        g.b = b;
-        g.c = c;
-        g.d = d;
-        g.add = add;
-        commands.push_back(g);
+    // Mehrspieler (Karte 3440): Auswahl je Team. actor ist das Team des Befehls, der gerade läuft; die Spiellogik kennt
+    // kein lokales Team (das steht nur in Game und dient der Anzeige).
+    std::vector<int32_t> selection[4];
+    int actor = 0;
+    std::vector<int32_t>& sel() { return selection[actor]; }
+    void unselect(int32_t id) {
+        for (std::vector<int32_t>& v : selection) v.erase(std::remove(v.begin(), v.end(), id), v.end());
     }
+    // Spielt ein Mensch dieses Team? Spielregel, auf allen Rechnern gleich.
+    bool human(int team) const {
+        if (!battle || !battle_started) return team == 0;
+        return team >= 0 && team < 4 && bt[team].in_game && bt[team].difficulty < 0;
+    }
+    bool commandable(int32_t id, int team) const {
+        const Grunt* g = find_grunt(id);
+        return g && g->team == team && g->alive() && !g->exiting;
+    }
+    bool own_pad(TilePos p, int team) const {
+        for (const CreationPointObj& c : creation_points)
+            if (c.tile == p && c.team == team) return true;
+        return false;
+    }
+    std::vector<GameCommand> commands;  // Befehle der Spieler (Speichern, Karte 3262)
     int32_t next_item_id = 1;
     // Zeit und Aufgaben
     uint32_t now = 0;
@@ -597,12 +606,13 @@ struct Game::Impl {
     bool has_secret_switch = false, has_secret_teleporter = false;
     bool found_secret_switch = false, found_secret_teleporter = false;
     bool destructing = false;  // Destruct gedrückt: verloren erst, wenn der König gesprungen ist
-    // Grunt-Maschine des Spielers (TeamController): Megaphon-Gegenstände in Reihenfolge, 3 Reihen zu 4 Plätzen
+    // Grunt-Maschine je Team (TeamController): Megaphon-Gegenstände in Reihenfolge, 3 Reihen zu 4 Plätzen
     // (Werkzeuge, Spielzeuge, Rest).
     std::multimap<int32_t, std::string> megaphone_items;
     bool warpstone_lost = false;
-    std::string slots[12];
-    uint32_t slot_time[12] = {};  // Levelzeit, zu der der Gegenstand in den Platz kam (Seitenleiste lässt ihn fallen)
+    std::string slots[4][12];
+    uint32_t slot_time[4][12] =
+        {};  // Levelzeit, zu der der Gegenstand in den Platz kam (Seitenleiste lässt ihn fallen)
     // Archivwissen
     std::set<std::string> wav_paths;
     std::map<std::string, std::string> item_images;
@@ -678,6 +688,15 @@ struct Game::Impl {
         push_event(GameEventKind::Voice, x, y, g.id).sound = path;
     }
     void voice(const Grunt& g, const VoiceSet& v) { voice(g, v.prefix, v.variants); }
+    void private_since(size_t first, int team) {
+        for (size_t i = first; i < events.size(); ++i) events[i].only_team = team;
+    }
+    // Antwort auf einen Befehl: nur der Befehlende hört sie (der Zufall wird auf allen Rechnern gezogen).
+    void reply(const Grunt& g, const VoiceSet& v) {
+        const size_t first = events.size();
+        voice(g, v);
+        private_since(first, actor);
+    }
     // ATTRIBUTEZ [GruntPercent] G8 (item): beim Werkzeugeinsatz spricht der Grunt nur jedes zweite Mal
     // (Bombe und Flügel immer, Exe 0x51b291).
     void item_voice(const Grunt& g, const std::string& base, const std::vector<const char*>& variants) {
@@ -872,10 +891,10 @@ struct Game::Impl {
         if ((tr & kTraitWater) && !is_water_tool(g.tool)) return false;
         const bool flies = g.tool == "WINGZ" && g.flight > 0 && (tr & kTraitFly);
         if ((tr & (kTraitDeath | kTraitHole)) && !flies) {
-            if (!(is_goal && g.team == 0)) return false;
+            if (!(is_goal && human(g.team))) return false;
         }
         if (tr & (kTraitPain | kTraitArrow)) {
-            if (g.team != 0) return false;
+            if (!human(g.team)) return false;
             extra = 20000;
         }
         const int32_t o = occ[size_t(index(p))];
@@ -1021,8 +1040,8 @@ struct Game::Impl {
 
     // Spielhilfe "Bombz" und "Bomberz": der eigene Bomben-Grunt zündet auf den Befehl hin, ein Bomber sobald er
     // jemanden spürt, beide dort, wo sie stehen. Andere Gegnertypen mit Bombe zünden erst neben dem Ziel.
-    static bool lights_at_once(const Grunt& g) {
-        return g.tool == "BOMB" && (g.ai == "Bomber" || (g.team == 0 && g.ai.empty()));
+    bool lights_at_once(const Grunt& g) const {
+        return g.tool == "BOMB" && (g.ai == "Bomber" || (human(g.team) && g.ai.empty()));
     }
     bool continue_walk(Grunt& g) {
         TilePos target = g.walk_target;
@@ -1163,7 +1182,7 @@ struct Game::Impl {
             // Hilfebücher sind für den Spieler (Level 4: ein Gegner hob sonst eines auf und das Spiel hielt an). Der
             // Warpstein-Träger nimmt kein Werkzeug, sonst wäre der Stein weg (Spielhilfe: er kann ihn nur tragen;
             // dass er darüber läuft, ist vermutet).
-            if (it.help && g.team != 0) continue;
+            if (it.help && !human(g.team)) continue;
             if (starts_with(g.tool, "WARPSTONE") && item_type(it.item) == ItemType::Tool) continue;
             if (it.help)
                 pickup_help(g, it);
@@ -1175,7 +1194,7 @@ struct Game::Impl {
             if (s.tile == p) press_switch(s, &g);
         if (!g.alive()) return true;
         if (check_wormholes(g, p)) return true;
-        if (g.team == 0)
+        if (human(g.team))
             for (VoiceTriggerObj& v : voice_triggers) {
                 const int dx = p.x - v.tile.x, dy = p.y - v.tile.y;
                 if (v.spoken || (dx == 0 && dy == 0) || dx < -v.left || dx > v.right || dy < -v.top || dy > v.bottom)
@@ -1552,7 +1571,7 @@ struct Game::Impl {
         g.dying = true;
         g.death_kind = kind == "DEATH" ? "" : kind;
         set_action(g, GruntAction::Death);
-        selection.erase(std::remove(selection.begin(), selection.end(), g.id), selection.end());
+        unselect(g.id);
         push_event(GameEventKind::Death, g.death_x, g.death_y, g.id).detail = kind;
         Task t{TaskKind::DeathDone, g.id, g.gen, {}, 0};
         schedule(duration ? duration : death_time(kind), t);
@@ -1691,8 +1710,8 @@ struct Game::Impl {
                     g.spell = it.spell;
                 } else if (it.item == "STOPWATCH") {
                     add_time(kStopwatchMs);
-                } else if (it.item == "MEGAPHONEZ" && g.team == 0) {
-                    schedule(kMegaphoneDelay, Task{TaskKind::Megaphone, 0, 0, {}, 0});
+                } else if (it.item == "MEGAPHONEZ" && human(g.team)) {
+                    schedule(kMegaphoneDelay, Task{TaskKind::Megaphone, g.team, 0, {}, 0});
                 } else if (it.item == "HEALTH1")
                     g.health = std::min(20, g.health + 5);
                 else if (it.item == "HEALTH2")
@@ -1732,16 +1751,16 @@ struct Game::Impl {
     std::string next_megaphone_item() const {
         return megaphone_items.empty() ? std::string() : megaphone_items.begin()->second;
     }
-    void megaphone() {
-        if (megaphone_items.empty()) return;
+    void megaphone(int team) {
+        if (megaphone_items.empty() || team < 0 || team > 3) return;
         const std::string item = megaphone_items.begin()->second;
         megaphone_items.erase(megaphone_items.begin());
         const ItemType type = item_type(item);
         const int row = type == ItemType::Tool ? 0 : type == ItemType::Toy ? 1 : 2;
         for (int s = 0; s < 4; ++s)
-            if (slots[row * 4 + s].empty()) {
-                slots[row * 4 + s] = item;
-                slot_time[row * 4 + s] = now;
+            if (slots[team][row * 4 + s].empty()) {
+                slots[team][row * 4 + s] = item;
+                slot_time[team][row * 4 + s] = now;
                 return;
             }
     }
@@ -1753,6 +1772,7 @@ struct Game::Impl {
         e.detail = std::to_string(it.help_text);
         e.animation = "GRUNTZ/ANIZ/PICKUPS/HELPBOX";
         e.images = "GRUNTZ/IMAGEZ/PICKUPS";
+        e.only_team = g.team;
         voice(g, "VOICES/PICKUPZ/HELPBOOKPICKUPA", {});
         schedule_grunt(g, kHelpDelay, TaskKind::FinishPickup);
     }
@@ -1859,16 +1879,16 @@ struct Game::Impl {
     }
     // Spielhilfe "Toolz": Zauberstab und Warpstein taugen nicht zum Angriff. Gilt hier für die Gruntz des Spielers;
     // Computergegner schlagen damit weiter zu (Schaden 0, Dizgruntled).
-    static bool harmless(const Grunt& g) {
-        if (g.team != 0 || !g.ai.empty()) return false;
+    bool harmless(const Grunt& g) const {
+        if (!human(g.team) || !g.ai.empty()) return false;
         const std::string tool = combat_tool(g);
         return tool == "WAND" || starts_with(tool, "WARPSTONE");
     }
     // Siehe Game::can_act.
     bool can_act(const Grunt& g, TilePos p, Game::Aim aim) {
-        if (state != GameState::Running || g.team != 0 || !g.alive() || g.exiting || !valid(p)) return false;
+        if (state != GameState::Running || !g.alive() || g.exiting || !valid(p)) return false;
         const Grunt* o = grunt_on(p);
-        const bool enemy = o && o->team != 0 && o->alive() && o->powerup != "GHOST";
+        const bool enemy = o && o->team != g.team && o->alive() && o->powerup != "GHOST";
         if (aim == Game::Aim::Toy) {
             if (g.toy.empty() || g.toy == "SCROLL") return false;
             if (p == g.tile) return !busy(g);  // selbst spielen (Dizgruntled InputController.useDragItem)
@@ -2072,7 +2092,7 @@ struct Game::Impl {
         g.tile = target;
         set_action(g, GruntAction::Entrance);
         g.entrance_kind = "ONE";
-        if (g.team == 0) voice(g, voices_entry());
+        if (human(g.team)) voice(g, voices_entry());
         schedule_grunt(g, kTeleportSquash, TaskKind::FinishTeleport, target);
     }
     void finish_teleport(Grunt& g, TilePos target) {
@@ -2411,7 +2431,7 @@ struct Game::Impl {
                             p.y - kDropHeight * (1.0 - std::min(1.0, double(now - p.start) / kDropFall)));
         if (d.cooldown > now) return;
         for (Grunt& g : grunts) {
-            if (!g.alive() || g.team != 0) continue;
+            if (!g.alive() || !human(g.team)) continue;
             int32_t gx, gy;
             position(g, gx, gy);
             if (std::hypot(gx - x, gy - y) > 50) continue;  // TRIGGER_DISTANCE
@@ -2555,12 +2575,14 @@ struct Game::Impl {
         // Spielhilfe "Spyz": der eigene Spion sieht, was in der Kiste ist. Wie das Original es zeigt, ist nicht belegt;
         // hier steht das kleine Symbol des Spielzeugs über der Kiste, bis sie weg ist.
         remove_visual(it.peek);
-        if (team != 0 || it.toy.empty()) return;
+        if (!human(team) || it.toy.empty()) return;
         char image[80];
         std::snprintf(image, sizeof(image), "GAME/IMAGEZ/STATUSBAR/TABZ/STATZTAB/SMALLICONZ/FRAME%03d",
                       int(pickup_index(it.toy)));
         int none = -1;
+        const size_t first = object_changes.size();
         replace_visual(none, it.peek, tile_center(it.tile.x), tile_center(it.tile.y) - 24, image, "", "", 2);
+        for (size_t i = first; i < object_changes.size(); ++i) object_changes[i].only_team = team;
     }
     // ToolController.finishWand: Zauber des Stabs, kostet 5 Lebenspunkte.
     void finish_wand(Grunt& g) {
@@ -2988,7 +3010,7 @@ struct Game::Impl {
     // Spielhilfe "Conversion": der Bekehrte gehört auf Dauer dem Spieler des Bekehrers. Er handelt nicht mehr nach
     // seinem Gegnertyp; bekehrt ein Computergegner, übernimmt der Grunt dessen Typ (vermutet).
     void convert(Grunt& e, const Grunt& by) {
-        const bool lost = e.team == 0;
+        const bool lost = human(e.team);
         if (lost && !battle && starts_with(e.tool, "WARPSTONE")) warpstone_lost = true;
         const bool stopped = stop_hit_toy(e);
         e.team = by.team;
@@ -3008,7 +3030,7 @@ struct Game::Impl {
             if (!e.ai.empty()) schedule_grunt(e, kThinkDelay, TaskKind::Think);
         }
         if (lost) {
-            selection.erase(std::remove(selection.begin(), selection.end(), e.id), selection.end());
+            unselect(e.id);
             check_lost();
         }
     }
@@ -3101,7 +3123,7 @@ struct Game::Impl {
             set_action(e, GruntAction::Struck, 1);
             const Grunt* by = find_grunt(by_id);
             if (!e.ai.empty() && by && by->alive()) e.follow_id = by_id;
-            if (e.team == 0 && !e.walking && by && by->alive() && !harmless(e)) {
+            if (human(e.team) && !e.walking && by && by->alive() && !harmless(e)) {
                 e.walking = true;
                 e.enemy_id = by->id;
                 e.walk_target = by->tile;
@@ -3482,7 +3504,7 @@ struct Game::Impl {
             g.exiting = true;
             set_action(g, GruntAction::Exit);
         }
-        selection.clear();
+        for (std::vector<int32_t>& v : selection) v.clear();
         schedule(kTinkleDelay, Task{TaskKind::Tinkle, 0, 0, by.tile, 0});
         schedule(kWinDelay, Task{TaskKind::WinDone, 0, 0, {}, 0});
     }
@@ -3596,7 +3618,7 @@ struct Game::Impl {
                 sound("GAME/SOUNDZ/FINISHLEVEL", tile_center(t.pos.x), tile_center(t.pos.y));
                 return;
             case TaskKind::Megaphone:
-                megaphone();
+                megaphone(t.owner);
                 return;
             case TaskKind::ProjectileImpact:
                 projectile_impact(t.owner);
@@ -3621,7 +3643,7 @@ struct Game::Impl {
                 battle_exit(t.owner);
                 return;
             case TaskKind::BattleEnd:
-                battle_end(t.value);
+                battle_end();
                 return;
             case TaskKind::TimeUp:
                 time_up();
@@ -4278,33 +4300,54 @@ void Game::load(const GameData& data, const WwdLevel& level, int quest_level) {
     impl_->load(data, level, quest_level);
 }
 
+bool Game::begin_command(GameCommand::Kind kind, int32_t a, int32_t b, int32_t c, int32_t d, bool add) {
+    GameCommand g;
+    g.time_ms = impl_->now;
+    g.kind = kind;
+    g.a = a;
+    g.b = b;
+    g.c = c;
+    g.d = d;
+    g.add = add;
+    g.team = uint8_t(applying_ ? impl_->actor : local_team_);
+    if (sink_ && !applying_) {
+        sink_(g);
+        return false;
+    }
+    impl_->actor = g.team;
+    impl_->commands.push_back(g);
+    return true;
+}
+
 bool Game::select(int32_t id, bool add) {
     Impl& m = *impl_;
-    m.log_command(GameCommand::Kind::Select, id, 0, 0, 0, add);
-    const Grunt* g = m.find_grunt(id);
-    if (!g || g->team != 0 || !g->alive() || g->exiting) return false;
-    if (!add) m.selection.clear();
-    if (std::find(m.selection.begin(), m.selection.end(), id) == m.selection.end()) m.selection.push_back(id);
-    m.voice(*g, voices_select());
+    if (!begin_command(GameCommand::Kind::Select, id, 0, 0, 0, add)) return m.commandable(id, local_team_);
+    if (!m.commandable(id, m.actor)) return false;
+    if (!add) m.sel().clear();
+    if (std::find(m.sel().begin(), m.sel().end(), id) == m.sel().end()) m.sel().push_back(id);
+    m.reply(*m.find_grunt(id), voices_select());
     return true;
 }
 
 bool Game::deselect(int32_t id) {
     Impl& m = *impl_;
-    m.log_command(GameCommand::Kind::Deselect, id);
-    const auto it = std::find(m.selection.begin(), m.selection.end(), id);
-    if (it == m.selection.end()) return false;
-    m.selection.erase(it);
+    if (!begin_command(GameCommand::Kind::Deselect, id)) {
+        const std::vector<int32_t>& own = m.selection[local_team_];
+        return std::find(own.begin(), own.end(), id) != own.end();
+    }
+    const auto it = std::find(m.sel().begin(), m.sel().end(), id);
+    if (it == m.sel().end()) return false;
+    m.sel().erase(it);
     return true;
 }
 
 bool Game::stop_selection() {
     Impl& m = *impl_;
-    m.log_command(GameCommand::Kind::Stop);
+    if (!begin_command(GameCommand::Kind::Stop)) return !m.selection[local_team_].empty();
     bool any = false;
-    for (const int32_t id : m.selection) {
+    for (const int32_t id : m.sel()) {
+        if (!m.commandable(id, m.actor)) continue;
         Grunt* g = m.find_grunt(id);
-        if (!g || !g->alive() || g->exiting) continue;
         g->walking = false;
         g->enemy_id = 0;
         g->walk_retries = 0;
@@ -4316,9 +4359,10 @@ bool Game::stop_selection() {
 
 bool Game::discard_slot(int slot) {
     Impl& m = *impl_;
-    m.log_command(GameCommand::Kind::Shred, slot);
-    if (slot < 0 || slot >= 12 || m.slots[slot].empty()) return false;
-    m.slots[slot].clear();
+    if (!begin_command(GameCommand::Kind::Shred, slot))
+        return slot >= 0 && slot < 12 && !m.slots[local_team_][slot].empty();
+    if (slot < 0 || slot >= 12 || m.slots[m.actor][slot].empty()) return false;
+    m.slots[m.actor][slot].clear();
     return true;
 }
 
@@ -4326,7 +4370,7 @@ bool Game::select_at(int32_t x, int32_t y, bool add) {
     Impl& m = *impl_;
     const TilePos p = tile_at(x, y);
     for (const Grunt& g : m.grunts) {
-        if (g.team != 0 || !g.alive() || g.exiting) continue;
+        if (g.team != local_team_ || !g.alive() || g.exiting) continue;
         int32_t gx, gy;
         m.position(g, gx, gy);
         if (tile_at(gx, gy) == p || g.occupied() == p) return select(g.id, add);
@@ -4336,28 +4380,28 @@ bool Game::select_at(int32_t x, int32_t y, bool add) {
 
 int Game::select_rect(int32_t x0, int32_t y0, int32_t x1, int32_t y1, bool add) {
     Impl& m = *impl_;
-    m.log_command(GameCommand::Kind::SelectRect, x0, y0, x1, y1, add);
-    if (!add) m.selection.clear();
     const int32_t l = std::min(x0, x1), r = std::max(x0, x1), t = std::min(y0, y1), b = std::max(y0, y1);
+    const bool run = begin_command(GameCommand::Kind::SelectRect, x0, y0, x1, y1, add);
+    const int team = run ? m.actor : local_team_;
+    if (run && !add) m.sel().clear();
     int n = 0;
     for (const Grunt& g : m.grunts) {
-        if (g.team != 0 || !g.alive() || g.exiting) continue;
+        if (g.team != team || !g.alive() || g.exiting) continue;
         int32_t gx, gy;
         m.position(g, gx, gy);
         if (gx < l || gx > r || gy < t || gy > b) continue;
-        if (std::find(m.selection.begin(), m.selection.end(), g.id) == m.selection.end()) m.selection.push_back(g.id);
+        if (run && std::find(m.sel().begin(), m.sel().end(), g.id) == m.sel().end()) m.sel().push_back(g.id);
         ++n;
     }
-    if (n) m.voice(*m.find_grunt(m.selection.front()), voices_select());
+    if (run && n) m.reply(*m.find_grunt(m.sel().front()), voices_select());
     return n;
 }
 
 void Game::clear_selection() {
-    impl_->log_command(GameCommand::Kind::ClearSelection);
-    impl_->selection.clear();
+    if (begin_command(GameCommand::Kind::ClearSelection)) impl_->sel().clear();
 }
 std::vector<int32_t> Game::selection() const {
-    return impl_->selection;
+    return impl_->selection[local_team_];
 }
 
 namespace {
@@ -4366,15 +4410,15 @@ bool issue(Game::Impl& m, int32_t x, int32_t y, bool use_tool, bool use_toy = fa
     const TilePos target = tile_at(x, y);
     if (!m.valid(target)) return false;
     Grunt* enemy = m.grunt_on(target);
-    if (enemy && (enemy->team == 0 || !enemy->alive())) enemy = nullptr;
+    if (enemy && (enemy->team == m.actor || !enemy->alive())) enemy = nullptr;
     if (enemy) use_tool = true;
     if (use_toy) use_tool = true;  // Spielzeug: neben das Ziel (Gegner oder Kachel für die Kiste)
     Grunt* first = nullptr;
-    for (int32_t id : m.selection) {
+    for (int32_t id : m.sel()) {
+        if (!m.commandable(id, m.actor)) continue;
         Grunt* g = m.find_grunt(id);
-        if (!g || !g->alive() || g->exiting) continue;
         // Zauberstab und Warpstein greifen nicht an: der Grunt geht nur neben den Gegner.
-        const bool no_swing = enemy && !use_toy && Game::Impl::harmless(*g);
+        const bool no_swing = enemy && !use_toy && m.harmless(*g);
         const Grunt* victim = no_swing ? nullptr : enemy;
         const bool tool = use_tool && !no_swing;
         bool found = false;
@@ -4392,19 +4436,19 @@ bool issue(Game::Impl& m, int32_t x, int32_t y, bool use_tool, bool use_toy = fa
         if (!m.busy(*g)) m.restart(*g);
     }
     if (first)
-        m.voice(*first, enemy ? voices_attack_command() : voices_good_command());
-    else if (!m.selection.empty())
-        if (const Grunt* g = m.find_grunt(m.selection.front())) m.voice(*g, voices_bad_command());
+        m.reply(*first, enemy ? voices_attack_command() : voices_good_command());
+    else if (!m.sel().empty())
+        if (const Grunt* g = m.find_grunt(m.sel().front())) m.reply(*g, voices_bad_command());
     return first != nullptr;
 }
 }  // namespace
 
 bool Game::command_move(int32_t x, int32_t y) {
-    impl_->log_command(GameCommand::Kind::Move, x, y);
+    if (!begin_command(GameCommand::Kind::Move, x, y)) return !impl_->selection[local_team_].empty();
     return issue(*impl_, x, y, false);
 }
 bool Game::command_use(int32_t x, int32_t y) {
-    impl_->log_command(GameCommand::Kind::Use, x, y);
+    if (!begin_command(GameCommand::Kind::Use, x, y)) return !impl_->selection[local_team_].empty();
     return issue(*impl_, x, y, true);
 }
 
@@ -4413,6 +4457,9 @@ const std::vector<GameCommand>& Game::commands() const {
 }
 
 void Game::apply(const GameCommand& c) {
+    if (c.team > 3) return;
+    applying_ = true;
+    impl_->actor = c.team;
     switch (c.kind) {
         case GameCommand::Kind::Select:
             select(c.a, c.add);
@@ -4453,15 +4500,168 @@ void Game::apply(const GameCommand& c) {
         case GameCommand::Kind::Shred:
             discard_slot(c.a);
             break;
+        case GameCommand::Kind::Resign:
+            resign();
+            break;
+        default:
+            break;
     }
+    applying_ = false;
+}
+
+bool Game::resign() {
+    if (!begin_command(GameCommand::Kind::Resign)) return true;
+    return impl_->resign(impl_->actor);
+}
+
+void Game::set_local_team(int team) {
+    local_team_ = std::max(0, std::min(3, team));
+}
+
+bool Game::is_human(int team) const {
+    return impl_->human(team);
+}
+
+bool Game::valid_command(const GameCommand& c) const {
+    const Impl& m = *impl_;
+    if (c.team > 3) return false;
+    static constexpr int32_t kFar = 1 << 20;  // Auswahlrahmen dürfen über den Levelrand reichen
+    const auto pixel = [&](int32_t x, int32_t y) {
+        return x >= 0 && y >= 0 && x < m.w * kTileSize && y < m.h * kTileSize;
+    };
+    const auto near_level = [](int32_t v) { return v > -kFar && v < kFar; };
+    switch (c.kind) {
+        case GameCommand::Kind::Move:
+        case GameCommand::Kind::Use:
+        case GameCommand::Kind::Toy:
+            return pixel(c.a, c.b);
+        case GameCommand::Kind::SelectRect:
+            return near_level(c.a) && near_level(c.b) && near_level(c.c) && near_level(c.d);
+        case GameCommand::Kind::Select:
+        case GameCommand::Kind::Deselect:
+            return c.a > 0;
+        case GameCommand::Kind::GiveSlot:
+            return c.a >= 0 && c.a < 12 && c.b > 0;
+        case GameCommand::Kind::Shred:
+            return c.a >= 0 && c.a < 12;
+        case GameCommand::Kind::DropGrunt:
+            return m.valid(TilePos{c.a, c.b}) && c.c >= 0 && c.c <= kOvens;
+        case GameCommand::Kind::ClearSelection:
+        case GameCommand::Kind::Stop:
+        case GameCommand::Kind::Cast:
+        case GameCommand::Kind::Resign:
+            return true;
+        case GameCommand::Kind::Destruct:
+            return !m.battle;
+        default:
+            return false;
+    }
+}
+
+namespace {
+// FNV-1a über die Werte des Spielzustands.
+struct StateHash {
+    uint32_t h = 2166136261u;
+    void u(uint32_t v) {
+        for (int i = 0; i < 4; ++i) {
+            h ^= (v >> (8 * i)) & 255u;
+            h *= 16777619u;
+        }
+    }
+    void i(int64_t v) { u(uint32_t(v)); }
+    void s(const std::string& t) {
+        u(uint32_t(t.size()));
+        for (const char c : t) {
+            h ^= uint8_t(c);
+            h *= 16777619u;
+        }
+    }
+    void p(TilePos t) {
+        i(t.x);
+        i(t.y);
+    }
+};
+}  // namespace
+
+uint32_t Game::checksum() const {
+    const Impl& m = *impl_;
+    StateHash f;
+    f.u(m.now);
+    f.u(m.acc);
+    f.u(m.rng);
+    f.u(uint32_t(m.seq));
+    f.u(uint32_t(m.tasks.size()));
+    f.i(m.next_item_id);
+    for (const int32_t t : m.tiles) f.i(t);
+    for (const Grunt& g : m.grunts) {
+        f.i(g.id);
+        f.i(g.team);
+        f.p(g.tile);
+        f.p(g.move_to);
+        f.p(g.walk_target);
+        f.i(int(g.moving) | int(g.walking) << 1 | int(g.dying) << 2 | int(g.removed) << 3 | int(g.exiting) << 4);
+        f.i(int(g.action));
+        f.i(g.health);
+        f.i(g.stamina);
+        f.i(g.enemy_id);
+        f.u(g.gen);
+        f.u(g.move_start);
+        f.u(g.action_start);
+        f.s(g.tool);
+        f.s(g.toy);
+        f.s(g.powerup);
+        f.s(g.ai);
+    }
+    for (const ItemObj& it : m.items) {
+        f.i(it.id);
+        f.i(int(it.present) | int(it.hidden) << 1);
+        f.p(it.tile);
+        f.i(it.team);
+        f.s(it.item);
+        f.s(it.toy);
+    }
+    for (const auto& d : m.puddles) f.p(d.tile);
+    for (const auto& c : m.creation_points) f.i(c.team);
+    for (const FortObj& c : m.forts) f.i(c.owner * 2 + int(c.active));
+    for (const auto& c : m.projectiles) {
+        f.i(c.id);
+        f.i(c.owner);
+    }
+    for (const auto& c : m.timebombs) f.p(c.tile);
+    for (const auto& c : m.wormholes) f.p(c.tile);
+    for (const auto& c : m.balls) f.p(c.at);
+    for (const auto& c : m.slimes) f.p(c.at);
+    for (const BrickzObj& b : m.brickz) {
+        f.p(b.tile);
+        f.s(b.value);
+    }
+    for (const SwitchObj& w : m.switches) f.i(int(w.pressed) | int(w.disabled) << 1);
+    for (int t = 0; t < 4; ++t) {
+        const Impl::BattleTeam& b = m.bt[t];
+        f.i(int(b.in_game) | int(b.defeated) << 1);
+        f.i(b.difficulty);
+        f.i(b.well);
+        f.i(b.forts);
+        f.i(b.kills);
+        f.i(b.made);
+        for (const uint32_t o : b.oven_done) f.u(o);
+        for (const uint32_t c : b.curse_until) f.u(c);
+        f.i(m.goo_count[t]);
+        for (const bool o : m.ovens[t]) f.i(o);
+        for (const int32_t id : m.selection[t]) f.i(id);
+        for (const std::string& item : m.slots[t]) f.s(item);
+    }
+    f.i(m.battle_winner);
+    f.i(int(m.battle_over));
+    return f.h;
 }
 
 bool Game::command_toy(int32_t x, int32_t y) {
     Impl& m = *impl_;
-    m.log_command(GameCommand::Kind::Toy, x, y);
-    if (m.state != GameState::Running || m.selection.size() != 1) return false;
-    Grunt* g = m.find_grunt(m.selection.front());
-    if (!g || !g->alive() || g->toy.empty()) return false;
+    if (!begin_command(GameCommand::Kind::Toy, x, y)) return m.selection[local_team_].size() == 1;
+    if (m.state != GameState::Running || m.sel().size() != 1) return false;
+    Grunt* g = m.find_grunt(m.sel().front());
+    if (!g || g->team != m.actor || !g->alive() || g->toy.empty()) return false;
     // Klick auf den Grunt selbst: er spielt selbst (InputController.useDragItem, own).
     if (tile_at(x, y) == g->tile && !m.busy(*g)) {
         const std::string toy = g->toy;
@@ -4476,12 +4676,12 @@ bool Game::command_toy(int32_t x, int32_t y) {
 
 bool Game::command_cast() {
     Impl& m = *impl_;
-    m.log_command(GameCommand::Kind::Cast);
-    if (m.state != GameState::Running || m.selection.size() != 1) return false;
-    Grunt* g = m.find_grunt(m.selection.front());
-    if (!g || !g->alive() || g->exiting || g->tool != "WAND") return false;
+    if (!begin_command(GameCommand::Kind::Cast)) return m.selection[local_team_].size() == 1;
+    if (m.state != GameState::Running || m.sel().size() != 1) return false;
+    Grunt* g = m.find_grunt(m.sel().front());
+    if (!g || g->team != m.actor || !g->alive() || g->exiting || g->tool != "WAND") return false;
     if (g->stamina < 20) {
-        m.voice(*g, voices_bad_command());
+        m.reply(*g, voices_bad_command());
         return false;
     }
     g->walking = false;
@@ -4495,10 +4695,10 @@ bool Game::command_cast() {
 
 bool Game::command_destruct() {
     Impl& m = *impl_;
-    m.log_command(GameCommand::Kind::Destruct);
-    if (m.state != GameState::Running || m.battle || m.exit_started || m.destructing) return false;
+    if (!begin_command(GameCommand::Kind::Destruct)) return false;  // nur Questz, nie im Netzspiel
+    if (m.state != GameState::Running || m.battle || m.actor != 0 || m.exit_started || m.destructing) return false;
     m.destructing = true;
-    m.selection.clear();
+    m.sel().clear();
     for (Grunt& g : m.grunts)
         if (g.team == 0 && g.alive()) m.explode(g);
     for (const FortObj& f : m.forts) {
@@ -4517,7 +4717,7 @@ bool Game::command_destruct() {
 
 bool Game::can_act(int32_t grunt_id, TilePos p, Aim aim) const {
     const Grunt* g = impl_->find_grunt(grunt_id);
-    return g && impl_->can_act(*g, p, aim);
+    return g && g->team == local_team_ && impl_->can_act(*g, p, aim);
 }
 
 int Game::tool_range(int32_t grunt_id) const {
@@ -4527,40 +4727,40 @@ int Game::tool_range(int32_t grunt_id) const {
 }
 
 bool Game::creation_pad(TilePos p) const {
-    for (const Impl::CreationPointObj& c : impl_->creation_points)
-        if (c.tile == p && c.team == 0) return true;
-    return false;
+    return impl_->own_pad(p, local_team_);
 }
 
 std::vector<std::string> Game::machine_slots() const {
-    return std::vector<std::string>(std::begin(impl_->slots), std::end(impl_->slots));
+    return std::vector<std::string>(std::begin(impl_->slots[local_team_]), std::end(impl_->slots[local_team_]));
 }
 
 uint32_t Game::machine_slot_time(int slot) const {
-    return slot >= 0 && slot < 12 ? impl_->slot_time[slot] : 0;
+    return slot >= 0 && slot < 12 ? impl_->slot_time[local_team_][slot] : 0;
 }
 std::string Game::next_megaphone_item() const {
     return impl_->next_megaphone_item();
 }
 int Game::goo(int team) const {
-    return impl_->goo_count[team & 3];
+    return impl_->goo_count[(team < 0 ? local_team_ : team) & 3];
 }
 bool Game::oven(int index, int team) const {
-    return index >= 0 && index < kOvens && impl_->ovens[team & 3][index];
+    return index >= 0 && index < kOvens && impl_->ovens[(team < 0 ? local_team_ : team) & 3][index];
 }
 
 bool Game::give_slot(int slot, int32_t grunt_id) {
     Impl& m = *impl_;
-    m.log_command(GameCommand::Kind::GiveSlot, slot, grunt_id);
-    if (slot < 0 || slot >= 12 || m.slots[slot].empty()) return false;
+    const bool run = begin_command(GameCommand::Kind::GiveSlot, slot, grunt_id);
+    const int team = run ? m.actor : local_team_;
+    if (slot < 0 || slot >= 12 || m.slots[team][slot].empty()) return false;
     Grunt* g = m.find_grunt(grunt_id);
-    if (!g || !g->alive() || g->team != 0 || m.busy(*g))
+    if (!g || !g->alive() || g->team != team || m.busy(*g))
         return false;  // InputController.pickupChip: nur ruhende Grunts
-    if (g->tool.compare(0, 9, "WARPSTONE") == 0 && item_type(m.slots[slot]) == ItemType::Tool) return false;
+    if (g->tool.compare(0, 9, "WARPSTONE") == 0 && item_type(m.slots[team][slot]) == ItemType::Tool) return false;
+    if (!run) return true;
     ItemObj it;
-    it.item = m.slots[slot];
+    it.item = m.slots[team][slot];
     it.tile = g->tile;
-    m.slots[slot].clear();
+    m.slots[team][slot].clear();
     m.pickup(*g, it);
     return true;
 }
@@ -4605,13 +4805,15 @@ std::vector<GruntPose> Game::poses() const {
             p.tool = g.tool;
         if (g.action == GruntAction::Play && !g.play_toy.empty()) p.tool = g.play_toy;
         p.color = g.color;
-        // Fluch RANDOMCOLORZ (Team 0 verflucht): die Gruntz der anderen Teams tragen zufällige Farben (nur Anzeige).
-        if (m.battle && g.team != 0 && m.bt[0].curse_until[2] > m.now)
+        // Fluch RANDOMCOLORZ (lokales Team verflucht): die Gruntz der anderen Teams tragen zufällige Farben (nur
+        // Anzeige).
+        if (m.battle && g.team != local_team_ && m.bt[local_team_].curse_until[2] > m.now)
             p.color = color_name(int32_t(((uint32_t(g.id) * 2654435761u) >> 12) % 15u));
         p.death_kind = g.action == GruntAction::Death ? g.death_kind : "";
         p.entrance_kind = g.action == GruntAction::Entrance ? g.entrance_kind : "";
         p.action_time_ms = int32_t(m.now - g.action_start);
-        p.selected = std::find(m.selection.begin(), m.selection.end(), g.id) != m.selection.end();
+        const std::vector<int32_t>& own = m.selection[local_team_];
+        p.selected = std::find(own.begin(), own.end(), g.id) != own.end();
         p.health = g.health;
         p.stamina = g.stamina;
         p.held_toy = g.toy;
@@ -4636,7 +4838,11 @@ std::vector<GameEvent> Game::take_events() {
     return std::move(impl_->events);
 }
 GameState Game::state() const {
-    return impl_->state;
+    const Impl& m = *impl_;
+    // Battlez: Sieg oder Niederlage aus Sicht des lokalen Teams.
+    if (m.battle && m.battle_started && m.state != GameState::Running)
+        return m.battle_winner == local_team_ ? GameState::Won : GameState::Lost;
+    return m.state;
 }
 uint32_t Game::time_ms() const {
     return impl_->now;
@@ -4694,7 +4900,7 @@ bool Game::grunt(int32_t id, GruntInfo& out) const {
 
 bool Game::fallen(int32_t grunt_id) const {
     for (const Grunt& g : impl_->grunts)
-        if (g.id == grunt_id) return g.team == 0 && g.removed && !g.exiting;
+        if (g.id == grunt_id) return g.team == local_team_ && g.removed && !g.exiting;
     return false;
 }
 
@@ -4826,27 +5032,30 @@ std::vector<TilePos> Game::puddles() const {
 
 int Game::cooked_grunts(int team) const {
     int n = 0;
-    for (bool oven : impl_->ovens[team & 3]) n += oven;
+    for (bool oven : impl_->ovens[(team < 0 ? local_team_ : team) & 3]) n += oven;
     return n;
 }
 
 int32_t Game::drop_cooked_grunt(TilePos p, int from_oven) {
     Impl& m = *impl_;
-    m.log_command(GameCommand::Kind::DropGrunt, p.x, p.y, from_oven + 1);  // 0: erster voller (alte Spielstände)
+    // 0: erster voller (alte Spielstände)
+    if (!begin_command(GameCommand::Kind::DropGrunt, p.x, p.y, from_oven + 1))
+        return m.own_pad(p, local_team_) && cooked_grunts() > 0 ? 1 : 0;  // Senke: nur "würde gehen"
     // InputController.dropGrunt: nur auf einen eigenen Erschaffungspunkt, ein Grunt dort wird zerquetscht.
     if (m.state != GameState::Running || m.destructing || !m.valid(p)) return 0;
+    const int team = m.actor;
     bool* oven = nullptr;
-    if (from_oven >= 0 && from_oven < kOvens && m.ovens[0][from_oven]) oven = &m.ovens[0][from_oven];
-    for (bool& o : m.ovens[0])
+    if (from_oven >= 0 && from_oven < kOvens && m.ovens[team][from_oven]) oven = &m.ovens[team][from_oven];
+    for (bool& o : m.ovens[team])
         if (o && !oven) oven = &o;
-    if (!creation_pad(p) || !oven) return 0;
+    if (!m.own_pad(p, team) || !oven) return 0;
     *oven = false;
     m.start_cooking(0, p);  // ein voller Brunnen hat auf diesen Ofen gewartet
     if (Grunt* there = m.grunt_on(p)) m.squash(*there);
     Grunt g;
     g.id = m.next_grunt_id();
-    g.team = 0;
-    g.color = "ORANGE";
+    g.team = team;
+    g.color = team_color_name(team);
     g.tile = p;
     m.occ[size_t(m.index(p))] = g.id;
     m.set_action(g, GruntAction::Entrance);

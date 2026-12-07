@@ -7,6 +7,7 @@
 // Zeit: die Logik rechnet in festen Schritten zu 10 ms (kStepMs). tick(ms) sammelt Zeit an und rechnet so
 // viele Schritte, wie hineinpassen; gleiche Eingaben ergeben immer denselben Ablauf.
 #include <cstdint>
+#include <functional>
 #include <memory>
 #include <string>
 #include <vector>
@@ -62,12 +63,14 @@ struct GameCommand {
         Stop = 'Z',
         Shred = 'H',
         Cast = 'W',
-        Destruct = 'K'
+        Destruct = 'K',
+        Resign = 'Q'  // Battlez: das Team gibt auf (Netzspiel, ein Spieler geht)
     };
     uint32_t time_ms = 0;
     Kind kind = Kind::Select;
     int32_t a = 0, b = 0, c = 0, d = 0;
     bool add = false;
+    uint8_t team = 0;  // Team, dem der Befehl gehört (Mehrspieler, Karte 3440); die Logik lehnt fremde Gruntz ab
 };
 
 struct GameEvent {
@@ -79,7 +82,7 @@ struct GameEvent {
     std::string animation;  // z. B. "AREA1/ANIZ/ROCKBREAK" oder "GRUNTZ/ANIZ/PICKUPS/GAUNTLETZ"
     std::string images;     // z. B. "AREA1/IMAGEZ/ROCKBREAK"
     std::string detail;
-    bool on_top = false;  // Animation über den Grunts statt am Boden (Einschlag eines Geschosses)
+    int only_team = -1;  // Rückmeldung nur an dieses Team (Antwort auf seine Befehle), -1: für alle
 };
 
 // Neue Kachelnummer der Hauptebene an (x, y) in Kacheln. Die Darstellung zeichnet diese Kachel neu.
@@ -106,13 +109,14 @@ struct ObjectChange {
     std::string
         image_set;  // Archivpfad des Bildersatzes, nur bei Added (z. B. "GAME/IMAGEZ/INGAMEICONZ/POWERUPZ/COIN")
     std::string ani, color;  // Animation (mit .ANI) und Farbe bzw. Lichtfarbe (Pfützen, Wurmlöcher, Fallen)
-    int layer = 0;  // 0 am Boden, 1 wie Grunts nach der Höhe sortiert (Fallen, Scheinwerfer), 2 über allem (UFO)
+    int layer = 0;       // 0 am Boden, 1 wie Grunts nach der Höhe sortiert (Fallen, Scheinwerfer), 2 über allem (UFO)
+    int only_team = -1;  // nur dieses Team sieht es (Blick des Spions in eine Kiste), -1: alle
 };
 
 // Lesbarer Zustand eines Grunts (für Anzeige, Tests und Seitenleiste).
 struct GruntInfo {
     int32_t id = 0;
-    int team = 0;      // 0 = Spieler
+    int team = 0;      // 0 = Spieler in Questz; in Battlez 0 bis 3
     TilePos tile;      // Kachel, auf der der Grunt steht (beim Laufen: Startkachel)
     std::string tool;  // intern: "", "GAUNTLETZ", "WARPSTONEZ1", "TOOBWATER" ...
     std::string toy;
@@ -139,6 +143,25 @@ public:
     // (Ereignisse nennen nur vorhandene Dateien) und muss während load gültig sein. quest_level = Nummer des
     // Questz-Levels (1 bis 32, bestimmt das Warpstein-Teil), 0 = keine.
     void load(const GameData& data, const WwdLevel& level, int quest_level = 0);
+
+    // Mehrspieler (Karte 3440, docs/module-netz.md). Das lokale Team ist reine Anzeige: Auswahl, Öfen, Maschine,
+    // Zeiger, Farben unter dem Fluch und Sieg oder Niederlage in state() gelten für dieses Team. Am Spielablauf ändert
+    // es nichts, zwei Spielstände mit verschiedenem lokalem Team bleiben bei denselben Befehlen gleich.
+    void set_local_team(int team);
+    int local_team() const { return local_team_; }
+    // Mit Senke (Netzspiel) verändern die Befehlsfunktionen unten nichts: sie reichen den Befehl an die Senke weiter
+    // und melden, ob er nach dem jetzigen Stand etwas täte. Ausgeführt wird er erst mit apply, auf allen Rechnern
+    // gleich.
+    using CommandSink = std::function<void(const GameCommand&)>;
+    void set_command_sink(CommandSink sink) { sink_ = std::move(sink); }
+    // Sind Art, Team und Werte eines Befehls in diesem Level überhaupt möglich? Für Befehle aus dem Netz.
+    bool valid_command(const GameCommand& c) const;
+    // Prüfsumme über den Spielzustand (ohne Ereignisse und alles Lokale), gegen Auseinanderlaufen im Netzspiel.
+    uint32_t checksum() const;
+    // Spielt in diesem Level ein Mensch dieses Team? Questz: Team 0. Battlez: ein Platz ohne Computer.
+    bool is_human(int team) const;
+    // Das lokale Team gibt auf: seine Gruntz sprengen sich, es scheidet aus (nur Battlez).
+    bool resign();
 
     // Eingabe in Weltpixeln der Hauptebene.
     // Auswahl: eigener Grunt auf der Kachel unter (x, y). add = zur Auswahl hinzufügen. true bei Treffer;
@@ -237,28 +260,29 @@ public:
     // Alle Befehle seit dem Start (bzw. seit dem wiederhergestellten Zustand) und einen davon ausführen.
     const std::vector<GameCommand>& commands() const;
     void apply(const GameCommand& c);
-    std::vector<std::string> machine_slots() const;
-    uint32_t machine_slot_time(int slot) const;  // Levelzeit, zu der der Platz gefüllt wurde
-    std::string next_megaphone_item() const;     // kommt mit dem nächsten Megaphon, "" wenn keiner mehr
-    int goo(int team = 0) const;                 // Pfützen im Brunnen, 4 = voll (beim Kochen auch mehr)
+    std::vector<std::string> machine_slots() const;  // des lokalen Teams, ebenso die beiden folgenden
+    uint32_t machine_slot_time(int slot) const;      // Levelzeit, zu der der Platz gefüllt wurde
+    std::string next_megaphone_item() const;         // kommt mit dem nächsten Megaphon, "" wenn keiner mehr
+    int goo(int team = -1) const;                    // aufgesaugte Pfützen im Brunnen (0 bis 3), -1: lokales Team
     // Fünf Öfen je Team; ein voller Brunnen backt im ersten freien (Gruntz.exe 1.01, FUN_005055b0 und FUN_00505840,
     // derselbe Weg in Questz und Battlez).
     static constexpr int kOvens = 5;
-    bool oven(int index, int team = 0) const;  // Ofen 0 bis 4 hat einen gekochten Grunt
+    bool oven(int index, int team = -1) const;  // Ofen 0 bis 4 hat einen gekochten Grunt
     bool give_slot(int slot, int32_t grunt_id);
     // Grunt-Pfützen am Boden (beim Glibber-Tod entstanden oder aus dem Level), Goober saugt sie auf; vier Pfützen
     // kochen in 5 s einen Grunt (Dizgruntled ToolController.cookGrunt). cooked_grunts zählt die fertigen des Teams,
     // drop_cooked_grunt setzt einen davon auf den eigenen Erschaffungspunkt p (Nummer des neuen Grunts, 0 = nicht
     // möglich), und zwar den aus Ofen oven, sonst den ersten vollen. In der Seitenleiste zieht der Spieler ihn dorthin.
     std::vector<TilePos> puddles() const;
-    int cooked_grunts(int team = 0) const;
+    int cooked_grunts(int team = -1) const;
     int32_t drop_cooked_grunt(TilePos p, int oven = -1);
     // Grunt auf eine freie Kachel setzen. arrive = false: ohne Prüfung der Kachel; true: wie angekommen
     // (Gegenstand aufheben, Schalter, Tod), etwa nach einem Teleporter.
     bool place_grunt(int32_t grunt_id, TilePos p, bool arrive = false);
 
-    // Battlez (Karte 3406, docs/module-battlez.md): vier Teams, Platz 0 ist der Mensch, die Plätze 1 bis 3 sind
-    // Computer (0 leicht, 1 normal, 2 schwer) oder nicht im Spiel. start_battle setzt die Plätze und stellt je eigenem
+    // Battlez (Karte 3406, docs/module-battlez.md): vier Teams, jeder Platz Mensch (difficulty -1), Computer (0 leicht,
+    // 1 normal, 2 schwer) oder nicht im Spiel; im Einzelspiel ist nur Platz 0 Mensch. Die Partie endet, wenn kein
+    // Mensch oder höchstens ein Team übrig ist. start_battle setzt die Plätze und stellt je eigenem
     // Erschaffungspunkt einen Grunt hin; ohne den Aufruf bleibt eine Battlez-Karte leer.
     struct BattleSetup {
         bool active[4] = {true, true, true, true};
@@ -294,7 +318,14 @@ public:
     // Impl: nur in game.cpp definiert (öffentlich deklariert für Hilfsfunktionen dort)
 
 private:
+    // Anfang jeder Befehlsfunktion: true = ausführen (und ins Protokoll), false = an die Senke gegeben.
+    bool begin_command(GameCommand::Kind kind, int32_t a = 0, int32_t b = 0, int32_t c = 0, int32_t d = 0,
+                       bool add = false);
+
     std::unique_ptr<Impl> impl_;
+    CommandSink sink_;
+    int local_team_ = 0;
+    bool applying_ = false;  // apply läuft: Team aus dem Befehl, nie an die Senke
 };
 
 // Kachel unter Weltpixeln.
