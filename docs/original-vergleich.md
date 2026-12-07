@@ -13,8 +13,31 @@ Die Zahl heißt deshalb "gleich dem Original (Startbild und Ton beim Start)". Si
 
 ## Weitere Stufen, nicht in der Zahl
 
-- **Kurze Anfänge:** Grunt wählen und zu einer Kachel schicken, bevor ein Gegner eingreift. Verglichen werden erreichte Kachel und Zeit mit Toleranz, nicht Pixel. Das Original hat eigenen Zufall und läuft nach der Uhr.
+- **Kurze Anfänge:** Grunt wählen und zu einer Kachel schicken, bevor ein Gegner eingreift. Verglichen werden erreichte Kachel und Zeit mit Toleranz, nicht Pixel. Das Original hat eigenen Zufall und läuft nach der Uhr. Eigene Zahl, Maßstab unten.
 - **Endwerte:** Zeit und Beute am Levelende nur dort, wo eine echte Befehlsfolge zur Lösung vorliegt (Level 1, Test `game_win_level1`). Das Original lässt sich nicht per Autopilot lösen; alle anderen Level gelten hier als nicht vergleichbar.
+
+## Stufe 3: Kurze Anfänge (Maßstab vom 07.12.2026, vor dem ersten Lauf)
+
+Zahl `walk_like_original`: "gleich dem Original (erster Laufbefehl)", von 36. Wie bei der Startbild-Zahl wird nicht nachträglich gelockert.
+
+**Befehlsfolge.** Level starten wie für das Startbild, Klick auf den Hinweis, warten bis die Gruntz da sind, Linksklick auf einen eigenen Grunt, Rechtsklick auf eine Kachel. In beiden dieselben Bildpunkte.
+
+**Welcher Grunt, welche Kachel.** Eine feste Regel in der Engine wählt vor dem Lauf des Originals; die Wahl wird bei der Aufnahme gespeichert und danach nicht mehr geändert:
+- der erste eigene Grunt, der mindestens 24 Pixel von den Fensterrändern entfernt im Startbild steht (näher am Rand rollt die Kamera),
+- als Ziel eine Kachel, die mit demselben Abstand ganz im Startbild liegt, die der Grunt in der Engine mit diesen Befehlen erreicht, ohne Schaden zu nehmen und ohne dass ein Gegner angreift,
+- davon die mit der längsten Laufzeit bis 8 s, bei Gleichstand die oberste, dann die linkeste.
+
+**Gemessen** wird in beiden die Zeit von der ersten Bewegung des Grunts bis zur ersten Ankunft auf der Mitte der Zielkachel, und wo er 1,5 s später steht. Im Original liest die Ersatz-DLL bei jedem Flip die Lage des Grunts aus dem Speicher der Kopie und dazu `timeGetTime` im Prozess; die Wanduhr des Runners zählt nicht. In der Engine nach jedem Schritt von 16 ms.
+
+**Ein Level zählt**, wenn
+1. der Grunt in beiden auf der Zielkachel ankommt und dort bleibt, und
+2. die Zeiten um höchstens **100 ms + 2 % der Zeit des Originals** auseinanderliegen.
+
+Begründung der Toleranz: Anfang und Ende werden in beiden nur je Bild erkannt (Engine 16 ms, Original unter WARP meist unter 20 ms, einzelne Bilder länger), dafür die 100 ms. Die 2 % decken Rundung je Kachelschritt (höchstens ein Bild je 600 ms). Die Grenze bleibt weit unter einem halben Schritt (300 ms): Ein Umweg um eine Kachel und eine um 5 % falsche Laufgeschwindigkeit über 8 s fallen auf.
+
+**Nicht vergleichbar** zählt als nicht gleich, der Nenner bleibt 36: Level, in denen die Regel keine Kachel findet, und Läufe ohne brauchbare Aufnahme.
+
+**Wiederholt** wird ein Lauf nur bei einem Fehler des Werkzeugs (Torprüfung, Absturz, keine Lage im Speicher gefunden, Bild des Originals länger als 100 ms während des Laufs), höchstens zweimal. Ändert sich das Verfahren selbst, laufen alle Level neu.
 
 ## Regeln für Läufe mit dem Original
 
