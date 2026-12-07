@@ -8,7 +8,6 @@
 #include <cstdio>
 #include <cstdlib>
 
-#include "assets/exe_minimap.h"
 #include "assets/exe_strings.h"
 #include "assets/rez_archive.h"
 #include "audio/sound_table.h"
@@ -1310,8 +1309,8 @@ bool LevelPlay::minimap_rect(MinimapRect& m) const {
 }
 
 void LevelPlay::draw_minimap(Surface& target) {
-    // Übersichtskarte wie im Original (Karte 3465): jede Kachel in der festen Farbe ihres Gebiets, nachgerechnet aus
-    // der Gruntz.exe des Spielers (assets/exe_minimap.h, Karte 3487), sonst in der mittleren Farbe ihres Bilds.
+    // Übersichtskarte (Karte 3465): jede Kachel in der mittleren Farbe ihres Bilds. Die festen Farben des Originals
+    // stecken in Funktionen der Gruntz.exe; die führt die Engine nicht aus (docs/entscheidungen.md, Karte 3493).
     // Gruntz als Kachel in der Teamfarbe, weißer Rahmen um die sichtbaren Kacheln.
     MinimapRect m;
     if (!minimap_rect(m)) return;
@@ -1320,22 +1319,12 @@ void LevelPlay::draw_minimap(Surface& target) {
     const int tw = level_.main_plane().tiles_x, th = level_.main_plane().tiles_y;
     uint32_t* px = target.pixels();
     const int W = target.width(), H = target.height();
-    if (!minimap_palette_) {
-        load_texts();  // liest auch die Exe
-        minimap_palette_ = exe_minimap_colors(exe_, area_);
-        if (minimap_palette_->empty())
-            log_line("Übersichtskarte: Farben nicht aus Gruntz.exe lesbar, mittlere Kachelfarbe");
-    }
-    const std::vector<uint32_t>& palette = *minimap_palette_;
     for (int y = 0; y < mh; ++y) {
         const int ty = int(y / s);
         for (int x = 0; x < mw; ++x) {
             const int sx = ox + x, sy = oy + y;
             if (sx < 0 || sy < 0 || sx >= W || sy >= H) continue;
-            const int32_t t = view_->tile(int(x / s), ty);
-            px[sy * W + sx] = palette.empty()                        ? view_->tile_color(t)
-                              : t >= 0 && size_t(t) < palette.size() ? palette[size_t(t)]
-                                                                     : 0;
+            px[sy * W + sx] = view_->tile_color(view_->tile(int(x / s), ty));
         }
     }
     const int cell = (std::max)(1, int(s));
