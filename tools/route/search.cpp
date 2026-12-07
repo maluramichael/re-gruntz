@@ -786,7 +786,7 @@ bool reach(GameHost& host, Runner& runner, int id, TilePos to, std::vector<std::
 }
 
 // -play: eine Datei Zeile für Zeile fahren und zeigen, was passiert (Hilfe beim Schreiben der Routen). Zusätzlich zu
-// den Befehlen aus route.h: "cross G X Y" (über taktgesteuerte Brücken), "reach G X Y","show", "map X0 Y0 X1 Y1", "path G X Y",
+// den Befehlen aus route.h: "cross G X Y" (über taktgesteuerte Brücken), "reach G X Y","show", "map X0 Y0 X1 Y1", "path G X Y", "tile X Y",
 // "trace 0|1", "clock X0 Y0 X1 Y1". Diese Hilfszeilen kommen nicht in die Ausgabedatei.
 void show_state(const Game& g) {
     std::printf("  t=%u ms, Brunnen %d, gebacken %d, Pfützen", g.time_ms(), g.goo(), g.cooked_grunts());
@@ -842,6 +842,11 @@ int play_script(GameHost& host, Runner& runner, Level lv, std::istream& in, cons
         if (verb == "stopp") break;
         if (verb == "show") {
             show_state(host.g);
+            continue;
+        }
+        if (verb == "tile") {
+            const TilePos p{a, b};
+            std::printf("  (%d,%d) %d %s\n", a, b, host.g.tile(p), host.g.rules().type_name(host.g.tile(p)).c_str());
             continue;
         }
         if (verb == "map") {
