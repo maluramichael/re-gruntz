@@ -117,12 +117,15 @@ bool menu_to_level(Session& s, int index) {
     if (!click_button(s, area ? "AREA" + std::to_string(area) : "TRAINING")) return false;
     const int stage = index < 4 ? index + 1 : (index - 4) % 4 + 1;
     if (!click_button(s, "STAGE" + std::to_string(stage))) return false;
-    // Ladebildschirm: warten, bis der Balken voll ist, dann klicken.
-    for (int tries = 0; tries < 10 && !s.level(); ++tries) {
-        frames(s, 1000);
-        if (!s.level()) click_at(s, 320, 240);
+    // Ladebildschirm: warten, bis der Balken voll ist, dann klicken. Sobald das Level da ist, bleibt die Maus ruhig und
+    // die Levelzeit bei null, wie beim direkten Start.
+    SessionInput in;
+    in.pointer.x = 320;
+    in.pointer.y = 240;
+    for (int frame = 0; frame < 400 && !s.level(); ++frame) {
+        in.pointer.left = frame >= 40 && frame % 8 == 0;
+        s.update(kStepMs, in);
     }
-    frames(s, kStepMs);
     return s.level() != nullptr && s.level()->path() == level_file(index);
 }
 
@@ -134,9 +137,12 @@ public:
         return l && l->path() == path_ && l->state() == GameState::Running ? &l->game() : nullptr;
     }
     void step() override {
-        // Ein offenes Hilfebuch hält das Spiel an: ein Spieler klickt es weg.
-        for (int tries = 0; tries < 4 && s_.level() && !s_.level()->help_text().empty(); ++tries) click_at(s_, 10, 10);
-        s_.update(kStepMs, SessionInput());
+        // Ein offenes Hilfebuch hält das Spiel an: ein Spieler klickt es weg. Zeigen und Drücken verbrauchen keine
+        // Spielzeit, erst das Loslassen rechnet wieder einen Schritt; so zählt jeder step() genau kStepMs.
+        if (s_.level() && !s_.level()->help_text().empty())
+            click_at(s_, 10, 10);
+        else
+            s_.update(kStepMs, SessionInput());
     }
     bool won() override { return !s_.level() && s_.last_booty().level_path == path_ && s_.last_booty().survivors > 0; }
 
@@ -233,7 +239,6 @@ GRUNTZ_TEST_DATA(playthrough_campaign) {
         if (route.empty()) {
             open += " " + short_name(i);
             unbroken = false;
-            if (s.level()) s.jump_to("main");
             continue;
         }
         // Weiter über die Menüs, wenn das Spiel das Level anbietet, sonst direkt.

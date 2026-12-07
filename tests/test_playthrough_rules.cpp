@@ -18,7 +18,7 @@ const char* const kForbidden[] = {
     // Kopien des Spielstands, Kontrollpunkt als Abkürzung
     "restore", "snapshot", "save_checkpoint",
     // Prüf-Autopilot und Entwicklerbefehle
-    "teleport", "solve_level", "script_action", "flow/autopilot", "ScriptStep::Kind::Give", "jump_to_level",
+    "teleport", "solve_level", "script_action", "flow/autopilot", "ScriptStep::Kind::Give", "jump_to",
     // Befehle am Befehlsprotokoll vorbei und freigeschaltete Level
     ".apply(", "set_unlocked", "const_cast"};
 
