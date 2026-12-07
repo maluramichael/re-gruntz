@@ -49,8 +49,8 @@ Entscheidungen, die beim Bauen selbst getroffen wurden, mit Begründung. Neueste
 
 ## Offen, braucht eine Entscheidung
 
-Originalfarben der Übersichtskarte, drei Wege:
+Originalfarben der Übersichtskarte, drei Wege (bitte mit Namen antworten):
 
-1. Positionstabelle im Repo: an welchen Stellen der Exe 1.01 die Konstanten liegen und welche Farbe in welchen Kachelbereich gehört. Nichts wird ausgeführt, keine Farbwerte im Repo, aber eine verdichtete Beschreibung der acht Originalfunktionen. Passt nur zu diesem Build.
-2. Interpreter zurückholen und `CLAUDE.md` ausdrücklich erlauben, dass die Engine Funktionen der Spieler-Exe nachrechnet.
-3. Bei der mittleren Kachelfarbe bleiben (heutiger Stand).
+- **Interpreter** (Empfehlung): den Interpreter zurückholen und in `CLAUDE.md` ausdrücklich erlauben, dass die Engine die Farben mit Funktionen aus der Exe des Spielers nachrechnet. Nichts vom Original kommt ins Repo.
+- **Positionstabelle**: im Repo steht, an welchen Stellen der Exe 1.01 die Konstanten liegen und welche Farbe in welchen Kachelbereich gehört. Nichts wird ausgeführt, keine Farbwerte im Repo, aber eine verdichtete Beschreibung der acht Originalfunktionen. Passt nur zu diesem Build.
+- **Mittelfarbe**: bei der mittleren Kachelfarbe bleiben (heutiger Stand).
