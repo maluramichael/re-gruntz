@@ -16,8 +16,8 @@ $Folders = "engine|app|launcher|setup|tests|common"   # eigener Code
 $Extensions = "c|cpp|h|inc"                # inc: engine/game/game_battle.inc
 $TestExe = @(".local/bin-{0}/gruntz_test.exe")   # {0} = asan oder leak; alle Exes der Prüf-Builds liegen dort (ReCheck.cmake)
 $DataDir = ".local/game"               # Spielordner; nur mit -Full, sonst laufen die Tests ohne Spieldaten
-$TestArgs = @("{data}")                # gruntz_test <spielverzeichnis> [filter]
-                                       # ein Filter, läuft nichts und alles ist grün. Dann z. B. @("--data", "{data}").
+$TestArgs = @("{data}")                # gruntz_test <spielverzeichnis> [filter]: das erste Argument ist der Spielordner,
+                                       # kein Filter
 $BackgroundEnv = "GRUNTZ_BACKGROUND"   # Abschnitt 18
 $CmakeArgs = @()
 $DataEnv = ""                          # eigener Testrahmen: Spielordner als Umgebungsvariable (nur mit -Full gesetzt)
