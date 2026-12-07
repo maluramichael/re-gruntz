@@ -1,0 +1,398 @@
+# Level 19 nach Komplettlösung https://gooroosgruntz.info/5HR3.html (Münzen, Geheimnisse ausgelassen), mit -play gefahren
+walk 4 12 38
+read 4
+wait 3000
+walk 17 9 39
+walk 17 8 35
+walk 18 15 37
+walk 18 17 35
+walk 4 4 39
+use 4 2 37
+use 4 2 42
+walk 4 8 37
+walk 17 6 35
+walk 4 8 35
+walk 17 2 37
+walk 17 8 37
+walk 18 15 35
+walk 17 17 35
+walk 18 2 42
+walk 18 8 39
+walk 4 18 42
+use 4 18 44
+walk 4 18 45
+walk 18 21 43
+walk 17 20 41
+go 17 26 41
+go 18 26 41
+wait 8000
+attack 17 9
+attack 18 9
+walk 17 26 45
+walk 4 16 38
+walk 4 15 37
+walk 4 14 36
+walk 4 13 35
+wait 500
+walk 4 12 34
+walk 4 11 33
+walk 4 10 32
+walk 4 11 31
+walk 4 12 30
+walk 4 13 29
+wait 500
+walk 4 13 28
+walk 4 13 27
+walk 4 14 25
+walk 4 15 24
+walk 4 16 24
+walk 4 19 22
+walk 4 19 20
+walk 4 18 17
+use 4 16 17
+walk 4 15 17
+walk 4 11 17
+walk 18 27 36
+walk 17 22 36
+walk 17 27 35
+walk 18 28 36
+go 17 26 31
+go 18 26 31
+wait 20000
+walk 18 27 28
+walk 18 26 28
+walk 17 30 36
+wait 2000
+give 4 4
+walk 4 5 16
+walk 4 4 15
+walk 4 3 14
+walk 4 2 13
+walk 4 2 12
+walk 4 1 11
+walk 4 2 10
+walk 4 1 9
+wait 500
+walk 4 2 10
+walk 4 1 11
+walk 4 2 12
+walk 4 1 11
+walk 4 2 12
+walk 4 1 11
+walk 4 2 12
+walk 4 1 11
+walk 4 2 12
+walk 4 1 11
+walk 4 2 12
+walk 4 1 11
+walk 4 2 12
+walk 4 1 11
+walk 4 2 12
+walk 4 1 11
+walk 4 2 12
+walk 4 1 11
+walk 4 2 10
+walk 4 1 9
+walk 4 2 10
+walk 4 1 11
+wait 500
+walk 4 2 11
+wait 500
+walk 4 2 10
+walk 4 2 12
+walk 4 1 11
+walk 4 2 10
+walk 4 2 11
+wait 500
+walk 4 2 12
+walk 4 1 11
+wait 500
+walk 4 2 11
+walk 4 3 11
+wait 500
+wait 500
+wait 500
+walk 4 2 12
+walk 4 1 11
+walk 4 2 10
+walk 4 2 12
+walk 4 1 11
+walk 4 2 10
+walk 4 2 10
+walk 4 2 9
+walk 4 3 8
+walk 4 2 7
+walk 4 1 6
+walk 4 2 5
+walk 4 1 4
+walk 4 2 3
+walk 4 2 2
+walk 4 1 1
+walk 4 2 2
+walk 4 3 2
+walk 4 4 2
+walk 4 5 2
+walk 4 6 2
+walk 4 7 3
+walk 4 8 4
+wait 2000
+wait 600
+walk 17 24 22
+go 17 25 19
+wait 1500
+go 17 26 22
+wait 10000
+walk 17 26 21
+walk 17 27 20
+walk 17 26 19
+walk 17 25 18
+walk 17 24 18
+walk 17 23 18
+walk 18 26 22
+walk 17 24 18
+walk 17 25 17
+walk 17 26 16
+walk 17 26 15
+walk 4 13 6
+walk 4 13 6
+walk 17 26 16
+walk 17 27 17
+walk 17 28 17
+walk 17 29 17
+walk 4 19 6
+walk 18 26 21
+walk 18 27 20
+walk 18 26 19
+walk 18 25 18
+walk 18 26 17
+walk 18 26 16
+walk 18 26 15
+walk 18 27 14
+walk 18 28 14
+walk 18 29 14
+go 18 26 13
+go 17 26 13
+wait 14000
+attack 17 7
+walk 17 27 13
+walk 17 26 12
+walk 17 25 11
+walk 17 24 11
+walk 17 23 11
+walk 4 26 6
+walk 4 31 3
+use 4 32 3
+walk 4 34 3
+attack 4 10
+attack 4 13
+use 4 37 2
+attack 4 14
+use 4 37 4
+attack 4 15
+use 4 37 3
+use 4 38 3
+use 4 39 4
+walk 4 40 4
+use 4 41 4
+walk 4 42 4
+use 4 42 5
+walk 4 42 5
+use 4 42 6
+walk 4 42 6
+use 4 42 7
+walk 4 42 7
+use 4 42 8
+walk 4 42 8
+use 4 42 9
+walk 4 42 11
+walk 18 41 11
+wait 2000
+walk 4 41 12
+walk 4 41 13
+walk 4 40 14
+walk 4 40 15
+walk 4 41 16
+walk 4 41 17
+walk 4 42 18
+walk 4 41 19
+walk 4 42 20
+walk 4 41 21
+walk 4 40 22
+walk 4 41 23
+walk 4 42 24
+walk 18 40 12
+walk 18 41 13
+walk 18 40 14
+walk 18 41 15
+walk 18 41 16
+walk 18 41 17
+walk 18 42 18
+walk 18 43 19
+walk 18 44 20
+walk 18 43 21
+walk 18 44 22
+walk 18 44 23
+walk 18 45 24
+walk 18 46 24
+walk 18 47 25
+wait 2000
+give 0 18
+walk 4 41 23
+walk 4 40 24
+walk 4 39 24
+walk 4 38 25
+walk 4 37 25
+walk 4 36 26
+walk 4 35 27
+walk 4 35 28
+use 4 34 28
+walk 4 36 30
+walk 18 46 24
+walk 18 45 24
+walk 18 44 23
+walk 18 43 22
+walk 18 42 22
+walk 18 41 23
+walk 18 40 24
+walk 18 39 24
+walk 18 38 24
+walk 18 37 25
+walk 18 36 26
+walk 18 35 27
+walk 18 35 28
+walk 18 34 28
+walk 18 33 28
+walk 4 36 32
+walk 18 34 28
+walk 4 35 37
+walk 18 33 28
+walk 4 35 36
+walk 4 35 35
+walk 4 35 34
+walk 4 36 34
+walk 4 37 34
+walk 4 37 35
+walk 4 37 36
+walk 4 37 37
+walk 4 37 38
+walk 4 37 39
+walk 4 36 39
+wait 500
+wait 500
+walk 4 35 39
+walk 4 34 39
+walk 4 33 39
+walk 4 33 40
+walk 4 33 41
+walk 4 33 42
+walk 18 34 28
+walk 4 33 43
+walk 4 33 44
+walk 4 33 45
+walk 4 33 46
+walk 4 34 46
+walk 4 35 46
+walk 4 36 46
+walk 4 37 46
+walk 4 38 46
+walk 4 39 46
+walk 4 38 46
+walk 4 37 46
+walk 4 36 46
+walk 4 35 46
+walk 4 34 46
+walk 4 33 46
+walk 4 33 45
+walk 4 33 44
+walk 4 33 43
+walk 18 33 28
+walk 4 35 37
+walk 18 34 28
+walk 4 36 32
+walk 4 37 32
+walk 4 38 32
+walk 4 39 32
+walk 4 40 32
+walk 4 41 32
+walk 4 42 32
+walk 4 43 32
+wait 500
+wait 500
+wait 500
+wait 500
+wait 500
+walk 4 44 32
+walk 4 45 32
+walk 4 46 32
+walk 4 46 33
+walk 4 46 34
+walk 4 46 35
+walk 4 46 36
+walk 4 46 37
+walk 4 46 38
+walk 4 45 38
+walk 4 44 38
+use 4 43 38
+walk 4 43 38
+use 4 42 38
+walk 4 41 38
+walk 4 42 38
+walk 4 43 38
+walk 4 44 38
+walk 4 45 38
+walk 4 46 38
+walk 4 46 37
+walk 4 46 36
+walk 4 46 35
+walk 4 46 34
+walk 4 46 33
+walk 4 46 32
+walk 4 45 32
+walk 4 44 32
+walk 4 43 32
+walk 4 42 32
+walk 4 41 32
+walk 4 40 32
+walk 4 40 33
+walk 4 40 34
+walk 4 39 34
+walk 18 36 32
+walk 4 41 34
+walk 18 37 32
+walk 18 38 32
+walk 18 39 32
+walk 18 40 32
+walk 18 40 33
+walk 18 40 34
+walk 18 39 34
+walk 4 42 34
+walk 4 43 34
+walk 4 44 34
+walk 4 44 35
+walk 4 44 36
+walk 4 43 36
+wait 500
+wait 500
+wait 500
+wait 500
+wait 500
+walk 4 42 36
+walk 4 41 36
+walk 4 40 36
+walk 4 39 36
+walk 4 39 37
+read 4
+attack 4 12
+attack 4 16
+walk 4 36 43
+walk 4 37 42
+walk 4 38 41
+walk 4 39 42
+walk 4 39 43
+walk 4 39 44
+walk 4 40 44
+wait 2800
+walk 4 42 41
+walk 4 46 41
+walk 4 44 43
+wait 6000
