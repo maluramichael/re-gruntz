@@ -29,7 +29,7 @@ struct Options {
     bool solve = false;          // -solve: Autopilot treibt das Startlevel bis zum Sieg (flow/autopilot.h)
     std::string record, replay;  // -record/-replay <datei>: Befehlsstand schreiben bzw. nachspielen
     // Schaufenster (HANDBUCH.md Abschnitt 31, flow/showcase.h): sichtbarer Lauf der Kampagne in einer Kachel.
-    bool showcase = false;       // -showcase: Fahrer spielt die Kampagne, ini wird weder gelesen noch geschrieben
+    bool showcase = false;        // -showcase: Fahrer spielt die Kampagne, ini wird weder gelesen noch geschrieben
     std::string showcase_window;  // -showcase-window x,y,b,h: Außenmaß in echten Pixeln, leer: Startgröße
     int showcase_speed = 1;       // -showcase-speed 1..128 oder max (kShowcaseUnlocked)
     bool showcase_sound = false;  // -showcase-sound: Ton an, dann nur Originaltempo

@@ -15,9 +15,9 @@ namespace gruntz::playthrough {
 constexpr int kLevels = 36;  // Training 1 bis 4, dann Level 1 bis 32
 
 // 0 bis 3 Training, danach Level 1 bis 32.
-std::string short_name(int index);                // "T1" bis "T4", "1" bis "32"
-std::string level_file(int index);                // Pfad im REZ, z. B. "AREA1/WORLDZ/LEVEL1.WWD"
-std::string route_file(int index);                // "05_level01.route"
+std::string short_name(int index);  // "T1" bis "T4", "1" bis "32"
+std::string level_file(int index);  // Pfad im REZ, z. B. "AREA1/WORLDZ/LEVEL1.WWD"
+std::string route_file(int index);  // "05_level01.route"
 std::vector<std::string> read_lines(const std::string& path);
 
 // Wird nach jedem Schritt an die Session gerufen (Zeichnen, Nachrichten). false: der Lauf soll enden, der Fahrer wirft

@@ -37,7 +37,8 @@ std::string level_file(int index) {
 
 std::string route_file(int index) {
     const auto two = [](int n) { return std::string(n < 10 ? "0" : "") + std::to_string(n); };
-    return two(index + 1) + (index < 4 ? "_training" + std::to_string(index + 1) : "_level" + two(index - 3)) + ".route";
+    return two(index + 1) + (index < 4 ? "_training" + std::to_string(index + 1) : "_level" + two(index - 3)) +
+           ".route";
 }
 
 std::vector<std::string> read_lines(const std::string& path) {

@@ -37,8 +37,13 @@ constexpr double kMaxLagSeconds = 0.1;
 class Screen {
 public:
     Screen(const Options& opt, Window& window, Session& session, const BitmapFont* font)
-        : opt_(opt), window_(window), session_(session), font_(font), screen_(opt.width, opt.height),
-          speed_(opt.showcase_speed), sound_(opt.showcase_sound && opt.showcase_speed == 1) {}
+        : opt_(opt),
+          window_(window),
+          session_(session),
+          font_(font),
+          screen_(opt.width, opt.height),
+          speed_(opt.showcase_speed),
+          sound_(opt.showcase_sound && opt.showcase_speed == 1) {}
 
     void set_caption(const std::string& text) { caption_ = text; }
     int speed() const { return speed_; }
@@ -133,7 +138,8 @@ int run_showcase(const Options& opt, const GameData& data) {
     Session session(data, opt.width, opt.height, sink.get());
     session.set_menu_allowed(false);
     session.set_blur_borders(opt.blur_borders);
-    session.set_progress_file(std::string());  // Fortschritt nur im Speicher: wie ein neues Spiel, nichts auf der Platte
+    session.set_progress_file(
+        std::string());  // Fortschritt nur im Speicher: wie ein neues Spiel, nichts auf der Platte
     std::unique_ptr<BitmapFont> font;
     try {
         font = std::make_unique<BitmapFont>(BitmapFont::load(path_join(opt.data_dir, "TINY.FNT")));
@@ -153,7 +159,8 @@ int run_showcase(const Options& opt, const GameData& data) {
         for (int i = 0; i < kLevels; ++i) {
             const std::string name = i < 4 ? "Training " + std::to_string(i + 1) : "Level " + std::to_string(i - 3);
             const std::string label = name + " (" + std::to_string(i + 1) + "/" + std::to_string(kLevels) + ")";
-            const std::vector<std::string> route = playthrough::read_lines(path_join(routes, playthrough::route_file(i)));
+            const std::vector<std::string> route =
+                playthrough::read_lines(path_join(routes, playthrough::route_file(i)));
             if (route.empty()) {
                 screen.set_caption(label + ": noch keine Route, übersprungen, Hilfen: " + std::to_string(helps));
                 player.frames(1500);

@@ -155,7 +155,8 @@ void Window::disarm() {
 }
 
 void Window::set_mode(Mode m) {
-    if ((spectator_ || (background_ && visible_)) && m != Mode::Windowed) return;  // Schaufenster, Hintergrundmodus: nie Vollbild
+    if ((spectator_ || (background_ && visible_)) && m != Mode::Windowed)
+        return;  // Schaufenster, Hintergrundmodus: nie Vollbild
     if (mode_ == Mode::Windowed && m != Mode::Windowed) {
         placement_.length = sizeof(placement_);
         GetWindowPlacement(hwnd_, &placement_);
@@ -333,8 +334,10 @@ LRESULT Window::handle_message(UINT msg, WPARAM wp, LPARAM lp) {
             return 0;
         case WM_LBUTTONDOWN:
             mouse_left_ = true;
-            if (spectator_) SetForegroundWindow(hwnd_);  // der Klick holt den Fokus, von selbst nimmt ihn das Fenster nie
-            if (visible_ && !spectator_) SetCapture(hwnd_);  // Ziehen über den Rand hinaus; Testfenster greifen nie nach der Maus
+            if (spectator_)
+                SetForegroundWindow(hwnd_);  // der Klick holt den Fokus, von selbst nimmt ihn das Fenster nie
+            if (visible_ && !spectator_)
+                SetCapture(hwnd_);  // Ziehen über den Rand hinaus; Testfenster greifen nie nach der Maus
             armed_ = true;
             apply_clip();
             return 0;

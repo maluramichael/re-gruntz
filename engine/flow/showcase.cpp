@@ -33,7 +33,8 @@ double showcase_present_gap(double draw_seconds) {
 }
 
 int showcase_speed_step(int speed, int direction) {
-    if (direction > 0) return speed >= kShowcaseUnlocked ? speed : speed * 2 > kMaxShowcaseSpeed ? kShowcaseUnlocked : speed * 2;
+    if (direction > 0)
+        return speed >= kShowcaseUnlocked ? speed : speed * 2 > kMaxShowcaseSpeed ? kShowcaseUnlocked : speed * 2;
     if (direction < 0) return speed >= kShowcaseUnlocked ? kMaxShowcaseSpeed : std::max(speed / 2, 1);
     return speed;
 }
@@ -52,7 +53,8 @@ std::string showcase_caption(const std::string& level, int helps, int speed) {
 
 std::string showcase_end_caption(int won, int total, int helps) {
     if (won >= total) return "fertig, Hilfen: " + std::to_string(helps);
-    return "Ende, " + std::to_string(won) + " von " + std::to_string(total) + " Leveln, Hilfen: " + std::to_string(helps);
+    return "Ende, " + std::to_string(won) + " von " + std::to_string(total) +
+           " Leveln, Hilfen: " + std::to_string(helps);
 }
 
 }  // namespace gruntz

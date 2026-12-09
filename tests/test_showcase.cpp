@@ -35,7 +35,8 @@ GRUNTZ_TEST(showcase_speed_steps_and_pacing) {
     check(showcase_step_seconds(50, 1, false, false) == 0.05 && showcase_step_seconds(50, 5, false, false) == 0.01 &&
               showcase_step_seconds(50, kShowcaseUnlocked, false, false) == 0.0,
           "Schrittdauer: 50 ms bei 1x, ein Fünftel bei 5x, bei max keine");
-    check(showcase_step_seconds(50, 1, true, false) == 0.05 / 16 && showcase_step_seconds(50, 64, true, false) == 0.05 / 64 &&
+    check(showcase_step_seconds(50, 1, true, false) == 0.05 / 16 &&
+              showcase_step_seconds(50, 64, true, false) == 0.05 / 64 &&
               showcase_step_seconds(50, 1, true, true) == 0.05,
           "Filme ohne Ton mindestens 16x, mit Ton Originaltempo");
 }

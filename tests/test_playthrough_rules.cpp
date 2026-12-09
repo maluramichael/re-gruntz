@@ -34,7 +34,8 @@ std::string forbidden_in(const std::string& text) {
 GRUNTZ_TEST(playthrough_uses_only_player_commands) {
     const std::string here = __FILE__;
     const std::string dir = here.substr(0, here.find_last_of("\\/"));
-    for (const char* name : {"/test_playthrough.cpp", "/../engine/flow/route.h", "/../engine/flow/campaign_player.cpp", "/../engine/flow/campaign_player.h"}) {
+    for (const char* name : {"/test_playthrough.cpp", "/../engine/flow/route.h", "/../engine/flow/campaign_player.cpp",
+                             "/../engine/flow/campaign_player.h"}) {
         std::ifstream in(dir + name);
         std::ostringstream text;
         text << in.rdbuf();
