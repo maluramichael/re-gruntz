@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cstring>
 #include <exception>
+#include <optional>
 
 #include "core/file.h"
 #include "core/log.h"
@@ -65,21 +66,51 @@ std::string label_of(std::string_view id) {
     return std::string(id);
 }
 
-// Halbdurchsichtiges Rechteck (Menü über dem Spiel).
-void fill_blend(Surface& s, int x, int y, int w, int h, std::uint32_t argb) {
+struct Rect {
+    int x, y, w, h;
+};
+
+// Farbe front (argb) halbdurchsichtig über back (0x00RRGGBB).
+std::uint32_t blend_pixel(std::uint32_t back, std::uint32_t argb) {
     const int alpha = int(argb >> 24);
-    const int x0 = std::max(0, x), y0 = std::max(0, y), x1 = std::min(s.width(), x + w),
-              y1 = std::min(s.height(), y + h);
-    for (int py = y0; py < y1; ++py) {
+    std::uint32_t out = 0;
+    for (int shift = 0; shift <= 16; shift += 8) {
+        const int below = int((back >> shift) & 0xFF), above = int((argb >> shift) & 0xFF);
+        out |= std::uint32_t((above * alpha + below * (255 - alpha)) / 255) << shift;
+    }
+    return out;
+}
+
+// Halbdurchsichtiges Rechteck (Menü über dem Spiel).
+void fill_blend(Surface& s, const Rect& r, std::uint32_t argb) {
+    const int x0 = std::max(0, r.x), x1 = std::min(s.width(), r.x + r.w);
+    for (int py = std::max(0, r.y); py < std::min(s.height(), r.y + r.h); ++py) {
         std::uint32_t* row = s.pixels() + std::size_t(py) * std::size_t(s.width());
-        for (int px = x0; px < x1; ++px) {
-            std::uint32_t out = 0;
-            for (int shift = 0; shift <= 16; shift += 8) {
-                const int back = int((row[px] >> shift) & 0xFF), front = int((argb >> shift) & 0xFF);
-                out |= std::uint32_t((front * alpha + back * (255 - alpha)) / 255) << shift;
-            }
-            row[px] = out;
-        }
+        for (int px = x0; px < x1; ++px) row[px] = blend_pixel(row[px], argb);
+    }
+}
+
+// Taste im offenen Menü: Pfeile wählen und ändern, Tab wechselt den Reiter, Enter und Leertaste wählen, Esc schließt.
+std::optional<re::menu::Nav> nav_for(int k) {
+    using re::menu::Nav;
+    switch (k) {
+        case key::Up:
+            return Nav::Up;
+        case key::Down:
+            return Nav::Down;
+        case key::kArrowLeft:
+            return Nav::Left;
+        case key::kArrowRight:
+            return Nav::Right;
+        case key::Tab:
+            return Nav::NextTab;
+        case key::Enter:
+        case key::Space:
+            return Nav::Activate;
+        case key::Esc:
+            return Nav::Back;
+        default:
+            return std::nullopt;
     }
 }
 
@@ -137,7 +168,6 @@ GameOptions InternalMenu::store_into(GameOptions o) const {
 }
 
 InternalMenu::Result InternalMenu::update(const std::vector<int>& keys, GameOptions& options) {
-    using re::menu::Nav;
     Result r;
     pending_ = Action::None;
     for (const int k : keys) {
@@ -151,32 +181,7 @@ InternalMenu::Result InternalMenu::update(const std::vector<int>& keys, GameOpti
             continue;
         }
         if (!menu_.is_open()) continue;
-        switch (k) {
-            case key::Up:
-                menu_.nav(Nav::Up);
-                break;
-            case key::Down:
-                menu_.nav(Nav::Down);
-                break;
-            case key::kArrowLeft:
-                menu_.nav(Nav::Left);
-                break;
-            case key::kArrowRight:
-                menu_.nav(Nav::Right);
-                break;
-            case key::Tab:
-                menu_.nav(Nav::NextTab);
-                break;
-            case key::Enter:
-            case key::Space:
-                menu_.nav(Nav::Activate);
-                break;
-            case key::Esc:
-                menu_.nav(Nav::Back);
-                break;
-            default:
-                break;
-        }
+        if (const std::optional<re::menu::Nav> n = nav_for(k)) menu_.nav(*n);
         // Eine geänderte Menütaste gilt ab dem nächsten Tastendruck.
         const GameOptions now = store_into(options);
         if (!(now == options)) {
@@ -193,7 +198,7 @@ void InternalMenu::draw(Surface& target) const {
     if (!menu_.is_open() || !font_) return;
     constexpr int kScale = 3;
     re::menu::Canvas canvas;
-    canvas.fill = [&target](int x, int y, int w, int h, std::uint32_t argb) { fill_blend(target, x, y, w, h, argb); };
+    canvas.fill = [&target](int x, int y, int w, int h, std::uint32_t argb) { fill_blend(target, {x, y, w, h}, argb); };
     canvas.text = [&target, this](int x, int y, const std::string& text, std::uint32_t argb) {
         font_->draw(target, x, y, text, argb & 0xFFFFFFu);
     };
