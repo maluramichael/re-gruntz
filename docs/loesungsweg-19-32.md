@@ -10,7 +10,7 @@ Ergänzung zu [loesungsweg.md](loesungsweg.md) und [durchspielen.md](durchspiele
 | 20 | gewonnen | `24_level20.route` |
 | 21 | gewonnen, siehe [loesungsweg.md](loesungsweg.md) | `25_level21.route` |
 | 22 | gewonnen | `26_level22.route` |
-| 23 | offen: nur Schritt 1 angefahren | |
+| 23 | offen: Teilroute bis etwa Schritt 14 von rund 40 (`.local/work3544/l23/l23_teil2.route`), siehe unten | |
 | 24 und 25 | offen: nicht angefangen | |
 | 26 | gewonnen | `30_level26.route` |
 | 27 bis 32 | offen | |
@@ -59,6 +59,14 @@ Gewonnen, die Route steht in `30_level26.route`; Zwischenstände und Hilfsskript
 15. Grunt 24 kommt nach (22,66) und quert, mit `try` getaktet, das Rechteck der zwei Regenwolken (14..20,58..65) bis (11,66), Grunt 1 folgt bis (12,66). Grunt 1 gibt das Quietschtier an den Fort-Wächter 20. Grunt 24 geht über (7,65) und (6,64) ins Fort (6,61).
 
 Gefahrenzonen: Die zwei Regenwolken (20,58) und (14,65) laufen dasselbe Rechteck (14..20,58..65) ab, 1000 ms je Kachel, um 13 s versetzt; die Wolken (45,61)/(38,61) und (30,62)/(37,62) pendeln mit je 3 s Pause. Die Schwammschützen 7 bis 10 stoßen stehende Gruntz in die Löcher. Die Regenwolke trifft im Einzelspieler nur Gruntz von Team 0 (Gruntz.exe), sonst stürbe Gegner 18 vor dem Fort. Ungeklärt: Grunt 12 starb bei (43,60) mit 20 Leben nach etwa 4,7 s "beschäftigt", Verdacht Wolke (45,61), Takt nicht geprüft. Der Wegsucher `route_dump` zeigt die Wegpunkte von Regenwolken und UFOs und die Alarmweite der Startpunkte nicht.
+
+## Level 23 (Teilstand)
+
+Offen. Voraussetzung war ein Engine-Fix: Gegnerische Bomber rennen in gerader Linie bis zum Hindernis und sprengen sich dort, nicht an der alten Stelle des Ziels (Hilfetext "Bomberz": "kamikaze run (in a straight line)", Hilfebuch Level 23). Erst damit lässt sich der Ziegel (2,32) sprengen, der einzige Weg zum Kontrollpunkt (3,30). Test `hilfe_bomber_can_be_dodged`; die Route von Level 15 weicht den Bombern jetzt nach Norden aus (32,35).
+
+Bis hierher gefahren: (1) Grunt 1 nimmt das Wurmloch (25,36), lockt die Bomber 4, 3, 5, 7, 8, 9, 11 weg, nimmt TOOB. (2) Bomber 6 aus (1,50) gelockt, Grunt 1 weicht nach (2,47) aus, der Bomber sprengt den Ziegel (2,32); Kontrollpunkt (3,30), Megaphon (2,24) mit POGOSTICK. (3) Grunt 2 nimmt Wurmloch (28,36) nach (53,4), Zeitbomben auf (52,11) dreimal, dann (52,13), (53,13), (50,13), (55,13), schwarze Schalter (47,13) und (58,13). (4) Zwei Bomben auf (48,16) im Kugeltakt der Reihe 16, schwarze Schalter (49,18) und (56,18), Megaphon (50,21) mit GOKART, gelber Schalter (56,22), die Kugel trifft den roten Schalter (48,22), (46,12) fällt, Kontrollpunkt (45,12). (5) Würfel (47,2) sprengen, Schwert (45,3) im Takt des Schleims, ROIDZ (47,1), Gegner 18 bis 21 erschlagen, HEALTH1 (20,1) und (20,5), Kontrollpunkte (13,4) und (11,4), GAUNTLETZ (4,14). (6) Grünschalter (16,6), Wurmloch (16,22), HEALTH2 (19,7) und (19,9), Kontrollpunkte (33,9) und (33,7). (7) Schleimgang (39,8..18) zum NERFGUN (42,20), Gunhat 13 vom Halteschalter (39,24) ziehen, die acht grünen Pyramiden um (32,28) fallen. Danach: Grunt 2 hat 4, Grunt 1 hat 5 Leben, keine Gesundheit mehr auf der Karte. Offen: Gunhat 14, schwarze Schalter (32,28) und (45,23), Kontrollpunkte (56,32) und (57,32), der Wingz-Teil mit orangen Schaltern, Halteschalter (14,28), Fort-Schalter (58,55), Warpstein (43,49).
+
+Verdacht, nicht behoben: Der Wegplaner führt eigene Gruntz über HOLE-Kacheln, so stirbt Grunt 1 bei `go 1 7 9` auf (7,11); die Route nutzt einzelne `walk`-Schritte. Eine Zeitbombe lässt sich nicht auf einen Ziegel legen ("Zeiger bietet dort nichts an"), sie kommt per `use` auf die begehbare Nachbarkachel. Ziegel haben mehrere Schichten, (52,12) braucht drei Sprengungen.
 
 ## Engine
 
