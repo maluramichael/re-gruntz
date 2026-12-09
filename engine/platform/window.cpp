@@ -15,7 +15,8 @@ const UINT kReapplyMode =
     WM_APP + 1;  // Vollbild nach Alt+Tab zurück wiederherstellen (nachgereicht, nicht verschachtelt)
 }  // namespace
 
-Window::Window(const std::string& title, int client_width, int client_height, bool visible) : visible_(visible) {
+Window::Window(const std::string& title, int client_width, int client_height, bool visible, const Tile* tile)
+    : visible_(visible), spectator_(tile != nullptr) {
     // Eigene Pixel statt Hochskalierung durch Windows bei 125/150 % Anzeigegröße (sonst unscharf). Die Funktion gibt
     // es erst ab Vista, darum per GetProcAddress: XP kennt keine Skalierung und startet so weiter.
     typedef BOOL(WINAPI * SetDpiAwareFn)();
@@ -43,14 +44,25 @@ Window::Window(const std::string& title, int client_width, int client_height, bo
     const DWORD style = WS_OVERLAPPEDWINDOW;
     RECT rc = {0, 0, client_width, client_height};
     AdjustWindowRect(&rc, style, FALSE);
-    hwnd_ = CreateWindowA(kClassName, title.c_str(), style, CW_USEDEFAULT, CW_USEDEFAULT, rc.right - rc.left,
-                          rc.bottom - rc.top, nullptr, nullptr, inst, this);
+    // Kachel auf keinem Bildschirm (Test): nicht in die Taskleiste.
+    const RECT tile_rect = tile ? RECT{tile->x, tile->y, tile->x + tile->w, tile->y + tile->h} : RECT{};
+    const bool tile_on_screen = tile && MonitorFromRect(&tile_rect, MONITOR_DEFAULTTONULL) != nullptr;
+    const DWORD ex_style = tile ? WS_EX_NOACTIVATE | (tile_on_screen ? WS_EX_APPWINDOW : 0) : 0;
+    hwnd_ = CreateWindowExA(ex_style, kClassName, title.c_str(), style, CW_USEDEFAULT, CW_USEDEFAULT,
+                            rc.right - rc.left, rc.bottom - rc.top, nullptr, nullptr, inst, this);
     if (!hwnd_) throw std::runtime_error("Fenster ließ sich nicht anlegen");
     width_ = client_width;
     height_ = client_height;
     background_ = background_mode();
     if (!visible_) return;  // Testfenster bleibt unsichtbar
-    if (background_) {
+    if (tile) {
+        // Erst auf die Kachel, beim ersten Zeigen SWP_SHOWWINDOW statt ShowWindow (HANDBUCH.md Abschnitt 18).
+        SetWindowPos(hwnd_, HWND_NOTOPMOST, tile->x, tile->y, tile->w, tile->h, SWP_NOACTIVATE | SWP_SHOWWINDOW);
+        RECT client;
+        GetClientRect(hwnd_, &client);
+        width_ = client.right;
+        height_ = client.bottom;
+    } else if (background_) {
         // Hintergrundmodus: nie Fokus und außerhalb aller Bildschirme, sonst blitzt das Fenster bei jedem Testlauf auf
         // (HANDBUCH.md Abschnitt 18). Erst verschieben, dann zeigen.
         SetWindowPos(hwnd_, HWND_BOTTOM, re::kBackgroundPos, re::kBackgroundPos, 0, 0, SWP_NOSIZE | SWP_NOACTIVATE);
@@ -97,6 +109,12 @@ std::vector<int> Window::take_keys() {
     return out;
 }
 
+std::vector<int> Window::take_speed_steps() {
+    std::vector<int> out;
+    out.swap(speed_steps_);
+    return out;
+}
+
 int Window::take_wheel() {
     const int notches = wheel_ / WHEEL_DELTA;
     wheel_ -= notches * WHEEL_DELTA;
@@ -110,7 +128,7 @@ void Window::set_mouse_capture(bool allowed) {
 
 std::optional<RECT> Window::capture_target(bool assume_foreground) const {
     // Hintergrundmodus: ein sichtbares Fenster fängt nie (ein unsichtbares Testfenster ist ohnehin nie vorne).
-    if (!capture_allowed_ || !armed_ || (background_ && visible_) || IsIconic(hwnd_)) return std::nullopt;
+    if (!capture_allowed_ || !armed_ || spectator_ || (background_ && visible_) || IsIconic(hwnd_)) return std::nullopt;
     if (!assume_foreground && GetForegroundWindow() != hwnd_) return std::nullopt;
     RECT rc;
     GetClientRect(hwnd_, &rc);
@@ -137,7 +155,7 @@ void Window::disarm() {
 }
 
 void Window::set_mode(Mode m) {
-    if (background_ && visible_ && m != Mode::Windowed) return;  // Hintergrundmodus: sichtbar nie Vollbild
+    if ((spectator_ || (background_ && visible_)) && m != Mode::Windowed) return;  // Schaufenster, Hintergrundmodus: nie Vollbild
     if (mode_ == Mode::Windowed && m != Mode::Windowed) {
         placement_.length = sizeof(placement_);
         GetWindowPlacement(hwnd_, &placement_);
@@ -274,7 +292,7 @@ LRESULT Window::handle_message(UINT msg, WPARAM wp, LPARAM lp) {
                 // kommt nicht im Spiel an.
                 if (!(lp & (1 << 30))) {
                     toggle_requested_ = true;
-                    if (!(background_ && visible_))
+                    if (!(background_ && visible_) && !spectator_)
                         set_mode(mode_ == Mode::Windowed ? fullscreen_mode_ : Mode::Windowed);
                 }
                 return 0;
@@ -283,6 +301,10 @@ LRESULT Window::handle_message(UINT msg, WPARAM wp, LPARAM lp) {
             break;
         case WM_KEYDOWN:
             keys_[wp & 0xff] = true;
+            if (!(lp & (1 << 30))) {
+                if (wp == VK_OEM_PLUS || wp == VK_ADD) speed_steps_.push_back(1);
+                if (wp == VK_OEM_MINUS || wp == VK_SUBTRACT) speed_steps_.push_back(-1);
+            }
             if (wp == VK_ESCAPE && escape_closes_) closed_ = true;
             break;
         case WM_CHAR: {  // von TranslateMessage, nach der Tastaturbelegung des Spielers
@@ -311,7 +333,8 @@ LRESULT Window::handle_message(UINT msg, WPARAM wp, LPARAM lp) {
             return 0;
         case WM_LBUTTONDOWN:
             mouse_left_ = true;
-            if (visible_) SetCapture(hwnd_);  // Ziehen über den Rand hinaus; Testfenster greifen nie nach der Maus
+            if (spectator_) SetForegroundWindow(hwnd_);  // der Klick holt den Fokus, von selbst nimmt ihn das Fenster nie
+            if (visible_ && !spectator_) SetCapture(hwnd_);  // Ziehen über den Rand hinaus; Testfenster greifen nie nach der Maus
             armed_ = true;
             apply_clip();
             return 0;

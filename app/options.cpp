@@ -9,6 +9,7 @@
 #include "core/display_ini.h"
 #include "core/file.h"
 #include "core/log.h"
+#include "flow/showcase.h"
 
 namespace gruntz {
 namespace {
@@ -55,7 +56,10 @@ Options parse_options(int argc, char** argv) {
         if (a == "-shot" || a == "-script" || a == "-quit" || a == "-background" || a == "-headless")
             set_background_mode();
     }
-    if (!background_mode()) load_ini(o);
+    // Schaufenster: ini weder lesen noch schreiben, der Lauf soll nicht von Einstellungen abhängen.
+    bool showcase = false;
+    for (int i = 1; i < argc; ++i) showcase = showcase || std::string(argv[i]) == "-showcase";
+    if (!background_mode() && !showcase) load_ini(o);
     for (int i = 1; i < argc; ++i) {
         const std::string a = argv[i];
         const bool has1 = i + 1 < argc, has2 = i + 2 < argc;
@@ -103,6 +107,16 @@ Options parse_options(int argc, char** argv) {
             o.port = std::atoi(argv[++i]);
         else if (a == "-name" && has1)
             o.name = argv[++i];
+        else if (a == "-showcase")
+            o.showcase = true;
+        else if (a == "-showcase-window" && has1)
+            o.showcase_window = argv[++i];
+        else if (a == "-showcase-speed" && has1)
+            o.showcase_speed = parse_showcase_speed(argv[++i]);
+        else if (a == "-showcase-sound")
+            o.showcase_sound = true;
+        else if (a == "-showcase-hold")
+            o.showcase_hold = true;
         else if (a == "-skipintro")
             o.skip_intro = 1;
         else if (a == "-intro")

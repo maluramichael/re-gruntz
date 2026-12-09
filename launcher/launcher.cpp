@@ -58,7 +58,7 @@ struct PageItem {
     int id;
     int page;
 };
-const wchar_t* const kTabNames[] = {L"Game", L"Graphics", L"Developer", L"Network"};
+const wchar_t* const kTabNames[] = {L"Game", L"Graphics", L"Developer", L"Network", L"Autopilot"};
 const PageItem kPages[] = {
     {IDC_SKIPINTRO, 0},   {IDC_L_SOUNDVOL, 0},  {IDC_SOUNDVOL, 0},     {IDC_L_MUSICVOL, 0}, {IDC_MUSICVOL, 0},
     {IDC_L_VOICEVOL, 0},  {IDC_VOICEVOL, 0},    {IDC_L_SCROLL, 0},     {IDC_SCROLL, 0},     {IDC_L_BATTLEZ, 0},
@@ -73,7 +73,9 @@ const PageItem kPages[] = {
     {IDC_L_MUSIC, 2},     {IDC_MUSIC, 2},       {IDC_L_SOUND, 2},      {IDC_SOUND, 2},      {IDC_SOLVE, 2},
     {IDC_HEADLESS, 2},    {IDC_BACKGROUND, 2},  {IDC_GRUNTS, 2},       {IDC_GALLERY, 2},    {IDC_ASSWITCHES, 2},
     {IDC_L_NAME, 3},      {IDC_NAME, 3},        {IDC_L_PORT, 3},       {IDC_PORT, 3},       {IDC_HOST, 3},
-    {IDC_L_JOIN, 3},      {IDC_JOIN, 3},        {IDC_L_NETHINT, 3},
+    {IDC_L_JOIN, 3},      {IDC_JOIN, 3},        {IDC_L_NETHINT, 3},    {IDC_SHOWCASE, 4},   {IDC_L_SHOWCASE_WINDOW, 4},
+    {IDC_SHOWCASE_WINDOW, 4}, {IDC_L_SHOWCASE_SPEED, 4}, {IDC_SHOWCASE_SPEED, 4}, {IDC_SHOWCASE_SOUND, 4},
+    {IDC_SHOWCASE_HOLD, 4}, {IDC_L_SHOWCASE_HINT, 4},
 };
 
 struct LauncherState {

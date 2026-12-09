@@ -22,8 +22,18 @@ class Window {
 public:
     enum class Mode { Windowed, Borderless, Fullscreen };
 
+    // Außenmaß eines Fensters in echten Pixeln (Rahmen eingerechnet): die Kachel des Schaufensters (-showcase-window).
+    struct Tile {
+        int x = 0, y = 0, w = 0, h = 0;
+    };
+
     // visible = false: unsichtbares Fenster für Tests (Nachrichten per SendMessage an handle()).
-    Window(const std::string& title, int client_width, int client_height, bool visible = true);
+    // tile: Zuschauerfenster des Schaufensters (HANDBUCH.md Abschnitt 31): genau auf der Kachel, ohne den Fokus zu
+    // nehmen (WS_EX_NOACTIVATE) und nicht dauerhaft oben, nie Vollbild, Alt+Enter wirkungslos, die Maus wird nie
+    // gefangen. Nur ein Klick in die Kachel holt den Fokus (für Esc und die Tempotasten). Liegt die Kachel auf keinem
+    // Bildschirm (Test), steht das Fenster nicht in der Taskleiste.
+    Window(const std::string& title, int client_width, int client_height, bool visible = true,
+           const Tile* tile = nullptr);
     ~Window();
     Window(const Window&) = delete;
     Window& operator=(const Window&) = delete;
@@ -70,6 +80,9 @@ public:
     // das Zeichen. Die Tasten dieser Codes und + - des Ziffernblocks melden VK_NONAME ("irgendeine Taste"). Solange
     // AltGr (Strg+Alt) unten ist, kommen nur die Zeichen: AltGr+8 ist '[' und keine 8.
     std::vector<int> take_keys();
+    // Tempotasten des Schaufensters seit dem letzten Aufruf: +1 je + (auch Ziffernblock), -1 je -, nur beim Drücken
+    // (WM_KEYDOWN ohne Wiederholbit), damit ein Antippen während eines langen Bildes nicht verloren geht.
+    std::vector<int> take_speed_steps();
     // Mausrad: Rasten seit dem letzten Aufruf (nach oben positiv).
     int take_wheel();
     // Mausposition in Fensterpixeln.
@@ -107,6 +120,8 @@ private:
     Mode fullscreen_mode_ = Mode::Borderless;
     bool background_ = false;
     bool visible_ = true;
+    bool spectator_ = false;  // Kachel des Schaufensters
+    std::vector<int> speed_steps_;
     bool toggle_requested_ = false;
     int fullscreen_w_ = 640, fullscreen_h_ = 480;
     bool display_changed_ = false;

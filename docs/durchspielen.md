@@ -115,3 +115,21 @@ Zu keinem offenen Level ist ein Fehler der Engine belegt. Die Level 24 bis 32 wu
 ## Zusammenführung 07.12.2026
 
 Stand nach der Zusammenführung: 19 von 36 Leveln, Training 1 bis Level 14 in einem Lauf ab dem Hauptmenü, Level 20 einzeln gestartet. Der Stand danach steht oben. Notizen zu den Leveln 19 bis 32 in `docs/loesungsweg-19-32.md`.
+
+## Schaufenster (`-showcase`, Handbuch 31)
+
+`gruntz.exe -showcase` spielt dieselben Routen sichtbar in einem Fenster, vom Vorspann über Training 1 bis Level 32 zum Abspann. Es ist der Fahrer aus `engine/flow/campaign_player.h`, kein zweiter Weg: Die Schleife blockiert, `app/showcase.cpp` hängt sich nach jedem Schritt der Session ein (zeichnen, Tempotasten, warten, Esc). Regeln ohne Fenster (Tempostufen, Pause, Einblendung) stehen in `engine/flow/showcase.h` und sind in `tests/test_showcase.cpp` geprüft, ebenso das Verhalten der Kachel.
+
+| Schalter | Wirkung |
+|---|---|
+| `-showcase` | Lauf starten. gruntz.ini, options.ini, progress.ini und savegame.txt werden weder gelesen noch geschrieben, das interne Menü öffnet nie |
+| `-showcase-window x,y,b,h` | Außenmaß in echten Pixeln (Rahmen eingerechnet), Fenster genau auf der Kachel, ohne Fokus (`WS_EX_NOACTIVATE`), nicht oben, nie Vollbild, Alt+Enter wirkungslos, Maus nie gefangen. Ohne Angabe: Startgröße bei (80,80) |
+| `-showcase-speed n` | 1 bis 128 oder `max`. Im Fenster verdoppeln `+` und `-` (auch Ziffernblock) und halbieren in Stufen, darüber `max`. Bis 2x wird jeder Schritt gezeichnet, darüber nach einer Pause von mindestens 7 ms und der doppelten Zeichenzeit (ab dem Ende des Zeichnens) |
+| `-showcase-sound` | Ton an, dann nur Originaltempo und keine Tempotasten |
+| `-showcase-hold` | Fenster am Ende offen lassen; sonst steht "fertig, Hilfen: n" etwa 10 Sekunden |
+
+- Ein Klick ins Fenster holt den Fokus (für Esc und die Tempotasten), von selbst nimmt es ihn nie. Esc und Schließen beenden.
+- Logo und Vorspann laufen ohne Ton mindestens mit 16x.
+- Einblendung oben rechts: Level, Zahl der Hilfen, Tempo. Als Hilfe zählt ein direkt gestartetes Level (die Kette über die Menüs ist dann unterbrochen). Level ohne Route zeigt das Fenster 1,5 Sekunden als "noch keine Route, übersprungen", der Schlusstext nennt dann die Zahl der gewonnenen Level.
+- Die Routen liest die Exe aus `routes/` neben sich (`tools/build.ps1` kopiert sie dorthin).
+- Im Launcher steht alles auf dem Reiter Autopilot. Tests starten es nur außerhalb des Bildschirms (`-showcase-window -32000,-32000,660,520`), nie sichtbar.

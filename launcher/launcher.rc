@@ -92,6 +92,16 @@ BEGIN
     EDITTEXT        IDC_JOIN, 20, 152, 150, 13, ES_AUTOHSCROLL
     LTEXT           "You can also leave these empty and use MULTIPLAYER in the main menu of the game. The host needs the port open in the firewall.", IDC_L_NETHINT, 20, 176, 316, 20
 
+    // Tab "Autopilot"
+    AUTOCHECKBOX    "Watch the autopilot play the whole campaign (-showcase)", IDC_SHOWCASE, 20, 90, 316, 10
+    LTEXT           "Window x,y,width,height in pixels (-showcase-window):", IDC_L_SHOWCASE_WINDOW, 20, 110, 316, 9
+    EDITTEXT        IDC_SHOWCASE_WINDOW, 20, 120, 150, 13, ES_AUTOHSCROLL
+    LTEXT           "Speed 1 to 128 or max (-showcase-speed):", IDC_L_SHOWCASE_SPEED, 20, 142, 316, 9
+    EDITTEXT        IDC_SHOWCASE_SPEED, 20, 152, 150, 13, ES_AUTOHSCROLL
+    AUTOCHECKBOX    "Sound on, original speed only (-showcase-sound)", IDC_SHOWCASE_SOUND, 20, 174, 316, 10
+    AUTOCHECKBOX    "Keep the window open at the end (-showcase-hold)", IDC_SHOWCASE_HOLD, 20, 188, 316, 10
+    LTEXT           "The window never takes the focus, never goes full screen and leaves your settings alone. Click into it to use Esc, + and - (speed). Levels without a route are skipped.", IDC_L_SHOWCASE_HINT, 20, 208, 316, 24
+
     DEFPUSHBUTTON   "Play", IDOK, 172, 244, 56, 16
     PUSHBUTTON      "Save", IDC_SAVE, 232, 244, 56, 16
     PUSHBUTTON      "Exit", IDCANCEL, 292, 244, 56, 16

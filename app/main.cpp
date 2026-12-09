@@ -27,6 +27,10 @@
 // -headless läuft unsichtbar ohne Bildbremse (braucht -script, -shot, -quit oder -solve), -solve treibt das Startlevel
 // per Autopilot zum Sieg (Exitcode 2, wenn nicht), -record/-replay schreibt bzw. spielt den Befehlsstand eines Levels.
 // Mit -headless oder -speed zählt -quit in Ablaufzeit statt in Uhrzeit.
+// Schaufenster (HANDBUCH.md Abschnitt 31, app/showcase.cpp): -showcase spielt die Kampagne vom Hauptmenü an sichtbar in
+// einer Kachel (-showcase-window x,y,b,h in echten Pixeln, ohne Fokus, nie Vollbild, ini weder gelesen noch
+// geschrieben), -showcase-speed 1..128 oder max (+ und - im Fenster), -showcase-sound (Ton, nur Originaltempo),
+// -showcase-hold (am Ende offen). Die Routen liest er aus <exe>/routes (flow/campaign_player.h).
 // Steuerung im Level: Linksklick wählt einen eigenen Grunt oder benutzt das Werkzeug, Ziehen wählt im Rahmen,
 // Umschalt fügt hinzu, Rechtsklick läuft. Pfeiltasten oder Maus am Bildrand scrollen, Esc fragt nach und führt mit
 // "Yes" zurück ins Menü. Nach dem Laden wartet der Ladebildschirm auf Klick oder Taste; unbeaufsichtigt (-script,
@@ -283,6 +287,7 @@ int run() {
     log_line("gruntz: Spielverzeichnis %s", opt.data_dir.c_str());
     const GameData data(opt.data_dir);
     if (opt.preview()) return run_preview(opt, data);
+    if (opt.showcase) return run_showcase(opt, data);
     return run_session(opt, data);
 }
 

@@ -16,6 +16,7 @@
 #include "app.h"
 #include "check.h"
 #include "core/background.h"
+#include "flow/showcase.h"
 #include "launcher_logic.h"
 
 using namespace gruntz;
@@ -172,6 +173,11 @@ GRUNTZ_TEST(launcher_command_line_reaches_the_engine) {
         {"speed", L"16x"},
         {"level", L"GAME/BATTLEZ/RUMBLE IN THE ROCKZ"},
         {"solve", L"1"},
+        {"showcase", L"1"},
+        {"showcase-window", L"10,20,640,480"},
+        {"showcase-speed", L"max"},
+        {"showcase-sound", L"1"},
+        {"showcase-hold", L"1"},
         {"menu", L"main:SINGLEPLAYER"},
         {"cam", L"120, -40"},
         {"quit", L"12,5"},
@@ -206,6 +212,9 @@ GRUNTZ_TEST(launcher_command_line_reaches_the_engine) {
           "-mode, -integer, -borders, -skipintro");
     check(o.width == 1024 && o.height == 768 && o.scale == 3 && o.speed == 16, "-res, -scale, -speed");
     check(o.level == "GAME/BATTLEZ/RUMBLE IN THE ROCKZ" && o.solve, "-level, -solve");
+    check(o.showcase && o.showcase_window == "10,20,640,480" && o.showcase_speed == kShowcaseUnlocked &&
+              o.showcase_sound && o.showcase_hold,
+          "-showcase, -showcase-window, -showcase-speed, -showcase-sound, -showcase-hold");
     check(o.menu && o.menu_target == "main:SINGLEPLAYER", "-menu");
     check(o.cam_set && o.cam_x == 120 && o.cam_y == -40, "-cam");
     check(o.quit_after == 12.5 && o.shot_at == 7, "-quit mit Komma, -shot-at");

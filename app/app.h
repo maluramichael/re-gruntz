@@ -28,6 +28,12 @@ struct Options {
     bool headless = false;       // -headless: ohne Bildbremse, gezeichnet wird nur für Aufnahmen
     bool solve = false;          // -solve: Autopilot treibt das Startlevel bis zum Sieg (flow/autopilot.h)
     std::string record, replay;  // -record/-replay <datei>: Befehlsstand schreiben bzw. nachspielen
+    // Schaufenster (HANDBUCH.md Abschnitt 31, flow/showcase.h): sichtbarer Lauf der Kampagne in einer Kachel.
+    bool showcase = false;       // -showcase: Fahrer spielt die Kampagne, ini wird weder gelesen noch geschrieben
+    std::string showcase_window;  // -showcase-window x,y,b,h: Außenmaß in echten Pixeln, leer: Startgröße
+    int showcase_speed = 1;       // -showcase-speed 1..128 oder max (kShowcaseUnlocked)
+    bool showcase_sound = false;  // -showcase-sound: Ton an, dann nur Originaltempo
+    bool showcase_hold = false;   // -showcase-hold: Fenster am Ende offen lassen
     bool preview_grunts = false;
     bool grunt_gallery = false;
     std::string music, sound;
@@ -70,6 +76,8 @@ private:
 
 // Spiel: Menü, Level, Bootybildschirm (engine/flow/session.h).
 int run_session(const Options& opt, const GameData& data);
+// Schaufenster: die Kampagne mit Spielerbefehlen (flow/campaign_player.h), Routen aus <exe>/routes.
+int run_showcase(const Options& opt, const GameData& data);
 // Level ohne Spiellogik mit Vorschau-Grunts (-grunts, -grunt-gallery) und Tonproben (-music, -sound).
 int run_preview(const Options& opt, const GameData& data);
 
