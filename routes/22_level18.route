@@ -1,0 +1,464 @@
+# Level 18. Von Hand nach der Komplettlösung https://gooroosgruntz.info/5HR2.html, mit -play gefahren. Bis Schritt 18 wie dort: Gunhats per Schuss und Rückzug, die drei Bomber an den unverwundbaren Schweißer gelockt, Wingz aus dem Riesenfels. Der Flug über den See geht bei uns nicht (Wasserränder sind auch für Wingz gesperrt), deshalb fliegen beide Wingz-Gruntz über Todeskacheln: von (6,28) nach (4,21), dann am Ostrand (47,16) bis (47,18), (47,22) und (47,33) bis (47,34) ins Startgebiet. Grunt 21 tritt den schwarzen Schalter (42,42), Grunt 6 fliegt zum Warpstein (33,41) und trägt ihn zum Fort. Münzen, Geheimnisse und Tornado ausgelassen.
+walk 5 39 35
+walk 5 40 34
+walk 5 40 33
+walk 5 40 32
+walk 5 39 32
+walk 5 38 32
+wait 500
+wait 500
+wait 500
+walk 5 37 32
+walk 5 36 32
+wait 500
+wait 500
+wait 500
+wait 500
+wait 500
+walk 5 37 32
+walk 5 38 32
+walk 5 39 32
+walk 5 40 32
+walk 5 41 32
+walk 5 42 32
+toyon 5 20
+walk 5 44 32
+walk 5 45 32
+walk 5 46 31
+walk 5 46 30
+walk 5 46 29
+walk 5 46 28
+walk 5 46 27
+walk 5 46 26
+walk 5 46 25
+walk 5 45 24
+walk 5 44 23
+walk 5 43 23
+walk 5 42 23
+walk 5 41 23
+walk 6 42 35
+walk 6 41 34
+walk 6 42 33
+walk 6 43 32
+walk 6 44 32
+walk 6 45 32
+walk 6 46 31
+walk 6 46 30
+walk 6 46 29
+walk 6 46 28
+walk 6 46 27
+walk 6 46 26
+walk 6 46 25
+walk 6 45 24
+walk 6 44 23
+walk 6 43 23
+walk 6 42 23
+walk 6 41 24
+walk 6 41 23
+walk 6 42 25
+walk 6 43 26
+walk 6 44 27
+walk 6 43 28
+walk 6 42 29
+wait 500
+wait 500
+wait 500
+wait 500
+walk 6 41 29
+walk 6 40 30
+walk 6 39 30
+wait 500
+wait 500
+wait 500
+wait 500
+wait 500
+walk 6 38 30
+walk 6 37 30
+walk 6 36 30
+walk 6 35 29
+walk 6 36 28
+walk 6 37 28
+walk 6 38 28
+walk 6 39 27
+wait 500
+wait 500
+wait 500
+walk 6 39 26
+wait 500
+walk 6 39 25
+walk 6 39 24
+wait 500
+walk 6 39 23
+walk 6 39 22
+walk 6 40 21
+walk 6 41 21
+walk 6 42 21
+walk 6 43 21
+walk 6 44 21
+walk 6 45 21
+walk 6 46 20
+walk 6 45 19
+walk 6 44 19
+walk 6 43 19
+walk 6 42 19
+walk 6 41 19
+walk 6 40 19
+walk 6 39 19
+walk 6 38 19
+walk 6 37 19
+walk 6 36 19
+walk 6 35 19
+attack 6 18
+attack 6 7
+walk 6 36 19
+walk 5 42 23
+walk 5 43 23
+walk 5 44 23
+walk 5 45 23
+walk 5 46 23
+wait 500
+walk 5 45 23
+walk 5 44 23
+walk 5 43 24
+walk 5 42 25
+walk 5 43 26
+walk 5 44 26
+walk 5 44 27
+walk 5 43 28
+walk 5 42 29
+wait 500
+wait 500
+wait 500
+wait 500
+walk 5 41 29
+walk 5 40 30
+walk 5 39 30
+wait 500
+wait 500
+wait 500
+wait 500
+walk 5 38 30
+walk 5 37 30
+walk 5 36 30
+walk 5 35 29
+walk 5 36 28
+walk 5 37 28
+walk 5 38 28
+walk 5 39 27
+wait 500
+wait 500
+wait 500
+wait 500
+wait 500
+wait 500
+walk 5 39 26
+walk 5 39 25
+wait 500
+walk 5 39 24
+walk 5 39 23
+walk 5 39 22
+walk 5 40 21
+walk 5 41 21
+walk 5 42 21
+walk 5 43 21
+walk 5 44 21
+walk 5 45 21
+walk 5 46 20
+walk 5 45 19
+walk 5 44 19
+walk 5 43 19
+walk 5 42 19
+walk 5 41 19
+walk 5 40 19
+walk 5 39 19
+walk 5 38 19
+walk 5 37 20
+walk 5 36 21
+walk 5 36 22
+walk 5 35 23
+walk 6 35 21
+wait 2000
+attack 6 8
+walk 5 34 22
+walk 5 33 21
+walk 5 32 21
+walk 5 31 20
+walk 5 30 19
+walk 5 29 18
+walk 5 28 17
+walk 5 27 16
+walk 5 27 15
+walk 5 27 14
+walk 5 27 13
+walk 5 27 12
+walk 5 27 11
+walk 5 28 9
+walk 5 27 8
+walk 5 28 7
+walk 5 29 6
+walk 5 30 7
+walk 5 31 7
+walk 5 32 7
+walk 5 33 7
+walk 5 34 7
+walk 5 35 6
+walk 5 36 5
+walk 5 37 4
+walk 5 38 4
+walk 5 39 4
+walk 5 40 4
+walk 5 41 5
+walk 5 42 6
+walk 5 43 7
+walk 5 43 8
+walk 5 43 9
+walk 5 43 10
+walk 5 42 11
+walk 5 41 11
+walk 5 40 11
+walk 5 39 11
+walk 5 38 12
+walk 5 37 13
+walk 5 35 12
+walk 5 34 13
+walk 5 33 13
+walk 5 32 13
+wait 2000
+give 0 5
+walk 6 31 19
+walk 6 30 18
+walk 6 29 18
+walk 6 28 17
+walk 6 27 17
+walk 6 26 16
+walk 6 25 15
+walk 6 25 14
+walk 6 24 13
+walk 6 24 12
+walk 6 25 11
+walk 6 26 9
+walk 6 27 8
+attack 6 17
+walk 5 32 7
+walk 5 34 4
+use 5 34 1
+use 5 24 6
+walk 5 25 3
+walk 6 25 4
+wait 2000
+walk 6 20 2
+fire 6 2
+wait 800
+walk 6 22 2
+walk 6 24 4
+walk 6 24 6
+until ready 6
+walk 6 22 2
+walk 6 20 2
+useon 6 2
+walk 6 22 2
+walk 6 24 4
+walk 6 24 6
+until ready 6
+walk 6 24 4
+walk 6 22 4
+walk 6 20 4
+fire 6 1
+wait 800
+walk 6 22 4
+walk 6 24 4
+walk 6 24 6
+until ready 6
+walk 6 24 4
+walk 6 22 4
+walk 6 20 4
+useon 6 1
+walk 6 22 4
+walk 6 24 4
+walk 6 24 6
+until ready 6
+walk 6 24 4
+walk 6 21 3
+walk 6 20 9
+walk 6 17 11
+walk 6 14 13
+walk 6 12 13
+fire 6 4
+wait 800
+walk 6 15 14
+until ready 6
+walk 6 12 13
+fire 6 4
+wait 800
+walk 6 15 14
+until ready 6
+walk 6 13 12
+walk 6 10 12
+fire 6 3
+wait 800
+walk 6 13 12
+until ready 6
+walk 6 10 12
+fire 6 3
+wait 800
+walk 6 13 12
+until ready 6
+walk 6 11 9
+walk 6 10 8
+walk 6 7 6
+walk 6 5 5
+walk 6 6 6
+walk 6 10 6
+walk 6 11 8
+walk 5 22 4
+walk 5 20 9
+walk 5 15 12
+use 5 14 12
+walk 6 10 8
+walk 6 2 8
+walk 6 2 16
+walk 6 4 18
+walk 6 5 19
+walk 6 6 19
+walk 5 10 8
+walk 5 2 8
+walk 5 2 16
+walk 5 4 18
+walk 5 3 20
+use 5 3 21
+walk 5 5 21
+walk 5 6 21
+drop 1 17
+give 0 21
+walk 21 4 18
+walk 21 5 20
+walk 21 6 20
+wait 1000
+walk 6 12 20
+walk 5 12 21
+fire 5 19
+attack 6 19
+walk 6 17 23
+use 6 17 25
+attack 6 13
+walk 6 13 25
+walk 6 13 26
+walk 6 11 26
+walk 6 13 26
+give 0 5
+walk 5 19 18
+use 5 20 18
+walk 5 17 20
+walk 6 18 25
+walk 6 18 23
+walk 6 21 23
+walk 6 19 18
+walk 6 21 18
+walk 6 20 19
+walk 21 7 20
+walk 21 18 23
+walk 21 18 25
+walk 21 13 28
+walk 21 9 29
+walk 21 6 29
+walk 21 6 28
+walk 21 4 21
+walk 21 4 20
+walk 21 4 19
+walk 21 4 18
+walk 21 5 17
+walk 21 6 16
+walk 21 7 16
+walk 21 9 15
+walk 21 10 14
+walk 21 11 13
+walk 21 12 12
+walk 21 13 11
+walk 21 14 10
+walk 21 15 10
+walk 21 16 10
+walk 21 17 10
+walk 21 18 10
+walk 21 19 9
+walk 21 20 8
+walk 21 20 7
+walk 21 20 6
+walk 21 21 5
+walk 21 22 4
+walk 21 23 3
+walk 21 30 5
+walk 21 36 9
+walk 21 38 11
+walk 21 45 14
+walk 21 46 15
+walk 21 46 19
+walk 21 46 21
+walk 21 46 23
+walk 21 45 24
+walk 21 46 25
+walk 21 46 26
+walk 21 46 27
+walk 21 46 28
+walk 21 46 29
+walk 21 46 30
+walk 21 46 31
+walk 21 46 32
+walk 21 46 35
+walk 21 42 38
+walk 21 42 42
+walk 6 18 23
+walk 6 18 25
+walk 6 13 28
+walk 6 9 29
+walk 6 6 29
+walk 6 6 28
+walk 6 4 21
+walk 6 4 20
+walk 6 4 19
+walk 6 4 18
+walk 6 5 17
+walk 6 6 16
+walk 6 7 16
+walk 6 9 15
+walk 6 10 14
+walk 6 11 13
+walk 6 12 12
+walk 6 13 11
+walk 6 14 10
+walk 6 15 10
+walk 6 16 10
+walk 6 17 10
+walk 6 18 10
+walk 6 19 9
+walk 6 20 8
+walk 6 20 7
+walk 6 20 6
+walk 6 21 5
+walk 6 22 4
+walk 6 23 3
+walk 6 30 5
+walk 6 36 9
+walk 6 38 11
+walk 6 45 14
+walk 6 46 15
+walk 6 46 19
+walk 6 46 21
+walk 6 46 23
+walk 6 45 24
+walk 6 46 25
+walk 6 46 26
+walk 6 46 27
+walk 6 46 28
+walk 6 46 29
+walk 6 46 30
+walk 6 46 31
+walk 6 46 32
+walk 6 46 35
+walk 6 36 38
+walk 6 33 41
+walk 6 33 45
+walk 6 35 45
+walk 6 39 45
+walk 6 41 45
+walk 6 42 44
+until won
