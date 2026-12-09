@@ -61,6 +61,7 @@ Three notions of "team" are kept apart: the team of a command, whether a human p
 | Side bar, cursor, hotkeys | `engine/flow` (`side_bar`, `level_play`, `keys.h`) |
 | Speed mode (`-speed`, `-headless`, autopilot, record/replay) | `app/main.cpp`, `engine/flow` (`autopilot`, `script`, `save_game`) |
 | Menus and screens | `engine/frontend` |
+| In-game settings menu (F10) | `engine/flow/internal_menu.*` on the shared `re::menu` (`common/`), see `docs/internes-menue.md` |
 | Network games | `engine/net` (protocol, lockstep), `engine/flow` (`net_game`, `session_net`) |
 | Lobby server (list of hosted games) | `lobby_server/` (program, Dockerfile), `engine/net/lobby*` (registry and protocol, no sockets) |
 | Settings files (`gruntz.ini`, `options.ini`) | `engine/core` (`display_ini`, `game_options`), shared with the launcher |

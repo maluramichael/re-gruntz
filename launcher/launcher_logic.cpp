@@ -129,6 +129,7 @@ const std::vector<LauncherOptionList>& launcher_option_lists() {
         {"battle_opponent2", IDC_OPPONENT2, 0, 4, [](GameOptions& o) -> int& { return o.battle_opponent[1]; }},
         {"battle_opponent3", IDC_OPPONENT3, 0, 4, [](GameOptions& o) -> int& { return o.battle_opponent[2]; }},
         {"battle_max_gruntz", IDC_MAXGRUNTZ, 1, 15, [](GameOptions& o) -> int& { return o.battle_max_gruntz; }},
+        {"menu_key", IDC_MENUKEY, 1, 12, [](GameOptions& o) -> int& { return o.menu_key; }},
     };
     return lists;
 }
@@ -148,6 +149,7 @@ const std::vector<LauncherIniKey>& launcher_ini_keys() {
         {"options.ini", "battle_opponent2", CONTROL_ID(IDC_OPPONENT2)},
         {"options.ini", "battle_opponent3", CONTROL_ID(IDC_OPPONENT3)},
         {"options.ini", "battle_max_gruntz", CONTROL_ID(IDC_MAXGRUNTZ)},
+        {"options.ini", "menu_key", CONTROL_ID(IDC_MENUKEY)},
     };
     return keys;
 }

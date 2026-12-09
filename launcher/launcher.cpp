@@ -60,20 +60,20 @@ struct PageItem {
 };
 const wchar_t* const kTabNames[] = {L"Game", L"Graphics", L"Developer", L"Network"};
 const PageItem kPages[] = {
-    {IDC_SKIPINTRO, 0},    {IDC_L_SOUNDVOL, 0},  {IDC_SOUNDVOL, 0},    {IDC_L_MUSICVOL, 0}, {IDC_MUSICVOL, 0},
-    {IDC_L_VOICEVOL, 0},   {IDC_VOICEVOL, 0},    {IDC_L_SCROLL, 0},    {IDC_SCROLL, 0},     {IDC_L_BATTLEZ, 0},
-    {IDC_L_OPPONENT1, 0},  {IDC_OPPONENT1, 0},   {IDC_L_OPPONENT2, 0}, {IDC_OPPONENT2, 0},  {IDC_L_OPPONENT3, 0},
-    {IDC_OPPONENT3, 0},    {IDC_L_MAXGRUNTZ, 0}, {IDC_MAXGRUNTZ, 0},   {IDC_L_MODE, 1},     {IDC_MODE, 1},
-    {IDC_L_FULLSCREEN, 1}, {IDC_FULLSCREEN, 1},  {IDC_INTEGER, 1},     {IDC_BORDERS, 1},    {IDC_L_RES, 1},
-    {IDC_RES, 1},          {IDC_L_SCALE, 1},     {IDC_SCALE, 1},       {IDC_L_SPEED, 2},    {IDC_SPEED, 2},
-    {IDC_L_LEVEL, 2},      {IDC_LEVEL, 2},       {IDC_L_MENU, 2},      {IDC_MENU, 2},       {IDC_L_CAM, 2},
-    {IDC_CAM, 2},          {IDC_L_QUIT, 2},      {IDC_QUIT, 2},        {IDC_L_SHOT_AT, 2},  {IDC_SHOT_AT, 2},
-    {IDC_L_SHOT, 2},       {IDC_SHOT, 2},        {IDC_L_SCRIPT, 2},    {IDC_SCRIPT, 2},     {IDC_L_RECORD, 2},
-    {IDC_RECORD, 2},       {IDC_L_REPLAY, 2},    {IDC_REPLAY, 2},      {IDC_L_MUSIC, 2},    {IDC_MUSIC, 2},
-    {IDC_L_SOUND, 2},      {IDC_SOUND, 2},       {IDC_SOLVE, 2},       {IDC_HEADLESS, 2},   {IDC_BACKGROUND, 2},
-    {IDC_GRUNTS, 2},       {IDC_GALLERY, 2},     {IDC_ASSWITCHES, 2},  {IDC_L_NAME, 3},     {IDC_NAME, 3},
-    {IDC_L_PORT, 3},       {IDC_PORT, 3},        {IDC_HOST, 3},        {IDC_L_JOIN, 3},     {IDC_JOIN, 3},
-    {IDC_L_NETHINT, 3},
+    {IDC_SKIPINTRO, 0},   {IDC_L_SOUNDVOL, 0},  {IDC_SOUNDVOL, 0},     {IDC_L_MUSICVOL, 0}, {IDC_MUSICVOL, 0},
+    {IDC_L_VOICEVOL, 0},  {IDC_VOICEVOL, 0},    {IDC_L_SCROLL, 0},     {IDC_SCROLL, 0},     {IDC_L_BATTLEZ, 0},
+    {IDC_L_OPPONENT1, 0}, {IDC_OPPONENT1, 0},   {IDC_L_OPPONENT2, 0},  {IDC_OPPONENT2, 0},  {IDC_L_OPPONENT3, 0},
+    {IDC_OPPONENT3, 0},   {IDC_L_MAXGRUNTZ, 0}, {IDC_MAXGRUNTZ, 0},    {IDC_L_MENUKEY, 0},  {IDC_MENUKEY, 0},
+    {IDC_L_MODE, 1},      {IDC_MODE, 1},        {IDC_L_FULLSCREEN, 1}, {IDC_FULLSCREEN, 1}, {IDC_INTEGER, 1},
+    {IDC_BORDERS, 1},     {IDC_L_RES, 1},       {IDC_RES, 1},          {IDC_L_SCALE, 1},    {IDC_SCALE, 1},
+    {IDC_L_SPEED, 2},     {IDC_SPEED, 2},       {IDC_L_LEVEL, 2},      {IDC_LEVEL, 2},      {IDC_L_MENU, 2},
+    {IDC_MENU, 2},        {IDC_L_CAM, 2},       {IDC_CAM, 2},          {IDC_L_QUIT, 2},     {IDC_QUIT, 2},
+    {IDC_L_SHOT_AT, 2},   {IDC_SHOT_AT, 2},     {IDC_L_SHOT, 2},       {IDC_SHOT, 2},       {IDC_L_SCRIPT, 2},
+    {IDC_SCRIPT, 2},      {IDC_L_RECORD, 2},    {IDC_RECORD, 2},       {IDC_L_REPLAY, 2},   {IDC_REPLAY, 2},
+    {IDC_L_MUSIC, 2},     {IDC_MUSIC, 2},       {IDC_L_SOUND, 2},      {IDC_SOUND, 2},      {IDC_SOLVE, 2},
+    {IDC_HEADLESS, 2},    {IDC_BACKGROUND, 2},  {IDC_GRUNTS, 2},       {IDC_GALLERY, 2},    {IDC_ASSWITCHES, 2},
+    {IDC_L_NAME, 3},      {IDC_NAME, 3},        {IDC_L_PORT, 3},       {IDC_PORT, 3},       {IDC_HOST, 3},
+    {IDC_L_JOIN, 3},      {IDC_JOIN, 3},        {IDC_L_NETHINT, 3},
 };
 
 struct LauncherState {

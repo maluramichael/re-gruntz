@@ -18,6 +18,7 @@ void GameOptions::clamp() {
     scroll = c(scroll, 1, kScrollLevels);
     for (int& b : battle_opponent) b = c(b, 0, 3);
     battle_max_gruntz = c(battle_max_gruntz, 1, 15);
+    menu_key = c(menu_key, 1, 12);
 }
 
 void read_game_options(const std::string& path, GameOptions& o) {
@@ -48,6 +49,8 @@ void read_game_options(const std::string& path, GameOptions& o) {
             o.battle_max_gruntz = v;
         else if (key == "skip_intro")
             o.skip_intro = v != 0;
+        else if (key == "menu_key")
+            o.menu_key = v;
     }
     o.clamp();
 }
@@ -65,7 +68,9 @@ bool write_game_options(const std::string& path, const GameOptions& o) {
         << "battle_opponent3 = " << o.battle_opponent[2] << "\n"
         << "battle_max_gruntz = " << o.battle_max_gruntz << "\n"
         << "# Logo und Intro beim Start ueberspringen (1) oder wie im Original zeigen (0)\n"
-        << "skip_intro = " << (o.skip_intro ? 1 : 0) << "\n";
+        << "skip_intro = " << (o.skip_intro ? 1 : 0) << "\n"
+        << "# Taste des internen Menüs im Spiel: Nummer der F-Taste, 1 bis 12\n"
+        << "menu_key = " << o.menu_key << "\n";
     return bool(out);
 }
 

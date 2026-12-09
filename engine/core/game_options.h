@@ -24,6 +24,8 @@ struct GameOptions {
     // Filme laufen, Esc oder Klick überspringt den laufenden Film. Startschalter -skipintro (an) und -intro (aus) gehen
     // vor.
     bool skip_intro = true;
+    // Taste des internen Menüs: die Nummer der F-Taste (Karte 3797, Handbuch 37), Vorgabe F10, 1 bis 12.
+    int menu_key = 10;
 
     float sound_volume() const { return sound / float(kSteps); }
     float voice_volume() const { return voice / float(kSteps); }
@@ -36,7 +38,7 @@ struct GameOptions {
         return sound == o.sound && voice == o.voice && music == o.music && scroll == o.scroll &&
                battle_opponent[0] == o.battle_opponent[0] && battle_opponent[1] == o.battle_opponent[1] &&
                battle_opponent[2] == o.battle_opponent[2] && battle_max_gruntz == o.battle_max_gruntz &&
-               skip_intro == o.skip_intro;
+               skip_intro == o.skip_intro && menu_key == o.menu_key;
     }
 };
 

@@ -51,6 +51,7 @@ Session::Session(const GameData& data, int width, int height, SoundSink* sink)
     const size_t cut = dir.find_last_of("/\\");
     const std::string game_dir = cut == std::string::npos ? std::string(".") : dir.substr(0, cut);
     frontend_.set_custom_dir(path_join(game_dir, "Custom"));
+    menu_.load_font(game_dir);
     // Spielordner, sonst neben der Exe: dorthin kopiert das Setup die Filme von der CD (der Spielordner kann
     // schreibgeschützt unter Program Files liegen).
     movie_file_ = find_movie_file(game_dir);
@@ -405,6 +406,25 @@ void Session::update_music() {
 void Session::update(int ms, const SessionInput& in) {
     if (quit_) return;
     if (match_) update_net(ms);
+    if (!movie_ && pending_level_.empty()) {
+        // Internes Menü: solange es offen ist, steht das Spiel (im Netzspiel läuft es weiter, wie bei Optionz).
+        GameOptions o = frontend_.options();
+        const InternalMenu::Result m = menu_.update(in.keys, o);
+        if (m.options_changed) {
+            frontend_.set_options(o);
+            apply_options();
+            if (!options_path_.empty() && !write_game_options(options_path_, o))
+                log_line("Optionen nicht schreibbar: %s", options_path_.c_str());
+        }
+        if (menu_was_open_ && !m.open) input_armed_ = false;  // Esc oder Klick, der das Menü schloss, gilt nicht weiter
+        menu_was_open_ = m.open;
+        update_menu_actions(m);
+        if (m.open) {
+            if (level_) net_idle(ms);
+            return;
+        }
+        if (m.action == InternalMenu::Action::Load && level_) return;  // frisch geladen: dieses Bild gehört dem Laden
+    }
     // Nach einem Wechsel zwischen Level und Menü zählen Tasten erst nach dem Loslassen (kein Durchklicken, Esc im
     // Level führt nicht gleich eine Menüseite zurück).
     if (!input_armed_ && !in.pointer.left && !in.pointer.right && !in.escape) input_armed_ = true;
@@ -572,7 +592,19 @@ void Session::net_idle(int ms) {
     check_level_end(ms);
 }
 
+void Session::update_menu_actions(const InternalMenu::Result& m) {
+    if (m.action == InternalMenu::Action::Save)
+        save_game();
+    else if (m.action == InternalMenu::Action::Load)
+        load_game();
+}
+
 void Session::draw(Surface& target) {
+    draw_scene(target);
+    menu_.draw(target);
+}
+
+void Session::draw_scene(Surface& target) {
     if (movie_) {
         movie_->draw(target);
         return;

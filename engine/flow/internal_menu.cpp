@@ -1,0 +1,206 @@
+#include "flow/internal_menu.h"
+
+#include <algorithm>
+#include <cstring>
+#include <exception>
+
+#include "core/file.h"
+#include "core/log.h"
+#include "flow/keys.h"
+#include "frontend/font.h"
+#include "gfx/surface.h"
+
+namespace gruntz {
+
+namespace {
+
+constexpr const char* kOpponents[] = {"none", "easy", "normal", "difficult"};
+
+std::vector<re::menu::Entry> entries() {
+    using re::menu::Kind;
+    return {
+        {"sound", "Audio", Kind::Number, nullptr, nullptr, 10, 0, GameOptions::kSteps, 1},
+        {"voice", "Audio", Kind::Number, nullptr, nullptr, 10, 0, GameOptions::kSteps, 1},
+        {"music", "Audio", Kind::Number, nullptr, nullptr, 10, 0, GameOptions::kSteps, 1},
+        {"scroll", "Controls", Kind::Number, nullptr, nullptr, 3, 1, GameOptions::kScrollLevels, 1},
+        {"menu_key", "Controls", Kind::Number, nullptr, nullptr, 10, 1, 12, 1},
+        {"skip_intro", "Game", Kind::Toggle, nullptr, nullptr, 1},
+        {"opponent1", "Game", Kind::Choice, nullptr, nullptr, 2, 0, 3, 1, kOpponents},
+        {"opponent2", "Game", Kind::Choice, nullptr, nullptr, 2, 0, 3, 1, kOpponents},
+        {"opponent3", "Game", Kind::Choice, nullptr, nullptr, 2, 0, 3, 1, kOpponents},
+        {"max_gruntz", "Game", Kind::Number, nullptr, nullptr, 8, 1, 15, 1},
+        {"save", "Saves", Kind::Action},
+        {"load", "Saves", Kind::Action},
+    };
+}
+
+struct Label {
+    const char* id;
+    const char* text;
+};
+constexpr Label kLabels[] = {
+    {"Audio", "Audio"},
+    {"Controls", "Controls"},
+    {"Game", "Game"},
+    {"Saves", "Saves"},
+    {"sound", "Sound effects"},
+    {"voice", "Voices"},
+    {"music", "Music"},
+    {"scroll", "Scroll speed"},
+    {"menu_key", "Menu key (F key)"},
+    {"skip_intro", "Skip logo and intro"},
+    {"opponent1", "Opponent 1"},
+    {"opponent2", "Opponent 2"},
+    {"opponent3", "Opponent 3"},
+    {"max_gruntz", "Gruntz per team"},
+    {"save", "Save Game"},
+    {"load", "Load Game"},
+    {"on", "on"},
+    {"off", "off"},
+};
+
+std::string label_of(std::string_view id) {
+    for (const Label& l : kLabels)
+        if (id == l.id) return l.text;
+    return std::string(id);
+}
+
+// Halbdurchsichtiges Rechteck (Menü über dem Spiel).
+void fill_blend(Surface& s, int x, int y, int w, int h, std::uint32_t argb) {
+    const int alpha = int(argb >> 24);
+    const int x0 = std::max(0, x), y0 = std::max(0, y), x1 = std::min(s.width(), x + w),
+              y1 = std::min(s.height(), y + h);
+    for (int py = y0; py < y1; ++py) {
+        std::uint32_t* row = s.pixels() + std::size_t(py) * std::size_t(s.width());
+        for (int px = x0; px < x1; ++px) {
+            std::uint32_t out = 0;
+            for (int shift = 0; shift <= 16; shift += 8) {
+                const int back = int((row[px] >> shift) & 0xFF), front = int((argb >> shift) & 0xFF);
+                out |= std::uint32_t((front * alpha + back * (255 - alpha)) / 255) << shift;
+            }
+            row[px] = out;
+        }
+    }
+}
+
+}  // namespace
+
+InternalMenu::InternalMenu() : menu_(entries(), hooks()) {}
+
+re::menu::Hooks InternalMenu::hooks() {
+    re::menu::Hooks h;
+    h.label = label_of;
+    h.act = [this](const char* id) {
+        pending_ = std::strcmp(id, "save") == 0 ? Action::Save : Action::Load;
+        menu_.close();
+    };
+    return h;
+}
+
+InternalMenu::~InternalMenu() = default;
+
+bool InternalMenu::load_font(const std::string& game_dir) {
+    try {
+        font_ = std::make_unique<BitmapFont>(BitmapFont::load(path_join(game_dir, "TINY.FNT")));
+        return true;
+    } catch (const std::exception& ex) {
+        log_line("Schrift für das interne Menü fehlt: %s", ex.what());
+        return false;
+    }
+}
+
+void InternalMenu::load_from(const GameOptions& o) {
+    menu_.set("sound", o.sound);
+    menu_.set("voice", o.voice);
+    menu_.set("music", o.music);
+    menu_.set("scroll", o.scroll);
+    menu_.set("menu_key", o.menu_key);
+    menu_.set("skip_intro", o.skip_intro ? 1 : 0);
+    menu_.set("opponent1", o.battle_opponent[0]);
+    menu_.set("opponent2", o.battle_opponent[1]);
+    menu_.set("opponent3", o.battle_opponent[2]);
+    menu_.set("max_gruntz", o.battle_max_gruntz);
+}
+
+GameOptions InternalMenu::store_into(GameOptions o) const {
+    o.sound = menu_.value("sound");
+    o.voice = menu_.value("voice");
+    o.music = menu_.value("music");
+    o.scroll = menu_.value("scroll");
+    o.menu_key = menu_.value("menu_key");
+    o.skip_intro = menu_.value("skip_intro") != 0;
+    o.battle_opponent[0] = menu_.value("opponent1");
+    o.battle_opponent[1] = menu_.value("opponent2");
+    o.battle_opponent[2] = menu_.value("opponent3");
+    o.battle_max_gruntz = menu_.value("max_gruntz");
+    return o;
+}
+
+InternalMenu::Result InternalMenu::update(const std::vector<int>& keys, GameOptions& options) {
+    using re::menu::Nav;
+    Result r;
+    pending_ = Action::None;
+    for (const int k : keys) {
+        if (k == key::kFKeyBase + options.menu_key) {
+            if (menu_.is_open()) {
+                menu_.close();
+            } else {
+                load_from(options);
+                menu_.open();
+            }
+            continue;
+        }
+        if (!menu_.is_open()) continue;
+        switch (k) {
+            case key::Up:
+                menu_.nav(Nav::Up);
+                break;
+            case key::Down:
+                menu_.nav(Nav::Down);
+                break;
+            case key::kArrowLeft:
+                menu_.nav(Nav::Left);
+                break;
+            case key::kArrowRight:
+                menu_.nav(Nav::Right);
+                break;
+            case key::Tab:
+                menu_.nav(Nav::NextTab);
+                break;
+            case key::Enter:
+            case key::Space:
+                menu_.nav(Nav::Activate);
+                break;
+            case key::Esc:
+                menu_.nav(Nav::Back);
+                break;
+            default:
+                break;
+        }
+        // Eine geänderte Menütaste gilt ab dem nächsten Tastendruck.
+        const GameOptions now = store_into(options);
+        if (!(now == options)) {
+            options = now;
+            r.options_changed = true;
+        }
+    }
+    r.open = menu_.is_open();
+    r.action = pending_;
+    return r;
+}
+
+void InternalMenu::draw(Surface& target) const {
+    if (!menu_.is_open() || !font_) return;
+    constexpr int kScale = 3;
+    re::menu::Canvas canvas;
+    canvas.fill = [&target](int x, int y, int w, int h, std::uint32_t argb) { fill_blend(target, x, y, w, h, argb); };
+    canvas.text = [&target, this](int x, int y, const std::string& text, std::uint32_t argb) {
+        font_->draw(target, x, y, text, argb & 0xFFFFFFu);
+    };
+    canvas.text_width = [this](const std::string& text) { return font_->text_width(text); };
+    // Das Gerüst rechnet Zeilen und Abstände mit scale mal (char_h + 2); die Schrift hat ihre feste Höhe.
+    canvas.char_h = std::max(1, font_->height() / kScale - 1);
+    menu_.draw(canvas, target.width(), target.height(), kScale);
+}
+
+}  // namespace gruntz

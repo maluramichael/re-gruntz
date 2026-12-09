@@ -1,0 +1,29 @@
+# Internes Menü (Karte 3797, Playbook Handbuch 37)
+
+Eine Taste öffnet im Level und auf den Menüseiten ein Fenster mit den Einstellungen und den Spielständen. Es ist das Menü aller Nachbauten: das Gerüst (`re::menu`, `common/include/re/menu.h`) kommt aus dem Playbook, hier stehen nur die Einträge und der Anschluss an die Engine.
+
+## Bedienung
+
+- **Taste:** F10, einstellbar. Die Nummer der F-Taste steht als `menu_key` in `options.ini` (1 bis 12), im Launcher auf dem Reiter Game ("In-game menu key") und im Menü selbst (Reiter Controls). Die neue Taste gilt ab dem nächsten Druck.
+- **Im offenen Menü:** Pfeil hoch und runter wählen die Zeile, links und rechts ändern den Wert, Tab wechselt den Reiter, Enter oder Leertaste wählt eine Aktion, Esc oder die Menütaste schließt. Das Menü merkt sich den Reiter.
+- **Das Spiel steht, solange es offen ist** (wie bei Optionz); im Netzspiel läuft es weiter. Esc, das das Menü schließt, öffnet nicht gleich die Rückfrage zum Verlassen.
+- **Reiter:** Audio (Geräusche, Stimmen, Musik), Controls (Scrollgeschwindigkeit, Menütaste), Game (Logo und Intro überspringen, Gegner 1 bis 3 und Gruntz je Team für Battlez), Saves (Save Game, Load Game, derselbe Spielstand wie die Knöpfe der Seitenleiste und F2 und F3).
+- Jede Änderung geht sofort in die Engine und in `options.ini`, dieselbe Datei wie bei Launcher und Optionsseite (`engine/core/game_options.*`).
+
+## Aufbau
+
+- `engine/flow/internal_menu.*`: Einträge als Tabelle, Beschriftungen (Englisch wie das Spiel), Übergabe an `GameOptions`, Zeichnen mit `TINY.FNT` über ein halbdurchsichtiges Rechteck. Fehlt die Schrift, bleibt das Menü unsichtbar, geöffnet wird es trotzdem (der Test ohne Spieldaten braucht keine).
+- `Session` ruft `InternalMenu::update` mit den neu gedrückten Tasten des Bilds, hält das Spiel an, wendet die Optionen an (`apply_options`), schreibt die Datei und führt Save Game und Load Game aus. Gezeichnet wird nach dem Level bzw. der Menüseite.
+- `app/main.cpp` ruft `set_menu_allowed(false)` im Hintergrundmodus und im Autopiloten (`-solve`): dort öffnet das Menü nie (Handbuch 18 und 30).
+- Das Gerüst zeichnet in virtuellen Pixeln mit einem Maßstab; die Bitmap-Schrift hat feste Größe. Deshalb gilt Maßstab 3 und eine entsprechend kleinere Zeilenhöhe (`char_h`), damit Zeilen und Schrift zusammenpassen.
+
+## Tests
+
+`tests/test_internal_menu.cpp`: `menu_keys_values_and_actions` (Taste, Pfeile, Reiter, Menütaste ändern, Aktionen, nicht erlaubt), `menu_key_option_roundtrip` (`menu_key` in der Datei, ungültige Werte), `menu_in_session` (mit Spieldaten: Spiel steht, Menü ist gezeichnet, Wert steht in der Datei, Save Game schreibt den Spielstand, Esc ohne Rückfrage, nicht erlaubt). Der Launcher-Test deckt `menu_key` über die Tabellen in `launcher/launcher_logic.cpp` ab.
+
+## Offen
+
+- Cheats, Teleporter und Entwicklerschalter als Reiter (sichtbar nur nach Freischaltung im Launcher, nie im Original-Modus): Das Spiel hat sie heute nur als Startschalter (`-script`, `-grunts`), keine im Spiel. Der Reiter kommt, wenn es welche gibt (`Entry::developer`, `set_developer`).
+- Grafik (Fenstermodus, Skalierung, Ränder) und Sprache fehlen: Die Anzeige wechselt die App (Alt+Enter, `gruntz.ini`), nicht die Session; das Spiel ist nur englisch.
+- Das Fenster liegt mittig über dem ganzen Bild, auch über der Seitenleiste.
+- Das fertige Aussehen kommt mit dem Neuentwurf in evermore (#3769); `Menu::draw` ist dort noch eine einfache Fassung.

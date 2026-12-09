@@ -73,3 +73,5 @@
 #define IDC_L_PORT 1126
 #define IDC_L_JOIN 1127
 #define IDC_L_NETHINT 1128
+#define IDC_MENUKEY 1130
+#define IDC_L_MENUKEY 1131

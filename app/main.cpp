@@ -87,6 +87,8 @@ int run_session(const Options& opt, const GameData& data) {
     if (!background_mode() && opt.speed == 1)
         sink = std::make_unique<DeviceSink>(window.handle(), data);  // Zeitraffer stumm
     Session session(data, opt.width, opt.height, sink.get());
+    session.set_menu_allowed(!background_mode() &&
+                             !opt.solve);  // das interne Menü öffnet nie im Hintergrund oder im Autopiloten
     session.set_blur_borders(opt.blur_borders);
     session.set_net(opt.name, opt.port, background_mode());
     // Freigeschaltete Level in progress.ini neben der Exe; Prüfläufe (Hintergrundmodus) haben alles frei.

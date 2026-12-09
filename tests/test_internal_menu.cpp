@@ -1,0 +1,162 @@
+// Internes Menü (Karte 3797, Handbuch 37): Taste, Navigation, Einstellungen in options.ini, Speichern und Laden, kein
+// Öffnen im Hintergrund. Tasten kommen als Codes über SessionInput::keys, nie über echte Tasten.
+#include <direct.h>
+
+#include <cstdio>
+#include <cstdlib>
+#include <string>
+#include <vector>
+
+#include "assets/rez_archive.h"
+#include "check.h"
+#include "core/file.h"
+#include "core/game_options.h"
+#include "flow/internal_menu.h"
+#include "flow/keys.h"
+#include "flow/session.h"
+#include "gfx/surface.h"
+
+using namespace gruntz;
+using namespace gruntz::test;
+
+namespace {
+
+constexpr int kF10 = key::kFKeyBase + 10;
+
+InternalMenu::Result press(InternalMenu& m, GameOptions& o, const std::vector<int>& keys) {
+    return m.update(keys, o);
+}
+
+std::string temp_dir(const char* name) {
+    const char* t = std::getenv("TEMP");
+    const std::string dir = path_join(t ? t : ".", name);
+    _mkdir(dir.c_str());
+    return dir;
+}
+
+int differing_pixels(const Surface& a, const Surface& b) {
+    int n = 0;
+    for (int i = 0; i < a.width() * a.height(); ++i) n += a.pixels()[i] != b.pixels()[i];
+    return n;
+}
+
+}  // namespace
+
+// Ohne Spieldaten: F10 öffnet und schließt, Pfeile ändern Werte und melden sie, Tab wechselt den Reiter, Esc schließt,
+// die Menütaste ist einstellbar, im Hintergrundmodus öffnet nichts, Save Game und Load Game melden ihre Wahl.
+GRUNTZ_TEST(menu_keys_values_and_actions) {
+    InternalMenu m;
+    GameOptions o;
+    check(!press(m, o, {kF10 + 1}).open, "eine andere F-Taste öffnet nicht");
+    check(press(m, o, {kF10}).open, "F10 öffnet");
+    check(!press(m, o, {kF10}).open, "F10 schließt");
+    press(m, o, {kF10});
+    InternalMenu::Result r = press(m, o, {key::kArrowLeft});
+    check(r.options_changed && o.sound == 9, "Pfeil links senkt die Geräuschlautstärke auf 9");
+    r = press(m, o, {key::Down, key::kArrowLeft});
+    check(r.options_changed && o.voice == 9 && o.sound == 9, "Pfeil runter, links: Stimmen 9");
+    r = press(m, o, {key::kArrowRight});
+    check(o.voice == 10, "rechts hebt wieder");
+    r = press(m, o, {key::kArrowRight});
+    check(!r.options_changed && o.voice == 10, "über dem Höchstwert bleibt es, nichts zu speichern");
+    check(!press(m, o, {key::Esc}).open, "Esc schließt");
+
+    // Menütaste ändern: Reiter Controls (Tab), zweite Zeile (menu_key), links senkt auf 9: dann öffnet F9, nicht F10.
+    press(m, o, {kF10});
+    press(m, o, {key::Tab, key::Down, key::kArrowLeft});
+    check(o.menu_key == 9, "Menütaste auf F9 gestellt");
+    press(m, o, {key::Esc});
+    check(!press(m, o, {kF10}).open, "F10 öffnet jetzt nicht mehr");
+    check(press(m, o, {key::kFKeyBase + 9}).open, "F9 öffnet");
+    press(m, o, {key::Esc});
+
+    // Spielstände: Reiter Saves ist der vierte, erste Zeile Save Game. Das Menü merkt sich den Reiter (hier Controls).
+    o.menu_key = 10;
+    press(m, o, {kF10});
+    r = press(m, o, {key::Tab, key::Tab, key::Enter});
+    check(r.action == InternalMenu::Action::Save && !r.open, "Save Game wird gemeldet, das Menü schließt");
+    press(m, o, {kF10});
+    r = press(m, o, {key::Down, key::Space});
+    check(r.action == InternalMenu::Action::Load && !r.open, "Load Game wird gemeldet");
+
+    // Hintergrundmodus und Autopilot: set_allowed(false).
+    m.set_allowed(false);
+    check(!press(m, o, {kF10}).open && !m.is_open(), "nicht erlaubt: öffnet nie");
+}
+
+// Menütaste und die übrigen Einträge überleben die Datei options.ini; ungültige Werte werden geholt.
+GRUNTZ_TEST(menu_key_option_roundtrip) {
+    const std::string file = path_join(temp_dir("re-gruntz-test-menu"), "options.ini");
+    GameOptions o;
+    check(o.menu_key == 10, "Vorgabe F10");
+    o.menu_key = 7;
+    o.scroll = 5;
+    check(write_game_options(file, o), "geschrieben");
+    GameOptions back;
+    read_game_options(file, back);
+    check(back.menu_key == 7 && back.scroll == 5 && back == o, "gelesen: dieselben Werte");
+    o.menu_key = 99;
+    write_game_options(file, o);
+    read_game_options(file, back);
+    check(back.menu_key == 12, "ungültige Nummer wird auf F12 geholt");
+    std::remove(file.c_str());
+}
+
+// Mit Spieldaten: das Menü hält das Spiel an, ändert Einstellungen mit Datei, speichert, schließt ohne Esc-Rückfrage,
+// ist im Hintergrundmodus zu und zeichnet über das Spiel.
+GRUNTZ_TEST_DATA(menu_in_session) {
+    const GameData data(game_dir);
+    const std::string dir = temp_dir("re-gruntz-test-menu-session");
+    const std::string options = path_join(dir, "options.ini"), save = path_join(dir, "savegame.txt");
+    std::remove(options.c_str());
+    std::remove(save.c_str());
+    Session s(data, 640, 480, nullptr);
+    s.set_options_file(options);
+    s.set_save_file(save);
+    s.start_level("AREA1/WORLDZ/LEVEL1.WWD");
+    SessionInput idle;
+    auto run = [&](int ms) {
+        for (int t = 0; t < ms; t += 20) s.update(20, idle);
+    };
+    auto tap = [&](std::vector<int> keys) {
+        SessionInput in;
+        in.keys = std::move(keys);
+        s.update(20, in);
+    };
+    run(1000);
+    Surface before(640, 480);
+    s.draw(before);
+    tap({kF10});
+    check(s.menu_open(), "F10 öffnet im Level");
+    const uint32_t t0 = s.level()->game().time_ms();
+    run(1000);
+    check(s.level()->game().time_ms() == t0, "das Spiel steht, solange das Menü offen ist");
+    Surface with_menu(640, 480);
+    s.draw(with_menu);
+    check(differing_pixels(before, with_menu) > 5000, "das Menü ist über dem Spiel gezeichnet");
+    if (const char* shots = std::getenv("GRUNTZ_TEST_SHOTS")) with_menu.save_bmp(path_join(shots, "internal-menu.bmp"));
+
+    tap({key::kArrowLeft});
+    GameOptions saved;
+    read_game_options(options, saved);
+    check(saved.sound == 9, "Geräuschlautstärke 9 steht in options.ini");
+    tap({key::Tab, key::Tab, key::Tab, key::Enter});
+    check(!s.menu_open() && file_exists(save), "Save Game schreibt den Spielstand und schließt das Menü");
+
+    // Esc schließt das Menü und öffnet nicht gleich die Rückfrage zum Verlassen, auch wenn Esc gehalten wird.
+    tap({kF10});
+    SessionInput esc;
+    esc.keys = {key::Esc};
+    esc.escape = true;
+    s.update(20, esc);
+    esc.keys.clear();
+    for (int i = 0; i < 5; ++i) s.update(20, esc);
+    check(!s.menu_open() && !s.level()->quit_dialog(), "Esc schließt nur das Menü");
+    s.update(20, idle);
+    run(200);
+    check(s.level()->game().time_ms() > t0, "danach läuft das Spiel weiter");
+
+    s.set_menu_allowed(false);
+    tap({kF10});
+    check(!s.menu_open(), "nicht erlaubt: öffnet nie");
+}

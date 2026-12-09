@@ -35,6 +35,8 @@ BEGIN
     COMBOBOX        IDC_OPPONENT3, 236, 166, 100, 80, CBS_DROPDOWNLIST | WS_TABSTOP
     LTEXT           "Gruntz per team:", IDC_L_MAXGRUNTZ, 20, 186, 100, 9
     COMBOBOX        IDC_MAXGRUNTZ, 20, 196, 100, 120, CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    LTEXT           "In-game menu key (F key number):", IDC_L_MENUKEY, 128, 186, 150, 9
+    COMBOBOX        IDC_MENUKEY, 128, 196, 100, 120, CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
 
     // Tab "Graphics"
     LTEXT           "Display:", IDC_L_MODE, 20, 90, 120, 9

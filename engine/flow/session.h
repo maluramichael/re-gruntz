@@ -6,6 +6,7 @@
 #include <memory>
 #include <string>
 
+#include "flow/internal_menu.h"
 #include "flow/level_play.h"
 #include "flow/movie_play.h"
 #include "flow/pointer.h"
@@ -63,6 +64,9 @@ public:
     void set_blur_borders(bool on) { blur_borders_ = on; }
     // Seitenleiste und eigener Mauszeiger in jedem Level (LevelPlay side_bar), Vorgabe an; gilt ab dem nächsten Level.
     void set_side_bar(bool on) { side_bar_ = on; }
+    // Internes Menü (F-Taste, Karte 3797): im Hintergrundmodus und im Autopiloten false, es öffnet dann nie.
+    void set_menu_allowed(bool on) { menu_.set_allowed(on); }
+    bool menu_open() const { return menu_.is_open(); }
 
     bool quit() const { return quit_; }
     Mode mode() const { return level_ ? Mode::Level : Mode::Frontend; }
@@ -142,7 +146,12 @@ private:
     void close_match();
     NetLobbyView lobby_view() const;
 
+    void update_menu_actions(const InternalMenu::Result& m);
+    void draw_scene(Surface& target);
+
     const GameData& data_;
+    InternalMenu menu_;
+    bool menu_was_open_ = false;
     int width_, height_;
     bool blur_borders_ = true;
     bool side_bar_ = true;
