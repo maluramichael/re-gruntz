@@ -13,9 +13,12 @@ engine/flow                a running session: menu, level, movies, save games, i
 engine/frontend            menus, loading and booty screens (draws into a Surface)
 engine/net                 multiplayer transport, lobby and lockstep: no game, no window
 engine/scene               draws a level (tiles, objects, grunts, minimap data)
-engine/game                game rules: no drawing, no sound, no Windows headers
         |
-engine/anim, engine/audio  animation tables, mixer, XMI music, sound lookup
+engine/anim                animation tables (read the pose and item contracts of game)
+        |
+engine/game                game rules: no drawing, no Windows headers
+        |
+engine/audio               mixer, XMI music, sound lookup
 engine/gfx, engine/platform  software surface; Win32 window and presentation
 engine/assets              REZ/VRZ/ZZZ archives, PID images, ANI, WWD levels, Smacker
 engine/core                files, bytes, inflate, logging, ini files, options
