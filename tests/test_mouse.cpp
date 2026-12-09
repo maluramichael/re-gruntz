@@ -18,6 +18,7 @@ namespace {
 
 const char kHand[] = "GAME/IMAGEZ/CURSORZ/POINTER";
 const std::string kCursor = "GAME/IMAGEZ/CURSORZ/";
+constexpr bool kSideBar = true;  // Seitenleiste wie im echten Spiel
 
 // Level 1 mit dem ersten eigenen Grunt auf freiem Feld: 9 x 5 Kacheln um ihn tragen seine Bodenkachel.
 struct Field {
@@ -27,7 +28,8 @@ struct Field {
     TilePos at;
     int32_t plain = 0;
 
-    explicit Field(const std::string& dir) : data(dir), lp(data, "AREA1/WORLDZ/LEVEL1.WWD", 640, 480, nullptr, true) {
+    explicit Field(const std::string& dir)
+        : data(dir), lp(data, "AREA1/WORLDZ/LEVEL1.WWD", 640, 480, nullptr, kSideBar) {
         wait(4000);
         for (const GruntInfo& g : lp.game().grunts())
             if (g.team == 0 && !id) id = g.id;
@@ -80,6 +82,14 @@ struct Field {
         (right_button ? in.pointer.right : in.pointer.left) = true;
         lp.update(20, in);
         in.pointer.left = in.pointer.right = false;
+        lp.update(20, in);
+    }
+    void right_click(TilePos t) {
+        LevelInput in = over(t);
+        lp.update(20, in);
+        in.pointer.right = true;
+        lp.update(20, in);
+        in.pointer.right = false;
         lp.update(20, in);
     }
     GameCommand::Kind last() { return lp.game().commands().back().kind; }
@@ -140,7 +150,7 @@ GRUNTZ_TEST_DATA(mouse_shovel_left_click_fills_hole) {
 
     f.reset("SHOVEL");
     f.lp.game().set_tile(hole, open);
-    f.click(hole, true);
+    f.right_click(hole);
     check(f.last() == GameCommand::Kind::Move, "Rechtsklick auf das Loch: Laufbefehl");
     f.settle();
     f.wait(3000);
@@ -169,6 +179,70 @@ GRUNTZ_TEST_DATA(mouse_shovel_waits_for_stamina) {
     check(!(f.lp.game().traits(second) & kTraitHole), "zweites Loch gefüllt");
 }
 
+namespace {
+
+// Training 2 mit Seitenleiste, bedient wie von einem Spieler: nur Mausklicks auf Kacheln.
+struct Training2 {
+    LevelPlay lp;
+    const LevelInput idle;
+    int32_t id = 0;
+
+    explicit Training2(const GameData& data) : lp(data, "AREA1/WORLDZ/TRAINING2.WWD", 640, 480, nullptr, kSideBar) {
+        run(8000, idle);
+        for (const GruntInfo& g : lp.game().grunts())
+            if (g.team == 0 && !id) id = g.id;
+    }
+    void run(int ms, const LevelInput& in) {
+        for (int t = 0; t < ms; t += 20) {
+            lp.close_overlay();  // Hilfetexte halten das Spiel an und fangen den Klick
+            lp.update(20, in);
+        }
+    }
+    LevelInput over(TilePos t) const {
+        LevelInput in;
+        lp.tile_screen(t.x, t.y, in.pointer.x, in.pointer.y);
+        return in;
+    }
+    void left_click(TilePos t) {
+        LevelInput in = over(t);
+        run(20, in);
+        in.pointer.left = true;
+        run(20, in);
+        in.pointer.left = false;
+        run(20, in);
+    }
+    void right_click(TilePos t) {
+        LevelInput in = over(t);
+        run(20, in);
+        in.pointer.right = true;
+        run(20, in);
+        in.pointer.right = false;
+        run(20, in);
+    }
+    GruntInfo info() {
+        GruntInfo g;
+        lp.game().grunt(id, g);
+        return g;
+    }
+    // Grunt auf die freie Kachel über dem Schaufelbild, allein gewählt, Bild darauf.
+    void start_next_to(TilePos shovel) {
+        lp.game().place_grunt(id, TilePos{shovel.x, shovel.y - 1});
+        lp.game().clear_selection();
+        lp.game().select(id);
+        lp.set_camera(tile_center(shovel.x) - 160, tile_center(shovel.y) - 240);
+    }
+    // Läuft, bis der Grunt die Schaufel hat (und, wenn gewünscht, mit dem Aufheben fertig ist).
+    void wait_for_tool(bool finish_pickup) {
+        for (int t = 0; t < 6000; t += 20) {
+            run(20, idle);
+            const GruntInfo g = info();
+            if (g.tool == "SHOVEL" && (!finish_pickup || !g.busy)) break;
+        }
+    }
+};
+
+}  // namespace
+
 // Dasselbe an den echten Löchern von Training 2 (Karte 3757), wie ein Spieler: Schaufel mit Rechtsklick holen (sie
 // liegt bei (24,16)), dann mit Linksklick auf das Loch, entweder nach dem Aufheben oder schon währenddessen.
 GRUNTZ_TEST_DATA(mouse_shovel_training2_holes) {
@@ -176,53 +250,24 @@ GRUNTZ_TEST_DATA(mouse_shovel_training2_holes) {
     const TilePos shovel{24, 16};
     for (const bool during_pickup : {false, true})
         for (const TilePos hole : {TilePos{23, 17}, TilePos{27, 12}, TilePos{24, 17}}) {
-            LevelPlay lp(data, "AREA1/WORLDZ/TRAINING2.WWD", 640, 480, nullptr, true);
-            auto run = [&](int ms, const LevelInput& in) {
-                for (int t = 0; t < ms; t += 20) {
-                    lp.close_overlay();  // Hilfetexte halten das Spiel an und fangen den Klick
-                    lp.update(20, in);
-                }
-            };
-            auto click_tile = [&](TilePos t, bool right_button) {
-                LevelInput in;
-                lp.tile_screen(t.x, t.y, in.pointer.x, in.pointer.y);
-                run(20, in);
-                (right_button ? in.pointer.right : in.pointer.left) = true;
-                run(20, in);
-                in.pointer.left = in.pointer.right = false;
-                run(20, in);
-            };
-            const LevelInput idle;
-            run(8000, idle);
-            int32_t id = 0;
-            for (const GruntInfo& g : lp.game().grunts())
-                if (g.team == 0 && !id) id = g.id;
+            Training2 t(data);
             const std::string name = std::string(during_pickup ? "beim Aufheben, " : "danach, ") + "Loch (" +
                                      std::to_string(hole.x) + "," + std::to_string(hole.y) + ")";
-            lp.game().place_grunt(id, TilePos{24, 15});  // freie Kachel über dem Schaufelbild
-            lp.game().clear_selection();
-            lp.game().select(id);
-            lp.set_camera(tile_center(shovel.x) - 160, tile_center(shovel.y) - 240);
-            click_tile(shovel, true);
-            GruntInfo g;
-            for (int t = 0; t < 6000; t += 20) {
-                run(20, idle);
-                lp.game().grunt(id, g);
-                if (g.tool == "SHOVEL" && (during_pickup || !g.busy)) break;
-            }
-            check(g.alive && g.tool == "SHOVEL" && g.busy == during_pickup, name + ": Schaufel in der Hand");
-            LevelInput in;
-            lp.tile_screen(hole.x, hole.y, in.pointer.x, in.pointer.y);
-            run(20, in);
-            check(lp.cursor_set() == kCursor + "SHOVELZ", name + ": Schaufelzeiger statt Hand");
-            const size_t before = lp.game().commands().size();
-            click_tile(hole, false);
-            check(
-                lp.game().commands().size() == before + 1 && lp.game().commands().back().kind == GameCommand::Kind::Use,
-                name + ": Linksklick ist genau ein Werkzeugbefehl");
-            run(9000, idle);
-            const bool known = lp.game().grunt(id, g);
-            check(known && g.alive && !(lp.game().traits(hole) & kTraitHole), name + ": Loch gefüllt, Grunt lebt");
+            t.start_next_to(shovel);
+            t.right_click(shovel);
+            t.wait_for_tool(!during_pickup);
+            check(t.info().alive && t.info().tool == "SHOVEL" && t.info().busy == during_pickup,
+                  name + ": Schaufel in der Hand");
+            check(bool(t.lp.game().traits(hole) & kTraitHole), name + " ist ein offenes Loch");
+            t.run(20, t.over(hole));
+            check(t.lp.cursor_set() == kCursor + "SHOVELZ", name + ": Schaufelzeiger statt Hand");
+            const size_t before = t.lp.game().commands().size();
+            t.left_click(hole);
+            check(t.lp.game().commands().size() == before + 1 &&
+                      t.lp.game().commands().back().kind == GameCommand::Kind::Use,
+                  name + ": Linksklick ist genau ein Werkzeugbefehl");
+            t.run(9000, t.idle);
+            check(t.info().alive && !(t.lp.game().traits(hole) & kTraitHole), name + ": Loch gefüllt, Grunt lebt");
         }
 }
 

@@ -42,18 +42,18 @@ void progress(const std::string& key, long long done, long long total);
 }  // namespace gruntz::test
 
 // NOLINTBEGIN(bugprone-macro-parentheses): name ist ein Bezeichner, &(name) brächte nichts.
-#define GRUNTZ_TEST(name)                                            \
-    static void name(const std::string& game_dir);                   \
-    static ::gruntz::test::Registrar name##_registrar(#name, &name); \
-    static void name([[maybe_unused]] const std::string& game_dir)
-
-#define GRUNTZ_TEST_DATA(name)                                             \
+#define GRUNTZ_TEST(name)                                                  \
     static void name(const std::string& game_dir);                         \
-    static ::gruntz::test::Registrar name##_registrar(#name, &name, true); \
+    static const ::gruntz::test::Registrar name##_registrar(#name, &name); \
     static void name([[maybe_unused]] const std::string& game_dir)
 
-#define GRUNTZ_TEST_ORIGINAL(name)                                               \
+#define GRUNTZ_TEST_DATA(name)                                                   \
     static void name(const std::string& game_dir);                               \
-    static ::gruntz::test::Registrar name##_registrar(#name, &name, true, true); \
+    static const ::gruntz::test::Registrar name##_registrar(#name, &name, true); \
+    static void name([[maybe_unused]] const std::string& game_dir)
+
+#define GRUNTZ_TEST_ORIGINAL(name)                                                     \
+    static void name(const std::string& game_dir);                                     \
+    static const ::gruntz::test::Registrar name##_registrar(#name, &name, true, true); \
     static void name([[maybe_unused]] const std::string& game_dir)
 // NOLINTEND(bugprone-macro-parentheses)
