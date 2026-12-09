@@ -99,7 +99,17 @@ private:
             screen_.fill_rect(screen_.width() - w, 0, w, font_->height() + 6, 0x00101010u);
             font_->draw(screen_, screen_.width() - w + 4, 3, text, kCaptionColor);
         }
+        take_shot();
         window_.present(screen_, fit.dest_x, fit.dest_y, fit.dest_w, fit.dest_h);
+    }
+
+    // -shot <datei> mit -shot-at <s>: das Bild samt Einblendung einmal speichern (Belege für Berichte, kein Abzug
+    // vom Bildschirm).
+    void take_shot() {
+        if (opt_.shot_path.empty() || shot_done_ || seconds() < opt_.shot_at) return;
+        screen_.save_bmp(opt_.shot_path);
+        log_line("Bild gespeichert: %s", opt_.shot_path.c_str());
+        shot_done_ = true;
     }
 
     const Options& opt_;
@@ -112,6 +122,7 @@ private:
     int speed_;
     const bool sound_;
     double due_ = 0, next_draw_ = 0;
+    bool shot_done_ = false;
 };
 
 // Außenmaß der Kachel: aus -showcase-window, sonst das Fenster, in dem das Bild genau -res groß ist.
