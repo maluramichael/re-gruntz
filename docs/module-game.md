@@ -192,6 +192,7 @@ Prüfungen in `tests/test_hilfe_rest.cpp`.
 - Statz-Seite: Gefallene behalten ihre Zeile mit Totenkopf (`Game::fallen`); ist keine Zeile frei, weicht der erste Tote (vermutet).
 - Kontrollpunkt: die Fahne weht nach dem Erreichen (`CHECKPOINTFLAGSET.ANI`).
 - Stäbe und Rollen am Boden tragen in Questz-Leveln die Farbe ihres Zaubers (Weiß Frost, Grün Heilung, Orange Auferstehung, Rot Rollkugeln).
+- Battlez: Stab und Rolle wirken einen zufälligen der sechs Zauber (Spielhilfe "Spellz"), also auch Random Toyz (Nahe spielen mit einem zufälligen Spielzeug außer der Rolle) und Teleport (Nahe landen auf einer zufälligen freien Kachel). Test `rules_battlez_random_spells`.
 - Unsichtbare Gruntz werden mit 20 % Deckkraft gezeichnet (Wert nach Dizgruntled, vermutet); Balken und Übersichtskarte zeigen sie weiterhin.
 - Destruct (`Game::command_destruct`, Befehl `K` im Spielstand): "verloren" erst nach dem Sprung des Königs (4460 ms).
 

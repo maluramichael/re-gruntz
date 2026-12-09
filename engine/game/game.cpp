@@ -1506,7 +1506,10 @@ struct Game::Impl {
         set_idle(g);
     }
     // ToyController.castSpell: Quadrat von kSpellRadius Kacheln um den Grunt, Blitz GAME/ANIZ/FLASH.
+    // Battlez: Stab und Rolle wirken einen zufälligen der sechs Zauber (Spielhilfe "Spellz"); 4 ist Random Toyz, 5
+    // Teleport.
     void cast_spell(Grunt& caster, int spell) {
+        if (battle) spell = 1 + int(random(6));
         animate("GAME/ANIZ/FLASH", "GAME/IMAGEZ/LIGHTING/FLASH", caster.tile);
         if (spell == 3)
             resurrect(caster);
@@ -1518,9 +1521,32 @@ struct Game::Impl {
                 freeze(o);
             else if (spell == 2)
                 o.health = 20;
+            else if (spell == 4)
+                play_toy(o, random_toy(), 0, false);
+            else if (spell == 5)
+                teleport_random(o);
             else
                 continue;
             animate("GAME/ANIZ/FLASH", "GAME/IMAGEZ/LIGHTING/FLASH", o.tile);
+        }
+    }
+    // Random Toyz: irgendein Spielzeug außer der Rolle (sie würde zaubern).
+    std::string random_toy() {
+        std::string toy;
+        do toy = toy_from_index(23 + int32_t(random(10)));
+        while (toy.empty() || toy == "SCROLL");
+        return toy;
+    }
+    // Teleport: der Grunt landet auf einer zufälligen freien, ungefährlichen Kachel der Karte (Spielhilfe "Teleport
+    // Spellz").
+    void teleport_random(Grunt& g) {
+        constexpr uint64_t kBad = kTraitNogo | kTraitSolid | kTraitWater | kTraitDeath | kTraitHole | kTraitPain |
+                                  kTraitArrow | kTraitSwitch | kTraitHill;
+        for (int i = 0; i < 400; ++i) {
+            const TilePos p{int(random(uint32_t(w))), int(random(uint32_t(h)))};
+            if (occ[size_t(index(p))] || (traits_at(p) & kBad)) continue;
+            teleport(g, p);
+            return;
         }
     }
     // ToyController.castResurrect: jede Grunt-Pfütze im Umkreis wird ein Grunt des Zaubernden (5 Lebenspunkte). Der
@@ -2667,7 +2693,7 @@ struct Game::Impl {
     }
     // ToolController.finishWand: Zauber des Stabs, kostet 5 Lebenspunkte.
     void finish_wand(Grunt& g) {
-        if (g.spell) cast_spell(g, g.spell);
+        if (g.spell || battle) cast_spell(g, g.spell);
         charge_stamina(g, false);
         g.health = std::max(0, g.health - 5);
         set_idle(g);
