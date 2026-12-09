@@ -1,0 +1,568 @@
+# nach https://gooroosgruntz.info/7MM2.html (Level 26). Von Hand nach der Komplettlösung, mit -play gefahren. Schluss: Schaufel füllt das Loch (31,57), Gauntletz-Gegner 18 bricht die Pilze (15,62) und (18,59) zum Köder bei (22,65)/(21,66) auf und fällt dort, Quietschtier an den Fort-Wächter 20, Warpstein-Träger 24 ins Fort (6,61). Münzen und Geheimnisse ausgelassen.
+wait 5000
+walk 1 23 16
+walk 1 28 18
+use 1 28 20
+walk 1 27 17
+wait 3000
+walk 1 28 21
+walk 1 28 18
+walk 1 30 15
+walk 1 30 12
+walk 1 31 12
+walk 1 32 12
+expect at 1 32 12
+walk 1 33 12
+expect at 1 33 12
+walk 1 34 12
+expect at 1 34 12
+walk 1 35 12
+expect at 1 35 12
+wait 500
+walk 1 36 12
+expect at 1 36 12
+walk 1 37 12
+expect at 1 37 12
+wait 500
+walk 1 38 12
+expect at 1 38 12
+walk 1 39 12
+expect at 1 39 12
+walk 1 41 12
+walk 1 41 15
+walk 1 42 15
+give 0 1
+walk 1 41 15
+walk 1 39 15
+walk 1 31 15
+walk 1 30 17
+walk 1 28 18
+walk 1 28 25
+walk 1 32 25
+walk 1 33 24
+walk 1 33 23
+walk 1 33 22
+walk 1 33 21
+walk 1 34 22
+walk 1 35 22
+walk 1 36 21
+walk 1 36 20
+walk 1 36 19
+walk 1 36 18
+walk 1 37 19
+walk 1 38 19
+walk 1 39 18
+walk 1 39 19
+walk 1 39 20
+walk 1 39 21
+walk 1 40 22
+walk 1 41 22
+walk 1 42 21
+walk 1 42 20
+walk 1 42 19
+walk 1 42 18
+walk 1 43 19
+walk 1 44 19
+walk 1 45 18
+walk 1 45 19
+walk 1 44 20
+walk 1 44 24
+walk 1 43 24
+walk 1 42 24
+walk 1 41 24
+walk 1 40 24
+walk 1 39 24
+walk 1 38 25
+walk 1 38 26
+walk 1 38 27
+walk 1 38 29
+walk 1 37 29
+walk 1 34 29
+walk 1 27 29
+walk 1 22 29
+walk 1 18 28
+walk 1 12 27
+wait 3600
+go 1 7 30
+wait 100
+until at 1 9 30
+go 1 7 30
+wait 100
+until at 1 7 30
+wait 450
+go 1 7 31
+wait 200
+until at 1 7 30
+go 1 4 29
+wait 100
+until at 1 4 29
+wait 700
+go 1 6 24
+wait 100
+until at 1 6 24
+go 1 6 23
+wait 100
+until at 1 6 23
+wait 300
+go 1 4 33
+wait 100
+until at 1 4 33
+use 1 4 34
+use 1 3 34
+use 1 5 34
+walk 1 6 37
+use 1 7 38
+use 1 7 38
+use 1 7 38
+use 1 7 38
+attack 1 11
+wait 2000
+walk 1 6 37
+walk 1 4 36
+walk 1 2 38
+walk 1 1 40
+walk 1 2 38
+walk 1 6 37
+walk 1 7 38
+walk 1 5 42
+walk 1 5 48
+walk 1 4 51
+use 1 3 51
+use 1 3 51
+walk 1 4 53
+use 1 3 53
+use 1 3 53
+walk 1 2 53
+give 0 12
+walk 12 4 52
+walk 12 8 54
+walk 12 10 54
+wait 1400
+walk 12 12 56
+walk 12 11 56
+walk 12 13 54
+wait 1200
+walk 12 15 52
+walk 12 17 54
+walk 12 19 52
+wait 1100
+walk 12 21 54
+walk 12 22 54
+walk 12 22 52
+wait 1200
+walk 12 20 50
+walk 12 18 50
+walk 12 16 48
+walk 12 15 47
+walk 12 16 48
+walk 12 18 50
+walk 12 20 50
+walk 12 22 52
+wait 700
+walk 12 22 54
+walk 12 21 54
+walk 12 19 52
+wait 1200
+walk 12 17 54
+walk 12 15 52
+walk 12 13 54
+wait 1100
+walk 12 11 56
+walk 12 12 56
+walk 12 10 54
+walk 12 8 54
+walk 1 4 52
+walk 1 5 48
+walk 1 5 42
+walk 1 7 38
+walk 1 6 37
+walk 1 4 36
+walk 1 10 37
+walk 1 11 40
+use 1 12 40
+use 1 12 41
+use 1 11 41
+walk 1 12 41
+walk 1 17 41
+walk 1 23 40
+wait 1600
+go 1 23 39
+wait 100
+until at 1 23 38
+go 1 22 37
+wait 100
+until at 1 22 37
+walk 1 17 37
+walk 1 16 37
+wait 1200
+go 1 24 34
+wait 100
+until at 1 24 34
+walk 1 20 31
+walk 1 18 28
+walk 1 12 27
+wait 2400
+go 1 7 30
+wait 100
+until at 1 9 30
+go 1 7 30
+wait 100
+until at 1 7 30
+wait 450
+go 1 7 31
+wait 200
+until at 1 7 30
+go 1 4 29
+wait 100
+until at 1 4 29
+wait 1800
+go 1 4 33
+wait 100
+until at 1 4 33
+give 4 1
+walk 12 6 52
+walk 12 5 45
+walk 12 15 43
+walk 1 4 36
+walk 1 7 38
+walk 1 6 42
+walk 1 13 45
+walk 1 15 45
+walk 1 18 43
+walk 1 29 43
+walk 1 30 44
+use 1 31 43
+use 1 31 44
+use 1 31 45
+walk 1 30 45
+use 1 31 46
+walk 12 18 43
+walk 12 30 43
+walk 12 32 43
+walk 12 33 40
+walk 12 34 38
+go 12 35 37
+wait 300
+walk 1 31 45
+walk 12 34 38
+walk 12 34 41
+walk 12 33 45
+walk 1 33 43
+walk 1 33 38
+walk 1 33 34
+walk 1 33 33
+use 1 32 33
+walk 1 32 33
+use 1 31 33
+walk 1 31 33
+use 1 31 32
+walk 1 31 32
+walk 1 30 32
+walk 1 33 34
+walk 1 37 34
+walk 1 38 34
+walk 1 39 33
+walk 1 40 34
+walk 1 41 33
+walk 1 42 34
+walk 1 43 33
+walk 1 44 32
+walk 1 45 32
+walk 1 46 31
+walk 1 47 31
+walk 1 49 31
+walk 12 33 41
+wait 3000
+go 12 33 34
+wait 100
+until at 12 33 34
+walk 12 37 34
+walk 12 39 34
+walk 12 41 34
+walk 12 43 32
+walk 12 41 30
+walk 12 43 28
+walk 12 43 29
+walk 12 45 31
+walk 12 47 31
+walk 12 48 33
+give 0 12
+go 1 64 30
+go 12 65 30
+wait 12000
+walk 1 64 28
+go 1 64 27
+go 12 58 28
+wait 100
+until idle 1
+wait 800
+go 1 65 27
+wait 100
+until idle 1
+wait 800
+go 1 64 27
+wait 100
+until idle 1
+go 1 63 27
+wait 100
+until idle 1
+expect gone 13
+expect gone 14
+expect gone 16
+go 1 63 25
+until at 1 63 25
+go 1 63 24
+until at 1 63 24
+wait 2650
+go 1 62 23
+wait 100
+until idle 1
+wait 500
+expect gone 15
+walk 1 58 18
+go 1 57 18
+until at 1 56 18
+walk 1 55 18
+go 1 54 18
+until at 1 53 18
+walk 1 53 25
+go 1 54 25
+until at 1 55 25
+walk 12 56 33
+walk 12 52 33
+walk 12 51 35
+use 12 52 36
+walk 12 52 36
+use 12 53 37
+walk 12 53 37
+until at 19 52 38
+walk 12 52 36
+wait 2650
+go 12 53 36
+wait 100
+until idle 12
+walk 12 52 36
+wait 1500
+expect gone 19
+walk 12 53 38
+walk 12 52 40
+use 12 53 40
+walk 12 53 40
+walk 12 54 40
+walk 12 53 40
+walk 12 46 40
+use 12 45 40
+walk 12 45 40
+walk 12 44 40
+walk 12 45 40
+walk 12 46 41
+walk 12 47 42
+walk 12 47 45
+walk 12 49 47
+walk 1 56 25
+go 1 57 25
+until at 1 58 25
+walk 1 58 18
+go 1 57 18
+until at 1 56 18
+walk 1 56 19
+walk 1 55 19
+wait 500
+walk 12 52 50
+walk 12 54 50
+walk 12 52 51
+walk 12 55 56
+walk 12 54 60
+walk 12 54 61
+go 1 54 19
+until at 1 53 19
+walk 1 49 16
+walk 1 49 11
+walk 1 50 9
+walk 1 54 14
+walk 1 54 13
+walk 1 55 14
+walk 1 56 15
+walk 1 57 15
+walk 1 58 15
+walk 1 59 15
+walk 1 60 15
+walk 1 61 15
+wait 500
+walk 1 62 15
+walk 1 63 15
+walk 1 64 15
+walk 1 65 15
+walk 1 66 15
+walk 1 67 15
+walk 1 68 14
+walk 1 68 13
+walk 1 68 12
+walk 1 68 11
+walk 1 68 10
+walk 1 67 9
+walk 1 66 9
+walk 1 65 8
+walk 1 64 8
+go 1 64 6
+until at 1 64 6
+go 1 64 8
+until at 1 64 8
+go 1 64 6
+until at 1 64 6
+go 1 64 8
+until at 1 64 8
+go 1 64 6
+until at 1 64 6
+go 1 64 8
+until at 1 64 8
+wait 500
+go 1 64 4
+until at 1 64 4
+fire 1 64 3
+until walkable 64 3
+go 1 64 3
+until at 1 64 3
+go 1 64 2
+until at 1 64 2
+go 1 64 3
+until at 1 64 3
+go 1 64 6
+until at 1 64 6
+walk 1 63 6
+walk 1 63 7
+walk 1 63 8
+walk 1 62 9
+wait 500
+walk 1 61 9
+walk 1 60 9
+walk 1 58 9
+walk 1 53 5
+give 0 1
+walk 1 52 3
+walk 1 51 2
+walk 1 50 2
+wait 500
+walk 1 46 4
+walk 1 39 4
+go 1 38 4
+until at 1 38 4
+go 1 34 4
+until at 1 34 4
+go 1 27 6
+until at 1 27 6
+until walkable 26 7
+go 1 26 8
+until at 1 26 8
+go 1 21 6
+until at 1 21 6
+wait 12000
+expect gone 6
+expect gone 21
+use 1 20 6
+use 1 20 5
+use 1 12 4
+use 1 12 7
+expect alive 1
+walk 1 11 8
+go 1 11 9
+until at 1 11 10
+walk 1 3 12
+walk 1 9 10
+wait 5500
+walk 1 8 10
+until walkable 8 16
+walk 1 8 15
+walk 1 9 16
+wait 6000
+walk 1 47 64
+drop 4 16
+wait 3000
+walk 24 8 15
+walk 24 9 16
+wait 6000
+walk 24 48 66
+go 24 49 66
+until at 24 55 68
+wait 1000
+walk 12 57 61
+walk 12 61 62
+walk 12 63 63
+use 12 64 64
+walk 12 64 64
+walk 12 63 65
+walk 12 57 65
+go 12 55 65
+until at 12 48 65
+go 24 54 68
+until at 24 48 68
+walk 12 47 66
+walk 12 46 67
+walk 12 47 68
+wait 1000
+wait 2750
+walk 24 45 64
+walk 24 45 60
+walk 24 46 56
+walk 24 46 53
+wait 1500
+walk 24 45 55
+walk 24 40 55
+walk 24 33 54
+walk 24 28 54
+walk 12 46 66
+walk 12 45 64
+walk 12 44 63
+walk 12 44 59
+walk 12 44 56
+wait 1500
+walk 12 44 55
+walk 12 32 55
+walk 12 31 56
+wait 2250
+walk 12 31 56
+use 12 31 57
+until walkable 31 57
+walk 12 31 59
+walk 12 30 60
+walk 12 28 61
+walk 12 24 66
+walk 1 46 64
+wait 2500
+walk 1 44 63
+walk 1 44 59
+walk 1 44 56
+wait 1500
+walk 1 44 55
+walk 1 32 55
+walk 1 31 56
+walk 1 31 59
+walk 1 30 60
+walk 1 28 61
+walk 1 26 63
+walk 1 24 67
+wait 4000
+walk 12 21 66
+walk 1 22 65
+until at 18 21 65
+attack 1 18
+wait 2000
+wait 3000
+expect gone 18
+walk 24 31 56
+walk 24 31 59
+walk 24 30 60
+walk 24 28 61
+walk 24 26 63
+walk 24 24 66
+walk 24 22 66
+wait 2000
+go 24 11 66
+until at 24 11 66
+wait 1000
+go 1 12 66
+until at 1 12 66
+wait 1000
+toyon 1 20
+go 24 6 61
+until won
