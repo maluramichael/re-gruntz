@@ -23,7 +23,9 @@
 #include "net/lobby_protocol.h"
 
 #ifdef _WIN32
+#ifndef _WINSOCK_DEPRECATED_NO_WARNINGS  // die Prüf-Builds setzen ihn schon auf der Kommandozeile
 #define _WINSOCK_DEPRECATED_NO_WARNINGS  // NOLINT(bugprone-reserved-identifier): Schalter des Windows-Headers
+#endif
 #include <winsock2.h>
 using SocketHandle = SOCKET;
 constexpr SocketHandle kBadSocket = INVALID_SOCKET;
