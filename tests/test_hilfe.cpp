@@ -327,21 +327,27 @@ GRUNTZ_TEST_DATA(hilfe_bomb_stops_at_target) {
     check(m.info(foe).alive, "Gegner 3 Kacheln dahinter bleibt heil");
 }
 
-// Bomberz: zünden beim Entdecken und rennen geradeaus; wer ausweicht, überlebt.
+// Bomberz: zünden beim Entdecken und rennen geradeaus; wer ausweicht, überlebt. Der Bomber rennt über die alte
+// Stelle hinaus, bis ihn etwas aufhält (Hilfebuch Level 23 (27,54): zwischen Bomber und Ziel stellen, weggehen), und
+// sprengt dort, was im Weg steht.
 GRUNTZ_TEST_DATA(hilfe_bomber_can_be_dodged) {
     Mini m(game_dir, 18, 10);
     m.grunt(2, 8);
     enemy(m, 12, 4, 7, 3);
+    m.set(5, 4, "ROCK");
     m.start();
     const int32_t foe = m.game.grunt_at(TilePos{12, 4}), me = m.ready(2, 8);
+    const int32_t rock = m.tile(5, 4);
     m.game.place_grunt(me, TilePos{8, 4});  // 4 Kacheln
     const long long run =
         m.run_until(4000, [&] { return m.info(foe).tile != (TilePos{12, 4}) || pose(m, foe).x != tile_center(12); });
     check(run >= 790 && run <= 1500, "zündet auf der Stelle und läuft dann los (" + num(run) + ")");
     m.game.place_grunt(me, TilePos{8, 8});
     const long long boom = m.run_until(4000, [&] { return !m.info(foe).alive; });
-    check(boom >= 0 && m.info(foe).tile == (TilePos{8, 4}) && m.info(me).alive,
-          "explodiert an der alten Stelle (" + num(m.info(foe).tile.x) + "," + num(m.info(foe).tile.y) + ")");
+    check(boom >= 0 && m.info(foe).tile == (TilePos{6, 4}) && m.info(me).alive,
+          "rennt über die alte Stelle bis vor den Fels (" + num(m.info(foe).tile.x) + "," + num(m.info(foe).tile.y) +
+              ")");
+    check(m.tile(5, 4) != rock, "der Fels im Weg ist gesprengt");
 }
 
 // Timebomberz: sprengen mit Zeitbomben frei, was ihnen im Weg steht, und kommen dann.

@@ -2689,24 +2689,25 @@ struct Game::Impl {
         check_idle(g);
     }
     // MoveController.run mit 200 ms je Kachel, aber mit Ziel (Spielhilfe): der eigene Grunt rennt zum befohlenen Ort
-    // und sprengt sich dort, ein Bomber rennt in gerader Linie zu der Stelle, an der der Gegner beim Loslaufen stand.
-    // Dass der eigene Grunt dabei um Hindernisse herumläuft und ein Hindernis zur Explosion führt, ist vermutet.
+    // und sprengt sich dort. Ein Bomber rennt in gerader Linie auf die Stelle zu, an der der Gegner beim Loslaufen
+    // stand, und darüber hinaus, bis ihn etwas aufhält (Spielhilfe "Bomberz": kamikaze run in a straight line, man
+    // weicht aus; Hilfebuch Level 23 (27,54): zwischen Bomber und Ziel stellen, dann weggehen; Dizgruntled
+    // MoveController.run läuft ebenso bis zum Hindernis). Dass der eigene Grunt um Hindernisse herumläuft und ein
+    // Hindernis zur Explosion führt, ist vermutet.
     void run_step(Grunt& g) {
         g.rate = kBombRunRate;
-        if (g.tile != g.run_to) {
-            if (g.ai == "Bomber") {
-                const int n = chebyshev(g.run_from, g.run_to), k = chebyshev(g.run_from, g.tile) + 1;
-                if (n) {
-                    const auto along = [&](int a, int b) { return a + int(std::lround(double(b - a) * k / n)); };
-                    const TilePos next{along(g.run_from.x, g.run_to.x), along(g.run_from.y, g.run_to.y)};
-                    if (can_move_to(g, g.tile, next) && move(g, next)) return;
-                }
-            } else {
-                for (const bool block : {false, true}) {  // zweiter Versuch um stehende Grunts herum
-                    bool found = false;
-                    const std::vector<TilePos> path = plan(g, g.tile, g.run_to, false, block, found);
-                    if (!path.empty() && can_move_to(g, g.tile, path[0]) && move(g, path[0])) return;
-                }
+        if (g.ai == "Bomber") {
+            const int n = chebyshev(g.run_from, g.run_to), k = chebyshev(g.run_from, g.tile) + 1;
+            if (n && k <= w + h) {
+                const auto along = [&](int a, int b) { return a + int(std::lround(double(b - a) * k / n)); };
+                const TilePos next{along(g.run_from.x, g.run_to.x), along(g.run_from.y, g.run_to.y)};
+                if (valid(next) && can_move_to(g, g.tile, next) && move(g, next)) return;
+            }
+        } else if (g.tile != g.run_to) {
+            for (const bool block : {false, true}) {  // zweiter Versuch um stehende Grunts herum
+                bool found = false;
+                const std::vector<TilePos> path = plan(g, g.tile, g.run_to, false, block, found);
+                if (!path.empty() && can_move_to(g, g.tile, path[0]) && move(g, path[0])) return;
             }
         }
         explode_bomb(g);

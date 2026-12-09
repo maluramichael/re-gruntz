@@ -263,11 +263,12 @@ walk 18 39 36
 walk 18 38 36
 walk 18 37 36
 walk 18 36 36
-walk 18 35 36
-walk 18 34 36
-walk 18 32 36
-walk 18 37 36
-wait 6000
+# Bomber 13 und 14 zünden, wenn Grunt 18 auf (32,36) steht, und rennen über die Stelle hinaus: kurz danach nach Norden ausweichen
+go 18 32 36
+until at 18 32 36
+wait 400
+walk 18 32 35
+wait 6250
 walk 18 36 36
 walk 18 35 36
 walk 18 34 35
