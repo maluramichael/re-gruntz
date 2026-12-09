@@ -1,5 +1,5 @@
 # gruntz-lobby als Container (docs/module-netz.md "Lobby-Server"). Baukontext ist die Wurzel des Repos (siehe
-# compose.yaml), gebraucht werden nur lobby_server/ und engine/net/ (.dockerignore lässt nur das durch).
+# compose.yaml), gebraucht werden nur lobby_server/, engine/net/ und der Lobby-Kern aus common/ (.dockerignore lässt nur das durch).
 #
 # Laufstufe: das gemeinsame Base-Image der Lobby-Server (Projekt game-master-server, Karte #3792); ohne es lokal bauen:
 # docker build --build-arg BASE=scratch -f lobby_server/Dockerfile .
@@ -10,6 +10,8 @@ FROM alpine:3.21 AS build
 RUN apk add --no-cache g++ make
 WORKDIR /src
 COPY engine/net engine/net
+COPY common/include common/include
+COPY common/src/lobby_server.cpp common/src/lobby_server.cpp
 COPY lobby_server lobby_server
 RUN make -C lobby_server CXXFLAGS="-Os -ffunction-sections -fdata-sections" LDFLAGS="-static -Wl,--gc-sections -s" \
  && ./lobby_server/gruntz-lobby -help > /dev/null

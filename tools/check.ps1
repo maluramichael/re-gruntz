@@ -27,7 +27,7 @@ $BuildTarget = @()                     # nur diese Ziele bauen (z. B. die Testpr
 $TestEnv = @{ GRUNTZ_TEST_MEM_MB = $(if ($env:GRUNTZ_TEST_MEM_MB) { $env:GRUNTZ_TEST_MEM_MB } else { "3072" }) }
 $BuildLock = ""                        # tools/build.ps1 hat keine Build-Sperre
 $AsanOptions = ""                      # z. B. "quarantine_size_mb=32"; nie continue_on_error=1 (endet mit 0)
-$TidySkip = ""                         # Muster für Dateien ohne Lint (Hook-Nachbauten), z. B. "^src/.*/game/"
+$TidySkip = "[\\/]third_party[\\/]"  # ohne Lint: Fremdcode (Lua in common/); Hook-Nachbauten wie "^src/.*/game/" gehören auch hierher
 
 $repo = Split-Path -Parent $PSScriptRoot
 Set-Location $repo

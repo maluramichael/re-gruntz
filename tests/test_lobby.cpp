@@ -24,7 +24,7 @@ struct Lobby {
 
     std::vector<Datagram> send(const NetAddress& from, const std::vector<uint8_t>& packet) {
         std::vector<Datagram> out;
-        registry.handle(from, packet, now, &out);
+        registry.handle(from, packet.data(), packet.size(), now, &out);
         return out;
     }
 };

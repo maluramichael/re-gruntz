@@ -1,3 +1,5 @@
 *
 !engine/net
+!common/include
+!common/src/lobby_server.cpp
 !lobby_server

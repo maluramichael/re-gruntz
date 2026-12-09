@@ -1,7 +1,5 @@
 #include "net/lobby.h"
 
-#include <algorithm>
-
 namespace gruntz::net {
 
 std::string ip_string(uint32_t ip) {
@@ -27,228 +25,110 @@ std::string clean_name(const std::string& raw) {
     return out;
 }
 
-Datagram make_datagram(const NetAddress& to, std::vector<uint8_t> data) {
-    Datagram d;
-    d.addr = to;
-    d.data = std::move(data);
-    return d;
-}
-
 }  // namespace
 
-bool RateLimiter::allow(uint32_t ip, double now) {
-    auto it = buckets_.find(ip);
-    if (it == buckets_.end()) {
-        if (buckets_.size() >= max_) {
-            prune(now);
-            if (buckets_.size() >= max_) return false;  // Tabelle voll: neue Adressen warten
-        }
-        Bucket fresh;
-        fresh.tokens = burst_;
-        fresh.last = now;
-        it = buckets_.emplace(ip, fresh).first;
-    }
-    Bucket& b = it->second;
-    b.tokens = (std::min)(burst_, b.tokens + (now - b.last) * rate_);
-    b.last = now;
-    if (b.tokens < 1.0) return false;
-    b.tokens -= 1.0;
-    return true;
-}
-
-void RateLimiter::prune(double now) {
-    for (auto it = buckets_.begin(); it != buckets_.end();) {
-        if (it->second.tokens + (now - it->second.last) * rate_ >= burst_)
-            it = buckets_.erase(it);
-        else
-            ++it;
-    }
-}
-
-LobbyRegistry::LobbyRegistry(const LobbyConfig& cfg)
-    : cfg_(cfg), limiter_(cfg.rate_per_second, cfg.rate_burst, cfg.max_tracked_addresses) {}
-
-LobbySession* LobbyRegistry::find_key(uint64_t key) {
-    for (LobbySession& s : sessions_)
-        if (s.info.key == key) return &s;
-    return nullptr;
-}
-
-void LobbyRegistry::refuse(const NetAddress& to, uint32_t nonce, LobbyRefuse reason, std::vector<Datagram>* out) {
-    ++stats_.refused;
-    out->push_back(make_datagram(to, encode_refused(nonce, reason)));
-}
-
-bool LobbyRegistry::admit(const NetAddress& from, const std::vector<uint8_t>& packet, double now) {
-    ++stats_.requests;
-    if (!from.valid() || packet.size() > kMaxDatagram || !is_lobby_packet(packet.data(), packet.size())) {
-        ++stats_.malformed;
-        return false;
-    }
-    if (!limiter_.allow(from.ip, now)) {
-        ++stats_.rate_limited;
-        return false;
-    }
-    return true;
-}
-
-void LobbyRegistry::handle(const NetAddress& from, const std::vector<uint8_t>& packet, double now,
-                           std::vector<Datagram>* out) {
-    if (!admit(from, packet, now)) return;
-    Request r{from, 0, ByteReader(packet.data(), packet.size()), packet.size(), now, out};
+re::lobby::Parsed<SessionInfo> LobbyProtocol::parse(const uint8_t* data, size_t size) {
+    re::lobby::Parsed<SessionInfo> p;
+    ByteReader reader(data, size);
     LobbyHeader header;
     uint16_t version = 0;
-    if (!read_lobby_header(r.reader, &header, &version)) {
-        ++stats_.malformed;
-        if (version != kLobbyVersion) refuse(from, 0, LobbyRefuse::Version, out);  // kürzer als jede Anfrage
-        return;
+    if (!read_lobby_header(reader, &header, &version)) {
+        // Andere Version: kurz ablehnen (die Antwort ist kleiner als jede Anfrage).
+        if (version != kLobbyVersion) p.kind = re::lobby::Kind::WrongVersion;
+        return p;
     }
-    r.nonce = header.nonce;
+    p.nonce = header.nonce;
     switch (header.type) {
         case LobbyMsg::Register:
-            on_register(r);
-            return;
+            if (!decode_register(reader, &p.info)) return p;
+            p.info.name = clean_name(p.info.name);
+            if (p.info.name.empty()) p.info.name = "Gruntz";
+            p.kind = re::lobby::Kind::Register;
+            return p;
         case LobbyMsg::Unregister:
-            on_unregister(r);
-            return;
+            p.key = reader.u64();
+            if (reader.ok()) p.kind = re::lobby::Kind::Unregister;
+            return p;
         case LobbyMsg::List:
-            on_list(r);
-            return;
+            p.page = reader.u16();
+            if (reader.ok() && size >= kListRequestBytes) p.kind = re::lobby::Kind::List;
+            return p;
         case LobbyMsg::Join:
-            on_join(r);
-            return;
+            p.id = reader.u32();
+            if (reader.ok()) p.kind = re::lobby::Kind::Join;
+            return p;
         default:
-            ++stats_.malformed;
-            return;  // Antworten und Unbekanntes kommen nicht von Clients
+            return p;  // Antworten und Unbekanntes kommen nicht von Clients
     }
 }
 
-// Die Sitzung zu info.key, neu angelegt, wenn es sie nicht gibt; nullptr, wenn abgelehnt (die Ablehnung ist raus).
-LobbySession* LobbyRegistry::session_for_register(const Request& r, const SessionInfo& info) {
-    LobbySession* s = find_key(info.key);
-    if (s) {
-        if (s->host.ip != r.from.ip) {
-            refuse(r.from, r.nonce, LobbyRefuse::BadRequest, r.out);
-            return nullptr;
-        }
-        ++stats_.refreshed;
-        return s;
-    }
-    const auto same = size_t(std::count_if(sessions_.begin(), sessions_.end(),
-                                           [&](const LobbySession& o) { return o.host.ip == r.from.ip; }));
-    if (same >= cfg_.max_per_address || sessions_.size() >= cfg_.max_sessions) {
-        refuse(r.from, r.nonce, same >= cfg_.max_per_address ? LobbyRefuse::PerAddress : LobbyRefuse::Full, r.out);
-        return nullptr;
-    }
-    LobbySession fresh;
-    fresh.id = next_id_++;
-    if (next_id_ == 0) next_id_ = 1;
-    fresh.created = r.now;
-    sessions_.push_back(fresh);
-    ++stats_.registered;
-    return &sessions_.back();
+std::vector<uint8_t> LobbyProtocol::registered(uint32_t nonce, uint32_t id, uint16_t refresh, const Address& seen) {
+    RegisteredMsg msg;
+    msg.id = id;
+    msg.refresh_seconds = refresh;
+    msg.seen_ip = seen.ip;
+    msg.seen_port = seen.port;
+    return encode_registered(nonce, msg);
 }
 
-void LobbyRegistry::on_register(Request& r) {
-    SessionInfo info;
-    if (!decode_register(r.reader, &info)) {
-        ++stats_.malformed;
-        return;
+std::vector<uint8_t> LobbyProtocol::refused(uint32_t nonce, re::lobby::Refuse why) {
+    switch (why) {
+        case re::lobby::Refuse::Full:
+            return encode_refused(nonce, LobbyRefuse::Full);
+        case re::lobby::Refuse::PerAddress:
+            return encode_refused(nonce, LobbyRefuse::PerAddress);
+        case re::lobby::Refuse::Version:
+            return encode_refused(nonce, LobbyRefuse::Version);
+        case re::lobby::Refuse::BadRequest:
+            break;
     }
-    LobbySession* s = session_for_register(r, info);
-    if (!s) return;
-    info.name = clean_name(info.name);
-    if (info.name.empty()) info.name = "Gruntz";
-    s->info = info;
-    s->host = r.from;  // Adresse, wie der Server sie sieht (hinter NAT die öffentliche)
-    s->last_seen = r.now;
-    RegisteredMsg reply;
-    reply.id = s->id;
-    reply.refresh_seconds = cfg_.refresh_seconds;
-    reply.seen_ip = r.from.ip;
-    reply.seen_port = r.from.port;
-    r.out->push_back(make_datagram(r.from, encode_registered(r.nonce, reply)));
+    return encode_refused(nonce, LobbyRefuse::BadRequest);
 }
 
-void LobbyRegistry::on_unregister(Request& r) {
-    const uint64_t key = r.reader.u64();
-    if (!r.reader.ok()) {
-        ++stats_.malformed;
-        return;
-    }
-    const auto it = std::find_if(sessions_.begin(), sessions_.end(),
-                                 [&](const LobbySession& s) { return s.info.key == key && s.host.ip == r.from.ip; });
-    if (it == sessions_.end()) return;
-    sessions_.erase(it);
-    ++stats_.unregistered;
-}
-
-namespace {
-ListingEntry listing_entry(const LobbySession& s, double now) {
-    ListingEntry e;
-    e.id = s.id;
-    e.ip = s.host.ip;
-    e.port = s.host.port;
-    e.players = s.info.players;
-    e.max_players = s.info.max_players;
-    e.mode = s.info.mode;
-    e.game_version = s.info.game_version;
-    const double age = now - s.created;
-    e.age_seconds = uint16_t(age < 0 ? 0 : (age > 65535 ? 65535 : age));
-    e.name = s.info.name;
-    return e;
-}
-}  // namespace
-
-void LobbyRegistry::on_list(Request& r) {
-    const uint16_t page = r.reader.u16();
-    if (!r.reader.ok() || r.size < kListRequestBytes) {
-        ++stats_.malformed;
-        return;
-    }
-    ++stats_.lists;
+// Fünf Parameter: die Signatur schreibt der Lobby-Kern vor (re/lobby.h). NOLINTNEXTLINE(readability-function-size)
+std::vector<uint8_t> LobbyProtocol::listing(uint32_t nonce, uint16_t page, uint16_t pages, uint16_t total,
+                                            const std::vector<re::lobby::Listed<LobbyProtocol>>& entries) {
     ListingMsg msg;
-    const size_t total = sessions_.size();
-    msg.total = uint16_t((std::min)(total, size_t(65535)));
-    msg.pages = uint16_t((std::max)(size_t(1), (total + kListPageSize - 1) / kListPageSize));
+    msg.total = total;
+    msg.pages = pages;
     msg.page = page;
-    const size_t first = size_t(page) * kListPageSize;
-    for (size_t i = first; i < total && i < first + kListPageSize; ++i)
-        msg.entries.push_back(listing_entry(sessions_[i], r.now));
-    r.out->push_back(make_datagram(r.from, encode_listing(r.nonce, msg)));
+    for (const re::lobby::Listed<LobbyProtocol>& l : entries) {
+        const LobbySession& s = *l.session;
+        ListingEntry e;
+        e.id = s.id;
+        e.ip = s.host.ip;
+        e.port = s.host.port;
+        e.players = s.info.players;
+        e.max_players = s.info.max_players;
+        e.mode = s.info.mode;
+        e.game_version = s.info.game_version;
+        e.age_seconds = l.age_seconds;
+        e.name = s.info.name;
+        msg.entries.push_back(std::move(e));
+    }
+    return encode_listing(nonce, msg);
 }
 
-void LobbyRegistry::on_join(Request& r) {
-    AddressMsg want;
-    want.id = r.reader.u32();
-    if (!r.reader.ok()) {
-        ++stats_.malformed;
-        return;
-    }
-    ++stats_.joins;
-    const auto it =
-        std::find_if(sessions_.begin(), sessions_.end(), [&](const LobbySession& s) { return s.id == want.id; });
-    AddressMsg host_address = want;
-    if (it != sessions_.end()) {
-        host_address.ip = it->host.ip;
-        host_address.port = it->host.port;
-    }
-    r.out->push_back(make_datagram(r.from, encode_address_msg(LobbyMsg::JoinInfo, r.nonce, host_address)));
-    if (it == sessions_.end()) return;
-    // Der Host schickt dem Spieler daraufhin ein Paket und öffnet so seine NAT-Zuordnung (Lochstanzen).
-    AddressMsg player = want;
-    player.ip = r.from.ip;
-    player.port = r.from.port;
-    r.out->push_back(make_datagram(it->host, encode_address_msg(LobbyMsg::Introduce, 0, player)));
+std::vector<uint8_t> LobbyProtocol::join_info(uint32_t nonce, uint32_t id, const Address* host) {
+    AddressMsg msg;
+    msg.id = id;
+    msg.ip = host ? host->ip : 0;
+    msg.port = host ? host->port : 0;
+    return encode_address_msg(LobbyMsg::JoinInfo, nonce, msg);
 }
 
-void LobbyRegistry::expire(double now) {
-    const size_t before = sessions_.size();
-    sessions_.erase(std::remove_if(sessions_.begin(), sessions_.end(),
-                                   [&](const LobbySession& s) { return now - s.last_seen > cfg_.expiry; }),
-                    sessions_.end());
-    stats_.expired += before - sessions_.size();
-    limiter_.prune(now);
+std::vector<uint8_t> LobbyProtocol::introduce(uint32_t id, const Address& player) {
+    AddressMsg msg;
+    msg.id = id;
+    msg.ip = player.ip;
+    msg.port = player.port;
+    return encode_address_msg(LobbyMsg::Introduce, 0, msg);
+}
+
+bool LobbyProtocol::health_reply(const uint8_t* data, size_t size, uint32_t nonce) {
+    ByteReader reader(data, size);
+    LobbyHeader header;
+    return read_lobby_header(reader, &header) && header.type == LobbyMsg::Listing && header.nonce == nonce;
 }
 
 }  // namespace gruntz::net

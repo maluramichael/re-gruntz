@@ -1,13 +1,15 @@
-# gruntz-lobby unter Linux ohne CMake: make -C lobby_server (braucht g++ oder clang++ mit C++17). CXXFLAGS und LDFLAGS
-# von außen werden ergänzt (das Container-Image baut mit -static, lobby_server/Dockerfile).
+# gruntz-lobby unter Linux ohne CMake (Dockerfile): make -C lobby_server. Der Serverrahmen kommt aus common/ (gemeinsamer
+# Lobby-Kern, Handbuch 40). Das Dockerfile gibt CXXFLAGS="-Os ..." und LDFLAGS="-static ..." mit; ohne Angaben baut es
+# normal und dynamisch.
 CXX ?= g++
 CXXFLAGS ?= -O2
-override CXXFLAGS += -std=c++17 -Wall -Wextra -Werror -I../engine
-SRC = main.cpp ../engine/net/lobby.cpp ../engine/net/lobby_protocol.cpp
-HDR = ../engine/net/lobby.h ../engine/net/lobby_protocol.h ../engine/net/wire.h
+override CXXFLAGS += -std=c++17 -Wall -Wextra -Werror -I../engine -I../common/include
+SRC = main.cpp ../engine/net/lobby.cpp ../engine/net/lobby_protocol.cpp ../common/src/lobby_server.cpp
+HDR = ../engine/net/lobby.h ../engine/net/lobby_protocol.h ../engine/net/wire.h ../common/include/re/lobby.h \
+      ../common/include/re/lobby_server.h
 
 gruntz-lobby: $(SRC) $(HDR)
-	$(CXX) $(CXXFLAGS) $(LDFLAGS) -o $@ $(SRC)
+	$(CXX) $(CXXFLAGS) -o $@ $(SRC) $(LDFLAGS)
 
 clean:
 	rm -f gruntz-lobby
