@@ -481,8 +481,8 @@ void SideBar::draw(Surface& s, int left, const Game& game, int warpstones) {
     // Unter dem Rahmen schwarz (Dizgruntled legt eine schwarze Fläche hinter die Reiter), unter 480 Pixeln auch.
     s.fill_rect(left, 0, kWidth, s.height(), rgb(0, 0, 0));
     put(s, "MAINBAR", 1, 0, 0);
-    // Bild 3 gewählt, 1 sonst; der Mehrspieler-Reiter ist im Einzelspiel grau (Bild 4, nach Projektinhabers Aufnahme des
-    // Originals 06.12.2026).
+    // Bild 3 gewählt, 1 sonst; der Mehrspieler-Reiter ist im Einzelspiel grau (Bild 4, nach Projektinhabers Aufnahme
+    // des Originals 06.12.2026).
     for (const TabInfo& t : kTabs)
         put(s, t.dir, t.tab == Tab::Multiplayer && !game.is_battle() ? 4 : t.tab == tab_ ? 3 : 1, t.dx, kTabY);
 
