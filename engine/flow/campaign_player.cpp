@@ -152,14 +152,14 @@ void CampaignPlayer::leave_level() {
     click_button("YES");
 }
 
-bool CampaignPlayer::play_level(int index, const std::vector<std::string>& route, bool check_save, std::string& why) {
+bool CampaignPlayer::play_level(int index, const std::vector<std::string>& route, SaveCheck save, std::string& why) {
     SessionHost host(*this, level_file(index));
     Runner runner(host);
     size_t last_order = route.size();
     for (size_t i = 0; i < route.size(); ++i)
         if (is_order(route[i])) last_order = i;
     for (size_t i = 0; i < route.size(); ++i) {
-        if (check_save && i == last_order && s_.level() && !save_and_load(s_)) {
+        if (save == SaveCheck::Verify && i == last_order && s_.level() && !save_and_load(s_)) {
             why = "Spielstand nach dem Laden anders";
             return false;
         }

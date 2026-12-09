@@ -98,7 +98,7 @@ GRUNTZ_TEST_DATA(playthrough_campaign) {
             ++direct;
         }
         std::string why = "Level lädt nicht";
-        const bool ok = started && player.play_level(i, route, true, why);
+        const bool ok = started && player.play_level(i, route, CampaignPlayer::SaveCheck::Verify, why);
         check(ok, "Level " + short_name(i) + (by_menu ? "" : " (direkt gestartet)") +
                       (ok ? " gewonnen" : " nicht gewonnen: " + why));
         if (ok) {

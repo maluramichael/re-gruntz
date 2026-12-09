@@ -15,46 +15,72 @@ const UINT kReapplyMode =
     WM_APP + 1;  // Vollbild nach Alt+Tab zurück wiederherstellen (nachgereicht, nicht verschachtelt)
 }  // namespace
 
-Window::Window(const std::string& title, int client_width, int client_height, bool visible, const Tile* tile)
-    : visible_(visible), spectator_(tile != nullptr) {
-    // Eigene Pixel statt Hochskalierung durch Windows bei 125/150 % Anzeigegröße (sonst unscharf). Die Funktion gibt
-    // es erst ab Vista, darum per GetProcAddress: XP kennt keine Skalierung und startet so weiter.
-    typedef BOOL(WINAPI * SetDpiAwareFn)();
+namespace {
+
+// Eigene Pixel statt Hochskalierung durch Windows bei 125/150 % Anzeigegröße (sonst unscharf). Die Funktion gibt es
+// erst ab Vista, darum per GetProcAddress: XP kennt keine Skalierung und startet so weiter. Ergebnis: Prozent der
+// 96-dpi-Größe.
+int dpi_percent() {
+    using SetDpiAwareFn = BOOL(WINAPI*)();
     if (auto fn = reinterpret_cast<SetDpiAwareFn>(GetProcAddress(GetModuleHandleA("user32.dll"), "SetProcessDPIAware")))
         fn();
     HDC screen_dc = GetDC(nullptr);
     const int dpi = GetDeviceCaps(screen_dc, LOGPIXELSX);
     ReleaseDC(nullptr, screen_dc);
-    if (dpi > 96) {  // Startfenster so groß wie ohne die Einstellung, das Bild zeigt deshalb nicht mehr Welt
-        client_width = client_width * dpi / 96;
-        client_height = client_height * dpi / 96;
-    }
+    return dpi > 96 ? dpi * 100 / 96 : 100;
+}
 
-    HINSTANCE inst = GetModuleHandleA(nullptr);
+void register_window_class(HINSTANCE inst, WNDPROC proc) {
     WNDCLASSA wc = {};
     wc.style = CS_HREDRAW | CS_VREDRAW;
-    wc.lpfnWndProc = &Window::window_proc;
+    wc.lpfnWndProc = proc;
     wc.hInstance = inst;
     wc.hIcon = LoadIconA(inst, MAKEINTRESOURCEA(1));  // app/gruntz.rc, fehlt in gruntz_test (dann NULL)
     wc.hCursor = LoadCursor(nullptr, IDC_ARROW);
     wc.hbrBackground = static_cast<HBRUSH>(GetStockObject(BLACK_BRUSH));
     wc.lpszClassName = kClassName;
     RegisterClassA(&wc);  // schlägt beim zweiten Fenster fehl, das ist in Ordnung
+}
+
+// Kachel auf keinem Bildschirm (Test): nicht in die Taskleiste.
+DWORD tile_ex_style(const Window::Tile* tile) {
+    if (!tile) return 0;
+    const RECT r = {tile->x, tile->y, tile->x + tile->w, tile->y + tile->h};
+    return WS_EX_NOACTIVATE | (MonitorFromRect(&r, MONITOR_DEFAULTTONULL) ? WS_EX_APPWINDOW : 0);
+}
+
+}  // namespace
+
+Window::Window(const std::string& title, int client_width, int client_height, bool visible)
+    : Window(title, client_width, client_height, Placement{visible, nullptr}) {}
+
+Window::Window(const std::string& title, int client_width, int client_height, const Tile& tile)
+    : Window(title, client_width, client_height, Placement{true, &tile}) {}
+
+Window::Window(const std::string& title, int client_width, int client_height, const Placement& placement)
+    : visible_(placement.visible), spectator_(placement.tile != nullptr) {
+    const Tile* tile = placement.tile;
+    const int percent = dpi_percent();
+    client_width = client_width * percent / 100;  // Startfenster so groß wie ohne die Einstellung
+    client_height = client_height * percent / 100;
+    HINSTANCE inst = GetModuleHandleA(nullptr);
+    register_window_class(inst, &Window::window_proc);
 
     const DWORD style = WS_OVERLAPPEDWINDOW;
     RECT rc = {0, 0, client_width, client_height};
     AdjustWindowRect(&rc, style, FALSE);
-    // Kachel auf keinem Bildschirm (Test): nicht in die Taskleiste.
-    const RECT tile_rect = tile ? RECT{tile->x, tile->y, tile->x + tile->w, tile->y + tile->h} : RECT{};
-    const bool tile_on_screen = tile && MonitorFromRect(&tile_rect, MONITOR_DEFAULTTONULL) != nullptr;
-    const DWORD ex_style = tile ? WS_EX_NOACTIVATE | (tile_on_screen ? WS_EX_APPWINDOW : 0) : 0;
+    const DWORD ex_style = tile_ex_style(tile);
     hwnd_ = CreateWindowExA(ex_style, kClassName, title.c_str(), style, CW_USEDEFAULT, CW_USEDEFAULT,
                             rc.right - rc.left, rc.bottom - rc.top, nullptr, nullptr, inst, this);
     if (!hwnd_) throw std::runtime_error("Fenster ließ sich nicht anlegen");
     width_ = client_width;
     height_ = client_height;
     background_ = background_mode();
-    if (!visible_) return;  // Testfenster bleibt unsichtbar
+    if (visible_) show(tile);
+}
+
+// Fenster zeigen: auf die Kachel, im Hintergrundmodus außerhalb aller Bildschirme, sonst normal.
+void Window::show(const Tile* tile) {
     if (tile) {
         // Erst auf die Kachel, beim ersten Zeigen SWP_SHOWWINDOW statt ShowWindow (HANDBUCH.md Abschnitt 18).
         SetWindowPos(hwnd_, HWND_NOTOPMOST, tile->x, tile->y, tile->w, tile->h, SWP_NOACTIVATE | SWP_SHOWWINDOW);

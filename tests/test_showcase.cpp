@@ -3,6 +3,7 @@
 // Mausfalle, Tempotasten). Die Kachel liegt außerhalb aller Bildschirme, der Test bleibt unsichtbar.
 #include <windows.h>
 
+#include <optional>
 #include <string>
 
 #include <re/background.h>
@@ -32,21 +33,21 @@ GRUNTZ_TEST(showcase_speed_steps_and_pacing) {
     check(showcase_draws_every_step(2) && !showcase_draws_every_step(4), "bis 2x wird jedes Bild gezeichnet");
     check(showcase_present_gap(0.0) == 0.007 && showcase_present_gap(0.01) == 0.02 && showcase_present_gap(1.0) == 0.25,
           "Pause: mindestens 7 ms, doppelt so lang wie das Zeichnen, höchstens 0,25 s");
-    check(showcase_step_seconds(50, 1, false, false) == 0.05 && showcase_step_seconds(50, 5, false, false) == 0.01 &&
-              showcase_step_seconds(50, kShowcaseUnlocked, false, false) == 0.0,
+    check(showcase_step_seconds(50, 1, Scene::Game, Sound::Off) == 0.05 &&
+              showcase_step_seconds(50, 5, Scene::Game, Sound::Off) == 0.01 &&
+              showcase_step_seconds(50, kShowcaseUnlocked, Scene::Game, Sound::Off) == 0.0,
           "Schrittdauer: 50 ms bei 1x, ein Fünftel bei 5x, bei max keine");
-    check(showcase_step_seconds(50, 1, true, false) == 0.05 / 16 &&
-              showcase_step_seconds(50, 64, true, false) == 0.05 / 64 &&
-              showcase_step_seconds(50, 1, true, true) == 0.05,
+    check(showcase_step_seconds(50, 1, Scene::Movie, Sound::Off) == 0.05 / 16 &&
+              showcase_step_seconds(50, 64, Scene::Movie, Sound::Off) == 0.05 / 64 &&
+              showcase_step_seconds(50, 1, Scene::Movie, Sound::On) == 0.05,
           "Filme ohne Ton mindestens 16x, mit Ton Originaltempo");
 }
 
 GRUNTZ_TEST(showcase_switch_values_and_captions) {
-    int x = 0, y = 0, w = 0, h = 0;
-    check(parse_showcase_tile("10,-20,640,480", x, y, w, h) && x == 10 && y == -20 && w == 640 && h == 480,
-          "-showcase-window x,y,b,h");
-    check(!parse_showcase_tile("10,20,640", x, y, w, h) && !parse_showcase_tile("1,2,0,480", x, y, w, h) &&
-              !parse_showcase_tile("1,2,3,4,5", x, y, w, h) && !parse_showcase_tile("a,b,c,d", x, y, w, h),
+    const std::optional<ShowcaseTile> t = parse_showcase_tile("10,-20,640,480");
+    check(t && t->x == 10 && t->y == -20 && t->w == 640 && t->h == 480, "-showcase-window x,y,b,h");
+    check(!parse_showcase_tile("10,20,640") && !parse_showcase_tile("1,2,0,480") && !parse_showcase_tile("1,2,3,4,5") &&
+              !parse_showcase_tile("a,b,c,d"),
           "-showcase-window: Schreibfehler und leere Fläche gehen nicht");
     check(showcase_caption("Level 5 (9/36)", 0, 4) == "Level 5 (9/36), Hilfen: 0, 4x", "Einblendung im Lauf");
     check(showcase_end_caption(36, 36, 0) == "fertig, Hilfen: 0", "Schluss, alle Level");
@@ -56,7 +57,7 @@ GRUNTZ_TEST(showcase_switch_values_and_captions) {
 GRUNTZ_TEST(showcase_window_is_a_quiet_tile) {
     // Kachel außerhalb aller Bildschirme: nicht in der Taskleiste, nichts blitzt auf.
     const Window::Tile tile{re::kBackgroundPos, re::kBackgroundPos, 400, 300};
-    Window window("showcase", 320, 240, true, &tile);
+    Window window("showcase", 320, 240, tile);
     const HWND h = window.handle();
     RECT rc;
     GetWindowRect(h, &rc);

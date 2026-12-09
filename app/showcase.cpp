@@ -8,6 +8,7 @@
 
 #include <algorithm>
 #include <memory>
+#include <optional>
 #include <string>
 
 #include "app.h"
@@ -54,7 +55,8 @@ public:
         if (!sound_)
             for (const int direction : window_.take_speed_steps()) speed_ = showcase_speed_step(speed_, direction);
         const bool film = s.movie() != nullptr;
-        const double step = showcase_step_seconds(kStepMs, speed_, film, sound_);
+        const double step =
+            showcase_step_seconds(kStepMs, speed_, film ? Scene::Movie : Scene::Game, sound_ ? Sound::On : Sound::Off);
         const int effective = film && !sound_ ? std::max(speed_, kShowcaseFilmSpeed) : speed_;
         if (showcase_draws_every_step(effective) || seconds() >= next_draw_) {
             const double begin = seconds();
@@ -115,8 +117,11 @@ private:
 // Außenmaß der Kachel: aus -showcase-window, sonst das Fenster, in dem das Bild genau -res groß ist.
 Window::Tile tile_of(const Options& opt) {
     Window::Tile t;
-    if (!opt.showcase_window.empty() && parse_showcase_tile(opt.showcase_window, t.x, t.y, t.w, t.h)) return t;
-    if (!opt.showcase_window.empty()) throw std::runtime_error("-showcase-window: x,y,b,h erwartet");
+    if (!opt.showcase_window.empty()) {
+        const std::optional<ShowcaseTile> given = parse_showcase_tile(opt.showcase_window);
+        if (!given) throw std::runtime_error("-showcase-window: x,y,b,h erwartet");
+        return Window::Tile{given->x, given->y, given->w, given->h};
+    }
     RECT rc = {0, 0, opt.width, opt.height};
     AdjustWindowRect(&rc, WS_OVERLAPPEDWINDOW, FALSE);
     t.x = t.y = 80;
@@ -125,13 +130,91 @@ Window::Tile tile_of(const Options& opt) {
     return t;
 }
 
+std::unique_ptr<BitmapFont> load_caption_font(const Options& opt) {
+    try {
+        return std::make_unique<BitmapFont>(BitmapFont::load(path_join(opt.data_dir, "TINY.FNT")));
+    } catch (const std::exception&) {
+        log_line("Schaufenster: TINY.FNT fehlt, keine Einblendung");
+        return nullptr;
+    }
+}
+
+// Die Kampagne vom Vorspann bis zum Abspann, Level für Level nach den Routen neben der Exe.
+class Campaign {
+public:
+    Campaign(Session& session, Screen& screen)
+        : session_(session),
+          screen_(screen),
+          player_(session, [&screen](Session& s) { return screen.frame(s); }),
+          routes_(path_join(exe_directory(), "routes")) {}
+
+    // Lief bis zum Schlussbild, false bei Esc oder Schließen.
+    bool play() {
+        try {
+            // Titelbilder und Vorspann laufen im Zeitraffer durch (kShowcaseFilmSpeed), erst dann beginnt das Spielen.
+            screen_.set_caption("Vorspann");
+            session_.play_movies({"LOGO", "INTRO"});
+            while (session_.movie()) player_.frames(kStepMs);
+            for (int i = 0; i < kLevels; ++i) play_level(i);
+            // Abspann nach Level 32.
+            for (int t = 0; session_.movie() && t < 20 * 60 * 1000; t += kStepMs) player_.frames(kStepMs);
+            screen_.finish(showcase_end_caption(won_, kLevels, helps_));
+            return true;
+        } catch (const playthrough::Aborted&) {
+            return false;
+        }
+    }
+    int won() const { return won_; }
+    int helps() const { return helps_; }
+
+private:
+    static std::string label_of(int i) {
+        const std::string name = i < 4 ? "Training " + std::to_string(i + 1) : "Level " + std::to_string(i - 3);
+        return name + " (" + std::to_string(i + 1) + "/" + std::to_string(kLevels) + ")";
+    }
+    void caption(const std::string& label, const std::string& note) {
+        screen_.set_caption(label + note + ", Hilfen: " + std::to_string(helps_));
+    }
+    // Weiter über die Menüs, wenn das Spiel das Level anbietet; sonst direkt (das zählt als Hilfe).
+    bool start(int i, const std::string& label) {
+        if (!session_.level() && player_.menu_to_level(i)) return true;
+        session_.start_level(playthrough::level_file(i));
+        ++helps_;
+        caption(label, "");
+        return session_.level() != nullptr;
+    }
+    void play_level(int i) {
+        const std::string label = label_of(i);
+        const std::vector<std::string> route = playthrough::read_lines(path_join(routes_, playthrough::route_file(i)));
+        if (route.empty()) {
+            caption(label, ": noch keine Route, übersprungen");
+            player_.frames(1500);
+            return;
+        }
+        caption(label, "");
+        std::string why;
+        if (start(i, label) && player_.play_level(i, route, playthrough::CampaignPlayer::SaveCheck::Skip, why)) {
+            ++won_;
+            return;
+        }
+        log_line("Schaufenster: %s nicht gewonnen: %s", label.c_str(), why.c_str());
+        caption(label, ": nicht gewonnen");
+        player_.frames(1500);
+        player_.leave_level();
+    }
+
+    Session& session_;
+    Screen& screen_;
+    playthrough::CampaignPlayer player_;
+    std::string routes_;
+    int won_ = 0, helps_ = 0;
+};
+
 }  // namespace
 
 int run_showcase(const Options& opt, const GameData& data) {
-    // Schnelle Uhr für Sleep(1) und die Pausen zwischen den Bildern.
-    timeBeginPeriod(1);
-    const Window::Tile tile = tile_of(opt);
-    Window window("Gruntz (re-gruntz) Autopilot", opt.width, opt.height, true, &tile);
+    timeBeginPeriod(1);  // schnelle Uhr für Sleep(1) und die Pausen zwischen den Bildern
+    Window window("Gruntz (re-gruntz) Autopilot", opt.width, opt.height, tile_of(opt));
     window.set_escape_closes(false);
     std::unique_ptr<DeviceSink> sink;
     if (opt.showcase_sound && opt.showcase_speed == 1) sink = std::make_unique<DeviceSink>(window.handle(), data);
@@ -140,58 +223,11 @@ int run_showcase(const Options& opt, const GameData& data) {
     session.set_blur_borders(opt.blur_borders);
     session.set_progress_file(
         std::string());  // Fortschritt nur im Speicher: wie ein neues Spiel, nichts auf der Platte
-    std::unique_ptr<BitmapFont> font;
-    try {
-        font = std::make_unique<BitmapFont>(BitmapFont::load(path_join(opt.data_dir, "TINY.FNT")));
-    } catch (const std::exception&) {
-        log_line("Schaufenster: TINY.FNT fehlt, keine Einblendung");
-    }
+    const std::unique_ptr<BitmapFont> font = load_caption_font(opt);
     Screen screen(opt, window, session, font.get());
-    playthrough::CampaignPlayer player(session, [&screen](Session& s) { return screen.frame(s); });
-    const std::string routes = path_join(exe_directory(), "routes");
-
-    int won = 0, helps = 0;
-    try {
-        // Titelbilder und Vorspann laufen im Zeitraffer durch (kShowcaseFilmSpeed), erst dann beginnt das Spielen.
-        screen.set_caption("Vorspann");
-        session.play_movies({"LOGO", "INTRO"});
-        while (session.movie()) player.frames(kStepMs);
-        for (int i = 0; i < kLevels; ++i) {
-            const std::string name = i < 4 ? "Training " + std::to_string(i + 1) : "Level " + std::to_string(i - 3);
-            const std::string label = name + " (" + std::to_string(i + 1) + "/" + std::to_string(kLevels) + ")";
-            const std::vector<std::string> route =
-                playthrough::read_lines(path_join(routes, playthrough::route_file(i)));
-            if (route.empty()) {
-                screen.set_caption(label + ": noch keine Route, übersprungen, Hilfen: " + std::to_string(helps));
-                player.frames(1500);
-                continue;
-            }
-            screen.set_caption(label + ", Hilfen: " + std::to_string(helps));
-            // Weiter über die Menüs, wenn das Spiel das Level anbietet; sonst direkt (das zählt als Hilfe).
-            bool started = !session.level() && player.menu_to_level(i);
-            if (!started) {
-                session.start_level(playthrough::level_file(i));
-                started = session.level() != nullptr;
-                ++helps;
-                screen.set_caption(label + ", Hilfen: " + std::to_string(helps));
-            }
-            std::string why;
-            if (started && player.play_level(i, route, false, why)) {
-                ++won;
-            } else {
-                log_line("Schaufenster: %s nicht gewonnen: %s", label.c_str(), why.c_str());
-                screen.set_caption(label + ": nicht gewonnen, Hilfen: " + std::to_string(helps));
-                player.frames(1500);
-                player.leave_level();
-            }
-        }
-        // Abspann nach Level 32, dann das Schlussbild.
-        for (int t = 0; session.movie() && t < 20 * 60 * 1000; t += kStepMs) player.frames(kStepMs);
-        screen.finish(showcase_end_caption(won, kLevels, helps));
-    } catch (const playthrough::Aborted&) {
-        log_line("Schaufenster: abgebrochen (Esc oder Fenster geschlossen)");
-    }
-    log_line("Schaufenster: %d von %d Leveln, Hilfen: %d", won, kLevels, helps);
+    Campaign campaign(session, screen);
+    if (!campaign.play()) log_line("Schaufenster: abgebrochen (Esc oder Fenster geschlossen)");
+    log_line("Schaufenster: %d von %d Leveln, Hilfen: %d", campaign.won(), kLevels, campaign.helps());
     timeEndPeriod(1);
     return 0;
 }

@@ -27,7 +27,7 @@ struct Aborted {};
 
 class CampaignPlayer {
 public:
-    CampaignPlayer(Session& session, FrameHook frame = {});
+    explicit CampaignPlayer(Session& session, FrameHook frame = {});
 
     // Ein Schritt der Session (kStepMs), Eingaben leer.
     void frames(int ms);
@@ -39,10 +39,10 @@ public:
     bool menu_to_level(int index);
     // Zurück ins Menü, wie über Esc und Yes (nach einem gescheiterten Level).
     void leave_level();
-    // Ein Level von seiner Startlage bis zum Sieg. check_save: der Spielstand wird vor dem letzten Befehl abgelegt und
-    // geladen und muss danach gleich sein (braucht eine Spielstanddatei an der Session). Hilfen zählt ein Lauf mit
-    // Spielerbefehlen nicht, es gibt keine.
-    bool play_level(int index, const std::vector<std::string>& route, bool check_save, std::string& why);
+    // Ein Level von seiner Startlage bis zum Sieg. SaveCheck::Verify: der Spielstand wird vor dem letzten Befehl
+    // abgelegt und geladen und muss danach gleich sein (braucht eine Spielstanddatei an der Session).
+    enum class SaveCheck { Skip, Verify };
+    bool play_level(int index, const std::vector<std::string>& route, SaveCheck save, std::string& why);
 
 private:
     void update(const SessionInput& in);

@@ -28,12 +28,12 @@ public:
     };
 
     // visible = false: unsichtbares Fenster für Tests (Nachrichten per SendMessage an handle()).
-    // tile: Zuschauerfenster des Schaufensters (HANDBUCH.md Abschnitt 31): genau auf der Kachel, ohne den Fokus zu
-    // nehmen (WS_EX_NOACTIVATE) und nicht dauerhaft oben, nie Vollbild, Alt+Enter wirkungslos, die Maus wird nie
-    // gefangen. Nur ein Klick in die Kachel holt den Fokus (für Esc und die Tempotasten). Liegt die Kachel auf keinem
+    Window(const std::string& title, int client_width, int client_height, bool visible = true);
+    // Zuschauerfenster des Schaufensters (HANDBUCH.md Abschnitt 31): genau auf der Kachel, ohne den Fokus zu nehmen
+    // (WS_EX_NOACTIVATE) und nicht dauerhaft oben, nie Vollbild, Alt+Enter wirkungslos, die Maus wird nie gefangen.
+    // Nur ein Klick in die Kachel holt den Fokus (für Esc und die Tempotasten). Liegt die Kachel auf keinem
     // Bildschirm (Test), steht das Fenster nicht in der Taskleiste.
-    Window(const std::string& title, int client_width, int client_height, bool visible = true,
-           const Tile* tile = nullptr);
+    Window(const std::string& title, int client_width, int client_height, const Tile& tile);
     ~Window();
     Window(const Window&) = delete;
     Window& operator=(const Window&) = delete;
@@ -96,6 +96,12 @@ public:
     void set_escape_closes(bool on) { escape_closes_ = on; }
 
 private:
+    struct Placement {
+        bool visible;
+        const Tile* tile;
+    };
+    Window(const std::string& title, int client_width, int client_height, const Placement& placement);
+    void show(const Tile* tile);
     static LRESULT CALLBACK window_proc(HWND, UINT, WPARAM, LPARAM);
     LRESULT handle_message(UINT, WPARAM, LPARAM);
     void restore_display();

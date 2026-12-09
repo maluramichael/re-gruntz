@@ -171,7 +171,7 @@
  "launcher/launcher_logic.cpp|misc-const-correctness": 1,
  "launcher/launcher_logic.cpp|readability-function-cognitive-complexity": 1,
  "launcher/launcher_logic.cpp|readability-simplify-boolean-expr": 1,
- "launcher/launcher_resource.h|cppcoreguidelines-macro-usage": 74,
+ "launcher/launcher_resource.h|cppcoreguidelines-macro-usage": 82,
  "setup/game_check.cpp|misc-const-correctness": 2,
  "setup/game_check.cpp|readability-identifier-naming": 3,
  "setup/resource.h|cppcoreguidelines-macro-usage": 12,

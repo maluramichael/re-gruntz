@@ -12,19 +12,16 @@ int parse_showcase_speed(const std::string& text) {
     return n >= 1 && n <= kMaxShowcaseSpeed ? n : 1;
 }
 
-bool parse_showcase_tile(const std::string& text, int& x, int& y, int& w, int& h) {
-    int a = 0, b = 0, c = 0, d = 0;
+std::optional<ShowcaseTile> parse_showcase_tile(const std::string& text) {
+    ShowcaseTile t;
     char tail = 0;
-    if (std::sscanf(text.c_str(), "%d,%d,%d,%d%c", &a, &b, &c, &d, &tail) != 4 || c <= 0 || d <= 0) return false;
-    x = a;
-    y = b;
-    w = c;
-    h = d;
-    return true;
+    if (std::sscanf(text.c_str(), "%d,%d,%d,%d%c", &t.x, &t.y, &t.w, &t.h, &tail) != 4 || t.w <= 0 || t.h <= 0)
+        return std::nullopt;
+    return t;
 }
 
-double showcase_step_seconds(int step_ms, int speed, bool film, bool sound) {
-    const int effective = film && !sound ? std::max(speed, kShowcaseFilmSpeed) : speed;
+double showcase_step_seconds(int step_ms, int speed, Scene scene, Sound sound) {
+    const int effective = scene == Scene::Movie && sound == Sound::Off ? std::max(speed, kShowcaseFilmSpeed) : speed;
     return effective >= kShowcaseUnlocked ? 0.0 : step_ms / 1000.0 / effective;
 }
 
