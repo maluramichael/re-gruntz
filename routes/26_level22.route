@@ -1,0 +1,461 @@
+# Level 22. Von Hand nach der Komplettlösung https://gooroosgruntz.info/6Ho2.html, mit -play gefahren. Den Digger stößt ein Schwammpistolen-Schuss in ein Loch. Münzen und Geheimnisse ausgelassen.
+walk 1 54 57
+wait 2000
+give 0 1
+walk 1 50 50
+walk 2 46 50
+go 2 48 45
+attack 1 4
+wait 3000
+use 2 50 49
+walk 1 49 42
+walk 2 54 50
+go 1 50 42
+until walkable 54 49
+walk 2 54 49
+until walkable 54 48
+walk 2 54 48
+until walkable 54 47
+walk 2 54 47
+until walkable 54 46
+walk 2 54 46
+walk 2 53 45
+wait 3000
+walk 1 49 42
+go 1 50 42
+until walkable 54 44
+walk 2 54 44
+walk 2 55 43
+walk 1 49 36
+walk 1 49 35
+attack 1 3
+walk 1 52 35
+walk 1 46 34
+walk 1 52 35
+attack 1 5
+walk 1 54 32
+walk 1 56 38
+go 1 57 39
+until walkable 54 43
+walk 2 54 43
+until walkable 54 42
+walk 2 54 42
+until walkable 54 41
+go 1 53 40
+wait 1500
+fire 2 11
+attack 1 11
+wait 2000
+use 2 54 39
+walk 2 53 35
+use 2 53 34
+walk 2 51 28
+use 2 51 27
+wait 8000
+drop 54 29
+walk 19 53 29
+wait 3000
+walk 19 54 30
+give 0 19
+walk 1 51 39
+walk 19 53 29
+walk 19 53 28
+walk 19 54 27
+walk 19 53 26
+walk 19 52 26
+walk 19 51 26
+walk 19 50 27
+walk 19 50 28
+walk 19 50 29
+walk 19 50 30
+walk 19 50 31
+walk 19 51 32
+walk 19 51 33
+walk 19 51 34
+walk 19 50 35
+walk 19 49 34
+walk 19 48 34
+walk 19 47 34
+walk 19 47 33
+walk 19 47 32
+walk 19 47 31
+walk 2 52 18
+walk 1 56 18
+walk 19 37 17
+walk 19 38 22
+walk 19 43 22
+walk 19 49 13
+walk 2 53 18
+walk 2 54 18
+walk 2 54 17
+walk 2 54 16
+wait 500
+walk 2 53 16
+walk 2 52 16
+walk 2 52 15
+wait 500
+walk 2 52 14
+wait 500
+wait 500
+wait 500
+walk 2 53 14
+wait 500
+wait 500
+walk 2 54 14
+walk 2 54 15
+wait 500
+wait 500
+wait 500
+wait 500
+walk 2 54 14
+wait 500
+walk 2 54 13
+walk 2 54 12
+walk 2 54 11
+walk 1 54 18
+wait 16000
+walk 19 49 14
+walk 19 49 13
+wait 0
+walk 1 54 17
+walk 1 54 16
+wait 500
+walk 1 53 16
+walk 1 52 16
+walk 1 52 15
+wait 500
+walk 1 52 14
+wait 500
+wait 500
+wait 500
+walk 1 53 14
+wait 500
+wait 500
+walk 1 54 14
+walk 1 54 15
+wait 500
+wait 500
+wait 500
+wait 500
+walk 1 54 14
+wait 500
+walk 1 54 13
+walk 1 54 12
+walk 1 54 11
+walk 19 48 12
+walk 19 48 6
+walk 19 49 6
+wait 500
+wait 500
+wait 500
+wait 500
+wait 500
+walk 19 50 6
+wait 500
+wait 500
+wait 500
+walk 19 51 6
+walk 19 52 6
+walk 19 53 6
+walk 19 54 6
+wait 3000
+walk 19 55 6
+give 0 19
+walk 19 54 6
+wait 500
+wait 500
+wait 500
+wait 500
+wait 500
+walk 19 53 6
+walk 19 52 6
+wait 500
+wait 500
+wait 500
+walk 19 51 6
+walk 19 50 6
+walk 19 49 6
+walk 19 44 11
+use 19 43 11
+walk 19 45 2
+use 19 45 1
+walk 19 44 5
+use 19 43 5
+use 19 43 6
+walk 1 47 11
+walk 1 43 11
+walk 1 45 8
+walk 1 45 1
+walk 19 39 6
+walk 1 39 5
+walk 1 37 5
+walk 19 37 6
+walk 1 36 4
+walk 1 35 5
+wait 500
+walk 1 35 6
+walk 1 35 7
+walk 1 34 7
+walk 1 33 8
+wait 500
+walk 1 33 7
+walk 1 32 8
+wait 500
+walk 1 31 8
+walk 1 30 7
+walk 1 29 8
+walk 1 28 9
+walk 1 27 9
+walk 1 26 9
+walk 1 25 9
+walk 1 25 10
+walk 1 25 11
+walk 1 26 12
+walk 1 27 11
+walk 1 28 12
+walk 19 36 5
+walk 19 35 6
+walk 19 35 7
+walk 19 34 8
+walk 19 33 8
+wait 500
+wait 500
+walk 19 32 7
+walk 19 31 8
+wait 500
+wait 500
+walk 19 30 7
+walk 19 29 7
+walk 19 28 6
+walk 19 27 6
+walk 19 26 6
+walk 19 25 6
+walk 19 24 5
+walk 19 24 4
+walk 19 23 3
+walk 19 22 2
+walk 19 21 1
+walk 19 20 1
+walk 19 19 2
+walk 19 18 1
+walk 19 17 2
+walk 19 16 1
+walk 19 15 2
+walk 19 14 1
+walk 19 13 1
+walk 19 12 1
+walk 19 11 1
+walk 19 10 1
+walk 19 9 1
+walk 19 8 1
+walk 19 7 1
+walk 19 6 2
+walk 1 27 12
+walk 1 26 12
+walk 1 25 11
+walk 1 24 10
+walk 1 23 9
+walk 1 22 8
+walk 1 22 7
+walk 1 22 6
+walk 1 21 5
+walk 1 20 5
+walk 1 19 5
+walk 1 18 5
+walk 1 17 5
+walk 1 16 5
+walk 1 15 5
+walk 1 14 5
+walk 1 13 5
+walk 1 12 5
+walk 1 11 5
+walk 1 10 6
+walk 1 9 7
+walk 1 8 7
+walk 1 7 6
+walk 1 6 6
+walk 1 5 6
+walk 1 4 6
+walk 1 3 7
+walk 1 3 8
+walk 1 3 9
+walk 1 4 10
+walk 1 4 11
+walk 1 3 12
+walk 1 3 13
+walk 1 4 14
+walk 1 4 15
+walk 1 4 16
+walk 1 5 17
+walk 1 5 18
+walk 1 5 19
+walk 1 6 20
+walk 1 7 19
+walk 1 8 19
+walk 1 9 19
+walk 1 10 20
+walk 19 5 3
+walk 19 4 4
+walk 19 3 5
+walk 19 2 6
+walk 19 2 7
+walk 19 2 8
+walk 19 2 9
+walk 19 3 10
+walk 19 4 11
+walk 19 3 12
+walk 19 2 13
+walk 19 1 14
+walk 19 2 15
+walk 19 3 16
+walk 19 4 17
+walk 19 5 18
+walk 19 5 19
+walk 19 6 20
+walk 19 7 21
+walk 19 8 22
+walk 19 9 22
+walk 19 10 23
+until walkable 8 24
+go 19 5 39
+until at 19 3 31
+go 19 2 28
+until at 19 2 29
+go 19 2 25
+until at 19 5 26
+go 19 5 30
+until at 19 5 33
+go 19 5 39
+until at 19 5 39
+use 19 4 39
+walk 19 3 39
+walk 1 14 14
+walk 19 4 45
+walk 1 12 12
+go 1 11 11
+until walkable 4 46
+walk 19 4 47
+go 1 14 14
+wait 3000
+walk 1 20 12
+walk 1 20 11
+go 1 20 10
+until walkable 4 48
+walk 19 4 49
+go 1 20 14
+wait 3000
+walk 19 9 52
+walk 19 13 52
+walk 19 14 53
+walk 19 15 52
+walk 19 17 52
+walk 19 17 53
+walk 19 18 53
+walk 19 19 52
+walk 19 22 52
+walk 19 24 50
+attack 19 7
+attack 19 8
+wait 2500
+walk 19 20 45
+walk 19 20 41
+useon 19 9
+wait 500
+useon 19 9
+wait 500
+walk 19 12 41
+walk 19 12 47
+useon 19 9
+wait 500
+useon 19 9
+wait 500
+useon 19 9
+wait 500
+useon 19 9
+wait 500
+walk 19 21 50
+useon 19 9
+wait 500
+useon 19 9
+wait 500
+walk 19 16 49
+useon 19 9
+wait 500
+useon 19 9
+wait 500
+walk 19 27 40
+walk 19 27 36
+until ready 19
+until ready 19
+useon 19 14
+wait 1500
+expect gone 14
+walk 19 17 37
+walk 19 16 37
+walk 19 15 37
+walk 19 14 37
+walk 19 13 37
+walk 19 13 36
+walk 19 13 35
+walk 19 13 33
+walk 19 11 31
+walk 19 11 30
+walk 1 19 12
+walk 1 14 12
+walk 1 14 20
+walk 1 14 22
+walk 1 13 26
+walk 1 13 27
+walk 1 13 29
+walk 1 13 31
+walk 19 15 31
+fire 19 16
+wait 400
+stop 19
+fire 19 16
+wait 400
+stop 19
+fire 19 16
+wait 400
+stop 19
+fire 19 16
+wait 400
+stop 19
+wait 3000
+walk 1 21 31
+walk 1 23 31
+walk 1 23 33
+walk 1 25 33
+walk 1 35 33
+walk 1 38 32
+walk 1 43 29
+walk 19 21 31
+walk 19 23 31
+walk 19 23 33
+walk 19 25 33
+walk 19 35 33
+walk 19 40 32
+walk 19 43 32
+walk 19 44 33
+walk 19 44 34
+walk 19 44 35
+walk 19 43 36
+walk 19 43 37
+walk 19 43 38
+walk 19 43 39
+walk 19 42 40
+walk 19 43 41
+walk 19 43 42
+walk 19 43 43
+walk 19 43 44
+walk 19 44 45
+walk 19 44 46
+walk 19 44 47
+walk 19 43 48
+wait 500
+walk 19 43 49
+walk 19 43 50
+walk 19 42 51
+walk 19 43 52
+walk 19 43 55
+until won
