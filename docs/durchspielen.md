@@ -69,9 +69,9 @@ Das belegt "gewinnbar", nicht "so spielt man es": Die Wege enthalten Umwege und 
 
 ## Stand je Level
 
-24 von 36 Leveln gewonnen (voller Testlauf am 07.12.2026). Davon 21 am Stück vom Hauptmenü an (Training 1 bis Level 17), Level 19 direkt gestartet (für 18 fehlt die Route), Level 20 und 21 danach wieder über die Menüs. Ein direkter Start ist eine Hilfe im Sinn von Handbuch 30, weil die Level davor fehlen.
+27 von 36 Leveln haben eine Route, die sie gewinnt (Einzelläufe am 09.12.2026: Level 18, 22 und 26 direkt gestartet; der letzte volle Testlauf am 07.12.2026 zählte 24). Davon 22 am Stück vom Hauptmenü an (Training 1 bis Level 18). Ein direkter Start ist eine Hilfe im Sinn von Handbuch 30, weil die Level davor fehlen.
 
-Zu keinem offenen Level ist ein Fehler der Engine belegt. Die Level 24 bis 32 wurden zuletzt nicht angefahren. Die Gründe beschreiben, wo der Wegsucher oder die Fahrt nach Komplettlösung stehen blieb; ob dahinter ein Fehler steckt, ist damit nicht ausgeschlossen. Mehr je Level in [loesungsweg.md](loesungsweg.md).
+Zu keinem offenen Level ist ein Fehler der Engine belegt. Die Level 23 bis 25 und 27 bis 32 haben noch keine Route. Die Gründe beschreiben, wo der Wegsucher oder die Fahrt nach Komplettlösung stehen blieb; ob dahinter ein Fehler steckt, ist damit nicht ausgeschlossen. Mehr je Level in [loesungsweg.md](loesungsweg.md).
 
 | Level | Stand | Route |
 |---|---|---|
@@ -96,15 +96,15 @@ Zu keinem offenen Level ist ein Fehler der Engine belegt. Die Level 24 bis 32 wu
 | Level 15 | gewonnen | `19_level15.route` |
 | Level 16 | gewonnen | `20_level16.route` |
 | Level 17 | gewonnen | `21_level17.route` |
-| Level 18 | offen: Nach der Komplettlösung bis Schritt 7 (zwei Gunhat-Verteidiger per Schlag und Rückzug). Schritt 8 (Unverwundbarkeit, Bombengruntz, zwei weitere Gunhats) ist nicht gelöst, die Schritte 9 bis 27 mit den Flügen sind nicht gefahren. | |
+| Level 18 | gewonnen (Wingz fliegen einen Umweg über den Kartenrand, siehe [loesungsweg-19-32.md](loesungsweg-19-32.md)) | `22_level18.route` |
 | Level 19 | gewonnen, direkt gestartet | `23_level19.route` |
 | Level 20 | gewonnen | `24_level20.route` |
 | Level 21 | gewonnen | `25_level21.route` |
-| Level 22 | offen: Nach der Komplettlösung bis Schritt 13 (Keule auf dem Kontrollpunktschalter, Gauntletz auf dem roten Halteschalter). Schritt 14 (Bombengrunt zum Würfel locken) einmal versucht, nicht gelöst. Zwischenstand `.local/work3544/22.p`. | |
+| Level 22 | gewonnen (der Digger fällt per Schwammpistole ins Loch) | `26_level22.route` |
 | Level 23 | offen: Nach der Komplettlösung nur Schritt 1 angefahren (Bombengruntz weggelockt, Toob liegt frei). Der Ziegel (2,32) oben links ist noch nicht gesprengt, der Rest nicht gefahren. Zwischenstand `.local/work3544/23.p`. | |
 | Level 24 | offen: Pfeillabyrinth und Küchenschleim am Start geschafft (bis zum Grunt mit Steinen, 55,51). Danach Takt mit 57 Gefahren; laut Hilfebuch 13,26 zwei gebackene Gruntz vor dem blauen Wurmloch. | |
 | Level 25 | offen: Ein gebackener Grunt mit Dreirad (33,51). | |
-| Level 26 | offen: Zeitbomben-Grunt (31,12), zweiter Grunt unbewaffnet. | |
+| Level 26 | gewonnen (Gauntletz-Gegner 18 lebt, bricht die Pilze zum Fort auf) | `30_level26.route` |
 | Level 27 | offen: Zeitpyramidenfeld mit beiden Gruntz geschafft und Rollkugel bis zum schwarzen Schalter (Anfang von Hand). Am Ende überlebt nur ein Grunt bis zum Kontrollpunkt (24,2)/(24,3), der Schwert und Quietschtier gleichzeitig verlangt. | |
 | Level 28 | offen: Zwei Gruntz getrennt gestartet, einer mit Gauntletz. 70 Rollkugeln und Gefahren, Zauberstab. Der Wegsucher findet kein Timing. | |
 | Level 29 | offen: Start mit Schwammpistole: laut Hilfebuch 77,64 stößt man damit eigene Gruntz weiter (schießen, dann den zweiten Grunt in die Bahn schicken). Dieses Zusammenspiel kennt der Wegsucher nicht. In der Engine nicht geprüft. | |

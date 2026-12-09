@@ -9,9 +9,11 @@ Ergänzung zu [loesungsweg.md](loesungsweg.md) und [durchspielen.md](durchspiele
 | 19 | gewonnen (direkt gestartet) | `23_level19.route` |
 | 20 | gewonnen | `24_level20.route` |
 | 21 | gewonnen, siehe [loesungsweg.md](loesungsweg.md) | `25_level21.route` |
-| 22 | offen: bis Schritt 13, siehe [loesungsweg.md](loesungsweg.md) | |
+| 22 | gewonnen | `26_level22.route` |
 | 23 | offen: nur Schritt 1 angefahren | |
-| 24 bis 32 | offen: nicht angefangen | |
+| 24 und 25 | offen: nicht angefangen | |
+| 26 | gewonnen | `30_level26.route` |
+| 27 bis 32 | offen | |
 
 ## Level 20
 
@@ -29,6 +31,34 @@ Gefahren, nach der Komplettlösung https://gooroosgruntz.info/5HR4.html. Münzen
 ## Level 19
 
 Gewonnen, nach https://gooroosgruntz.info/5HR3.html. Der Befehl `read G` liest eine Schriftrolle so wie der Klick auf ihr Symbol in den Action Optionz. Die Gruntz tragen beim direkten Start nicht zwingend die Nummer 1: in Level 19 ist der Startgrunt Nummer 4.
+
+## Level 18
+
+Gewonnen. Bis Schritt 18 nach https://gooroosgruntz.info/5HR2.html. Münzen und Geheimnisse ausgelassen.
+
+1. Gunhat (16,4) von (20,2) aus und Gunhat (16,8) von (20,4) aus mit dem Schweißgerät, je Schuss und Rückzug nach (24,6).
+2. Der Schweißer nimmt die Unverwundbarkeit (21,3) und lockt die drei Bomber bei (17,11) und (14,13), sie sprengen sich an ihm.
+3. Gunhat (8,12) von (12,13) aus, Gunhat (6,10) von (10,12) aus, Schuss und Rückzug. Dann Megaphon (5,5) holen (Wingz in die Grunt-Maschine) und die Feder (11,8).
+4. Der Strohhalm saugt (14,12) und (3,21). Den gebackenen Grunt auf (1,17) setzen und ihm den Wingz-Chip geben. Alle drei auf die Kontrollpunktschalter (6,19) bis (6,21).
+5. Feder und Strohhalm erschlagen den Schweißer (18,22). Die Feder springt über (17,24), erschlägt den Goober (16,29), holt das Megaphon (13,25) (Gauntletz) und springt auf den grünen Schalter (11,26).
+6. Die Gauntletz brechen den Riesenfels (21,18), die Feder springt hinein und nimmt die Wingz.
+7. Beide Wingz-Gruntz fliegen von (6,28) nach (4,21) und dann am Ostrand (47,16) bis (47,34) ins Startgebiet. Grunt 21 landet auf dem schwarzen Schalter (42,42).
+8. Grunt 6 fliegt von (36,38) zum Warpstein (33,41) und trägt ihn über (33,43), (36,45) und (38,45) nach (42,44) zum Fort.
+
+Abweichung von der Komplettlösung (Annahme: im Original geht der Weg über den See): Bei uns finden Wingz-Gruntz von (23,36) keinen Weg nach (26,38) oder (26,39), weil die Wasserränder (25,37), (26,37), (26,44), (27,44) in `engine/game/tile_rules.cpp` als `kTraitNogo|kTraitHill` gelten und `passable` sie vor der Wingz-Prüfung ablehnt (Dizgruntled nimmt dasselbe an). Das Bild `Wingz1.jpg` der Komplettlösung zeigt Flüge über genau diese Stellen. Verdacht, nicht behoben: Wingz dürfen über die Wasserränder fliegen. Ob man im Original am Kartenrand entlangfliegen kann, ist nicht geprüft. Zweiter Fund, nicht untersucht: Ein Grunt mit Feder auf (13,26) stirbt bei `use 6 11 26` auf dem Loch (11,25), `walk 6 11 26` landet richtig.
+
+## Level 26
+
+Gewonnen, die Route steht in `30_level26.route`; Zwischenstände und Hilfsskripte liegen unter `.local/work3544/l26b/` (nicht eingecheckt). Schritte (1) bis (9) stehen in der Agentenrunde unten. Ab (10):
+
+10. Schwertarena: Grunt 1 lockt die Schwert-Gegner 13, 14 und 16 auf die Pfeile (63..65,27), wo sie zerquetscht werden, danach fällt 15 bei (62,23). Grunt 1 geht (58,18), (53,25), (55,25) auf den Orangeschalter. Grunt 12 gräbt (52,36) und (53,37) auf, der Gauntletz-Gegner 19 fällt bei (52..53,36..38). Dann tritt 12 die Einmalschalter (54,40) und (44,40) und geht nach (54,61).
+11. Grunt 1 geht über die Brücke in Zeile 15 bis (67,15), nach Norden zu (64,8), weicht den Kugeln bei (64,6) und (64,8) aus, bricht (64,3) auf und holt am Megaphon (64,2) den Strohhalm. Weiter über (38,4), (34,4), (27,6) zur Rüstung (26,8). Dann warten, bis die Gegner 6 und 21 weg sind, und die Pfützen (20,6), (20,5), (12,4), (12,7) aussaugen.
+12. Grunt 1 nimmt Hole-in-one (8,10) und Wurmloch (9,16) nach (47,64) auf den lila Schalter. Der neue Grunt 24 wird bei (4,16) abgesetzt, geht durch das Wurmloch und die Pfeile nach (55,68). Grunt 12 gräbt (64,64) auf und tritt Lila (47,68). Grunt 24 holt über (45,64), (45,60), (46,56) den Warpstein (46,53).
+13. Grunt 24 geht nach (28,54), außer Reichweite der Schwammschützen. Grunt 12 quert die Spalte (44,56..63) unter der Wolke (38..45,61) und füllt das Loch (31,57) von (31,56) aus, getaktet zwischen zwei Schüssen von Gegner 9.
+14. Grunt 1 folgt über (31,56), (31,59), (30,60), (28,61), (26,63) und stellt sich auf (22,65), Grunt 12 auf (21,66). Gegner 18 hat Alarmweite 5. Er bricht (15,62) und (18,59) auf, greift bei (21,65) an und fällt gegen Schaufel und Strohhalm.
+15. Grunt 24 kommt nach (22,66) und quert, mit `try` getaktet, das Rechteck der zwei Regenwolken (14..20,58..65) bis (11,66), Grunt 1 folgt bis (12,66). Grunt 1 gibt das Quietschtier an den Fort-Wächter 20. Grunt 24 geht über (7,65) und (6,64) ins Fort (6,61).
+
+Gefahrenzonen: Die zwei Regenwolken (20,58) und (14,65) laufen dasselbe Rechteck (14..20,58..65) ab, 1000 ms je Kachel, um 13 s versetzt; die Wolken (45,61)/(38,61) und (30,62)/(37,62) pendeln mit je 3 s Pause. Die Schwammschützen 7 bis 10 stoßen stehende Gruntz in die Löcher. Die Regenwolke trifft im Einzelspieler nur Gruntz von Team 0 (Gruntz.exe), sonst stürbe Gegner 18 vor dem Fort. Ungeklärt: Grunt 12 starb bei (43,60) mit 20 Leben nach etwa 4,7 s "beschäftigt", Verdacht Wolke (45,61), Takt nicht geprüft. Der Wegsucher `route_dump` zeigt die Wegpunkte von Regenwolken und UFOs und die Alarmweite der Startpunkte nicht.
 
 ## Engine
 
