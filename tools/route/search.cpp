@@ -787,7 +787,9 @@ bool reach(GameHost& host, Runner& runner, int id, TilePos to, std::vector<std::
 
 // -play: eine Datei Zeile für Zeile fahren und zeigen, was passiert (Hilfe beim Schreiben der Routen). Zusätzlich zu
 // den Befehlen aus route.h: "cross G X Y" (über taktgesteuerte Brücken), "reach G X Y","show", "map X0 Y0 X1 Y1", "path G X Y", "tile X Y",
-// "trace 0|1", "clock X0 Y0 X1 Y1". Diese Hilfszeilen kommen nicht in die Ausgabedatei.
+// "trace 0|1", "clock X0 Y0 X1 Y1", "try LO HI STEP" ... "endtry" (Block mit der ersten Wartezeit von LO bis HI, bei der
+// alle Befehle gelingen und keiner der eigenen Gruntz stirbt, etwa für Kugeln im Takt). Diese Hilfszeilen kommen nicht in
+// die Ausgabedatei, nur die Befehle des gewählten Durchlaufs.
 void show_state(const Game& g) {
     std::printf("  Megaphon liefert als Nächstes '%s'\n", g.next_megaphone_item().c_str());
     std::printf("  t=%u ms, Brunnen %d, gebacken %d, Pfützen", g.time_ms(), g.goo(), g.cooked_grunts());
@@ -869,6 +871,62 @@ int play_script(GameHost& host, Runner& runner, Level lv, std::istream& in, cons
             std::printf("  Weg %d:", a);
             for (const TilePos& p : host.g.find_path(a, TilePos{b, c})) std::printf(" (%d,%d)", p.x, p.y);
             std::printf("\n");
+            continue;
+        }
+        if (verb == "try") {  // "try LO HI STEP" ... "endtry": Block mit Wartezeit w = LO, LO+STEP, ... HI davor, der erste
+                              // Wert, bei dem alle Befehle gelingen und keiner der eigenen Gruntz stirbt, bleibt
+            std::vector<std::string> block;
+            for (std::string l; std::getline(in, l);) {
+                ++number;
+                if (!l.empty() && l.back() == '\r') l.pop_back();
+                if (l.compare(0, 6, "endtry") == 0) break;
+                block.push_back(l);
+            }
+            const std::shared_ptr<const Game::Impl> here = host.g.snapshot();
+            std::vector<int> alive;
+            for (const GruntInfo& i : host.g.grunts())
+                if (!enemy(i)) alive.push_back(i.id);
+            bool found = false;
+            for (int w = a; w <= b && !found; w += std::max(c, 1)) {
+                host.g.restore(here);
+                std::vector<std::string> tmp;
+                bool good = true;
+                std::vector<std::string> all;
+                if (w > 0) all.push_back("wait " + std::to_string(w));
+                for (const std::string& l : block) all.push_back(l);
+                for (const std::string& l : all) {
+                    std::istringstream s2(l);
+                    std::string v2;
+                    int a2 = 0, b2 = 0, c2 = 0;
+                    s2 >> v2 >> a2 >> b2 >> c2;
+                    if (v2.empty() || v2[0] == '#') continue;
+                    const bool ok2 = v2 == "cross"   ? play(host, runner, lv, l, tmp)
+                                     : v2 == "reach" ? reach(host, runner, a2, TilePos{b2, c2}, tmp)
+                                                     : runner.run(l);
+                    if (ok2 && v2 != "cross" && v2 != "reach") tmp.push_back(l);
+                    if (!ok2) {
+                        good = false;
+                        break;
+                    }
+                }
+                if (good)
+                    for (const int id : alive) {
+                        GruntInfo gi;
+                        if (!host.game() || !host.g.grunt(id, gi) || !gi.alive) good = false;
+                    }
+                if (good) {
+                    found = true;
+                    for (const std::string& l : tmp) lines.push_back(l);
+                    std::printf("try: Wartezeit %d ms gilt (Zeile %d, t=%u)\n", w, number, host.g.time_ms());
+                }
+            }
+            if (!found) {
+                std::printf("FEHLER Zeile %d: try ohne Erfolg\n", number);
+                host.g.restore(here);
+                show_state(host.g);
+                result = 1;
+                break;
+            }
             continue;
         }
         const bool ok = verb == "cross"   ? play(host, runner, lv, line, lines)
