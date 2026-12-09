@@ -74,6 +74,14 @@ Bis hierher gefahren: (1) Grunt 1 nimmt das Wurmloch (25,36), lockt die Bomber 4
 
 Verdacht, nicht behoben: Der Wegplaner führt eigene Gruntz über HOLE-Kacheln (zweiter Beleg: `path 2 51 30` von (49,30) liefert (50,31) HOLE, `reach` findet den richtigen Weg), so stirbt Grunt 1 bei `go 1 7 9` auf (7,11); die Route nutzt einzelne `walk`-Schritte. Eine Zeitbombe lässt sich nicht auf einen Ziegel legen ("Zeiger bietet dort nichts an"), sie kommt per `use` auf die begehbare Nachbarkachel. Ziegel haben mehrere Schichten, (52,12) braucht drei Sprengungen.
 
+## Seiten der Komplettlösung ab Level 21
+
+Welt 6 (Level 21 bis 24): `6Ho1` bis `6Ho4`. Welt 7 (Level 25 bis 28): `7MM1` bis `7MM4`, Titel "Come Back With A Friend", "Save That Squeak Toy!", "Golf Anyone?", "Where's My Buddy?". Welt 8 (Level 29 bis 32): `8GS1` bis `8GS4`. Alle unter https://gooroosgruntz.info/. `6Ho5` gibt es nicht. Die Seiten nennen Orte, keine Koordinaten.
+
+## Level 25 (Anfang)
+
+Offen. Nach `7MM1` rund 43 Schritte mit bis zu sieben Gruntz (Gauntletz, Strohhalm, Boxhandschuh, Sprungfedern, Schaufel, Schwammpistole, Zeitbomben, Wingz). Erste Befunde an der Karte: Der Startgrunt (5,62) darf nicht über das Loch (6,61) (HOLE_ALT); `walk` plant trotzdem darüber und tötet ihn, die Route geht über (5,60) zum Gauntletz (7,59). Der Ausgang des Startbereichs ist die taktgesteuerte Sandbrücke (DBRIDGE, Verzögerungen 1000 bis 18000 ms, ab (10,52) nach Norden zu (23,50)); `cross` ab (10,54) tötet den Grunt, der Takt der Brückenkacheln ist noch nicht ausgemessen. Die Zeitpyramiden (2..6,56) zum Raum mit dem Megaphon (4,51) öffnet der Zeitschalter (15,58) nur 5,5 s, vom Schalter bis (3,56) sind es etwa 12 Kacheln.
+
 ## Level 24 (Teilstand)
 
 Offen. Quelle der Lösung: https://gooroosgruntz.info/6Ho4.html. Die Teilroute spielt der Fahrer bis 819850 ms exakt nach. Gefahren: Labyrinth zum Megaphon (56,51) ROCK, Steinwächter 16 von (56,45) aus, Wurmloch (55,41), Taktbrücke zum Wurmloch (47,46), Spielzeuger, Schalter (50,9), Nordosten mit Wurmloch (45,42), GOOBER, Inseln (7,6), (24,6), (6,20), (24,21), blaues Wurmloch (14,27), Kistenraum mit JITB, Südteil mit Pogo gegen den Schaufelgegner 18, danach die befreiten Gruntz 20 bis 23 mit SUPERSPEED, CLUB, SHIELD und NERFGUN bis zu den Kontrollpunkten (31,27..29). Die Megaphone in den Leveldaten liefern in der Reihenfolge ROCK, GOOBER, JACKINTHEBOX, POGOSTICK, CLUB, SHIELD, NERFGUN, TIMEBOMB (daher die zweite Schwammpistole, die die Lösung nicht erklärt).
