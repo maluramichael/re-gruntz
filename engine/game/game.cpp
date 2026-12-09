@@ -1146,6 +1146,14 @@ struct Game::Impl {
                 return true;
             }
             if (use_tool && !g.tool.empty() && chebyshev(g.tile, target) == 1) {
+                // Ohne Ausdauer wartet er neben einem passenden Ziel, bis der Balken weg ist, statt hinzulaufen: bei
+                // einem Loch wäre das sein Tod (Karte 3757, Hilfe "Stamina": er muss warten, bis er wieder kann).
+                if (g.stamina < 20 && tool_fits(g, target)) {
+                    face(g, target);
+                    set_idle(g);
+                    schedule_grunt(g, kAttackRetryDelay, TaskKind::WalkRetry);
+                    return true;
+                }
                 if (use_tool_on(g, target)) {
                     g.walking = false;
                     return true;

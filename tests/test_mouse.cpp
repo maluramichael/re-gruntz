@@ -121,6 +121,111 @@ GRUNTZ_TEST_DATA(mouse_left_click_walks) {
     check(f.last() == GameCommand::Kind::Move, "zu zweit: Laufbefehl");
 }
 
+// Interface | Karte 3757 (Hilfetexte 33061, 33063): Linksklick mit der Schaufel auf ein offenes Loch füllt es, der
+// Grunt stirbt nicht; erst der Rechtsklick lässt ihn hineinlaufen.
+GRUNTZ_TEST_DATA(mouse_shovel_left_click_fills_hole) {
+    Field f(game_dir);
+    const TilePos hole = f.right(3, 1);
+    const int32_t open = f.lp.game().rules().first_tile_of("HOLE");
+    f.reset("SHOVEL");
+    f.lp.game().set_tile(hole, open);
+    f.hover(hole);
+    check(f.lp.cursor_set() == kCursor + "SHOVELZ" && f.lp.cursor_animates(), "über dem Loch: bewegte Schaufel");
+    f.click(hole);
+    check(f.last() == GameCommand::Kind::Use, "Linksklick mit Schaufel auf das Loch: Werkzeugbefehl");
+    f.settle();
+    f.wait(5000);
+    check(f.info().alive && f.info().health == 20, "Grunt lebt und ist heil");
+    check(f.lp.game().tile(hole) != open && !(f.lp.game().traits(hole) & kTraitHole), "das Loch ist gefüllt");
+
+    f.reset("SHOVEL");
+    f.lp.game().set_tile(hole, open);
+    f.click(hole, true);
+    check(f.last() == GameCommand::Kind::Move, "Rechtsklick auf das Loch: Laufbefehl");
+    f.settle();
+    f.wait(3000);
+    GruntInfo after;
+    check(!f.lp.game().grunt(f.id, after) || !after.alive || after.health < 20,
+          "Rechtsklick: der Grunt läuft ins Loch (wie im Original)");
+}
+
+// Karte 3757: Hat der Grunt nach dem ersten Loch noch keine Ausdauer, wartet er neben dem zweiten, statt
+// hineinzulaufen.
+GRUNTZ_TEST_DATA(mouse_shovel_waits_for_stamina) {
+    Field f(game_dir);
+    const int32_t open = f.lp.game().rules().first_tile_of("HOLE");
+    const TilePos first = f.right(1), second = f.right(1, 1);
+    f.reset("SHOVEL");
+    f.lp.game().set_tile(first, open);
+    f.lp.game().set_tile(second, open);
+    f.click(first);
+    for (int i = 0; i < 400 && (f.lp.game().traits(first) & kTraitHole); ++i) f.wait(20);
+    check(!(f.lp.game().traits(first) & kTraitHole), "erstes Loch gefüllt");
+    check(f.info().stamina < 20, "danach ohne Ausdauer (" + std::to_string(f.info().stamina) + ")");
+    f.click(second);
+    check(f.last() == GameCommand::Kind::Use, "zweiter Linksklick: Werkzeugbefehl");
+    f.wait(12000);
+    check(f.info().alive && f.info().health == 20, "Grunt lebt und ist heil");
+    check(!(f.lp.game().traits(second) & kTraitHole), "zweites Loch gefüllt");
+}
+
+// Dasselbe an den echten Löchern von Training 2 (Karte 3757), wie ein Spieler: Schaufel mit Rechtsklick holen (sie
+// liegt bei (24,16)), dann mit Linksklick auf das Loch, entweder nach dem Aufheben oder schon währenddessen.
+GRUNTZ_TEST_DATA(mouse_shovel_training2_holes) {
+    const GameData data(game_dir);
+    const TilePos shovel{24, 16};
+    for (const bool during_pickup : {false, true})
+        for (const TilePos hole : {TilePos{23, 17}, TilePos{27, 12}, TilePos{24, 17}}) {
+            LevelPlay lp(data, "AREA1/WORLDZ/TRAINING2.WWD", 640, 480, nullptr, true);
+            auto run = [&](int ms, const LevelInput& in) {
+                for (int t = 0; t < ms; t += 20) {
+                    lp.close_overlay();  // Hilfetexte halten das Spiel an und fangen den Klick
+                    lp.update(20, in);
+                }
+            };
+            auto click_tile = [&](TilePos t, bool right_button) {
+                LevelInput in;
+                lp.tile_screen(t.x, t.y, in.pointer.x, in.pointer.y);
+                run(20, in);
+                (right_button ? in.pointer.right : in.pointer.left) = true;
+                run(20, in);
+                in.pointer.left = in.pointer.right = false;
+                run(20, in);
+            };
+            const LevelInput idle;
+            run(8000, idle);
+            int32_t id = 0;
+            for (const GruntInfo& g : lp.game().grunts())
+                if (g.team == 0 && !id) id = g.id;
+            const std::string name = std::string(during_pickup ? "beim Aufheben, " : "danach, ") + "Loch (" +
+                                     std::to_string(hole.x) + "," + std::to_string(hole.y) + ")";
+            lp.game().place_grunt(id, TilePos{24, 15});  // freie Kachel über dem Schaufelbild
+            lp.game().clear_selection();
+            lp.game().select(id);
+            lp.set_camera(tile_center(shovel.x) - 160, tile_center(shovel.y) - 240);
+            click_tile(shovel, true);
+            GruntInfo g;
+            for (int t = 0; t < 6000; t += 20) {
+                run(20, idle);
+                lp.game().grunt(id, g);
+                if (g.tool == "SHOVEL" && (during_pickup || !g.busy)) break;
+            }
+            check(g.alive && g.tool == "SHOVEL" && g.busy == during_pickup, name + ": Schaufel in der Hand");
+            LevelInput in;
+            lp.tile_screen(hole.x, hole.y, in.pointer.x, in.pointer.y);
+            run(20, in);
+            check(lp.cursor_set() == kCursor + "SHOVELZ", name + ": Schaufelzeiger statt Hand");
+            const size_t before = lp.game().commands().size();
+            click_tile(hole, false);
+            check(
+                lp.game().commands().size() == before + 1 && lp.game().commands().back().kind == GameCommand::Kind::Use,
+                name + ": Linksklick ist genau ein Werkzeugbefehl");
+            run(9000, idle);
+            const bool known = lp.game().grunt(id, g);
+            check(known && g.alive && !(lp.game().traits(hole) & kTraitHole), name + ": Loch gefüllt, Grunt lebt");
+        }
+}
+
 // Interface | Mauszeiger (B2): Hand, wenn dort nichts Besonderes geht; bewegtes Werkzeugsymbol, wo es geht; nach der
 // Vormerkung steht das Symbol auf unbrauchbaren Kacheln still, und der Klick tut dort nichts.
 GRUNTZ_TEST_DATA(mouse_dynamic_pointer) {
