@@ -158,6 +158,21 @@ GRUNTZ_TEST_DATA(feature_rain_cloud) {
     m.game.place_grunt(g, TilePos{9, 6});
     const std::string kind = death_of(m, g, 12000, at);
     check(kind == "ELECTROCUTE", "auf dem Weg: Blitz (" + kind + ", " + num(at) + " ms)");
+
+    // Computer-Gruntz überleben die Wolke im Einzelspieler (Gruntz.exe FUN_004b4010: nur Team 0, Level 26 braucht den
+    // Gauntletz-Gegner 18 lebend).
+    Mini n(game_dir, 18, 10);
+    n.grunt(2, 2);
+    n.grunt(9, 6, "", 1);
+    WwdObject& w = n.add("RainCloud", 4, 6);
+    w.move_rect.left = 14;
+    w.move_rect.top = 6;
+    w.speed = 500;
+    n.start();
+    int32_t foe = 0;
+    for (const GruntInfo& i : n.game.grunts())
+        if (i.team == 1) foe = i.id;
+    check(foe != 0 && death_of(n, foe, 12000, at).empty(), "Computer-Grunt auf dem Weg der Wolke: kein Blitz");
 }
 
 // Objects | UFOs (UFOController): zwei Lichter 64 Pixel links und rechts, wer bis 20 Pixel im Licht steht, schmilzt
