@@ -102,7 +102,7 @@ Zu keinem offenen Level ist ein Fehler der Engine belegt. Die Level 24, 25 und 2
 | Level 21 | gewonnen | `25_level21.route` |
 | Level 22 | gewonnen (der Digger fällt per Schwammpistole ins Loch) | `26_level22.route` |
 | Level 23 | gewonnen | `27_level23.route` |
-| Level 24 | offen: Pfeillabyrinth und Küchenschleim am Start geschafft (bis zum Grunt mit Steinen, 55,51). Danach Takt mit 57 Gefahren; laut Hilfebuch 13,26 zwei gebackene Gruntz vor dem blauen Wurmloch. | |
+| Level 24 | offen: Teilroute bis Levelzeit 819850 ms, Stand in [loesungsweg-19-32.md](loesungsweg-19-32.md) | |
 | Level 25 | offen: Ein gebackener Grunt mit Dreirad (33,51). | |
 | Level 26 | gewonnen (Gauntletz-Gegner 18 lebt, bricht die Pilze zum Fort auf) | `30_level26.route` |
 | Level 27 | offen: Zeitpyramidenfeld mit beiden Gruntz geschafft und Rollkugel bis zum schwarzen Schalter (Anfang von Hand). Am Ende überlebt nur ein Grunt bis zum Kontrollpunkt (24,2)/(24,3), der Schwert und Quietschtier gleichzeitig verlangt. | |

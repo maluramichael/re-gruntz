@@ -11,7 +11,8 @@ Ergänzung zu [loesungsweg.md](loesungsweg.md) und [durchspielen.md](durchspiele
 | 21 | gewonnen, siehe [loesungsweg.md](loesungsweg.md) | `25_level21.route` |
 | 22 | gewonnen | `26_level22.route` |
 | 23 | gewonnen (Komplettlösung https://gooroosgruntz.info/6Ho3.html) | `27_level23.route` |
-| 24 und 25 | offen | |
+| 24 | offen: Teilroute 660 Zeilen bis Levelzeit 819850 ms (`.local/work3544/l24/28_level24_teilroute.route`), siehe unten | |
+| 25 | offen | |
 | 26 | gewonnen | `30_level26.route` |
 | 27 bis 32 | offen | |
 
@@ -72,6 +73,14 @@ Bis hierher gefahren: (1) Grunt 1 nimmt das Wurmloch (25,36), lockt die Bomber 4
 11. Ein Tornado wirft den Schaufelgegner 24 ins Loch, Grunt 2 fliegt über (28,50) zum Kontrollpunkt (30,51), dann von (36,52) auf den blauen Umschalter (43,55). Ein Tornado wirft den Schwammgegner 17 von der Insel, Grunt 2 holt den Warpstein (43,49) und bringt ihn über (44,55) und die Brücke (45..47,55) zum Fort (54,55). Der Warpstein ersetzt die Wingz, ein `go` über den Grill tötet dann.
 
 Verdacht, nicht behoben: Der Wegplaner führt eigene Gruntz über HOLE-Kacheln (zweiter Beleg: `path 2 51 30` von (49,30) liefert (50,31) HOLE, `reach` findet den richtigen Weg), so stirbt Grunt 1 bei `go 1 7 9` auf (7,11); die Route nutzt einzelne `walk`-Schritte. Eine Zeitbombe lässt sich nicht auf einen Ziegel legen ("Zeiger bietet dort nichts an"), sie kommt per `use` auf die begehbare Nachbarkachel. Ziegel haben mehrere Schichten, (52,12) braucht drei Sprengungen.
+
+## Level 24 (Teilstand)
+
+Offen. Quelle der Lösung: https://gooroosgruntz.info/6Ho4.html. Die Teilroute spielt der Fahrer bis 819850 ms exakt nach. Gefahren: Labyrinth zum Megaphon (56,51) ROCK, Steinwächter 16 von (56,45) aus, Wurmloch (55,41), Taktbrücke zum Wurmloch (47,46), Spielzeuger, Schalter (50,9), Nordosten mit Wurmloch (45,42), GOOBER, Inseln (7,6), (24,6), (6,20), (24,21), blaues Wurmloch (14,27), Kistenraum mit JITB, Südteil mit Pogo gegen den Schaufelgegner 18, danach die befreiten Gruntz 20 bis 23 mit SUPERSPEED, CLUB, SHIELD und NERFGUN bis zu den Kontrollpunkten (31,27..29). Die Megaphone in den Leveldaten liefern in der Reihenfolge ROCK, GOOBER, JACKINTHEBOX, POGOSTICK, CLUB, SHIELD, NERFGUN, TIMEBOMB (daher die zweite Schwammpistole, die die Lösung nicht erklärt).
+
+Hängt: Im Mittelteil leben die Gegner 9, 10, 13, 14 und 19. Einzeln anlocken geht (Grunt 22 nach (34,25), zurück nach (32,28), 30 s warten); beim nächsten Lockversuch nach (34,23) kamen 9 und 10 zusammen und töteten den Keulengrunt 22. Fehlt noch: Zeitbombe vom Megaphon (52,40) oder (58,38), Zuckerwürfel und Schaufel, Halteschalter (57,22) (die Kugel soll den Schalter (57,30) treffen, die grünen Pyramiden (42..44,18) fallen), Riesenfels (43,2) über die Gefahren (42..44,9..12), GOOBER-Teil (24,12) über Taktbrücken mit dem fünften gebackenen Grunt auf (57,25), vier gehaltene Lilaschalter (sie springen zurück, sobald ein Grunt abtritt, `engine/game/game.cpp`, deshalb fünf Gruntz), Warpstein (54,29) zum Fort (55,34).
+
+Beobachtet: `route_dump -text`/`-play` zeichnet StaticHazard-Kacheln als `.` (Lücke in `tools/route/symbol.h`), `tile` meldet `HAZARD_ALT`. Der Wegplaner läuft auch über Todeskachel (36,51) und Gefahr (18,10). `reach` schützt nur den bewegten Grunt. Ein Steinduell kostet 16 von 20 Leben; was klappt: Wächter an seinem Posten aus Reichweite 4 locken, auf 5 zurück (sein Wurf geht vorbei), dann selbst werfen. Manche Gegner lassen ihre Pfütze erst nach Verzögerung fallen (Postenwächter 12, über 3 s).
 
 ## Engine
 
