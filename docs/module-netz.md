@@ -108,6 +108,18 @@ Die Tests lauschen nur auf 127.0.0.1. Die Engine tut das im Hintergrundmodus ebe
 
 
 
+## Lobby-Server (Sitzungsliste, Karte 3780)
+
+Ein kleiner UDP-Server zeigt an, wer gerade ein Netzspiel hostet. Er leitet nie Spielverkehr weiter; die Spieler verbinden sich danach direkt per IP (TCP, wie oben). Er speichert nichts auf der Platte.
+
+- **Ablauf:** Der Host meldet seine Sitzung an (`Register`) und frischt sie alle 10 s auf, nach 30 s ohne Lebenszeichen fällt sie aus der Liste. Spieler holen die Liste in Seiten zu 8 (`List`, `Listing`) und lassen sich beim Beitreten vermitteln (`Join`, `JoinInfo`, `Introduce`: der Host bekommt die Adresse des Spielers und schickt ihm ein Paket, damit hinter NAT das Loch aufgeht).
+- **Protokoll:** `engine/net/lobby_protocol.h`, ein Datagramm bis 1200 Byte, little-endian, Kennung `GZLB`, Vorgabeport UDP 26201. Eigenes Protokoll, kein Nachbau des abgeschalteten Online-Dienstes des Originals. `SessionInfo` trägt Schlüssel, Spielerzahl, Höchstzahl, Spielart (`mode`, Zahl, Festlegung mit der Anbindung im Spiel), Programmfassung und Namen.
+- **Schutz:** Rate-Limit je Adresse (Vorgabe 10 je Sekunde, 30 auf einmal), höchstens 512 Sitzungen und 4 je Adresse, Namen auf 32 Byte gekürzt und von Steuerzeichen befreit, Listenanfragen mindestens 128 Byte (kleiner Verstärkungsfaktor bei gefälschtem Absender), ändern oder abmelden nur mit dem Schlüssel und von derselben Adresse. Adressen stehen im Protokoll mit unkenntlich gemachtem letzten Teil.
+- **Logik und Programm:** `engine/net/lobby.cpp` (`LobbyRegistry`, ohne Socket und ohne Windows-Header) und `lobby_server/main.cpp` (nur die Schleife um einen UDP-Socket, `-health` fragt den eigenen Port). Der Code stammt aus re-nfsu (`engine/net/lobby*`, `lobby_server/`, gleicher Ablauf wie `master.cpp` in re-sacredgold) und ist bis auf Namensraum, Kennung und Port unverändert; ein gemeinsamer Kern in `common/` ist im Playbook vorgeschlagen.
+- **Container:** `lobby_server/Dockerfile` (Alpine, statisch gelinkt, gestrippt, Laufstufe `FROM ${BASE}` auf dem gemeinsamen Base-Image der Lobby-Server, nur das Programm, Benutzer 65534). Einstellungen nur über Umgebungsvariablen `GRUNTZ_LOBBY_*` (Liste in `lobby_server/main.cpp` und `gruntz-lobby -help`). Image 215 kB, auf dem Game-Master-Server gemessen.
+- **Betrieb:** Auf dem Game-Master-Server gehört der Dienst `gruntz-lobby` in dessen gemeinsame compose-Datei (Image `gruntz-lobby`, UDP 26201, wie die anderen Dienste mit `read_only`, `cap_drop: ALL`, Speicher- und CPU-Grenze) und das Spiel in `games/re-gruntz/game.env` (`SERVICE=gruntz-lobby`, `IMAGE=gruntz-lobby`, `DOCKERFILE=lobby_server/Dockerfile`, `CONTEXT_PATHS="lobby_server engine/net"`, `BASE_ARG=BASE`, `PORT=26201`). Die Firewall des Servers braucht UDP 26201. Ausprobieren allein: `docker compose -f lobby_server/compose.yaml up -d --build` aus der Wurzel des Repos.
+- **Prüfung:** `tests/test_lobby.cpp` prüft die ganze Logik ohne Socket (Anmelden, Auffrischen, Ablauf, Seiten, Vermittlung, Missbrauch, Kennung); gegen den laufenden Server `uv run --no-project python -I lobby_server/probe.py <host> [port]` (anmelden, Liste, vermitteln, abmelden). Der Probelauf gegen den Server fand einen Fehler, den die Tests nicht sahen: Die Kennung stand noch auf der des Vorbilds, Client und Server im Test sprachen sie gleich. Seitdem prüft ein Test die Bytes.
+
 ## Offen
 
 - Test mit zwei Rechnern, Test unter Windows XP.
@@ -116,3 +128,4 @@ Die Tests lauschen nur auf 127.0.0.1. Die Engine tut das im Hintergrundmodus ebe
 - Name und letzte Adresse merkt sich nur der Launcher (Name und Port), nicht das Spielmenü.
 - Hello trägt keine Programmfassung, nur die Protokollversion (`kProtocolVersion`). Sie wird bei Regeländerungen von Hand hochgezählt (2 seit Karte 3537); vergisst das jemand, fällt es erst als "Out of sync" auf.
 - Eigene Karten (`Custom`) stehen nicht zur Wahl.
+- Lobby-Anbindung im Spiel fehlt: Sitzung beim Hosten anmelden, Liste im Menü, Adresse des Lobby-Servers als Einstellung im Launcher (Standard auf den Game-Master-Server, direkte Verbindung per IP bleibt). Der Launcher-Test verlangt für jede Einstellung ein Bedienelement, deshalb kommt die Einstellung erst mit dem Client.

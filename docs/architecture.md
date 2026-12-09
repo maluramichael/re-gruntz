@@ -62,6 +62,7 @@ Three notions of "team" are kept apart: the team of a command, whether a human p
 | Speed mode (`-speed`, `-headless`, autopilot, record/replay) | `app/main.cpp`, `engine/flow` (`autopilot`, `script`, `save_game`) |
 | Menus and screens | `engine/frontend` |
 | Network games | `engine/net` (protocol, lockstep), `engine/flow` (`net_game`, `session_net`) |
+| Lobby server (list of hosted games) | `lobby_server/` (program, Dockerfile), `engine/net/lobby*` (registry and protocol, no sockets) |
 | Settings files (`gruntz.ini`, `options.ini`) | `engine/core` (`display_ini`, `game_options`), shared with the launcher |
 | Installer and game-folder check | `setup/` (the check is reused by the launcher) |
 | Launcher | `launcher/` (`launcher_logic` maps every engine switch and ini key to a control; tests enforce it) |

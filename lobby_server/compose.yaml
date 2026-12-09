@@ -1,0 +1,28 @@
+# Nur zum Ausprobieren allein. Auf dem Game-Master-Server läuft der Dienst über dessen gemeinsame compose.yaml
+# (Dienst gruntz-lobby, Image gruntz-lobby, Baukontext = dieses Repo). Lobby-Server im Container: docker compose -f lobby_server/compose.yaml up -d --build (aus der Wurzel des Repos oder
+# einer Kopie mit lobby_server/ und engine/net/). Öffnet nur UDP 26201, speichert nichts, Protokoll nach stdout.
+# Einstellungen als Umgebungsvariablen (Liste in lobby_server/main.cpp), keine Geheimnisse.
+name: re-gruntz
+services:
+  gruntz-lobby:
+    build:
+      context: ..
+      dockerfile: lobby_server/Dockerfile
+      args:
+        BASE: scratch  # allein ohne das Base-Image des Servers
+    container_name: gruntz-lobby
+    restart: unless-stopped
+    ports:
+      - "26201:26201/udp"
+    environment:
+      GRUNTZ_LOBBY_PORT: "26201"
+      GRUNTZ_LOBBY_EXPIRY: "30"
+      GRUNTZ_LOBBY_STATUS: "300"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    logging:
+      driver: json-file
+      options:
+        max-size: "1m"
+        max-file: "3"

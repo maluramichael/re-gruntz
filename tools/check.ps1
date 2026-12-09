@@ -12,7 +12,7 @@ $ErrorActionPreference = "Stop"
 
 # Projekt
 $Arch = "x86"                          # x64 für Projekte ohne XP-Ziel
-$Folders = "engine|app|launcher|setup|tests|common"   # eigener Code
+$Folders = "engine|app|launcher|setup|tests|common|lobby_server"   # eigener Code
 $Extensions = "c|cpp|h|inc"                # inc: engine/game/game_battle.inc
 $TestExe = @(".local/bin-{0}/gruntz_test.exe")   # {0} = asan oder leak; alle Exes der Prüf-Builds liegen dort (ReCheck.cmake)
 $DataDir = ".local/game"               # Spielordner; nur mit -Full, sonst laufen die Tests ohne Spieldaten
