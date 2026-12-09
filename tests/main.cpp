@@ -100,6 +100,18 @@ void CALLBACK time_up(void* name, BOOLEAN) {
     TerminateProcess(GetCurrentProcess(), 124);
 }
 
+// Eigener Temp-Ordner neben der Exe: Fälle legen unter %TEMP% Ordner mit festen Namen an und leeren sie vorher, zwei
+// Testprogramme (Worktrees, normal und ASan) löschten sich so gegenseitig die Dateien (aus re-playbook
+// common/src/test_main.cpp). ponytail: zwei Läufe derselben Exe teilen sich den Ordner weiter.
+void own_temp_dir() {
+    const std::string temp = exe_dir() + "\\test-temp";
+    if (!CreateDirectoryA(temp.c_str(), nullptr) && GetLastError() != ERROR_ALREADY_EXISTS) return;
+    for (const char* var : {"TMP", "TEMP"}) {
+        SetEnvironmentVariableA(var, temp.c_str());
+        _putenv_s(var, temp.c_str());
+    }
+}
+
 unsigned long timeout_ms() {
     char value[32];
     const DWORD n = GetEnvironmentVariableA("GRUNTZ_TEST_TIMEOUT_S", value, sizeof(value));
@@ -133,6 +145,7 @@ int main(int argc, char** argv) {
     using namespace gruntz::test;
     quiet_crt();
     limit_test_memory();
+    own_temp_dir();
     const std::string game = argc > 1 ? argv[1] : ".local/game";
     const std::string filter = argc > 2 ? argv[2] : "";
     // Spieldaten vorhanden? Ohne sie laufen nur die Fälle, die keine brauchen (GRUNTZ_TEST_DATA, check.h).
