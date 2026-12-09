@@ -1,5 +1,5 @@
 // route_dump <spielverzeichnis> <levelpfad|nummer|T1..T4> [-text]: Karte, Gegenstände, Schalter und Hilfetexte eines
-// Levels aus den Spieldaten lesen. Hilfe beim Schreiben der Routen (tests/playthrough), ändert nichts.
+// Levels aus den Spieldaten lesen. Hilfe beim Schreiben der Routen (routes/), ändert nichts.
 #include <cstdio>
 #include <map>
 #include <set>

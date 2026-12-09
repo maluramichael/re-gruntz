@@ -78,7 +78,7 @@ Module notes in German, with evidence for rules and measured values, are in `doc
 - The test process limits its own memory with a job object (`tests/mem_limit.h`).
 - A test case that runs longer than `GRUNTZ_TEST_TIMEOUT_S` seconds (default 1800, 0 turns it off) ends the test process with exit code 124 and its name. `tools/build.ps1` also limits the whole build and the whole test run.
 - Windows are created hidden and inputs go through test switches or window messages; tests never use the real keyboard or mouse.
-- `tests/test_playthrough.cpp` plays the campaign from the main menu with player commands only, one route file per level in `tests/playthrough/` (`docs/durchspielen.md`). `tools/route/` is a separate developer tool that searches for routes on copies of the game state; it is not part of the normal build.
+- `tests/test_playthrough.cpp` plays the campaign from the main menu with player commands only, one route file per level in `routes/` (`docs/durchspielen.md`). `tools/route/` is a separate developer tool that searches for routes on copies of the game state; it is not part of the normal build.
 - `tools/progress.py` turns the recorded test run into `docs/progress.md` and the progress graph.
 - `tools/shots.ps1` regenerates the screenshots in the README from the engine itself.
 - `tools/check.ps1` runs clang-format, clang-tidy on the changed files and the tests under AddressSanitizer with the tools of Visual Studio 2022 (separate v143 builds, `cmake/ReCheck.cmake`); the pre-push hook calls it, and CI calls it with `-Full`, which adds a leak check that runs every test case twice on the debug heap. The XP build with `v141_xp` is untouched by these check builds.

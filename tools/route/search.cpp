@@ -1,8 +1,8 @@
 // route_search <spielverzeichnis> <level> [-prefix datei.route] [-out datei.route] [-seconds N] [-threads N]
 // route_search <spielverzeichnis> <level> -play datei [-out datei.route]   (eine Route von Hand schreiben)
 //
-// Wegsucher zum Schreiben der Routen (tests/playthrough, Karte 3544). Er probiert die Befehle eines Spielers
-// (tests/playthrough/route.h) der Reihe nach aus, auf Kopien des Spielstands, wie ein Spieler, der speichert, probiert
+// Wegsucher zum Schreiben der Routen (routes/, Karte 3544). Er probiert die Befehle eines Spielers
+// (engine/flow/route.h) der Reihe nach aus, auf Kopien des Spielstands, wie ein Spieler, der speichert, probiert
 // und neu lädt. Heraus kommt eine Befehlsliste ab dem Levelstart; ob sie gilt, entscheidet allein der Durchlauf
 // (tests/test_playthrough.cpp), der die Kopien nicht kennt. Der Wegsucher ist nicht Teil des Durchlaufs und nicht Teil
 // des normalen Builds.
@@ -20,7 +20,7 @@
 #include <unordered_set>
 #include <vector>
 
-#include "../../tests/playthrough/route.h"
+#include "../../engine/flow/route.h"
 #include "assets/rez_archive.h"
 #include "assets/world.h"
 #include "symbol.h"

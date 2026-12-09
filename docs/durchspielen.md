@@ -2,7 +2,7 @@
 
 Ein Test spielt die Kampagne so, wie es ein Spieler könnte: Hauptmenü, Einzelspieler, Training 1 bis 4, Level 1 bis 32 über Bootybildschirm und Gebietsseiten, nach Level 32 der Abspann. Kopflos, ohne Ton, in festen Zeitschritten, mit den Original-Spieldaten. Der Weg je Level steht in [loesungsweg.md](loesungsweg.md).
 
-Niemand schummelt: Der Läufer liest den Spielzustand und ändert ihn nur über Mausklicks in den Menüs, die Befehle eines Spielers im Level und die Knöpfe Save Game und Load Game. Der Test `playthrough_uses_only_player_commands` durchsucht `tests/test_playthrough.cpp` und `tests/playthrough/route.h` nach verbotenen Aufrufen (`place_grunt`, `give_tool`, `set_tile`, `teleport`, Wiederherstellen und andere) und läuft auch ohne Spieldaten.
+Niemand schummelt: Der Läufer liest den Spielzustand und ändert ihn nur über Mausklicks in den Menüs, die Befehle eines Spielers im Level und die Knöpfe Save Game und Load Game. Der Test `playthrough_uses_only_player_commands` durchsucht `tests/test_playthrough.cpp` und `engine/flow/route.h` nach verbotenen Aufrufen (`place_grunt`, `give_tool`, `set_tile`, `teleport`, Wiederherstellen und andere) und läuft auch ohne Spieldaten.
 
 Der ältere Test `flow_autopilot_campaign` zählt nicht: Er schenkt einem Grunt den Warpstein und setzt ihn ans Fort. Er ist eine Ladeprüfung.
 
@@ -21,7 +21,7 @@ $env:GRUNTZ_BACKGROUND='1'
 
 ## Ablauf
 
-- Je Level eine Datei `tests/playthrough/NN_name.route`, zur Laufzeit gelesen. Eine Änderung braucht keinen Neubau. Die Befehle stehen am Anfang von `tests/playthrough/route.h`.
+- Je Level eine Datei `routes/NN_name.route`, zur Laufzeit gelesen. Eine Änderung braucht keinen Neubau. Die Befehle stehen am Anfang von `engine/flow/route.h`, der Fahrer in `engine/flow/campaign_player.h`.
 - Befehle gehen über dieselben Funktionen, die ein Klick im Spiel aufruft. Werkzeug und Spielzeug nur dort, wo der Mauszeiger es anbietet (`Game::can_act`). Chips der Grunt-Maschine erst, wenn sie auf ihrem Platz liegen.
 - Hilfebücher halten das Spiel an, der Läufer klickt sie weg.
 - Vor dem letzten Befehl eines Levels wird gespeichert und sofort geladen. Stimmen Levelzeit und Prüfsumme nicht, ist das Level durchgefallen. Ein Spielstand ist Level plus Befehlsliste, die gleiche Prüfsumme belegt also auch, dass nichts außer den Befehlen den Zustand geändert hat. Nach dem Sieg gibt es kein Level mehr zu speichern; den Fortschritt (freigeschaltete Level) schreibt das Spiel dann selbst.
@@ -41,7 +41,7 @@ cmake -S tools/route -B .local/build-route -A x64
 cmake --build .local/build-route --config Release
 .local/build-route/Release/route_search.exe .local/game 5 -out .local/routes/5.route -seconds 150
 .local/build-route/Release/route_dump.exe .local/game 5 -text          # Karte, Schalter, Hilfetexte
-.local/build-route/Release/route_search.exe .local/game 5 -explain tests/playthrough/09_level05.route
+.local/build-route/Release/route_search.exe .local/game 5 -explain routes/09_level05.route
 .local/build-route/Release/route_search.exe .local/game 7 -play .local/work/7.txt -out .local/work/7.route
 ```
 

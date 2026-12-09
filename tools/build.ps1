@@ -67,6 +67,8 @@ foreach ($exe in "app/Release/gruntz.exe", "tests/Release/gruntz_test.exe", "set
 	try { Copy-Item (Join-Path $build $exe) $bin -Force }
 	catch { throw "$(Split-Path -Leaf $exe) läuft gerade und ist gesperrt: schließen, dann neu bauen" }
 }
+# Routen des Schaufensters (-showcase) liegen neben der Exe.
+Copy-Item (Join-Path $repo "routes") $bin -Recurse -Force
 Write-Host "gebaut: $bin/gruntz.exe, $bin/gruntz_test.exe, $bin/re-gruntz-setup.exe, $bin/re-gruntz-launcher.exe"
 
 if (-not $NoTest) {

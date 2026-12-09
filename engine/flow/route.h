@@ -1,6 +1,6 @@
 #pragma once
 // Routen des Durchlaufs (Karte 3544, docs/durchspielen.md): Zeilenbefehle eines Spielers und das Warten auf ihre
-// Wirkung. Benutzt vom Läufer (tests/test_playthrough.cpp) und vom Wegsucher (tools/route). Hier steht nur, was ein
+// Wirkung. Benutzt vom Fahrer (flow/campaign_player.h) und vom Wegsucher (tools/route). Hier steht nur, was ein
 // Spieler mit Maus und Tastatur auch kann: wählen, hinschicken, Werkzeug und Spielzeug benutzen, Zauberstab, Chip aus
 // der Grunt-Maschine geben, Grunt aus dem Ofen absetzen. Gelesen wird der Zustand, geändert nur über diese Befehle
 // (tests/test_playthrough_rules.cpp prüft das am Quelltext).
