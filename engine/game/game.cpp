@@ -2526,6 +2526,9 @@ struct Game::Impl {
         move_visual(b.visual, x, y);
         for (Grunt& g : grunts) {
             if (!g.alive() || chebyshev(g.occupied(), b.at) > 1) continue;
+            // Gruntz.exe: die Treffersuche (0x475B30) überspringt Grunts im Auftritt. Belegt ist das für den
+            // Abwurf; der Levelstart (dort auch geschützt) heißt hier wie der Teleporter und bleibt, wie er war.
+            if (g.action == GruntAction::Entrance && g.entrance_kind == "DROP") continue;
             int32_t gx, gy;
             position(g, gx, gy);
             if (std::hypot(gx - x, gy - y) <= 14) squash(g);

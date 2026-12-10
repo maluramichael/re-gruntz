@@ -84,7 +84,7 @@ struct Mini {
             if (cond()) return t;
             game.tick(Game::kStepMs);
         }
-        return cond() ? max_ms : -1;
+        return cond() ? static_cast<long long>(max_ms) : -1;  // ohne Cast wird -1 zu 4294967295
     }
     void run(uint32_t ms) { game.tick(ms); }
     bool idle(int32_t id) {

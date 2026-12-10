@@ -54,7 +54,7 @@ long long run_until(Game& g, uint32_t max_ms, F cond) {
         if (cond()) return t;
         g.tick(Game::kStepMs);
     }
-    return cond() ? max_ms : -1;
+    return cond() ? static_cast<long long>(max_ms) : -1;  // ohne Cast wird -1 zu 4294967295
 }
 
 int32_t px(int32_t tile) {

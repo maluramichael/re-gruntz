@@ -100,6 +100,28 @@ GRUNTZ_TEST_DATA(feature_creation_point) {
     check(ready >= 1830 && ready <= 1850, "nach 1840 ms bereit (" + num(ready) + ")");
 }
 
+// Objects | Rolling balls: während des Abwurfs trifft die Kugel nicht (Gruntz.exe: Auftritt-Beginn 0x467AA0 setzt
+// Grunt+0x1FC auf 0, Ende 0x467E50 auf 1, die Treffersuche 0x475B30 der Kugel überspringt 0), danach schon.
+GRUNTZ_TEST_DATA(feature_ball_spares_drop) {
+    Mini m(game_dir, 16, 10);
+    goober_level(m);
+    m.add("GruntCreationPoint", 8, 7).points = 0;
+    std::vector<int32_t>& tiles = m.level.planes[0].tiles;
+    tiles[size_t(5 * m.w + 8)] = 206;  // Pfeil nach Süden (TileRules::arrow_direction)
+    tiles[size_t(9 * m.w + 8)] = 205;  // Pfeil nach Norden
+    WwdObject& b = m.add("RollingBall", 8, 5);  // pendelt in Spalte 8, alle 1200 ms über den Erschaffungspunkt
+    b.image_set = "LEVEL_ROLLINGBALL_SOUTH";
+    b.speed = 300;
+    m.start();
+    const int32_t g = m.ready(2, 4);
+    suck_four(m, g);
+    m.run_until(6000, [&] { return m.game.cooked_grunts() == 1; });
+    const int32_t fresh = m.game.drop_cooked_grunt(TilePos{8, 7});
+    check(fresh != 0, "abgesetzt");
+    check(m.run_until(1800, [&] { return m.game.fallen(fresh); }) < 0, "während des Abwurfs rollt die Kugel durch");
+    check(m.run_until(1300, [&] { return m.game.fallen(fresh); }) >= 0, "danach zerquetscht sie ihn");
+}
+
 // AI | Goober: saugt eine Pfütze in Alarmweite + 1 auf.
 GRUNTZ_TEST_DATA(ai_goober) {
     Mini m(game_dir, 18, 10);
