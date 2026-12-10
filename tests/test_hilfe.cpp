@@ -350,6 +350,32 @@ GRUNTZ_TEST_DATA(hilfe_bomber_can_be_dodged) {
     check(m.tile(5, 4) != rock, "der Fels im Weg ist gesprengt");
 }
 
+// Spielzeug für den Bomber (Yoyo-Trick der Tipps): Wer ihm ein Spielzeug gibt, nachdem er gezündet hat, sprengt sich
+// nicht, auch nicht nach dem Spielen, wenn nichts mehr in Reichweite ist.
+GRUNTZ_TEST_DATA(hilfe_toy_stops_bomber) {
+    Mini m(game_dir, 18, 10);
+    m.grunt(2, 8);
+    enemy(m, 12, 4, 7, 3);
+    m.set(5, 4, "ROCK");
+    m.start();
+    const int32_t foe = m.game.grunt_at(TilePos{12, 4}), me = m.ready(2, 8);
+    const int32_t rock = m.tile(5, 4);
+    m.game.give_toy(me, "YOYO");
+    m.game.place_grunt(me, TilePos{10, 4});  // 2 Kacheln: er zündet
+    m.run(100);
+    m.game.place_grunt(me, TilePos{2, 8});  // weg: er rennt über die alte Stelle
+    m.run_until(4000, [&] { return pose(m, foe).x != tile_center(12); });
+    m.game.place_grunt(me, TilePos{12, 5});  // neben den Rennenden
+    m.game.select(me);
+    check(m.game.command_toy(tile_center(12), tile_center(4)), "Yoyo an den laufenden Bomber");
+    m.run(300);
+    check(pose(m, foe).action == GruntAction::Play, "Bomber spielt (" + num(int(pose(m, foe).action)) + ")");
+    m.game.place_grunt(me, TilePos{2, 8});  // nichts mehr in Reichweite, was ihn wieder zündet
+    m.run(12000);                           // Spielzeug bricht irgendwann, danach läuft er nicht weiter
+    check(m.info(foe).alive && m.tile(5, 4) == rock && m.info(foe).tile == (TilePos{12, 4}),
+          "der Bomber hat sich nicht gesprengt (bei " + num(m.info(foe).tile.x) + "," + num(m.info(foe).tile.y) + ")");
+}
+
 // Timebomberz: sprengen mit Zeitbomben frei, was ihnen im Weg steht, und kommen dann.
 GRUNTZ_TEST_DATA(hilfe_timebomber_blasts_through) {
     Mini m(game_dir, 18, 10);
