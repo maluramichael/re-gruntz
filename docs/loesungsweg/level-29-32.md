@@ -4,23 +4,29 @@ Belege und Schreibweise: [loesungsweg.md](../loesungsweg.md).
 
 ## Level 29
 
-Offen. Aus Daten gelesen: Karte 80x80, 4 eigene Gruntz, 33 Gegner, Fort (72,39), Warpstein (75,48), Kontrollpunkte verlangen GAUNTLETZ, GOOBER, GRAVITYBOOTZ, NERFGUN, SHOVEL, SWORD, 46 selbstschaltende Kacheln, Gefahren und Technik: RollingBall, StaticHazard, Teleporter, UFO.
+Offen, bis Schritt 16 von 37 gefahren (Levelzeit 612 s, 09.12./10.12.2026). Es fehlt genau ein Grunt: der Bombenträger aus Schritt 17. Der Schwert-Grunt verliert in den Köderkämpfen so viel Leben, dass er die vier Stachelfelder zur Feder nicht überlebt (6 LP, nötig sind 9), und ein anderer muss für ihn gehen. Größter Verlust: 10 LP gegen den Gauntletz-Wächter bei (31,63).
 
-Start mit Schwammpistole: laut Hilfebuch 77,64 stößt man damit eigene Gruntz weiter (schießen, dann den zweiten Grunt in die Bahn schicken). Dieses Zusammenspiel kennt der Wegsucher nicht. In der Engine nicht geprüft.
+Gefunden:
 
-Komplettlösung, noch nicht nachgefahren: https://gooroosgruntz.info/8GS1.html
+- Der Pfeiltrick am Start (75,61) geht, der Anfang ist damit nachgefahren.
+- Stachelfelder kosten je Schritt 2 LP und nehmen die Feder weg. Federsprünge gehen nur über Tod, Wasser, Loch oder Stachel.
+- `fire` auf eine Kachel, auf die gerade ein eigener Grunt läuft, wird abgelehnt.
+- Der Lauf entstand, als ein Stoß laufende Gegner noch nicht bewegte. Seit der Korrektur (`docs/durchspielen.md`, Karte 3584) lassen sich die Verfolger vermutlich ohne Köderkampf auf die Stacheln schießen, wie die Lösung es beschreibt. Nächster Anlauf ab dem Stachelfeld (Schritt 8).
+
+Komplettlösung, bis Schritt 16 nachgefahren: https://gooroosgruntz.info/8GS1.html
 
 ## Level 30
 
-Offen. Aus Daten gelesen: Karte 80x80, 3 eigene Gruntz, 39 Gegner, Fort (7,72), Warpstein (4,54), Kontrollpunkte verlangen GAUNTLETZ, GOOBER, 66 selbstschaltende Kacheln, Gefahren und Technik: RollingBall, StaticHazard, Teleporter, UFO.
+Offen, bis Schritt 10 gefahren (Levelzeit 704 s, 10.12.2026). Der Gauntletz-Grunt steht mit 2 LP auf dem letzten Einmalschalter (2,39), der Schaufel-Wächter von (5,38) erschlägt ihn dort. Für Schritt 11 braucht er mindestens 7 LP. Die Punkte gehen beim Toob-Kampf (20 auf 2), auf den Stacheln (6) und bei den zwei Sprungfeder-Gegnern (10, mit Roidz) verloren.
 
-Drei Gruntz im Nordosten, einer mit Gauntletz und Lauflernhilfe.
+Gefunden:
 
-Komplettlösung, noch nicht nachgefahren: https://gooroosgruntz.info/8GS2.html
+- Die Schwertwache 34 stirbt durch `drop 77 18`. Die Handschuh-Gegner brauchen genau gewählte Angriffsposten, sonst fliehen sie über die Pfeile in den Todesblock und lassen keine Pfütze. Die Flucht im Nachbau meidet keine Pfeile und lässt die zufällige Abwertung aus Dizgruntled weg (nicht am Original gemessen).
+- Der Gauntletz-Grunt muss vor dem Kontrollpunkt (47,18) fertig sein mit dem Westen, danach gibt es keinen Rückweg.
 
-Teilergebnisse aus der Agentenrunde 09.12.2026, ohne Original geprüft; "Verdacht" heißt: nicht gegen das Original gemessen.
+Vermutet (nicht gegen das Original geprüft): Toob-Kampf, Stacheln, Sprungfedern oder die Reichweite des Schaufel-Wächters sind dort milder.
 
-**Zwischenstand `r5/30.partial.p`**: Zeitbomben unter Felsen mit `fire` auslösen (nicht `use`), dann 3 Kacheln weg und 8 bis 9 s warten. Lavageysire im Gang haben rund 3 s Takt. Boxhandschuh-Raum durchquert, Gegner 21 und 2 tot. Offen: Schwertwache 34 bei (77,18) am Erschaffungspunkt (die Lösung zerquetscht einen vierten Grunt mit `drop 77 18`, braucht vier Pfützen, es gibt nur zwei). Verdacht: Die Schwertwache 42 sitzt auf `SWITCH_GHOLD_LO` (44,22), die zugehörigen Pyramiden sind aber beim Start geschlossen und senken sich erst, wenn sie den Schalter verlässt (die Lösung beschreibt Vorbeischleichen). Verdacht: Ein Handschuh-Gegner stirbt im Todesblock ohne Pfütze.
+Komplettlösung, bis Schritt 10 nachgefahren: https://gooroosgruntz.info/8GS2.html
 
 ## Level 31
 

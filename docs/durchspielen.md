@@ -66,7 +66,7 @@ Das belegt "gewinnbar", nicht "so spielt man es": Die Wege enthalten Umwege und 
 - Offen, beim Fahren beobachtet: Der Laufbefehl führt eigene Gruntz auch über Todeskacheln und Löcher, wenn das der kürzeste Weg ist (`Game::Impl::passable` sperrt sie nur für Computer-Gruntz), etwa Level 18 bei (47,22) oder Level 19 bei (18,21). Ob das Original so läuft, ist nicht geprüft. Die Routen setzen deshalb Zwischenziele.
 - Offen, einmal beobachtet und nicht untersucht: In Level 21 verschwand ein eigener Grunt auf (42,53), als ein zweiter über die Pfeile dorthin geschoben wurde.
 - Geprüft: Die Unverwundbarkeit hält 20 s wie `InvulnerabilityTime` in ATTRIBUTEZ, `struck_for_damage` lässt den Schaden dabei aus.
-- Behoben (Karte 3584): `Game::Impl::slide` stieß nur stehende Gruntz. Jetzt trifft ein Stoß auch mitten im Schritt, bei einem Grunt, den ein Pfeil gerade schiebt, vom Pfeil aus. Beleg: Hilfebuch Level 29 bei (77,64) und die Lage am Start (Pfeil nach unten bei (75,61), der Schuss soll den Grunt darüber hinweg stoßen). Dass auch ein gewöhnlicher Schritt gestoßen wird (von der Zielkachel aus), stützt sich nur auf Dizgruntled. Der Anfang von Level 29 selbst ist nicht nachgefahren. Test `tool_nerfgun_knocks_moving_grunt`.
+- Behoben (Karte 3584): `Game::Impl::slide` stieß nur stehende Gruntz. Jetzt trifft ein Stoß jeden Grunt auch mitten im Schritt, ausgehend von der Zielkachel des Schritts. Beleg: statisch in Gruntz.exe (`FUN_00459670`: der Zweig ab `0x45A0F1` prüft nur Werkzeug 8 und den Rutschzustand, `+17C/+180` ist beim Schrittbeginn schon die Zielkachel). Passt zum Hilfebuch Level 29 bei (77,64): wer auf den Pfeil bei (75,61) zugeht, wird darüber hinweg gestoßen. Nicht belegt ist, ob ein Schuss auf die verlassene Kachel einen Grunt noch trifft und ob der Grunt danach zum alten Ziel weiterläuft (die Exe leert die Wegliste, behält aber das Ziel; im Nachbau läuft er weiter). Test `tool_nerfgun_knocks_moving_grunt`.
 - Offen, beobachtet und nicht am Original geprüft: Steht ein Grunt auf einem Zeitschalter, der wieder aufgesprungen ist, und bekommt er dann einen Laufbefehl, wird der Schalter im selben Augenblick erneut ausgelöst, ohne dass er ihn neu betritt.
 - Wegsucher: `-play` kennt auf dem Agenten-Branch `worktree-agent-af545e3f4a968b8f1` (3742273) das Verb `try LO HI STEP ... endtry` (probiert Wartezeiten durch, nützlich für Kugeltakte); nicht übernommen.
 - Fahrer: `walk` meldet auch Erfolg, wenn gegen Einbahn-Pfeile kein Weg besteht (der Grunt steht dann einfach); die Routen setzen Zwischenziele.
@@ -111,8 +111,8 @@ Zu keinem offenen Level ist ein Fehler der Engine belegt. Die Level 25 und 28 bi
 | Level 26 | gewonnen (Gauntletz-Gegner 18 lebt, bricht die Pilze zum Fort auf) | `30_level26.route` |
 | Level 27 | gewonnen, direkt gestartet geprüft | `31_level27.route` |
 | Level 28 | offen: bis Schritt 28 von 29 gefahren. Der Warpstein liegt auf einer Bröckelkachel, das Aufheben dort ist im Nachbau tödlich (wie Level 25). | |
-| Level 29 | offen: Start mit Schwammpistole: laut Hilfebuch 77,64 stößt man damit eigene Gruntz weiter (schießen, dann den zweiten Grunt in die Bahn schicken). Dieses Zusammenspiel kennt der Wegsucher nicht. In der Engine nicht geprüft. | |
-| Level 30 | offen: Drei Gruntz im Nordosten, einer mit Gauntletz und Lauflernhilfe. | |
+| Level 29 | offen: bis Schritt 16 von 37 gefahren, ein Grunt zu wenig (die Köderkämpfe kosten den Schwert-Grunt zu viel Leben). Seit der Korrektur des Stoßes neu zu fahren. | |
+| Level 30 | offen: bis Schritt 10 gefahren, dem Gauntletz-Grunt fehlen Lebenspunkte (2 statt mindestens 7). | |
 | Level 31 | offen: Bis zu fünf Gruntz verteilt, Schwerkraftstiefel und Gauntletz. Karte 80 mal 80. | |
 | Level 32 | offen: Start mit fünf Gruntz, nur wenige Zustände: Gefahren im Takt (89). | |
 

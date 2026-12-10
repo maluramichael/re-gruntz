@@ -3185,16 +3185,16 @@ struct Game::Impl {
     // belegt (nur Dizgruntled tut es). Wer schon rutscht, rutscht erst zu Ende (vermutet).
     void slide(Grunt& e, int dx, int dy) {
         if (e.tool == "GRAVITYBOOTZ" || (e.moving && e.sliding)) return;
+        // Mitten im Schritt gilt die Zielkachel als Standort (Gruntz.exe: +17C/+180 steht schon beim Schrittbeginn,
+        // der Treffer in FUN_00459670 prüft nur Werkzeug und Rutschen).
         const bool stepping = e.moving;
-        Facing arrow = e.facing;
-        if (stepping && !TileRules::arrow_direction(tile_at(e.tile), arrow)) return;
-        const TilePos from = e.tile;
+        const TilePos from = stepping ? e.move_to : e.tile;
         const TilePos to{from.x + dx, from.y + dy};
         if (!knockable(e, from, to)) return;
         if (stepping) {
             // Der Schritt hat die Startkachel schon verlassen: nur die Belegung zurücknehmen.
             if (occ[size_t(index(e.move_to))] == e.id) occ[size_t(index(e.move_to))] = 0;
-            e.tile = from;
+            e.tile = from;  // ponytail: das Bild springt höchstens eine Kachel vor, statt von der Zwischenlage zu rutschen
             e.moving = false;
         } else {
             exit_tile(e);

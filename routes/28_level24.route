@@ -401,7 +401,8 @@ walk 20 8 38
 walk 20 7 39
 walk 20 6 40
 walk 20 5 41
-walk 20 4 42
+go 20 4 42
+wait 600
 walk 22 7 52
 walk 22 8 52
 walk 22 9 52
