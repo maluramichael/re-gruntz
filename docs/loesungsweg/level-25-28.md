@@ -47,6 +47,12 @@ Aus Daten gelesen: Karte 42x42, 2 eigene Gruntz, 3 Gegner, Fort (3,23), Warpstei
 
 Offen. Aus Daten gelesen: Karte 70x70, 2 eigene Gruntz, 25 Gegner, Fort (63,5), Warpstein (64,9), Kontrollpunkte verlangen BOOMERANG, GAUNTLETZ, SPRING, SPY, 8 selbstschaltende Kacheln, Gefahren und Technik: RainCloud, RollingBall, StaticHazard, Teleporter.
 
-Zwei Gruntz getrennt gestartet, einer mit Gauntletz. 70 Rollkugeln und Gefahren, Zauberstab. Der Wegsucher findet kein Timing.
+Komplettlösung: https://gooroosgruntz.info/7MM4.html
 
-Komplettlösung, noch nicht nachgefahren: https://gooroosgruntz.info/7MM4.html
+Stand 10.12.2026: Schritte 1 bis 28 sind mit Spielerbefehlen nachgefahren, Schritt 29 (Warpstein (64,9) auf einer Bröckelkachel) scheitert im Nachbau: Die Kachel wird 1000 ms nach dem Betreten zu Wasser, das Aufheben dauert 1240 ms. Gleiche offene Frage wie Level 25 Schritt 21, am Original noch zu messen.
+
+Was auf dem Weg galt:
+
+- Die Rollkugel in Spalte 2 trifft den abgesetzten Grunt erst nach seinem Auftritt, also danach sofort wegziehen.
+- Fallen-Spalte (68,26) bis (68,30): Die Fallen laufen als Welle (je Kachel 1000 ms versetzt, Takt 3060 ms), und eine Gewitterwolke zieht quer durch. Nach (68,25) 4400 ms warten, dann je Kachel 400 ms Pause.
+- Im Stachellabyrinth darf der Gauntletz-Grunt nach dem zweiten Pilz nur bis (52,12) zurück.

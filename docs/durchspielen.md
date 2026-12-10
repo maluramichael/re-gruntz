@@ -110,7 +110,7 @@ Zu keinem offenen Level ist ein Fehler der Engine belegt. Die Level 25 und 28 bi
 | Level 25 | offen: Ein gebackener Grunt mit Dreirad (33,51). | |
 | Level 26 | gewonnen (Gauntletz-Gegner 18 lebt, bricht die Pilze zum Fort auf) | `30_level26.route` |
 | Level 27 | gewonnen, direkt gestartet geprüft | `31_level27.route` |
-| Level 28 | offen: Zwei Gruntz getrennt gestartet, einer mit Gauntletz. 70 Rollkugeln und Gefahren, Zauberstab. Der Wegsucher findet kein Timing. | |
+| Level 28 | offen: bis Schritt 28 von 29 gefahren. Der Warpstein liegt auf einer Bröckelkachel, das Aufheben dort ist im Nachbau tödlich (wie Level 25). | |
 | Level 29 | offen: Start mit Schwammpistole: laut Hilfebuch 77,64 stößt man damit eigene Gruntz weiter (schießen, dann den zweiten Grunt in die Bahn schicken). Dieses Zusammenspiel kennt der Wegsucher nicht. In der Engine nicht geprüft. | |
 | Level 30 | offen: Drei Gruntz im Nordosten, einer mit Gauntletz und Lauflernhilfe. | |
 | Level 31 | offen: Bis zu fünf Gruntz verteilt, Schwerkraftstiefel und Gauntletz. Karte 80 mal 80. | |
