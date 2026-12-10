@@ -43,14 +43,22 @@ Verdacht, nicht behoben: Der Wegplaner führt eigene Gruntz über HOLE-Kacheln (
 
 ## Level 24
 
-Offen. Aus Daten gelesen: Karte 60x60, 1 eigene Gruntz, 18 Gegner, Fort (55,34), Warpstein (54,29), Kontrollpunkte verlangen CLUB, GOOBER, JACKINTHEBOX, NERFGUN, SHIELD, SHOVEL, TIMEBOMB, 28 selbstschaltende Kacheln, Gefahren und Technik: KitchenSlime, RollingBall, StaticHazard, Teleporter.
+Gewonnen, nach https://gooroosgruntz.info/6Ho4.html. Die Route steht in `28_level24.route` (Levelzeit 1346050 ms).
 
-Quelle der Lösung: https://gooroosgruntz.info/6Ho4.html. Die Teilroute spielt der Fahrer bis 819850 ms exakt nach. Gefahren: Labyrinth zum Megaphon (56,51) ROCK, Steinwächter 16 von (56,45) aus, Wurmloch (55,41), Taktbrücke zum Wurmloch (47,46), Spielzeuger, Schalter (50,9), Nordosten mit Wurmloch (45,42), GOOBER, Inseln (7,6), (24,6), (6,20), (24,21), blaues Wurmloch (14,27), Kistenraum mit JITB, Südteil mit Pogo gegen den Schaufelgegner 18, danach die befreiten Gruntz 20 bis 23 mit SUPERSPEED, CLUB, SHIELD und NERFGUN bis zu den Kontrollpunkten (31,27..29). Die Megaphone in den Leveldaten liefern in der Reihenfolge ROCK, GOOBER, JACKINTHEBOX, POGOSTICK, CLUB, SHIELD, NERFGUN, TIMEBOMB (daher die zweite Schwammpistole, die die Lösung nicht erklärt).
+Aus Daten gelesen: Karte 60x60, 1 eigene Gruntz, 18 Gegner, Fort (55,34), Warpstein (54,29), Kontrollpunkte verlangen CLUB, GOOBER, JACKINTHEBOX, NERFGUN, SHIELD, SHOVEL, TIMEBOMB, 28 selbstschaltende Kacheln, Gefahren und Technik: KitchenSlime, RollingBall, StaticHazard, Teleporter.
 
-Hängt: Im Mittelteil leben die Gegner 9, 10, 13, 14 und 19. Einzeln anlocken geht (Grunt 22 nach (34,25), zurück nach (32,28), 30 s warten); beim nächsten Lockversuch nach (34,23) kamen 9 und 10 zusammen und töteten den Keulengrunt 22. Fehlt noch: Zeitbombe vom Megaphon (52,40) oder (58,38), Zuckerwürfel und Schaufel, Halteschalter (57,22) (die Kugel soll den Schalter (57,30) treffen, die grünen Pyramiden (42..44,18) fallen), Riesenfels (43,2) über die Gefahren (42..44,9..12), GOOBER-Teil (24,12) über Taktbrücken mit dem fünften gebackenen Grunt auf (57,25), vier gehaltene Lilaschalter (sie springen zurück, sobald ein Grunt abtritt, `engine/game/game.cpp`, deshalb fünf Gruntz), Warpstein (54,29) zum Fort (55,34).
+Die Megaphone in den Leveldaten liefern in der Reihenfolge ROCK, GOOBER, JACKINTHEBOX, POGOSTICK, CLUB, SHIELD, NERFGUN, TIMEBOMB (daher die zweite Schwammpistole, die die Lösung nicht erklärt).
 
-Beobachtet: `route_dump -text`/`-play` zeichnet StaticHazard-Kacheln als `.` (Lücke in `tools/route/symbol.h`), `tile` meldet `HAZARD_ALT`. Der Wegplaner läuft auch über Todeskachel (36,51) und Gefahr (18,10). `reach` schützt nur den bewegten Grunt. Ein Steinduell kostet 16 von 20 Leben; was klappt: Wächter an seinem Posten aus Reichweite 4 locken, auf 5 zurück (sein Wurf geht vorbei), dann selbst werfen. Manche Gegner lassen ihre Pfütze erst nach Verzögerung fallen (Postenwächter 12, über 3 s).
+Anfang (bis Levelzeit 819850 ms): Labyrinth zum Megaphon (56,51) ROCK, Steinwächter 16 von (56,45) aus, Wurmloch (55,41), Taktbrücke zum Wurmloch (47,46), Spielzeuger, Schalter (50,9), Nordosten mit Wurmloch (45,42), GOOBER, Inseln (7,6), (24,6), (6,20), (24,21), blaues Wurmloch (14,27), Kistenraum mit JITB, Südteil mit Pogo gegen den Schaufelgegner 18, danach die befreiten Gruntz 20 bis 23 mit SUPERSPEED, CLUB, SHIELD und NERFGUN bis zu den Kontrollpunkten (31,27..29).
 
-Hinweis aus dem Hilfebuch (13,26): zwei gebackene Gruntz vor dem blauen Wurmloch.
+Ab dort:
 
-Die Teilroute (660 Zeilen) liegt unter `.local/work3544/l24/28_level24_teilroute.route` (nicht eingecheckt).
+1. Die Verfolger im Mittelteil einzeln oder zu zweit zum Kontrollpunkt (31..33,27..29) locken, die Keule erschlägt sie. Gegen den Keulengegner hält der Schild-Grunt durch.
+2. Die zwei Schwamm-Verteidiger je mit einem Schwammtreffer auf den Grill stoßen, einen im Gang (37,35..38), den anderen auf dem Rückweg zu seinem Posten.
+3. Megaphon (52,40) bringt die Zeitbombe, Megaphon (58,38) die Schaufel. Die Würfel in den Zeilen 21 bis 23 sprengen, die Löcher (53,21) und (53,22) zuschaufeln.
+4. Gelber Halteschalter (57,22): die Kugel trifft den grünen Schalter (57,30), die Pyramiden (42..44,18) fallen und bleiben unten.
+5. Kontrollpunkt (42..44,15..16), über die Takt-Fallen (42..44,9..12), Bombe auf (43,4) sprengt den Riesenfels (43,2), darunter liegen vier Lilaschalter.
+6. Blauer Halteschalter (39,15), über die Taktbrücken zur Goober (24,12), vier Pfützen saugen, den fünften Grunt auf (57,25) absetzen.
+7. Vier Gruntz auf die Lilaschalter (42,1), (44,1), (42,3), (44,3), der fünfte holt den Warpstein (54,29) und bringt ihn zum Fort.
+
+Beobachtet: Der Laufbefehl führt eigene Gruntz über den Grill, etwa von (39,34) nach (45,36); die Route setzt Zwischenziele.

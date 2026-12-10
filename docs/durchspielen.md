@@ -73,9 +73,9 @@ Das belegt "gewinnbar", nicht "so spielt man es": Die Wege enthalten Umwege und 
 
 ## Stand je Level
 
-28 von 36 Leveln haben eine Route, die sie gewinnt (Einzelläufe am 09.12.2026: Level 18, 22 und 26 direkt gestartet; der letzte volle Testlauf am 07.12.2026 zählte 24). Davon 26 am Stück vom Hauptmenü an (voller Lauf am 10.12.2026, Training 1 bis Level 22), Level 26 direkt gestartet. Ein direkter Start ist eine Hilfe im Sinn von Handbuch 30, weil die Level davor fehlen.
+29 von 36 Leveln haben eine Route, die sie gewinnt (Einzellauf Level 24 am 10.12.2026; Einzelläufe am 09.12.2026: Level 18, 22 und 26 direkt gestartet; der letzte volle Testlauf am 07.12.2026 zählte 24). Davon 26 am Stück vom Hauptmenü an (voller Lauf am 10.12.2026, Training 1 bis Level 22), Level 26 direkt gestartet. Ein direkter Start ist eine Hilfe im Sinn von Handbuch 30, weil die Level davor fehlen.
 
-Zu keinem offenen Level ist ein Fehler der Engine belegt. Die Level 24, 25 und 27 bis 32 haben noch keine Route. Die Gründe beschreiben, wo der Wegsucher oder die Fahrt nach Komplettlösung stehen blieb; ob dahinter ein Fehler steckt, ist damit nicht ausgeschlossen. Mehr je Level in [loesungsweg.md](loesungsweg.md).
+Zu keinem offenen Level ist ein Fehler der Engine belegt. Die Level 25 und 27 bis 32 haben noch keine Route. Die Gründe beschreiben, wo der Wegsucher oder die Fahrt nach Komplettlösung stehen blieb; ob dahinter ein Fehler steckt, ist damit nicht ausgeschlossen. Mehr je Level in [loesungsweg.md](loesungsweg.md).
 
 | Level | Stand | Route |
 |---|---|---|
@@ -106,7 +106,7 @@ Zu keinem offenen Level ist ein Fehler der Engine belegt. Die Level 24, 25 und 2
 | Level 21 | gewonnen | `25_level21.route` |
 | Level 22 | gewonnen (der Digger fällt per Schwammpistole ins Loch) | `26_level22.route` |
 | Level 23 | gewonnen | `27_level23.route` |
-| Level 24 | offen: Teilroute bis Levelzeit 819850 ms, Stand in [Level 21 bis 24](loesungsweg/level-21-24.md) | |
+| Level 24 | gewonnen, direkt gestartet geprüft | `28_level24.route` |
 | Level 25 | offen: Ein gebackener Grunt mit Dreirad (33,51). | |
 | Level 26 | gewonnen (Gauntletz-Gegner 18 lebt, bricht die Pilze zum Fort auf) | `30_level26.route` |
 | Level 27 | offen: Zeitpyramidenfeld mit beiden Gruntz geschafft und Rollkugel bis zum schwarzen Schalter (Anfang von Hand). Am Ende überlebt nur ein Grunt bis zum Kontrollpunkt (24,2)/(24,3), der Schwert und Quietschtier gleichzeitig verlangt. | |
