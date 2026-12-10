@@ -38,6 +38,7 @@ inline char symbol(const Game& g, TilePos p) {
     if (t & kTraitPain) return '*';
     if (t & kTraitCrumble) return '%';
     if (type.find("BRIDGE") != std::string::npos) return '=';
+    if (type.find("HAZARD") != std::string::npos) return '!';  // Takt-Fallen (StaticHazard): töten, solange sie auslösen
     if (t & kTraitSolid) return '#';
     if (t & kTraitNogo) return 'x';
     if (t & kTraitDig) return 'd';
