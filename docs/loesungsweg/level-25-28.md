@@ -34,15 +34,14 @@ Gefahrenzonen: Die zwei Regenwolken (20,58) und (14,65) laufen dasselbe Rechteck
 
 ## Level 27
 
-Offen. Aus Daten gelesen: Karte 42x42, 2 eigene Gruntz, 3 Gegner, Fort (3,23), Warpstein (7,23), Kontrollpunkte verlangen SQUEAKTOY, SWORD, 14 selbstschaltende Kacheln, Gefahren und Technik: RollingBall, StaticHazard, Teleporter.
+Gewonnen, nach https://gooroosgruntz.info/7MM3.html. Die Route steht in `31_level27.route` (Levelzeit 420 s, beide Gruntz überleben). Sie hängt an Wartezeiten mit 50 bis 100 ms Spielraum.
 
-Zeitpyramidenfeld mit beiden Gruntz geschafft und Rollkugel bis zum schwarzen Schalter (Anfang von Hand). Am Ende überlebt nur ein Grunt bis zum Kontrollpunkt (24,2)/(24,3), der Schwert und Quietschtier gleichzeitig verlangt.
+Aus Daten gelesen: Karte 42x42, 2 eigene Gruntz, 3 Gegner, Fort (3,23), Warpstein (7,23), Kontrollpunkte verlangen SQUEAKTOY, SWORD, 14 selbstschaltende Kacheln, Gefahren und Technik: RollingBall, StaticHazard, Teleporter.
 
-Komplettlösung, noch nicht nachgefahren: https://gooroosgruntz.info/7MM3.html
-
-Teilergebnisse aus der Agentenrunde 09.12.2026, ohne Original geprüft; "Verdacht" heißt: nicht gegen das Original gemessen.
-
-**Zwischenstand `base1.txt`** (132 Zeilen): Beide Gruntz leben, Grunt 1 (Schwert) auf der Megaphon-Insel (33,31), Grunt 2 (Gauntletz) in der Halle bei (24,2). Brücken in Zeile 37 und die Kugelbahnen in Zeile 13 und 16 haben 4000 ms Takt; die Bröckelkacheln (23,37), (29,37), (26..28,35), (28,34) taugen nur einmal. Die Pfeile (34,19..21) schieben nur von Osten in die Halle, zurück geht es nicht. Offen: Einmalschalter (37,4) im Osten, nur über (33,1) erreichbar, wo Felsen stehen, die nur der Gauntletz-Grunt bricht.
+- Wellenbrücken (23..25,35), (27,33), (26..30,32): je 2 s oben, Takt 10 s, eine Kachel je Sekunde versetzt. Auf den Bröckelkacheln (26,35), (27,35), (28,34) nur 400 ms warten.
+- Grunt 2 tritt 19,6 s später auf den gelben Halteschalter (35,37), sonst reicht das Fenster von 3,2 s am roten Halteschalter (33,20) nicht.
+- Grunt 1 trinkt die Zap Cola (34,1), nur so besiegen beide den Schwert-Gegner. Die Lösung lässt ihn mit dem Quietschtier am Leben, im Nachbau greift er nach rund 10 s wieder an (ob das Original anders ist, ist nicht gemessen).
+- Beobachtet: Liegt ein Gegenstand auf einem Schalter, drückt ein Grunt den Schalter beim Aufheben nicht.
 
 ## Level 28
 

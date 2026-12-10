@@ -73,9 +73,9 @@ Das belegt "gewinnbar", nicht "so spielt man es": Die Wege enthalten Umwege und 
 
 ## Stand je Level
 
-29 von 36 Leveln haben eine Route, die sie gewinnt (voller Testlauf am 10.12.2026). Davon 28 am Stück vom Hauptmenü an, Level 26 direkt gestartet. Ein direkter Start ist eine Hilfe im Sinn von Handbuch 30, weil die Level davor fehlen.
+30 von 36 Leveln haben eine Route, die sie gewinnt. Voller Testlauf am 10.12.2026: 29, davon 28 am Stück vom Hauptmenü an, Level 26 direkt gestartet; Level 27 seither im Einzellauf. Ein direkter Start ist eine Hilfe im Sinn von Handbuch 30, weil die Level davor fehlen.
 
-Zu keinem offenen Level ist ein Fehler der Engine belegt. Die Level 25 und 27 bis 32 haben noch keine Route. Die Gründe beschreiben, wo der Wegsucher oder die Fahrt nach Komplettlösung stehen blieb; ob dahinter ein Fehler steckt, ist damit nicht ausgeschlossen. Mehr je Level in [loesungsweg.md](loesungsweg.md).
+Zu keinem offenen Level ist ein Fehler der Engine belegt. Die Level 25 und 28 bis 32 haben noch keine Route. Die Gründe beschreiben, wo der Wegsucher oder die Fahrt nach Komplettlösung stehen blieb; ob dahinter ein Fehler steckt, ist damit nicht ausgeschlossen. Mehr je Level in [loesungsweg.md](loesungsweg.md).
 
 | Level | Stand | Route |
 |---|---|---|
@@ -109,7 +109,7 @@ Zu keinem offenen Level ist ein Fehler der Engine belegt. Die Level 25 und 27 bi
 | Level 24 | gewonnen, direkt gestartet geprüft | `28_level24.route` |
 | Level 25 | offen: Ein gebackener Grunt mit Dreirad (33,51). | |
 | Level 26 | gewonnen (Gauntletz-Gegner 18 lebt, bricht die Pilze zum Fort auf) | `30_level26.route` |
-| Level 27 | offen: Zeitpyramidenfeld mit beiden Gruntz geschafft und Rollkugel bis zum schwarzen Schalter (Anfang von Hand). Am Ende überlebt nur ein Grunt bis zum Kontrollpunkt (24,2)/(24,3), der Schwert und Quietschtier gleichzeitig verlangt. | |
+| Level 27 | gewonnen, direkt gestartet geprüft | `31_level27.route` |
 | Level 28 | offen: Zwei Gruntz getrennt gestartet, einer mit Gauntletz. 70 Rollkugeln und Gefahren, Zauberstab. Der Wegsucher findet kein Timing. | |
 | Level 29 | offen: Start mit Schwammpistole: laut Hilfebuch 77,64 stößt man damit eigene Gruntz weiter (schießen, dann den zweiten Grunt in die Bahn schicken). Dieses Zusammenspiel kennt der Wegsucher nicht. In der Engine nicht geprüft. | |
 | Level 30 | offen: Drei Gruntz im Nordosten, einer mit Gauntletz und Lauflernhilfe. | |
