@@ -66,6 +66,10 @@ Das belegt "gewinnbar", nicht "so spielt man es": Die Wege enthalten Umwege und 
 - Offen, beim Fahren beobachtet: Der Laufbefehl führt eigene Gruntz auch über Todeskacheln und Löcher, wenn das der kürzeste Weg ist (`Game::Impl::passable` sperrt sie nur für Computer-Gruntz), etwa Level 18 bei (47,22) oder Level 19 bei (18,21). Ob das Original so läuft, ist nicht geprüft. Die Routen setzen deshalb Zwischenziele.
 - Offen, einmal beobachtet und nicht untersucht: In Level 21 verschwand ein eigener Grunt auf (42,53), als ein zweiter über die Pfeile dorthin geschoben wurde.
 - Geprüft: Die Unverwundbarkeit hält 20 s wie `InvulnerabilityTime` in ATTRIBUTEZ, `struck_for_damage` lässt den Schaden dabei aus.
+- Behoben (Karte 3584): `Game::Impl::slide` stieß nur stehende Gruntz. Jetzt trifft ein Stoß auch mitten im Schritt, bei einem Grunt, den ein Pfeil gerade schiebt, vom Pfeil aus. Beleg: Hilfebuch Level 29 bei (77,64) und die Lage am Start (Pfeil nach unten bei (75,61), der Schuss soll den Grunt darüber hinweg stoßen). Dass auch ein gewöhnlicher Schritt gestoßen wird (von der Zielkachel aus), stützt sich nur auf Dizgruntled. Der Anfang von Level 29 selbst ist nicht nachgefahren. Test `tool_nerfgun_knocks_moving_grunt`.
+- Offen, beobachtet und nicht am Original geprüft: Steht ein Grunt auf einem Zeitschalter, der wieder aufgesprungen ist, und bekommt er dann einen Laufbefehl, wird der Schalter im selben Augenblick erneut ausgelöst, ohne dass er ihn neu betritt.
+- Wegsucher: `-play` kennt auf dem Agenten-Branch `worktree-agent-af545e3f4a968b8f1` (3742273) das Verb `try LO HI STEP ... endtry` (probiert Wartezeiten durch, nützlich für Kugeltakte); nicht übernommen.
+- Fahrer: `walk` meldet auch Erfolg, wenn gegen Einbahn-Pfeile kein Weg besteht (der Grunt steht dann einfach); die Routen setzen Zwischenziele.
 
 ## Stand je Level
 
@@ -96,13 +100,13 @@ Zu keinem offenen Level ist ein Fehler der Engine belegt. Die Level 24, 25 und 2
 | Level 15 | gewonnen | `19_level15.route` |
 | Level 16 | gewonnen | `20_level16.route` |
 | Level 17 | gewonnen | `21_level17.route` |
-| Level 18 | gewonnen (Wingz fliegen einen Umweg über den Kartenrand, siehe [loesungsweg-19-32.md](loesungsweg-19-32.md)) | `22_level18.route` |
+| Level 18 | gewonnen (Wingz fliegen einen Umweg über den Kartenrand, siehe [Level 17 bis 20](loesungsweg/level-17-20.md)) | `22_level18.route` |
 | Level 19 | gewonnen, direkt gestartet | `23_level19.route` |
 | Level 20 | gewonnen | `24_level20.route` |
 | Level 21 | gewonnen | `25_level21.route` |
 | Level 22 | gewonnen (der Digger fällt per Schwammpistole ins Loch) | `26_level22.route` |
 | Level 23 | gewonnen | `27_level23.route` |
-| Level 24 | offen: Teilroute bis Levelzeit 819850 ms, Stand in [loesungsweg-19-32.md](loesungsweg-19-32.md) | |
+| Level 24 | offen: Teilroute bis Levelzeit 819850 ms, Stand in [Level 21 bis 24](loesungsweg/level-21-24.md) | |
 | Level 25 | offen: Ein gebackener Grunt mit Dreirad (33,51). | |
 | Level 26 | gewonnen (Gauntletz-Gegner 18 lebt, bricht die Pilze zum Fort auf) | `30_level26.route` |
 | Level 27 | offen: Zeitpyramidenfeld mit beiden Gruntz geschafft und Rollkugel bis zum schwarzen Schalter (Anfang von Hand). Am Ende überlebt nur ein Grunt bis zum Kontrollpunkt (24,2)/(24,3), der Schwert und Quietschtier gleichzeitig verlangt. | |
@@ -111,10 +115,6 @@ Zu keinem offenen Level ist ein Fehler der Engine belegt. Die Level 24, 25 und 2
 | Level 30 | offen: Drei Gruntz im Nordosten, einer mit Gauntletz und Lauflernhilfe. | |
 | Level 31 | offen: Bis zu fünf Gruntz verteilt, Schwerkraftstiefel und Gauntletz. Karte 80 mal 80. | |
 | Level 32 | offen: Start mit fünf Gruntz, nur wenige Zustände: Gefahren im Takt (89). | |
-
-## Zusammenführung 07.12.2026
-
-Stand nach der Zusammenführung: 19 von 36 Leveln, Training 1 bis Level 14 in einem Lauf ab dem Hauptmenü, Level 20 einzeln gestartet. Der Stand danach steht oben. Notizen zu den Leveln 19 bis 32 in `docs/loesungsweg-19-32.md`.
 
 ## Schaufenster (`-showcase`, Handbuch 31)
 
