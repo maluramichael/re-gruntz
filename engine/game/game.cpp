@@ -1218,7 +1218,12 @@ struct Game::Impl {
 
     // ---- Kachel unter dem Grunt (TileController.checkTile, checkTileDeath) ----
     bool check_tile(Grunt& g) {
-        if (check_tile_death(g)) return true;
+        if (check_tile_death(g)) {
+            // Tipps (Teleporterz): Liegt der Auslöser unter einem Loch, löst ihn auch ein Grunt aus, der hineinfällt
+            // (Level 17 und 32; vermutet, dass das Original ihn vor dem Tod prüft).
+            if (traits_at(g.tile) & kTraitHole) fire_wormhole_trigger(g, g.tile);
+            return true;
+        }
         const TilePos p = g.tile;
         for (ItemObj& it : items) {
             if (!it.present || it.hidden || it.tile != p) continue;
@@ -2178,6 +2183,18 @@ struct Game::Impl {
         schedule_grunt(g, kTeleportTime - kTeleportSquash, TaskKind::FinishEntrance);
     }
     // TileController.checkTile für Wurmloch und geheimen Auslöser. true, wenn der Grunt teleportiert wird.
+    // Geheimer Teleporter-Auslöser (SecretTeleporterTrigger): der erste Grunt auf der Kachel öffnet das Wurmloch.
+    void fire_wormhole_trigger(Grunt& g, TilePos p) {
+        for (size_t i = 0; i < wormhole_triggers.size(); ++i)
+            if (wormhole_triggers[i].tile == p) {
+                const WormholeTriggerObj t = wormhole_triggers[i];
+                wormhole_triggers.erase(wormhole_triggers.begin() + std::ptrdiff_t(i));
+                if (g.team == 0) found_secret_teleporter = true;  // gefunden = ausgelöst (vermutet)
+                spawn_wormhole(t.enter, t.target, "Red", false, t.duration, &t.exit);
+                voice(g, "VOICES/SECRETSPOT/SECRETSPOT", {"A", "B", "C", "D", "E", "F", "G"});
+                break;
+            }
+    }
     bool check_wormholes(Grunt& g, TilePos p) {
         for (size_t i = 0; i < secret_levels.size(); ++i) {
             const SecretLevelObj& s = secret_levels[i];
@@ -2191,15 +2208,7 @@ struct Game::Impl {
             secret_levels.erase(secret_levels.begin() + std::ptrdiff_t(i));
             break;
         }
-        for (size_t i = 0; i < wormhole_triggers.size(); ++i)
-            if (wormhole_triggers[i].tile == p) {
-                const WormholeTriggerObj t = wormhole_triggers[i];
-                wormhole_triggers.erase(wormhole_triggers.begin() + std::ptrdiff_t(i));
-                if (g.team == 0) found_secret_teleporter = true;  // gefunden = ausgelöst (vermutet)
-                spawn_wormhole(t.enter, t.target, "Red", false, t.duration, &t.exit);
-                voice(g, "VOICES/SECRETSPOT/SECRETSPOT", {"A", "B", "C", "D", "E", "F", "G"});
-                break;
-            }
+        fire_wormhole_trigger(g, p);
         for (const WormholeObj& wh : wormholes)
             if (wh.tile == p && !wh.ephemeral && wh.state == 1) {
                 const int32_t id = wh.id;

@@ -68,6 +68,26 @@ GRUNTZ_TEST_DATA(feature_secret_teleporter) {
     check(t2 >= 0, "rotes Wurmloch bei (6,6) führt nach (12,3)");
 }
 
+// Objects | Secret teleporters: Liegt der Auslöser unter einem Loch, öffnet ihn auch der Grunt, der hineinfällt
+// (Tipps, Teleporterz; Level 17 und 32).
+GRUNTZ_TEST_DATA(feature_secret_teleporter_under_hole) {
+    Mini m(game_dir, 16, 10);
+    m.grunt(2, 6);
+    m.set(3, 6, "HOLE");
+    WwdObject& t = m.add("SecretTeleporterTrigger", 3, 6);
+    t.score = 6;
+    t.points = 6;
+    t.speed_x = 12;
+    t.speed_y = 3;
+    m.start();
+    const int32_t g = m.ready(2, 6);
+    m.game.take_events();
+    m.game.place_grunt(g, TilePos{3, 6}, true);
+    bool voice = false;
+    for (const GameEvent& e : m.game.take_events()) voice |= e.sound.find("SECRETSPOT") != std::string::npos;
+    check(voice, "ein Grunt im Loch löst den Auslöser aus (Stimme SECRETSPOT)");
+}
+
 // Objects | Static hazards (StaticHazardController): bricht nach points ms aus, tötet von 250 bis 650 ms auf der
 // eigenen Kachel (Gebiet ohne eigene Werte: SINK), ruht damage + 500 ms; ein Grunt eine Kachel daneben überlebt.
 GRUNTZ_TEST_DATA(feature_static_hazard) {
