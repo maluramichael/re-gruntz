@@ -476,6 +476,20 @@ GRUNTZ_TEST(feature_spotlight_blend) {
     check(s.pixels()[0] == rgb(255, 255, 234), "oben bei 255 begrenzt");
 }
 
+// Regenwolke (Gruntz.exe FUN_0054f5f0, Farbe 0x202020): Stufe 10 lässt vom 4-Bit-Anteil ein Drittel und hebt um 21.
+GRUNTZ_TEST(feature_rain_cloud_shade) {
+    PidImage img;
+    img.width = 2;
+    img.height = 1;
+    img.pixels = {168, 168};
+    img.opaque = {1, 0};
+    Surface s(2, 1);
+    s.clear(rgb(57, 146, 16));
+    s.blit(Sprite::from_darken(img), 0, 0);
+    check(s.pixels()[0] == rgb(37, 69, 21), "Stufe 10 auf (57,146,16)");
+    check(s.pixels()[1] == rgb(57, 146, 16), "durchsichtig: Grund bleibt");
+}
+
 // Items | Coins (PickupController: Münze zählt für den Bootybildschirm; LevelTotals zählt sichtbare und verdeckte)
 GRUNTZ_TEST_DATA(feature_coins) {
     Mini m(game_dir);

@@ -66,6 +66,8 @@ const Sprite* SpriteCache::image(const std::string& pid_path, const std::string&
             }
             if (tint == "brighten") {
                 sprite = std::make_unique<Sprite>(Sprite::from_brighten(img));
+            } else if (tint == "darken") {
+                sprite = std::make_unique<Sprite>(Sprite::from_darken(img));
             } else if (tint.size() == 7 && tint[0] == '#') {
                 const uint32_t c = uint32_t(std::strtoul(tint.c_str() + 1, nullptr, 16));
                 sprite = std::make_unique<Sprite>(Sprite::from_light(img, c));

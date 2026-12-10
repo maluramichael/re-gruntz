@@ -18,6 +18,7 @@ struct Sprite {
     std::vector<uint8_t> opaque;
     std::vector<uint8_t> alpha;  // leer: deckend nach opaque; sonst Deckkraft je Pixel (Lichtbilder, from_light)
     bool brighten = false;       // Scheinwerfer (from_brighten): alpha ist der Farbindex, blit hellt den Grund auf
+    bool darken = false;         // Regenwolke (from_darken): ebenso, blit dunkelt den Grund ab
 
     // Nutzt die eingebettete Palette des Bilds, sonst fallback. remap (optional, 256 Einträge)
     // ersetzt Farbindizes vor dem Nachschlagen (für Teamfarben).
@@ -27,6 +28,8 @@ struct Sprite {
     static Sprite from_light(const PidImage& img, uint32_t color);
     // Scheinwerfer wie in Gruntz.exe (Zeichenmodus 7 mit der Aufhelltabelle, FUN_0054f360, Karte 3538).
     static Sprite from_brighten(const PidImage& img);
+    // Regenwolke wie in Gruntz.exe: Zeichenmodus 7 mit der Tabelle der Farbe 0x202020 (FUN_0054f5f0).
+    static Sprite from_darken(const PidImage& img);
 };
 
 // Bildspeicher in 32 Bit, in den die Szene per Software gezeichnet wird. Gruntz zeichnet im Original

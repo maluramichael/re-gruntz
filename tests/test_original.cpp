@@ -40,6 +40,9 @@ constexpr int kCursorBoxX = 552, kCursorBoxY = 52, kCursorBox = 40;
 // Der blinkende Hinweis "Click a mouse button ..." des Originals: Bilder mit so viel mehr Gelb als das ruhigste Bild
 // zählen nicht, weder als Vergleichsbild noch für die Maske.
 constexpr int kPromptExtraYellow = 2500;
+// So lange laufen in der Engine Hintergrund und Wolken durch alle Phasen (das Muster der Ebene "Back" wiederholt sich
+// nach 256 Pixeln bei rund 16 Pixeln je Sekunde).
+constexpr int kPhaseSpanMs = 20000;
 
 using Image = std::vector<uint32_t>;  // 0x00RRGGBB, 640x480
 
@@ -95,6 +98,51 @@ Verdict compare(const std::vector<const Image*>& frames, const Image& engine) {
     v.masked = double(kPixels - compared) / kPixels;
     v.same = compared ? double(same) / compared : 0;
     return v;
+}
+
+bool in_cursor_box(int p) {
+    const int x = p % kW, y = p / kW;
+    return x >= kCursorBoxX && x < kCursorBoxX + kCursorBox && y >= kCursorBoxY && y < kCursorBoxY + kCursorBox;
+}
+
+// Wandernde Flächen im selben Zeitpunkt vergleichen statt ausblenden: Zu jeder Aufnahme sucht die Engine das eigene
+// Bild (next liefert eins nach dem anderen), das auf den ausgeblendeten Pixeln am besten passt. Ein Pixel zählt wieder
+// mit, und zwar als gleich, nur wenn es in JEDER Aufnahme zu deren Bild passt; sonst bleibt es ausgeblendet. Die
+// Maske wird so nur kleiner, Pixel außerhalb der Maske werden weiter am Startbild gemessen.
+template <class Next>
+void match_moving(const std::vector<const Image*>& frames, int count, Next next, Verdict& v) {
+    std::vector<int> hidden;
+    for (int p = 0; p < kPixels; ++p)
+        if (v.mask[p] && !in_cursor_box(p)) hidden.push_back(p);
+    std::vector<size_t> best(frames.size(), hidden.size() + 1);
+    std::vector<std::vector<uint8_t>> hit(frames.size());
+    std::vector<uint8_t> now(hidden.size());
+    for (int n = 0; n < count; ++n) {
+        const Image engine = next();
+        for (size_t k = 0; k < frames.size(); ++k) {
+            size_t wrong = 0;
+    for (size_t i = 0; i < hidden.size(); ++i) {
+                now[i] = same_pixel(round565(engine[hidden[i]]), (*frames[k])[hidden[i]]);
+                wrong += !now[i];
+            }
+            if (wrong < best[k]) {
+                best[k] = wrong;
+                hit[k] = now;
+            }
+        }
+    }
+    for (size_t i = 0; i < hidden.size(); ++i) {
+        bool all = true;
+        for (const auto& h : hit) all = all && !h.empty() && h[i];
+        if (all) v.mask[hidden[i]] = 0;
+    }
+    int compared = 0, same = 0;
+    for (int p = 0; p < kPixels; ++p) {
+        compared += !v.mask[p];
+        same += !v.mask[p] && !v.bad[p];
+    }
+    v.masked = double(kPixels - compared) / kPixels;
+    v.same = compared ? double(same) / compared : 0;
 }
 
 bool read_bmp(const std::string& path, Image& out) {
@@ -317,6 +365,14 @@ GRUNTZ_TEST(original_compare_rules) {
     check(compare({&grey, &moving}, grey).ok(), "10 % Animation darf ausgeblendet werden");
     for (int p = 0; p < kPixels / 5; ++p) moving[p] = 0;
     check(!compare({&grey, &moving}, grey).ok(), "mehr als 15 % ausgeblendet zählt nicht");
+    // Wandernde Fläche: Zeigt die Engine zu jeder Aufnahme ein passendes Bild, zählt sie wieder mit.
+    Verdict w = compare({&grey, &moving}, grey);
+    int n = 0;
+    match_moving({&grey, &moving}, 2, [&] { return n++ == 0 ? grey : moving; }, w);
+    check(w.ok(), "im selben Zeitpunkt getroffene Pixel sind nicht mehr ausgeblendet");
+    Verdict still_hidden = compare({&grey, &moving}, grey);
+    match_moving({&grey, &moving}, 1, [&] { return grey; }, still_hidden);
+    check(!still_hidden.ok(), "was die Engine nur in einer Aufnahme trifft, bleibt ausgeblendet");
 }
 
 GRUNTZ_TEST_ORIGINAL(original_level_start) {
@@ -361,7 +417,7 @@ GRUNTZ_TEST_ORIGINAL(original_level_start) {
         s.start_level(test::original_level_path(i));
         run(s, 3 * kStepMs);
         const Image engine = draw(s);
-        const Verdict v = compare(still, engine);
+        Verdict v = compare(still, engine);
 
         LevelSound mine;
         mine.intro = path_hash(data, sink.intro);
@@ -375,13 +431,24 @@ GRUNTZ_TEST_ORIGINAL(original_level_start) {
         for (const uint64_t h : mine.loops)
             if (!orig.loops.count(h)) why += " Dauergeräusch zu viel: " + name(h) + ";";
 
-        image_equal += v.ok();
-        sound_equal += why.empty();
-        equal += v.ok() && why.empty();
         std::string shot = ref;
         shot.append("/vergleich/").append(key);
         if (images) save_comparison(shot + ".bmp", *still.front(), engine, v);
         const double idle = hidden_but_still(s, engine, v);
+        if (v.masked > kMaxMasked) {
+            // Wandernder Hintergrund oder Wolkenschatten: die Phase suchen, die jede Aufnahme zeigt.
+            Session moving(data, kW, kH, nullptr);
+            moving.start_level(test::original_level_path(i));
+            match_moving(still, kPhaseSpanMs / kStepMs,
+                         [&] {
+                             run(moving, kStepMs);
+                             return draw(moving);
+                         },
+                         v);
+        }
+        image_equal += v.ok();
+        sound_equal += why.empty();
+        equal += v.ok() && why.empty();
         std::printf("     %s: Bild %s (ausgeblendet %s, davon in der Engine still %s) %s, Ton %s\n", key.c_str(),
                     percent(v.same).c_str(), percent(v.masked).c_str(), percent(idle).c_str(),
                     v.ok() ? "gleich" : "ABWEICHEND", why.empty() ? "gleich" : ("ABWEICHEND:" + why).c_str());

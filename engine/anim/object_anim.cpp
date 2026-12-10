@@ -221,11 +221,11 @@ std::vector<ObjectVisual> visuals_at_anchor(const WwdLevel& level, const WwdObje
         v.color = "brighten";
         out.push_back(v);
     } else if (logic == "RainCloud") {
-        // Dizgruntled views/RainCloudView.ts: Lichtbild in Schwarz (Schatten der Wolke). Zieht dort über Wegpunkte,
+        // Schatten der Wolke, abgedunkelt wie in Gruntz.exe (Sprite::from_darken). Zieht im Spiel über Wegpunkte,
         // hier steht es am Start (Bewegung: Karte 3260).
         ObjectVisual v = still("AREA7/IMAGEZ/RAINCLOUD", o);
         v.still_frame = 1;
-        v.color = "#000000";
+        v.color = "darken";
         out.push_back(v);
     } else {
         // EyeCandy, CheckpointTrigger (Fahne erst bei Erreichen animiert) und alles Übrige: Standbild.

@@ -4410,7 +4410,7 @@ struct Game::Impl {
                 }
                 schedule(uint32_t(m.rotate_rate), Task{TaskKind::UfoRotate, int32_t(i), 0, {}, 0});
             } else {
-                replace_visual(m.wwd_index, m.visual, x, y, "AREA7/IMAGEZ/RAINCLOUD", "", "#000000", 1);
+                replace_visual(m.wwd_index, m.visual, x, y, "AREA7/IMAGEZ/RAINCLOUD", "", "darken", 1);
             }
             mover_tick(i);
         }

@@ -54,7 +54,24 @@ Sprite Sprite::from_brighten(const PidImage& img) {
     return s;
 }
 
+Sprite Sprite::from_darken(const PidImage& img) {
+    Sprite s = from_brighten(img);
+    s.brighten = false;
+    s.darken = true;
+    return s;
+}
+
 namespace {
+// Gruntz.exe: Grund je Farbanteil auf 4 Bit, davon (15 - Stufe) / 15, dazu Stufe * 32 / 15 (Farbe 0x202020).
+uint32_t darkened(uint32_t c, uint32_t level) {
+    uint32_t out = 0;
+    for (int shift = 0; shift <= 16; shift += 8) {
+        const uint32_t step = ((c >> shift) & 0xff) >> 4;
+        out |= (step * (15 - level) / 15 * 16 + level * 32 / 15) << shift;
+    }
+    return out;
+}
+
 // Gruntz.exe: Grund je Farbanteil auf 4 Bit (Mitte des Schritts), mal 1 + 2 * (16 * Stufe) / 255, höchstens 255.
 uint32_t brightened(uint32_t c, uint32_t level) {
     uint32_t out = 0;
@@ -93,6 +110,10 @@ void Surface::blit(const Sprite& s, int x, int y, bool mirror) {
             if (!s.opaque[i]) continue;
             if (s.brighten) {
                 dst[xx] = brightened(dst[xx], s.alpha[i] / 16u);
+                continue;
+            }
+            if (s.darken) {
+                dst[xx] = darkened(dst[xx], s.alpha[i] / 16u);
                 continue;
             }
             if (s.alpha.empty()) {

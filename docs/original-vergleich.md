@@ -129,6 +129,13 @@ GRUNTZ_BACKGROUND=1 GRUNTZ_ORIGINAL_BILDER=1 .local/bin/gruntz_test.exe .local/g
 
 Aufnehmen (nur lokal, Spielmaterial): `pwsh -File .local/orig-run/tools/aufnehmen.ps1 [-Level T1,13]`. Läufe nacheinander, nie gleichzeitig mit den Tests der Engine.
 
+## Stand 10.12.2026: 36 von 36
+
+Startbild und Ton in allen 36 Leveln gleich. Zwei Änderungen gegenüber dem Stand vom 07.12.2026 darunter:
+
+- **Wandernde Flächen im selben Zeitpunkt.** Wo mehr als 15 % ausgeblendet wären, sucht der Test zu jeder Aufnahme das Bild der Engine (bis 20 s nach Levelstart), das auf den ausgeblendeten Pixeln am besten passt. Ein Pixel zählt nur dann wieder mit, wenn es in jeder Aufnahme passt. Die Maske wird so nur kleiner, Pixel außerhalb der Maske werden weiter am Startbild gemessen. Die Zeitpunkte der Aufnahmen werden einzeln gesucht, nicht auf ihre Reihenfolge geprüft. Damit zählen 15, 17 und 18 (ausgeblendet 1,1 bis 4,6 %).
+- **Schatten der Regenwolke** (Level 28). Das Original dunkelt den Grund ab (statisch gelesen: Zeichenmodus 7 mit der Tabelle aus `FUN_0054f5f0` für die Farbe 0x202020): je Farbanteil auf 4 Bit, davon `(15 - Stufe) / 15`, mal 16, dazu `Stufe * 32 / 15`, mit Stufe = Farbindex des Lichtbilds / 16. Die Engine legte Schwarz darüber, an derselben Stelle (16,56,0) statt (33,65,16). Jetzt passen 28 mit 99,85 % bei 9,3 % ausgeblendet.
+
 ## Stand 07.12.2026: 32 von 36
 
 Startbild gleich in 32, Ton gleich in 36 Leveln. Alle 36 Aufnahmen mit erstem Bild 1,0000 gegen das Titelbild, ohne Verstoß des Wächters. Sie liefen bei schlafendem Bildschirm (dgVoodoo rechnet mit WARP auf der CPU).
@@ -150,16 +157,9 @@ Beim ersten Vergleich waren es 8 von 36. Behoben, je mit Test:
 
 Das vierte Warpstein-Teil ist beim Levelstart nie zu sehen, seine Lage ist ungeprüft.
 
-### Offen
+### Damals offen
 
-| Ursache | Level | Zahlen |
-|---|---|---|
-| Nur das Verfahren: Der ziehende Hintergrund bedeckt mehr als 15 % des Bilds. Von den übrigen Pixeln stimmen 99,99, 99,93 und 100 % | 15, 17, 18 | 16,7, 19,2 und 17,9 % ausgeblendet |
-| Nur das Verfahren: Ziehende Wolkenschatten bedecken mehr als 15 % des Bilds. Die Engine bewegt sie gleich (rund 60 Pixel je Sekunde), 99,85 % der übrigen Pixel stimmen | 28 | 21,3 % ausgeblendet |
-
-Daneben gesehen, an der Zahl ändert es nichts: Die Scheinwerfer in 17 waren im Original dunkler und satter als in der Engine. Behoben mit Karte 3538 (Abschnitt Mischfarbe der Scheinwerfer).
-
-Mit den jetzigen Regeln sind höchstens 32 von 36 erreichbar, und die sind erreicht: Die Maske kommt aus den Bildern des Originals, 15, 17, 18 und 28 bleiben also über 15 %, auch bei richtiger Engine. Möglich wäre, wandernde Flächen im selben Zeitpunkt zu vergleichen statt auszublenden; das wäre strenger, nicht lockerer, und ist offen.
+15, 17 und 18 (ziehender Hintergrund) und 28 (ziehende Wolkenschatten) lagen über der Grenze von 15 % ausgeblendet. Gelöst, siehe Stand oben.
 
 ## Lage der Objekte (Karte 3529)
 
@@ -183,7 +183,7 @@ Gemessen an den Aufnahmen von 17 (Schwerpunkt des Lichts in 15 Bildern über 13 
 
 Das Original legt keine Farbe über den Grund, es hellt ihn auf (statisch gelesen): Zeichenmodus 7 (`FUN_0054a4e0`) nimmt je Pixel die Stufe `Farbindex des Lichtbilds / 16` und schlägt den Grund in einer Tabelle nach. Für `powerup` 0, also jeden Scheinwerfer der Kampagne und die zwei Lichter des UFOs (`FUN_004b4a80`), rechnet sie je Farbanteil `min((Anteil auf 4 Bit * 16 + 8) * (1 + 2 * 16 * Stufe / 255), 255)` (`FUN_0054f360`, Aufbau in `FUN_0049d9f0`). Geprüft an den Aufnahmen von 17: Unter beiden Lichtern sind alle 1492 Pixel nach der Rundung auf RGB565 gleich, mit der alten Überblendung (`#FF6666`, 60 %, aus Dizgruntled) lagen 6 bis 10 % innerhalb von 8 Stufen. Die Lichter liegen über allem (z 850000, Gruntz bei y + 100000). UFO-Lichter nicht aufgenommen.
 
-Dieselbe Funktion baut farbige Tabellen für andere `powerup`-Werte und eine dunkle, mit der die Regenwolke gezeichnet wird. Die farbigen kommen in der Kampagne nicht vor; die Regenwolke der Engine ist unverändert (schwarzes Lichtbild, nicht verglichen).
+Dieselbe Funktion baut farbige Tabellen für andere `powerup`-Werte und eine dunkle, mit der die Regenwolke gezeichnet wird (seit dem 10.12.2026 nachgebaut, siehe Stand oben). Die farbigen kommen in der Kampagne nicht vor.
 
 ## Die Ebene "Back" (Karte 3527)
 
