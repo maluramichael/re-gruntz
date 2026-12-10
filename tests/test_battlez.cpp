@@ -450,15 +450,50 @@ GRUNTZ_TEST_DATA(ui_battlez_page) {
     }
 }
 
+namespace {
+using Neighbour = std::pair<int32_t, TilePos>;
+
+// Stellt bis zu vier weitere Gruntz des Teams 0 nahe um den Zaubernden (Test, nicht der Durchlauf).
+std::vector<Neighbour> gather_neighbours(Game& game, int32_t caster, TilePos at) {
+    static const int dx[] = {1, -1, 0, 0, 1, 1, -1, -1}, dy[] = {0, 0, 1, -1, 1, -1, 1, -1};
+    std::vector<Neighbour> near;
+    for (const GruntInfo& g : game.grunts()) {
+        if (g.team != 0 || g.id == caster || !g.alive || near.size() >= 4) continue;
+        bool placed = false;
+        for (int d = 1; d < 6 && !placed; ++d)
+            for (int k = 0; k < 8 && !placed; ++k) {
+                const TilePos p{at.x + dx[k] * d, at.y + dy[k] * d};
+                placed = game.place_grunt(g.id, p);
+                if (placed) near.push_back({g.id, p});
+            }
+    }
+    return near;
+}
+
+struct SpellEffects {
+    bool toys = false, teleported = false;
+};
+
+// Was ein Zauber mit den Nahen gemacht hat: spielen sie mit einem Spielzeug, stehen sie weit weg.
+void note_effects(const Game& game, const std::vector<Neighbour>& near, SpellEffects& fx) {
+    for (const GruntInfo& g : game.grunts())
+        for (const Neighbour& n : near) {
+            if (g.id != n.first || !g.alive) continue;
+            if (g.action == GruntAction::Play) fx.toys = true;
+            if (std::max(std::abs(g.tile.x - n.second.x), std::abs(g.tile.y - n.second.y)) > 12) fx.teleported = true;
+        }
+}
+}  // namespace
+
 // Rules | Battlez: Stab und Rolle wirken einen zufälligen Zauber, darunter Random Toyz (Nahe spielen mit einem
 // Spielzeug) und Teleport (Nahe landen weit weg). Spielhilfe "Spellz": "In a Battlez game, Magic Wandz will cast
 // totally random Spellz". Jeder Versuch lädt die Karte neu und lässt vor dem Zauber etwas anders lange laufen, damit
 // die Zufallsfolge eine andere ist.
 GRUNTZ_TEST_DATA(rules_battlez_random_spells) {
     const GameData data(game_dir);
-    bool toys = false, teleported = false;
+    SpellEffects fx;
     int casts = 0;
-    for (int attempt = 0; attempt < 40 && !(toys && teleported); ++attempt) {
+    for (int attempt = 0; attempt < 40 && !(fx.toys && fx.teleported); ++attempt) {
         Battle b(data);
         const int32_t caster = b.any_grunt(0);
         if (caster == 0 || !b.game.give_tool(caster, "WAND")) continue;
@@ -466,33 +501,14 @@ GRUNTZ_TEST_DATA(rules_battlez_random_spells) {
         TilePos at{-1, -1};
         for (const GruntInfo& g : b.game.grunts())
             if (g.id == caster) at = g.tile;
-        std::vector<std::pair<int32_t, TilePos>> near;
-        for (const GruntInfo& g : b.game.grunts()) {
-            if (g.team != 0 || g.id == caster || !g.alive || near.size() >= 4) continue;
-            for (int d = 1; d < 6; ++d)
-                for (int k = 0; k < 8; ++k) {
-                    static const int dx[] = {1, -1, 0, 0, 1, 1, -1, -1}, dy[] = {0, 0, 1, -1, 1, -1, 1, -1};
-                    const TilePos p{at.x + dx[k] * d, at.y + dy[k] * d};
-                    if (b.game.place_grunt(g.id, p)) {
-                        near.push_back({g.id, p});
-                        d = 6;
-                        break;
-                    }
-                }
-        }
+        const std::vector<Neighbour> near = gather_neighbours(b.game, caster, at);
         b.game.select(caster);
         if (near.empty() || !b.game.command_cast()) continue;
         ++casts;
         run_ms(b.game, 1500);
-        for (const GruntInfo& g : b.game.grunts())
-            for (const auto& n : near)
-                if (g.id == n.first && g.alive) {
-                    if (g.action == GruntAction::Play) toys = true;
-                    if (std::max(std::abs(g.tile.x - n.second.x), std::abs(g.tile.y - n.second.y)) > 12)
-                        teleported = true;
-                }
+        note_effects(b.game, near, fx);
     }
     check(casts > 0, "Zauber gewirkt (" + std::to_string(casts) + ")");
-    check(toys, "ein Zauber lässt Nahe mit einem Spielzeug spielen (Random Toyz)");
-    check(teleported, "ein Zauber setzt Nahe weit weg (Teleport)");
+    check(fx.toys, "ein Zauber lässt Nahe mit einem Spielzeug spielen (Random Toyz)");
+    check(fx.teleported, "ein Zauber setzt Nahe weit weg (Teleport)");
 }

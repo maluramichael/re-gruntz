@@ -82,7 +82,8 @@ GRUNTZ_TEST_DATA(feature_secret_teleporter_under_hole) {
     m.start();
     const int32_t g = m.ready(2, 6);
     m.game.take_events();
-    m.game.place_grunt(g, TilePos{3, 6}, true);
+    const bool arrive = true;  // die Kachel prüfen, als wäre er hingelaufen
+    m.game.place_grunt(g, TilePos{3, 6}, arrive);
     bool voice = false;
     for (const GameEvent& e : m.game.take_events()) voice |= e.sound.find("SECRETSPOT") != std::string::npos;
     check(voice, "ein Grunt im Loch löst den Auslöser aus (Stimme SECRETSPOT)");
