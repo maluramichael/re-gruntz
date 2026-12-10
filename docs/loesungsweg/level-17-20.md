@@ -29,7 +29,7 @@ Abweichung von der Komplettlösung (Annahme: im Original geht der Weg über den 
 
 Aus Daten gelesen: Karte 48x48, 1 eigene Gruntz, 15 Gegner, Fort (44,44), Warpstein (36,43), Kontrollpunkte verlangen GAUNTLETZ, Gefahren und Technik: RollingBall, SpotLight, StaticHazard.
 
-Gewonnen mit `23_level19.route`, nach https://gooroosgruntz.info/5HR3.html, direkt gestartet. Münzen und Geheimnisse ausgelassen. Der Befehl `read G` liest eine Schriftrolle so wie der Klick auf ihr Symbol in den Action Optionz. Die Gruntz tragen beim direkten Start nicht zwingend die Nummer 1: in Level 19 ist der Startgrunt Nummer 4.
+Gewonnen mit `23_level19.route`, nach https://gooroosgruntz.info/5HR3.html, direkt gestartet. Münzen und Geheimnisse ausgelassen. Die Auferstehungs- und die Einfrierrolle liest der Befehl `read`: `read G` liest eine Schriftrolle so wie der Klick auf ihr Symbol in den Action Optionz. Die Gruntz tragen beim direkten Start nicht zwingend die Nummer 1: in Level 19 ist der Startgrunt Nummer 4.
 
 ## Level 20
 

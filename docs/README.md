@@ -5,26 +5,26 @@ Eine Zeile je Datei: was steht drin.
 ## Aufbau und Plan
 
 - [architecture.md](architecture.md): Schichten, Module, Datenfluss, Tests und bekannte Schulden (englisch).
-- [xp-build.md](xp-build.md): Plan für die XP-Engine, Quellen, Meilensteine.
-- [entscheidungen.md](entscheidungen.md): Entscheidungen mit Begründung und Herkunft.
+- [xp-build.md](xp-build.md): Ziel, Wissensquellen, Spieldaten, Technik, Meilensteine, Stand und offene Punkte.
+- [entscheidungen.md](entscheidungen.md): ohne Rückfrage getroffene Entscheidungen mit Begründung, neueste oben.
 
 ## Module
 
-- [module-anim.md](module-anim.md): Animationen, Teamfarben, Darstellung der Levelobjekte.
+- [module-anim.md](module-anim.md): Animationen, Teamfarben, Darstellung der Levelobjekte, Formatbefunde.
 - [module-audio.md](module-audio.md): WAV, Mischer, XMI nach MIDI, Tontabellen.
-- [module-battlez.md](module-battlez.md): Battlez-Regeln, Teams, Computergegner, Flüche.
-- [module-flow.md](module-flow.md): Session, Level, Maus, Seitenleiste, Übersichtskarte, Ton im Spiel.
+- [module-battlez.md](module-battlez.md): Battlez-Regeln, Computergegner, Flüche und Stoppuhr.
+- [module-flow.md](module-flow.md): Session, Level, Maus, Seitenleiste, Übersichtskarte, Tastenbelegung, Testskript, Speed-Modus.
 - [module-frontend.md](module-frontend.md): Menüs, Schriften, Lade- und Bootybildschirm, Abspann.
 - [module-game.md](module-game.md): Spiellogik, Kacheln, Grunts, Werkzeuge, Schalter, Gefahren.
-- [module-movies.md](module-movies.md): Smacker-Filme und `GRUNTZ.FEC`.
+- [module-movies.md](module-movies.md): Smacker-Filme: Fundort, eigener Decoder, Wiedergabe.
 - [module-netz.md](module-netz.md): Mehrspieler, Lockstep, Lobby-Server.
 
 ## Bedienung und Auslieferung
 
-- [handbuch-steuerung.md](handbuch-steuerung.md): Maus, Tasten und Optionen laut Original-Handbuch.
+- [handbuch-steuerung.md](handbuch-steuerung.md): Maus, Tasten, Werkzeuge und Spielzeuge laut Handbuch, Hilfedatei und Originaltexten, mit Prüfung des Nachbaus.
 - [internes-menue.md](internes-menue.md): Einstellungsmenü im Spiel (F10).
-- [launcher.md](launcher.md): Startfenster, Reiter und Einstellungen.
-- [installer.md](installer.md): Setup, Prüfung der Spielfassung.
+- [launcher.md](launcher.md): Startfenster, Reiter, Testschalter.
+- [installer.md](installer.md): Setup, bekannte Spielfassungen, Bauen und Veröffentlichen.
 
 ## Stand und Belege
 

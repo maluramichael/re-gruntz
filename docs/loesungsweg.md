@@ -4,7 +4,7 @@ Weg je Level in Spielreihenfolge (Karte 3544). Wie gefahren wird, steht in [durc
 
 Belege:
 
-- **gefahren**: die Routendatei gewinnt das Level im Test `playthrough_campaign`; die Schritte unten sind aus diesem Lauf abgelesen.
+- **gefahren**: die Routendatei gewinnt das Level im Test `playthrough_campaign`; die Schritte in den Teildateien sind aus diesem Lauf abgelesen.
 - **aus Daten gelesen**: Angaben aus der WWD-Datei des Levels (`tools/route/dump.cpp`), kein Weg belegt.
 - **aus Komplettlösung**: Teile des Wegs folgen einer veröffentlichten Lösung (Quelle beim Level, in eigenen Worten). Gefahren ist er trotzdem nur, wenn die Route im Test gewinnt.
 
