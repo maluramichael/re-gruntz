@@ -4,11 +4,14 @@ Belege und Schreibweise: [loesungsweg.md](../loesungsweg.md).
 
 ## Level 25
 
-Offen. Aus Daten gelesen: Karte 70x70, 1 eigene Gruntz, 21 Gegner, Fort (64,5), Warpstein (61,2), Kontrollpunkte verlangen BIGWHEEL, NERFGUN, SHOVEL, SPRING, TIMEBOMB, WINGZ, 44 selbstschaltende Kacheln, Gefahren und Technik: RainCloud, RollingBall, StaticHazard, Teleporter.
+Offen, gefahren bis Schritt 20 von 35 (Levelzeit 931150 ms). Aus Daten gelesen: Karte 70x70, 1 eigene Gruntz, 21 Gegner, Fort (64,5), Warpstein (61,2), Kontrollpunkte verlangen BIGWHEEL, NERFGUN, SHOVEL, SPRING, TIMEBOMB, WINGZ, 44 selbstschaltende Kacheln, Gefahren und Technik: RainCloud, RollingBall, StaticHazard, Teleporter.
 
-Ein gebackener Grunt mit Dreirad (33,51).
+Komplettlösung: https://gooroosgruntz.info/7MM1.html
 
-Komplettlösung: https://gooroosgruntz.info/7MM1.html (noch nicht nachgefahren). Nach `7MM1` rund 43 Schritte mit bis zu sieben Gruntz (Gauntletz, Strohhalm, Boxhandschuh, Sprungfedern, Schaufel, Schwammpistole, Zeitbomben, Wingz). Erste Befunde an der Karte: Der Startgrunt (5,62) darf nicht über das Loch (6,61) (HOLE_ALT); `walk` plant trotzdem darüber und tötet ihn, die Route geht über (5,60) zum Gauntletz (7,59). Der Ausgang des Startbereichs ist die taktgesteuerte Sandbrücke (DBRIDGE, Verzögerungen 1000 bis 18000 ms, ab (10,52) nach Norden zu (23,50)); `cross` ab (10,54) tötet den Grunt, der Takt der Brückenkacheln ist noch nicht ausgemessen. Die Zeitpyramiden (2..6,56) zum Raum mit dem Megaphon (4,51) öffnet der Zeitschalter (15,58) nur 5,5 s, vom Schalter bis (3,56) sind es etwa 12 Kacheln.
+- Der Startgrunt (5,62) darf nicht über das Loch (6,61), die Route geht über (5,60) zum Gauntletz (7,59).
+- Der Ausgang des Startbereichs ist eine Taktbrücke (DBRIDGE): jede Kachel 2 s oben, 18 s unten, die Welle wandert eine Kachel je Sekunde. Mit `until walkable` je Kachel und Rast auf den festen Kacheln (13,51), (16,54), (21,51) ist sie passierbar. `cross` plant keine Rastkacheln.
+- Schritt 20: beide Gruntz stehen auf den Kontrollpunkten (13,38) und (15,38).
+- Abbruch in Schritt 21: Die Gravity Bootz liegen auf einer Bröckelkachel (2,32). Im Nachbau bricht sie 1000 ms nach dem Betreten, das Aufheben dauert 1240 ms, der Grunt stirbt. Beide Zeiten und der sofortige Kacheltausch stimmen mit `Gruntz.exe` überein (statisch gelesen: `CrumbleTileDelay` in den Attributen, `FUN_0046c000`, `FUN_00510d40`, `FUN_00511ff0`; die Aufheb-Animationen dauern 1240 ms). Wie der Grunt im Original dort überlebt, ist offen: nicht gelesen ist, ob der Todestest während des Aufhebens läuft.
 
 ## Level 26
 
