@@ -16,6 +16,7 @@
 //   useon G E      Werkzeug auf den Grunt E, ebenso (Fernwaffe: Wurf auf seine jetzige Kachel)
 //   attack G E     auf den Grunt E losgehen, warten bis E oder G nicht mehr da ist
 //   cast G         Zauberstab
+//   cast G nowait  dasselbe, ohne auf das Ende zu warten (gleich danach wegklicken)
 //   read G         Schriftrolle lesen (Klick auf ihr Symbol in den Action Optionz)
 //   give S G       Chip aus Platz S (0 bis 11) der Grunt-Maschine an G
 //   drop X Y       gebackenen Grunt auf den Erschaffungspunkt setzen
@@ -82,6 +83,7 @@ public:
         if (verb == "cast") {
             if (!ready(num(0))) return false;
             if (!pick(num(0)) || !host_.game()->command_cast()) return fail("Zaubern geht nicht");
+            if (a.size() > 1 && a[1] == "nowait") return true;
             return settle(num(0), TilePos{-1, -1});
         }
         if (verb == "read") return read(num(0));
