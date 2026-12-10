@@ -17,7 +17,7 @@ Eigene Engine für Gruntz (Monolith Productions, 1999) in C++, nur für Windows 
 
 | | |
 |---|---|
-| Plan, Quellen, Stand | `docs/xp-build.md`, Moduldokus `docs/module-*.md` |
+| Plan, Quellen, Stand | Index `docs/README.md`, `docs/xp-build.md`, Moduldokus `docs/module-*.md` |
 | Engine | `engine/` (Bibliothek: `core`, `assets`, `gfx`, `platform`, `scene`), `app/` (gruntz.exe), `tests/` (gruntz_test.exe) |
 | Bauen und testen | `pwsh -File tools/build.ps1` (CMake, VS 2022, `-A Win32 -T v141_xp`) → `.local/bin/`, danach läuft der Test gegen `.local/game` |
 | Starten | `.local/bin/gruntz.exe -data .local/game -level 1 [-shot bild.bmp -shot-at 2]` |

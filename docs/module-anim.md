@@ -173,7 +173,6 @@ view.draw(screen, cam_x, cam_y, level_time_ms, poses);
 - `color` leer zeichnet die Grundfarbe GREEN; für den Spieler `"ORANGE"` setzen (Dizgruntled), für KI-Grunts die Farbe aus `starting_grunt_poses` übernehmen.
 - `GruntRenderer::sprite(pose)` liefert das aktuelle Bild, z. B. für Mausauswahl über die Bildgrenzen (`Sprite::width/height/offset_x/offset_y`, Mitte = Anker + Versatz).
 - Für den Ton (audio-Paket): `Animation::decode(...).frames[i].event` enthält Tonverweise wie `GRUNTZ_NORMALGRUNT_THUD1`; welches Bild gerade läuft, liefert `frame_at_time`.
-- `docs/xp-build.md` (Aufbau, Stand Meilenstein 3) ist nicht angefasst; die Integration trägt dort die neuen Module und Optionen ein.
 
 ### Stand nach der Integration (engine/flow, `docs/module-flow.md`)
 

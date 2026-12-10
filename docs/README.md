@@ -1,0 +1,34 @@
+# Doku-Index
+
+Eine Zeile je Datei: was steht drin.
+
+## Aufbau und Plan
+
+- [architecture.md](architecture.md): Schichten, Module, Datenfluss, Tests und bekannte Schulden (englisch).
+- [xp-build.md](xp-build.md): Plan für die XP-Engine, Quellen, Meilensteine.
+- [entscheidungen.md](entscheidungen.md): Entscheidungen mit Begründung und Herkunft.
+
+## Module
+
+- [module-anim.md](module-anim.md): Animationen, Teamfarben, Darstellung der Levelobjekte.
+- [module-audio.md](module-audio.md): WAV, Mischer, XMI nach MIDI, Tontabellen.
+- [module-battlez.md](module-battlez.md): Battlez-Regeln, Teams, Computergegner, Flüche.
+- [module-flow.md](module-flow.md): Session, Level, Maus, Seitenleiste, Übersichtskarte, Ton im Spiel.
+- [module-frontend.md](module-frontend.md): Menüs, Schriften, Lade- und Bootybildschirm, Abspann.
+- [module-game.md](module-game.md): Spiellogik, Kacheln, Grunts, Werkzeuge, Schalter, Gefahren.
+- [module-movies.md](module-movies.md): Smacker-Filme und `GRUNTZ.FEC`.
+- [module-netz.md](module-netz.md): Mehrspieler, Lockstep, Lobby-Server.
+
+## Bedienung und Auslieferung
+
+- [handbuch-steuerung.md](handbuch-steuerung.md): Maus, Tasten und Optionen laut Original-Handbuch.
+- [internes-menue.md](internes-menue.md): Einstellungsmenü im Spiel (F10).
+- [launcher.md](launcher.md): Startfenster, Reiter und Einstellungen.
+- [installer.md](installer.md): Setup, Prüfung der Spielfassung.
+
+## Stand und Belege
+
+- [progress.md](progress.md): Fortschritt je Bereich (erzeugt von `tools/progress.py`, englisch).
+- [original-vergleich.md](original-vergleich.md): Messung gegen das laufende Original.
+- [durchspielen.md](durchspielen.md): Autopilot, Routen, Stand je Level, offene Befunde, `-showcase`.
+- [loesungsweg.md](loesungsweg.md): Weg je Level, Übersicht über die Teildateien in [loesungsweg/](loesungsweg).

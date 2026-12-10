@@ -125,7 +125,6 @@ Gerätepfad auf dem Entwicklungsrechner (Windows 11) kurz geprüft: `gruntz.exe 
 - `engine/CMakeLists.txt`: `target_link_libraries(gruntz_engine PUBLIC dsound winmm)` ergänzt. `dxguid` ist nicht nötig (kein `IID_` gebraucht: `DirectSoundCreate8` liefert `IDirectSound8` direkt).
 - `app/main.cpp`: nur zwei Optionen zum Ausprobieren, `-music <xmi>` (Schleife) und `-sound <wav>` (Schleife), sonst unverändert. Für das Spiel: `AudioDevice` und `MusicPlayer` nach dem Fenster anlegen, beim Levelstart `music.play_intro_then(level_music_for_path(path))`, `GlobalAmbientSound`-Objekte über `ambient_sound_path` starten, ANI-Ereignisse beim Bildwechsel über `animation_event_sounds` abspielen, Stimmen bei Auswahl und Befehl über `voice_path`.
 - Prüfdateien schreibt der Test nach `.local/audio/` (gitignored).
-- `docs/xp-build.md` nicht angefasst; beim Zusammenführen dort Meilenstein 5, die Tabelle "Aufbau" (`engine/audio/`) und die Zeile "Ton" unter "Technik" nachtragen.
 
 ### Stand nach der Integration (engine/flow, `docs/module-flow.md`)
 

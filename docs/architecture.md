@@ -69,7 +69,7 @@ Three notions of "team" are kept apart: the team of a command, whether a human p
 | Launcher | `launcher/` (`launcher_logic` maps every engine switch and ini key to a control; tests enforce it) |
 | Tests | `tests/` (one executable, cases registered by name) |
 
-Module notes in German, with evidence for rules and measured values, are in `docs/module-*.md`.
+Module notes in German, with evidence for rules and measured values, are in `docs/module-*.md`. All documents are listed in the [index](README.md).
 
 ## Testing and tooling
 

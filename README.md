@@ -29,7 +29,7 @@ You need your own copy of Gruntz. No game data is included.
 
 Download `re-gruntz-setup.exe` from the [releases](https://github.com/maluramichael/re-gruntz/releases) (or the artifact of the latest build run), start it and pick your Gruntz folder (the one with `GRUNTZ.REZ` and `GRUNTZ.VRZ`). It checks the game version (CD 1.00 and patch 1.01 are known), installs re-gruntz for your user only to `%LOCALAPPDATA%\Programs\re-gruntz` without admin rights and adds a Start menu entry. The entry opens a small launcher where you pick the Gruntz folder and the game and display settings. Your Gruntz installation is not changed. The setup is not signed, so Windows SmartScreen warns on the first start.
 
-Plan, sources and findings (in German): [`docs/xp-build.md`](docs/xp-build.md) and the module notes in [`docs/`](docs).
+Plan, sources and findings (in German): see the [documentation index](docs/README.md).
 
 Bugs, questions, ideas: come to the [Discord](https://malura.de/go/discord?ref=re-gruntz).
 
