@@ -152,6 +152,8 @@ public:
     }
 
     void set_caption(const std::string& text) override {
+        // Zeitmarken für die Kapitel der Videobeschreibung.
+        log_line("Aufnahme: ab %d s: %s", video_.frames() / kRecordFps, text.c_str());
         caption_ = text;
         step_.clear();
     }
