@@ -7,7 +7,7 @@
 namespace gruntz::playthrough {
 namespace {
 
-constexpr uint32_t kLevelCapMs = 60 * 60 * 1000;  // Spielzeit, danach gilt eine Route als hängend (Level 29: 32 min)
+constexpr uint32_t kLevelCapMs = 120 * 60 * 1000;  // Spielzeit, danach gilt eine Route als hängend (Level 32: über 55 min)
 
 bool is_order(const std::string& line) {
     for (const char* verb :
