@@ -801,6 +801,8 @@ struct Game::Impl {
         if (!valid(p) || occ[size_t(index(p))]) return false;
         return has(p, kTraitDeath | kTraitWater | kTraitHole | kTraitPain);
     }
+    // Gruntz.exe: Wingz sperrt nichts, was in der Flugmaske 0xD02 steht (Wasser samt Rand, Tod, Loch, Stacheln).
+    static bool flies_over(const Grunt& g, uint64_t tr) { return g.tool == "WINGZ" && g.flight > 0 && (tr & kTraitFly); }
     bool can_move_to(const Grunt& g, TilePos from, TilePos to) const {
         if (!valid(to)) return false;
         const int dist = chebyshev(from, to);
@@ -811,7 +813,7 @@ struct Game::Impl {
             return false;
         }
         const uint64_t tr = traits_at(to);
-        if (tr & (kTraitNogo | kTraitSolid)) return false;
+        if ((tr & (kTraitNogo | kTraitSolid)) && !flies_over(g, tr)) return false;
         if ((tr & kTraitWater) && !is_water_tool(g.tool)) return false;
         const int32_t o = occ[size_t(index(to))];
         return o == 0 || o == g.id;
@@ -915,9 +917,9 @@ struct Game::Impl {
             extra = 5000;
             return true;
         }
-        if (tr & (kTraitNogo | kTraitSolid)) return false;
+        const bool flies = flies_over(g, tr);
+        if ((tr & (kTraitNogo | kTraitSolid)) && !flies) return false;
         if ((tr & kTraitWater) && !is_water_tool(g.tool)) return false;
-        const bool flies = g.tool == "WINGZ" && g.flight > 0 && (tr & kTraitFly);
         if ((tr & (kTraitDeath | kTraitHole)) && !flies && !human(g.team)) return false;
         if (tr & (kTraitPain | kTraitArrow)) {
             if (!human(g.team)) return false;
@@ -1304,7 +1306,7 @@ struct Game::Impl {
             g.hurting = false;
             ++g.hurt_gen;
         }
-        if (tr & (kTraitSolid | kTraitNogo)) {
+        if ((tr & (kTraitSolid | kTraitNogo)) && !flies_over(g, tr)) {
             explode(g);
             return true;
         }

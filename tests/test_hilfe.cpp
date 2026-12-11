@@ -153,6 +153,24 @@ GRUNTZ_TEST_DATA(hilfe_wingz_tornado) {
     check(g.info(f).tile == (TilePos{5, 4}), "Klick auf Boden: hingehen statt schießen");
 }
 
+// Wingz fliegen auch über den Wasserrand (Gruntz.exe FUN_0044dc20: Flugmaske 0xD02 enthält 0x800, das FUN_00477660
+// den Randkacheln gibt). Zu Fuß bleibt der Rand gesperrt.
+GRUNTZ_TEST_DATA(hilfe_wingz_wasserrand) {
+    Mini m(game_dir, 16, 10);
+    m.grunt(2, 4, "WINGZ");
+    m.grunt(2, 6);
+    for (int y = 0; y < 10; ++y) {
+        m.set(4, y, "WATER_T");
+        m.set(5, y, "WATER");
+    }
+    m.start();
+    const int32_t flyer = m.ready(2, 4), walker = m.ready(2, 6);
+    m.walk(flyer, 7, 4);
+    m.walk(walker, 7, 6);
+    check(m.info(flyer).tile == (TilePos{7, 4}), "fliegt über Rand und Wasser");
+    check(m.info(walker).tile.x < 4, "zu Fuß nicht über den Rand");
+}
+
 // Boxing Glovez: der Stoß wirft auch von der Brücke ins Wasser.
 GRUNTZ_TEST_DATA(hilfe_gloves_off_bridge) {
     Mini m(game_dir, 16, 10);
