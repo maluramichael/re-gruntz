@@ -22,6 +22,7 @@ struct Options {
     double quit_after = 0;  // 0 = nie
     std::string shot_path;
     double shot_at = 3;
+    double record_speed = 1.0;  // -record-speed: Spielzeit je Videozeit, 1 = Originaltempo
     std::string script;  // -script, siehe flow/script.h
     // Speed-Modus zum Prüfen (Karte 3447), im normalen Spiel alles aus.
     int speed = 1;               // -speed N: N Logikschritte je Bild
@@ -35,7 +36,6 @@ struct Options {
     bool showcase_sound = false;  // -showcase-sound: Ton an, dann nur Originaltempo
     bool showcase_hold = false;   // -showcase-hold: Fenster am Ende offen lassen
     std::string record_path;      // -showcase-record <datei.mp4>: Lauf ohne Fenster als Video (Abschnitt 42)
-    double record_speed = 1.0;    // -record-speed: Spielzeit je Videozeit, 1 = Originaltempo
     bool preview_grunts = false;
     bool grunt_gallery = false;
     std::string music, sound;
