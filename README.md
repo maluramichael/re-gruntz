@@ -20,7 +20,7 @@ You need your own copy of Gruntz. No game data is included.
 
 **Same as the original (first walk order, tile reached and travel time): 30 of 36 levels.** See [docs/original-vergleich.md](docs/original-vergleich.md).
 
-**Autopilot solves 34 of 36 levels with real player commands (automated run, not played by hand).** See [docs/durchspielen.md](docs/durchspielen.md).
+**Autopilot solves 35 of 36 levels with real player commands (automated run, not played by hand).** See [docs/durchspielen.md](docs/durchspielen.md).
 
 ![Progress](docs/progress.svg)
 <!-- status:end -->

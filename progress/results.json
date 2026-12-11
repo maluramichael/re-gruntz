@@ -12,6 +12,7 @@
   "ai_scroll",
   "ai_shovel",
   "ai_smartchaser",
+  "ai_struck_player_stays",
   "ai_timebomber",
   "ai_toolthief",
   "ai_toyer",
@@ -341,7 +342,7 @@
  ],
  "progress": {
   "autopilot_levels": [
-   34,
+   35,
    36
   ],
   "same_as_original": [
