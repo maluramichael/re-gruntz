@@ -6,6 +6,8 @@
 # Die Liste ist am 05.12.2026 vollständig angelegt und dann eingefroren worden, bevor Spielfunktionen dazukamen.
 # Danach dürfen nur echt vergessene Funktionen ergänzt werden (das senkt den Anteil). Offene Zeilen werden nicht
 # gestrichen, zusammengelegt oder umformuliert. Jede Änderung der Liste steht im Commit-Text.
+# Eine Ausnahme: "Sidebar: coins, secret letters and time" ist am 11.12.2026 auf Entscheidung des Projektinhabers
+# gestrichen, weil das Original das nicht belegt (docs/entscheidungen.md).
 # Jede Zeile braucht einen eigenen Testfall, der das Verhalten prüft (Zeiten, Schaden, Kachelwechsel, Zustand),
 # nicht nur, dass ein Bild lädt. Ein Bündeltest (z. B. game_win_level1) zählt nur für seine Hauptfunktion.
 #
@@ -39,7 +41,6 @@ Interface | Target marker on commands | integration_target_marker
 Interface | Scroll with keys and screen edge | feature_scroll
 Interface | Tool and toy mouse cursors | ui_tool_cursor,ui_action_optionz
 Interface | Sidebar: grunt portraits, health and stamina | ui_side_bar_statz_page
-Interface | Sidebar: coins, secret letters and time | -
 Interface | Sidebar: tool and toy icons | ui_side_bar_machine_icons
 Interface | Help books with in-game text | ui_help_book
 Interface | In-game menu (pause, restart, quit) | ui_side_bar_game_tab,flow_restart_level

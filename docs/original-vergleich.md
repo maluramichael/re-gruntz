@@ -63,6 +63,12 @@ Die 7 beim ersten Vergleich übrigen:
 
 Die Ziele von 14, 23, 25, 28 und 24 hat die Engine vor der Korrektur der Wegsuche gewählt, damals kam sie dort an. Die Wahl bleibt, wie oben festgelegt.
 
+### Stand 11.12.2026: 35 von 36
+
+Bei sechs Leveln (07, 14, 23, 24, 25, 28) kam mit den alten Zielen in keinem der beiden Spiele ein Grunt heil an; 14, 23, 24, 25 und 28 stammten aus der Zeit vor der Korrektur der Wegsuche. Auf Entscheidung des Projektinhabers sind sie mit derselben Regel neu gewählt und am Original neu aufgenommen. Eine Änderung an der Wahl selbst: Die Engine plant den Rechtsklick jetzt bei 9,6 s Levelzeit statt 10,3 s, weil er in den Aufnahmen bei 9,57 bis 9,62 s liegt. Mit 10,3 s hatte sie für 24 und 25 Ziele gewählt, die zur Zeit der Aufnahme tödlich waren. Toleranz und Zählregel sind unverändert, die übrigen 30 Aufnahmen auch.
+
+Offen ist Level 25: Die Regenwolke bei (12,61) tötet im Original den Grunt kurz vor dem Ziel, in der Engine kommt er an. Die Engine trifft im Kreis mit Radius 32, die Exe prüft ein Rechteck (`FUN_004b43e0`). Probeweise mit einem Kasten von 42 Pixeln je Achse (Deutung der Bildfelder vermutet) stirbt er wie im Original auf demselben Weg, dann gewinnen aber die Autopilot-Routen 25, 26 und 28 nicht mehr. Nicht übernommen.
+
 ### Vorlauf (Karte 3536)
 
 Die Levelzeit des Originals (`DAT_006464e0`, Summe der Bildzeiten, je Bild höchstens 100 ms) wird beim Laden auf 0 gesetzt (`FUN_004ca230`) und läuft, während der Ladebildschirm auf den Klick wartet. Die Ersatz-DLL liest sie an den Marken mit, beim ersten Bild im Level nach dem üblichen Klick: 2375 ms in 07, 3517 ms in 21, in 07 nach 4 s längerem Warten 6927 ms. Der Klick kommt im Versuchsaufbau zu einer festen Uhrzeit, der Unterschied zwischen den Leveln und Läufen ist also die Ladedauer. Aufruf: `pwsh -File .local/orig-run/tools/vorlauf.ps1 -Level 07 -Extra 0` (ein Wert je Aufruf).

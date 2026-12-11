@@ -42,7 +42,7 @@ bool time_matches(int engine_ms, int orig_ms) {
 // ---- Ablauf in der Engine ----
 constexpr int kStepMs = 16;
 constexpr int kParkX = 560, kParkY = 60;  // leeres Kartenloch der Seitenleiste, wie beim Startbild
-constexpr int kPlanCommandMs = 10300;     // Levelzeit des Rechtsklicks wie im Szenario des Originals
+constexpr int kPlanCommandMs = 9600;      // Levelzeit des Rechtsklicks, in den Aufnahmen gemessen (9,57 bis 9,62 s)
 
 struct Plan {
     int gx = 0, gy = 0, tx = 0, ty = 0;      // Klicks in Bildpunkten: Grunt, Ziel

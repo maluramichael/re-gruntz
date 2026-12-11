@@ -2,6 +2,15 @@
 
 Entscheidungen, die beim Bauen selbst getroffen wurden, mit Begründung. Neueste oben. Wer eine anders haben will, ändert sie; sie sind alle umkehrbar.
 
+## Funktionsliste und Laufvergleich (11.12.2026)
+
+Entschieden vom Projektinhaber am 11.12.2026.
+
+| Entscheidung | Begründung |
+|---|---|
+| Die Funktion "Sidebar: coins, secret letters and time" ist aus der Liste gestrichen (158 statt 159 Funktionen) | Im Original nicht belegt: weder in der Spielhilfe noch in den Aufnahmen des Originals zu finden |
+| Für die Level 07, 14, 23, 24, 25 und 28 wählt der Vergleich des ersten Laufbefehls neue Ziele und nimmt das Original neu auf (`docs/original-vergleich.md`) | Bei den alten Zielen kam in keinem der beiden Spiele ein Grunt heil an, sie sagten nichts über die Engine |
+
 ## Originalfarben der Übersichtskarte (07.12.2026, Karte 3493)
 
 Entschieden vom Projektinhaber am 07.12.2026. Ins öffentliche Repo darf je Gebiet, an welchen Byte-Positionen der `Gruntz.exe` 1.01 die Farbkonstanten liegen und welche Farbe in welchen Kachelbereich gehört. Die Engine liest nur dort. Nicht erlaubt bleibt, Code der Exe auszuführen oder zu deuten, ebenso Farbwerte oder Bytes der Exe im Repo.
@@ -43,7 +52,6 @@ So ist die Tabelle entstanden: `gen.py` disassembliert die acht Funktionen mit `
 | In der Pause zentriert der Klick nur | Ein Auswahlbefehl in stehender Zeit ist am Original nicht geprüft |
 | Die Seite der Leiste wird nur bis zum Programmende gemerkt | Das Original merkt sie in der Registry; eine neue Einstellung in `options.ini` bräuchte auch ein Feld im Launcher |
 | Das eingeklappte Bild lässt sich nicht verschieben | Nicht verlangt; das Original kann es |
-| Die Funktion "Sidebar: coins, secret letters and time" bleibt offen | Sie ist weder in der Spielhilfe noch in den Aufnahmen des Originals zu finden, sie bleibt offen statt erfunden zu werden |
 
 ## Mehrspieler über das Netz (07.12.2026, Karte 3440)
 
