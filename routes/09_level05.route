@@ -3,6 +3,7 @@ wait 8000
 walk 1 22 17
 expect at 1 22 17
 use 1 23 26
+wait 1240
 use 1 10 35
 use 1 14 29
 use 1 11 35
@@ -34,8 +35,10 @@ walk 2 4 25
 expect at 2 4 25
 walk 1 21 21
 expect at 1 20 25
+wait 6000
 walk 2 4 22
 expect at 2 4 22
+wait 2480
 walk 2 4 20
 expect at 2 4 20
 walk 2 5 20
@@ -69,10 +72,12 @@ attack 1 4
 use 2 22 11
 walk 1 23 11
 expect at 1 23 11
+wait 1240
 use 1 24 7
 use 1 24 7
 walk 1 18 5
 expect at 1 18 5
+wait 4000
 use 1 29 2
 use 1 29 2
 wait 900
@@ -118,6 +123,7 @@ go 2 33 12
 wait 1900
 go 2 33 11
 wait 2500
+wait 2480
 until blocked 33 12
 until walkable 33 12
 go 2 33 12
@@ -147,7 +153,7 @@ expect at 1 33 15
 wait 1000
 walk 2 33 17
 expect at 2 33 17
-wait 1000
+wait 400
 walk 2 33 18
 expect at 2 33 18
 walk 2 33 19

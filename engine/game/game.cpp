@@ -3295,6 +3295,14 @@ struct Game::Impl {
             return false;  // Questz: Computer-Teams lassen sich in Ruhe
         if (!e.alive() || e.exiting || e.health == 0 || e.powerup == "GHOST") return false;
         if (untouchable(e)) return false;  // IGNORE_ACTIONS und Schutz nach dem Abwurf
+        // Gruntz.exe FUN_004679d0 (statisch): der Bomber sieht im Kreis dx² + dy² < (Alarmweite + 1 + ToolAA)²,
+        // ToolAA der Bombe 1 (ATTRIBUTEZ). Dieselbe Prüfung nutzen in der Exe DumbChaser, HitAndRun, Brick und
+        // Gauntletz; die laufen hier noch mit dem Quadrat, weil die Routen darauf gebaut sind (Karte 3904).
+        if (g.ai == "Bomber") {
+            const int reach = g.alert_distance + 2;
+            const int dx = e.occupied().x - g.tile.x, dy = e.occupied().y - g.tile.y;
+            return dx * dx + dy * dy < reach * reach;
+        }
         return chebyshev(e.occupied(), g.tile) <= alert_distance(g) + 2;
     }
     bool is_weaker(const Grunt& g, const Grunt& e) const {

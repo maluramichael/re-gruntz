@@ -594,8 +594,8 @@ walk 1 18 32
 walk 1 18 27
 walk 1 19 26
 walk 1 27 24
-go 1 35 25
-wait 3600
+go 1 37 25
+wait 5000
 go 1 24 24
 wait 9000
 walk 3 37 28

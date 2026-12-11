@@ -231,6 +231,9 @@ GRUNTZ_TEST_DATA(ai_bomber) {
     AiLevel a(game_dir, 7, 2);
     a.start();
     check(a.m.info(a.foe).tool == "BOMB", "KI Bomber trägt eine Bombe");
+    a.put_me(6, 4);  // Radius 2 + 2 = 4, Kreisrand ausgenommen (Exe FUN_004679d0)
+    a.m.run(2000);
+    check(a.m.info(a.foe).tile == (TilePos{10, 4}), "4 Kacheln gerade: Bomber bleibt stehen");
     a.put_me(7, 4);
     const long long t = a.m.run_until(8000, [&] { return !a.m.info(a.me).alive; });
     check(t >= 0 && death_kind(a.m, a.me) == "EXPLODE" && !a.m.info(a.foe).alive, "Spieler und Bomber explodieren");

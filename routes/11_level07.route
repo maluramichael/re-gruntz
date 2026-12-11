@@ -145,10 +145,12 @@ walk 1 12 34
 give 4 1
 walk 16 16 35
 walk 16 17 35
+wait 600
 walk 16 12 34
 wait 3000
 walk 1 23 35
 toyon 1 5
+wait 2480
 walk 16 28 34
 walk 16 34 34
 until won
