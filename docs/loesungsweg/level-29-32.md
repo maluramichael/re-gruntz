@@ -29,11 +29,15 @@ Komplettlösung, bis Schritt 10 nachgefahren: https://gooroosgruntz.info/8GS2.ht
 
 ## Level 31
 
-Offen. Aus Daten gelesen: Karte 80x80, 5 eigene Gruntz, 10 Gegner, Fort (15,56), Warpstein (3,75), Kontrollpunkte verlangen GAUNTLETZ, GOOBER, NERFGUN, SHOVEL, WARPSTONE, 33 selbstschaltende Kacheln, Gefahren und Technik: RollingBall, StaticHazard, Teleporter, UFO.
+Gewonnen (`routes/35_level31.route`, Levelzeit 1990 s, 11.12.2026). Direkt gestartet geprüft.
 
-Bis zu fünf Gruntz verteilt, Schwerkraftstiefel und Gauntletz. Karte 80 mal 80.
+- Rollkugelspalte (54,39 bis 49): hinter der Kugel hinablaufen und auf einen Seitenpfeil ausweichen, der zurück in die Spalte schiebt, während die Kugel vorbeirollt.
+- "Der blaue Schalter" der Lösung ist (53,21): er legt dauerhaft die Brücke (38,11) ins Becken. Nach Süden geht es dann über die Insel (versteckter Schalter unter dem Kristall (38,13)) und die Zeitbrücke, nicht über das Todesfeld.
+- Die Scheinwerfer der Lösung sind die UFOs (22,56) und (26,75); sie töten bei Berührung.
+- Labyrinth ab (39,60): im Ring (30..34,68..71) geht es nur mit dem Strom der drei Kugeln.
+- Das Brückenfeld (8..21,63..66) im Takt von 4 s ist aus 100-ms-Proben geplant.
 
-Komplettlösung, noch nicht nachgefahren: https://gooroosgruntz.info/8GS3.html
+Komplettlösung: https://gooroosgruntz.info/8GS3.html
 
 ## Level 32
 

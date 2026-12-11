@@ -75,9 +75,9 @@ Das belegt "gewinnbar", nicht "so spielt man es": Die Wege enthalten Umwege und 
 
 ## Stand je Level
 
-34 von 36 Leveln haben eine Route, die sie gewinnt (11.12.2026). Training 1 bis Level 29 laufen am Stück vom Hauptmenü an, Level 32 wird direkt gestartet, weil Level 30 und 31 davor fehlen. Ein direkter Start ist eine Hilfe im Sinn von Handbuch 30.
+35 von 36 Leveln haben eine Route, die sie gewinnt (11.12.2026). Training 1 bis Level 29 laufen am Stück vom Hauptmenü an, Level 31 wird direkt gestartet, weil Level 30 davor fehlt; Level 32 folgt daraus. Ein direkter Start ist eine Hilfe im Sinn von Handbuch 30.
 
-Zu keinem offenen Level ist ein Fehler der Engine belegt. Level 30 und 31 haben noch keine Route. Die Gründe beschreiben, wo der Wegsucher oder die Fahrt nach Komplettlösung stehen blieb; ob dahinter ein Fehler steckt, ist damit nicht ausgeschlossen. Mehr je Level in [loesungsweg.md](loesungsweg.md).
+Zu keinem offenen Level ist ein Fehler der Engine belegt. Level 30 hat noch keine Route. Die Gründe beschreiben, wo der Wegsucher oder die Fahrt nach Komplettlösung stehen blieb; ob dahinter ein Fehler steckt, ist damit nicht ausgeschlossen. Mehr je Level in [loesungsweg.md](loesungsweg.md).
 
 | Level | Stand | Route |
 |---|---|---|
@@ -115,7 +115,7 @@ Zu keinem offenen Level ist ein Fehler der Engine belegt. Level 30 und 31 haben 
 | Level 28 | gewonnen, direkt gestartet geprüft (der Warpstein liegt auf der einzigen Brücke zum König: aufheben und weitergehen) | `32_level28.route` |
 | Level 29 | gewonnen (Levelzeit 32 min, [Level 29 bis 32](loesungsweg/level-29-32.md)) | `33_level29.route` |
 | Level 30 | offen: bis Schritt 10 gefahren, dem Gauntletz-Grunt fehlen Lebenspunkte (2 statt mindestens 7). | |
-| Level 31 | offen: bis Schritt 23 gefahren, die Rollkugelspalte (54,39 bis 49) ist noch nicht gequert. | |
+| Level 31 | gewonnen, direkt gestartet geprüft (Levelzeit 33 min, [Level 29 bis 32](loesungsweg/level-29-32.md)) | `35_level31.route` |
 | Level 32 | gewonnen, direkt gestartet geprüft (Levelzeit 56 min) | `36_level32.route` |
 
 ## Schaufenster (`-showcase`, Handbuch 31)
