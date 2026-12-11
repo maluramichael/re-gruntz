@@ -110,7 +110,7 @@ Zu keinem offenen Level ist ein Fehler der Engine belegt. Die Level 25 und 28 bi
 | Level 25 | offen: Ein gebackener Grunt mit Dreirad (33,51). | |
 | Level 26 | gewonnen (Gauntletz-Gegner 18 lebt, bricht die Pilze zum Fort auf) | `30_level26.route` |
 | Level 27 | gewonnen, direkt gestartet geprüft | `31_level27.route` |
-| Level 28 | offen: bis Schritt 28 von 29 gefahren. Der Warpstein liegt auf einer Bröckelkachel, das Aufheben dort ist im Nachbau tödlich (wie Level 25). | |
+| Level 28 | gewonnen, direkt gestartet geprüft (der Warpstein liegt auf der einzigen Brücke zum König: aufheben und weitergehen) | `32_level28.route` |
 | Level 29 | offen: bis Schritt 16 von 37 gefahren, ein Grunt zu wenig (die Köderkämpfe kosten den Schwert-Grunt zu viel Leben). Seit der Korrektur des Stoßes neu zu fahren. | |
 | Level 30 | offen: bis Schritt 10 gefahren, dem Gauntletz-Grunt fehlen Lebenspunkte (2 statt mindestens 7). | |
 | Level 31 | offen: Bis zu fünf Gruntz verteilt, Schwerkraftstiefel und Gauntletz. Karte 80 mal 80. | |

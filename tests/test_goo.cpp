@@ -215,3 +215,20 @@ GRUNTZ_TEST_DATA(level_fort_position) {
         check(!v.empty() && o.y % 32 == 3 && v.front().dy == 13 && v.front().dx == -2, "LEVEL1: Fort 13 Pixel tiefer");
     }
 }
+
+// Karte 3897 (Level 25 und 28): ein Gegenstand auf einer Bröckelkachel wird aufgehoben, bevor sie bricht.
+GRUNTZ_TEST_DATA(feature_pickup_before_crumble) {
+    Mini m(game_dir, 14, 10);
+    m.set(5, 4, "CRUMBLE");
+    m.grunt(4, 4, "");
+    m.icon(5, 4, "GAME_INGAMEICONZ_TOOLZ_GAUNTLETZ");
+    m.start();
+    const int32_t id = m.ready(4, 4);
+    check(m.order(id, 5, 4), "Befehl auf den Gegenstand angenommen");
+    m.run(uint32_t(tool_info("").rate + 1100));  // länger als die Bröckelzeit, kürzer als das Aufheben
+    check(m.info(id).alive && m.game.tile({5, 4}) == m.tile_id("CRUMBLE"), "die Kachel hält während des Aufhebens");
+    m.run(600);
+    check(!m.info(id).tool.empty() && m.order(id, 4, 4), "aufgehoben, der Grunt geht zurück (" + m.info(id).tool + ")");
+    m.run(1500);
+    check(m.info(id).alive && m.game.tile({5, 4}) != m.tile_id("CRUMBLE"), "danach bricht die Kachel");
+}

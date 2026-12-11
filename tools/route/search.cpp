@@ -990,7 +990,10 @@ int main(int argc, char** argv) {
     GameHost first;
     first.g.load(data, wwd, quest, Game::kLoadingLeadMs);
     for (const WwdObject& o : wwd.main_plane().objects) {
-        if (o.logic == "ExitTrigger") lv.fort = tile_at(o.x, o.y);
+        if (o.logic == "ExitTrigger") {
+            lv.fort = tile_at(o.x, o.y);
+            std::printf("Fort (%d,%d)\n", lv.fort.x, lv.fort.y);
+        }
         if (o.logic == "TileTriggerSwitch") lv.switches.push_back(tile_at(o.x, o.y));
         const TilePos at_object = tile_at(o.x, o.y);
         if (o.logic == "TileTrigger" && (first.g.traits(at_object) & kTraitAuto))

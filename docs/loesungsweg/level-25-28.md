@@ -11,7 +11,7 @@ Komplettlösung: https://gooroosgruntz.info/7MM1.html
 - Der Startgrunt (5,62) darf nicht über das Loch (6,61), die Route geht über (5,60) zum Gauntletz (7,59).
 - Der Ausgang des Startbereichs ist eine Taktbrücke (DBRIDGE): jede Kachel 2 s oben, 18 s unten, die Welle wandert eine Kachel je Sekunde. Mit `until walkable` je Kachel und Rast auf den festen Kacheln (13,51), (16,54), (21,51) ist sie passierbar. `cross` plant keine Rastkacheln.
 - Schritt 20: beide Gruntz stehen auf den Kontrollpunkten (13,38) und (15,38).
-- Abbruch in Schritt 21: Die Gravity Bootz liegen auf einer Bröckelkachel (2,32). Im Nachbau bricht sie 1000 ms nach dem Betreten, das Aufheben dauert 1240 ms, der Grunt stirbt. Beide Zeiten und der sofortige Kacheltausch stimmen mit `Gruntz.exe` überein (statisch gelesen: `CrumbleTileDelay` in den Attributen, `FUN_0046c000`, `FUN_00510d40`, `FUN_00511ff0`; die Aufheb-Animationen dauern 1240 ms). Wie der Grunt im Original dort überlebt, ist offen: nicht gelesen ist, ob der Todestest während des Aufhebens läuft.
+- Abbruch in Schritt 21 (Stand 10.12.2026): Die Gravity Bootz liegen auf einer Bröckelkachel (2,32), das Aufheben war im Nachbau tödlich. Seit #3897 behoben (siehe Level 28), ab Schritt 21 noch nicht neu gefahren.
 
 ## Level 26
 
@@ -49,7 +49,9 @@ Offen. Aus Daten gelesen: Karte 70x70, 2 eigene Gruntz, 25 Gegner, Fort (63,5), 
 
 Komplettlösung: https://gooroosgruntz.info/7MM4.html
 
-Stand 10.12.2026: Schritte 1 bis 28 sind mit Spielerbefehlen nachgefahren, Schritt 29 (Warpstein (64,9) auf einer Bröckelkachel) scheitert im Nachbau: Die Kachel wird 1000 ms nach dem Betreten zu Wasser, das Aufheben dauert 1240 ms. Gleiche offene Frage wie Level 25 Schritt 21, am Original noch zu messen.
+Stand 11.12.2026: gewonnen (`routes/32_level28.route`, Levelzeit 1028000 ms). Der Warpstein (64,9) liegt auf einer Bröckelkachel, der einzigen Brücke zum König: aufheben, weiter nach (64,8), dann (63,5).
+
+Bröckelkacheln und Aufheben (#3897): In `Gruntz.exe` greift ein Gegenstand, sobald das Grunt-Bild genau auf ihm steht (`FUN_004759C0` mit exaktem Vergleich). Der Lauf prüft die Ankunft vor dem Bewegen (`FUN_0045F1E0`) und betritt die Kachel erst einen Durchlauf später, das Aufheben kommt ihm also zuvor. Im Nachbau läuft der Bröckel-Timer deshalb erst nach dem Aufheben. Dass die Kachel nach dem Aufheben doch noch bricht, ist vermutet; auf XP ist nichts davon gemessen.
 
 Was auf dem Weg galt:
 

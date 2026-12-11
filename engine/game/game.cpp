@@ -1218,24 +1218,22 @@ struct Game::Impl {
 
     // ---- Kachel unter dem Grunt (TileController.checkTile, checkTileDeath) ----
     bool check_tile(Grunt& g) {
-        if (check_tile_death(g)) {
+        // Gruntz.exe: der Gegenstand greift, sobald das Bild genau auf ihm steht (FUN_004759C0), und der Lauf prüft die
+        // Ankunft vor dem Bewegen (FUN_0045F1E0), betritt die Kachel also erst einen Durchlauf später. Dass die Kachel
+        // nach dem Aufheben doch noch bröckelt, ist vermutet.
+        const ItemObj* found = item_for(g, g.tile);
+        if (check_tile_death(g, found && !found->help)) {
             // Tipps (Teleporterz): Liegt der Auslöser unter einem Loch, löst ihn auch ein Grunt aus, der hineinfällt
             // (Level 17 und 32; vermutet, dass das Original ihn vor dem Tod prüft).
             if (traits_at(g.tile) & kTraitHole) fire_wormhole_trigger(g, g.tile);
             return true;
         }
         const TilePos p = g.tile;
-        for (ItemObj& it : items) {
-            if (!it.present || it.hidden || it.tile != p) continue;
-            // Hilfebücher sind für den Spieler (Level 4: ein Gegner hob sonst eines auf und das Spiel hielt an). Der
-            // Warpstein-Träger nimmt kein Werkzeug, sonst wäre der Stein weg (Spielhilfe: er kann ihn nur tragen;
-            // dass er darüber läuft, ist vermutet).
-            if (it.help && !human(g.team)) continue;
-            if (starts_with(g.tool, "WARPSTONE") && item_type(it.item) == ItemType::Tool) continue;
-            if (it.help)
-                pickup_help(g, it);
+        if (ItemObj* it = item_for(g, p)) {
+            if (it->help)
+                pickup_help(g, *it);
             else
-                pickup(g, it);
+                pickup(g, *it);
             return true;
         }
         for (SwitchObj& s : switches)
@@ -1273,14 +1271,27 @@ struct Game::Impl {
         return false;
     }
 
-    bool check_tile_death(Grunt& g) {
+    // Was der Grunt auf p aufhebt. Hilfebücher sind für den Spieler (Level 4: ein Gegner hob sonst eines auf und das
+    // Spiel hielt an). Der Warpstein-Träger nimmt kein Werkzeug, sonst wäre der Stein weg (Spielhilfe: er kann ihn
+    // nur tragen; dass er darüber läuft, ist vermutet).
+    ItemObj* item_for(const Grunt& g, TilePos p) {
+        for (ItemObj& it : items) {
+            if (!it.present || it.hidden || it.tile != p) continue;
+            if (it.help && !human(g.team)) continue;
+            if (starts_with(g.tool, "WARPSTONE") && item_type(it.item) == ItemType::Tool) continue;
+            return &it;
+        }
+        return nullptr;
+    }
+    // picking: der Grunt hebt hier gerade auf, die Kachel bröckelt erst danach.
+    bool check_tile_death(Grunt& g, bool picking = false) {
         if (!g.alive() || g.exiting) return false;
         const TilePos p = g.occupied();
         const uint64_t tr = traits_at(p);
         if ((tr & kTraitCrumble) && !crumbling.count(index(p))) {
             crumbling.insert(index(p));
             Task t{TaskKind::Crumble, 0, 0, p, 0};
-            schedule(kCrumbleDelay, t);
+            schedule(kCrumbleDelay + (picking ? kPickupDelay : 0), t);
         }
         // Spielhilfe "Toob Spikez": der Reifen platzt, sonst sind sie harmlos. Dizgruntled nimmt auch Wingz (vermutet,
         // dass nicht).
