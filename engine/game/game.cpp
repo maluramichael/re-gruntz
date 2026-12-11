@@ -5204,6 +5204,13 @@ void Game::give_curse(int team, int curse, uint32_t ms) {
     if (team >= 0 && team < 4 && curse >= 0 && curse < 4) impl_->bt[team].curse_until[curse] = impl_->now + ms;
 }
 
+std::vector<Game::BallInfo> Game::rolling_balls() const {
+    std::vector<BallInfo> out;
+    for (const auto& b : impl_->balls)
+        if (!b.dead) out.push_back({b.at, b.dx, b.dy, b.rate});
+    return out;
+}
+
 std::vector<TilePos> Game::puddles() const {
     std::vector<TilePos> out;
     for (const Impl::PuddleObj& d : impl_->puddles) out.push_back(d.tile);

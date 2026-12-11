@@ -280,6 +280,12 @@ public:
     // drop_cooked_grunt setzt einen davon auf den eigenen Erschaffungspunkt p (Nummer des neuen Grunts, 0 = nicht
     // möglich), und zwar den aus Ofen oven, sonst den ersten vollen. In der Seitenleiste zieht der Spieler ihn dorthin.
     std::vector<TilePos> puddles() const;
+    // Rollende Kugeln (Kachel, Richtung, ms je Kachel), für die Karten des Wegsuchers (tools/route).
+    struct BallInfo {
+        TilePos tile;
+        int dx = 0, dy = 0, rate = 0;
+    };
+    std::vector<BallInfo> rolling_balls() const;
     int cooked_grunts(int team = -1) const;
     int32_t drop_cooked_grunt(TilePos p, int oven = -1);
     // Grunt auf eine freie Kachel setzen. arrive = false: ohne Prüfung der Kachel; true: wie angekommen

@@ -804,6 +804,8 @@ void show_state(const Game& g) {
     const std::vector<std::string> slots = g.machine_slots();
     for (size_t i = 0; i < slots.size(); ++i)
         if (!slots[i].empty()) std::printf("  Maschine %zu %s\n", i, slots[i].c_str());
+    for (const auto& b : g.rolling_balls())
+        std::printf("  Kugel (%d,%d) Richtung %d,%d, %d ms je Kachel\n", b.tile.x, b.tile.y, b.dx, b.dy, b.rate);
 }
 
 void show_map(const Game& g, int x0, int y0, int x1, int y1) {
@@ -822,7 +824,12 @@ void show_map(const Game& g, int x0, int y0, int x1, int y1) {
             for (const auto& it : g.items()) item |= it.tile == p && it.item != "HELPBOX";
             bool puddle = false;
             for (const TilePos& q : g.puddles()) puddle |= q == p;
-            if (id && g.grunt(id, i))
+            const char* ball = nullptr;
+            for (const auto& o : g.rolling_balls())
+                if (o.tile == p) ball = o.dx > 0 ? " o>" : o.dx < 0 ? " o<" : o.dy > 0 ? " ov" : " o^";
+            if (ball)
+                std::printf("%s", ball);
+            else if (id && g.grunt(id, i))
                 std::printf("%c%02d", enemy(i) ? 'e' : '@', id);
             else
                 std::printf("  %c", item ? '?' : puddle ? 'q' : gruntz::route::symbol(g, p));
