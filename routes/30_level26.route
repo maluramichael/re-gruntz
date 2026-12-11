@@ -1,4 +1,4 @@
-# nach https://gooroosgruntz.info/7MM2.html (Level 26). Von Hand nach der Komplettlösung, mit -play gefahren. Schluss: Schaufel füllt das Loch (31,57), Gauntletz-Gegner 18 bricht die Pilze (15,62) und (18,59) zum Köder bei (22,65)/(21,66) auf und fällt dort, Quietschtier an den Fort-Wächter 20, Warpstein-Träger 24 ins Fort (6,61). Münzen und Geheimnisse ausgelassen.
+# Level 26 nach https://gooroosgruntz.info/7MM2.html. Reparatur von routes/30_level26.route nach der Questz-Korrektur (Gegner heben nur Spielzeugkisten auf): zusätzliche Wartezeiten in der Schwertarena, Grunt 1 holt während der Grabarbeit von Grunt 12 die vier Heiltränke (61,26) (67,26) (67,18) (61,17) und wartet dann bei (58,18) auf den alten Takt. Schluss wie gehabt: Schaufel füllt (31,57), Gegner 18 fällt bei (22,65)/(21,66), Quietschtier an Fort-Wächter 20, Warpstein-Träger 24 ins Fort (6,61).
 wait 5000
 walk 1 23 16
 walk 1 28 18
@@ -298,8 +298,9 @@ until idle 1
 wait 800
 go 1 65 27
 wait 100
+wait 1240
 until idle 1
-wait 800
+wait 200
 go 1 64 27
 wait 100
 until idle 1
@@ -331,16 +332,20 @@ until at 1 55 25
 walk 12 56 33
 walk 12 52 33
 walk 12 51 35
+go 1 61 26
 use 12 52 36
 walk 12 52 36
+go 1 67 26
 use 12 53 37
 walk 12 53 37
+go 1 63 23
 until at 19 52 38
 walk 12 52 36
 wait 2650
 go 12 53 36
 wait 100
 until idle 12
+go 1 67 18
 walk 12 52 36
 wait 1500
 expect gone 19
@@ -348,9 +353,11 @@ walk 12 53 38
 walk 12 52 40
 use 12 53 40
 walk 12 53 40
+go 1 61 17
 walk 12 54 40
 walk 12 53 40
 walk 12 46 40
+go 1 58 18
 use 12 45 40
 walk 12 45 40
 walk 12 44 40
@@ -359,10 +366,8 @@ walk 12 46 41
 walk 12 47 42
 walk 12 47 45
 walk 12 49 47
-walk 1 56 25
-go 1 57 25
-until at 1 58 25
-walk 1 58 18
+expect at 1 58 18
+wait 8900
 go 1 57 18
 until at 1 56 18
 walk 1 56 19

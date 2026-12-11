@@ -58,7 +58,7 @@ Hauptquelle ist Dizgruntled (MIT, `_extern/gruntz-dizgruntled`, Stand `301536c`)
 | Laufen: ein Schritt je Kachel, auch diagonal; Superspeed halbiert. Dauer und Lage nach der Exe: Lage um 0,5 Pixel in Laufrichtung verschoben und abgeschnitten, bei `rate` 600 also 600 ms nach rechts oder unten, 580 ms nur nach links oder oben (`docs/original-vergleich.md`, Schrittzeit) | `controllers/grunt/MoveController.ts`, `Gruntz.exe` `FUN_0045f1e0` | übernommen, Dauer aus der Exe |
 | Diagonale nur, wenn keine der beiden Ecken `solid` ist (`nogo` erlaubt) | `Registry.canMoveBetween` | übernommen |
 | Betreten: nicht `nogo`, nicht `solid`, Wasser nur mit TOOB/WINGZ, Kachel frei (Zielkachel wird beim Losgehen belegt) | `MoveController.canMoveTo`, `enterTile/exitTile` | übernommen |
-| Ankunft auf einer Kachel: Tod prüfen, Gegenstand aufheben, Schalter drücken, Festung mit Warpstein, Pfeil schiebt weiter (Auftrag endet) | `grunt/TileController.checkTile` | übernommen |
+| Ankunft auf einer Kachel: Tod prüfen, Gegenstand aufheben (in Questz bei Gegnern nur Spielzeugkisten, `Gruntz.exe`), Schalter drücken, Festung mit Warpstein, Pfeil schiebt weiter (Auftrag endet) | `grunt/TileController.checkTile` | übernommen, Aufhebe-Regel aus der Exe |
 | Tod: `solid`/`nogo` unter dem Grunt = EXPLODE, Loch = HOLE, Wasser = SINK, Todeskachel = Gebietstod, 0 Lebenspunkte = DEATH des Werkzeugs; Dauer je Art | `TileController.checkTileDeath`, `grunt/DeathController.ts` | übernommen |
 | Stacheln: 2 Punkte sofort, dann alle 1000 ms | `TileController.hurt` | übernommen |
 | Bröckelbrücke schaltet 1000 ms nach dem Betreten um | `TileController` (CRUMBLE_DELAY) | übernommen |

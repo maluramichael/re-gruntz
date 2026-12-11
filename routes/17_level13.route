@@ -1,4 +1,4 @@
-# Level 13. Nach der Komplettlösung https://gooroosgruntz.info/4HS1.html von Hand gebaut, ab Zeile 59 neu für das Stoßverhalten (#3898). Münzen und Geheimnisse ausgelassen.
+# Level 13 (Just Wing It). Nach der Komplettlösung https://gooroosgruntz.info/4HS1.html, repariert für Questz-Gegner, die nur Spielzeug aufheben (#3544). Münzen und Geheimnisse ausgelassen.
 wait 8000
 walk 11 16 2
 wait 3000
@@ -57,8 +57,10 @@ attack 11 1
 wait 4000
 walk 11 1 27
 walk 10 20 33
+wait 4000
 walk 11 4 25
 use 11 4 24
+wait 2480
 use 11 4 24
 walk 11 4 24
 wait 15000
@@ -70,13 +72,12 @@ walk 11 10 34
 walk 10 12 33
 use 10 12 34
 wait 3000
-use 10 12 32
-wait 3000
 walk 10 2 28
 use 10 1 28
-wait 3000
-walk 10 6 20
-walk 10 5 20
+wait 1000
+walk 10 1 28
+use 10 1 27
+wait 6000
 use 10 4 20
 wait 3000
 drop 5 17
@@ -89,7 +90,7 @@ walk 11 3 34
 use 11 4 35
 wait 4000
 walk 10 5 21
-wait 20250
+wait 750
 walk 10 4 22
 walk 10 4 23
 walk 10 4 24
@@ -298,7 +299,6 @@ walk 22 21 38
 useon 22 14
 wait 3000
 walk 22 21 38
-fire 22 14
 wait 2000
 stop 22
 wait 6000
@@ -405,6 +405,7 @@ walk 11 43 37
 walk 11 44 36
 wait 3000
 wait 200
+wait 1000
 walk 22 43 35
 walk 22 42 34
 walk 22 41 33
@@ -434,6 +435,7 @@ wait 500
 walk 22 37 29
 attack 22 21
 wait 5000
+wait 2900
 walk 11 43 35
 walk 11 42 34
 walk 11 42 33
@@ -477,17 +479,16 @@ walk 22 43 17
 walk 22 43 16
 walk 22 43 15
 wait 500
-wait 500
-wait 500
-wait 500
-wait 500
-wait 500
-wait 500
 walk 22 44 14
+expect at 22 44 14
 walk 22 45 13
+expect at 22 45 13
 walk 22 45 12
+expect at 22 45 12
 walk 22 45 11
+expect at 22 45 11
 walk 22 45 10
+expect at 22 45 10
 walk 22 45 9
 useon 22 7
 wait 7000

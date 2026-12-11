@@ -1271,13 +1271,14 @@ struct Game::Impl {
         return false;
     }
 
-    // Was der Grunt auf p aufhebt. Hilfebücher sind für den Spieler (Level 4: ein Gegner hob sonst eines auf und das
-    // Spiel hielt an). Der Warpstein-Träger nimmt kein Werkzeug, sonst wäre der Stein weg (Spielhilfe: er kann ihn
-    // nur tragen; dass er darüber läuft, ist vermutet).
+    // Was der Grunt auf p aufhebt. In Questz nimmt der Gegner nur Spielzeugkisten (Gruntz.exe FUN_004996E0 und
+    // FUN_004985D0, Art 0x55), in Battlez jeder
+    // außer bei Hilfebüchern (Computerspieler dort nicht untersucht). Der Warpstein-Träger nimmt kein Werkzeug, sonst
+    // wäre der Stein weg (Spielhilfe: er kann ihn nur tragen; dass er darüber läuft, ist vermutet).
     ItemObj* item_for(const Grunt& g, TilePos p) {
         for (ItemObj& it : items) {
             if (!it.present || it.hidden || it.tile != p) continue;
-            if (it.help && !human(g.team)) continue;
+            if (it.item != "TOYBOX" && (it.help || !battle) && !human(g.team)) continue;
             if (starts_with(g.tool, "WARPSTONE") && item_type(it.item) == ItemType::Tool) continue;
             return &it;
         }

@@ -61,7 +61,7 @@ Das belegt "gewinnbar", nicht "so spielt man es": Die Wege enthalten Umwege und 
 - Unbelegt, aus Level 13: Die Flugzeit der Wingz (20 Stufen zu 500 ms über Gefahren) steht nicht in ATTRIBUTEZ. Der Flug der Komplettlösung passt nur knapp hinein, über den Wegpunkt (14,38).
 
 - Geklärt für Level 21 und 22: Die dort verlorenen Kämpfe lagen nicht an den Schadenswerten, sondern an der Reihenfolge der Befehle. Mit den unveränderten Werten gewinnt in Level 21 die Gruppe gegen beide Gauntletz-Verteidiger (Quietschtier auf den zweiten), in Level 22 überleben Keule und Strohhalm den Schwert-Objektwächter (Anlocken, dann zuschlagen, während er nachlädt). ATTRIBUTEZ hat für Werkzeugschaden keinen Schlüssel; die Werte in `engine/game/items.cpp` bleiben unbelegt, die Exe wurde dafür nicht gelesen. Level 18 (Schritt 8) wurde nicht neu geprüft.
-- Offen, Verdacht aus Level 21, nicht am Original geprüft: Computer-Gruntz heben Gegenstände auf, über die sie laufen. Der Boxhandschuh-Gegner nahm das Megaphon (10,6) mit, danach kam nichts in die Grunt-Maschine; in einem Anlauf hob der Schwert-Objektwächter den Warpstein (13,22) auf, den er bewacht. Beides kann ein Level unlösbar machen.
+- Behoben (#3901): Computer-Gruntz heben in Questz nur noch Spielzeugkisten auf. Gelesen in `Gruntz.exe` (`FUN_004996E0` bricht für fremde Teams ab, `FUN_004985D0` lässt dort nur Art 0x55 zu, die Spielzeugkiste), nicht auf XP gemessen. Vorher nahm in Level 21 der Boxhandschuh-Gegner das Megaphon (10,6) mit. Die Routen 6, 13, 23, 24 und 26 sind danach angepasst. Battlez ist unverändert und nicht untersucht.
 - Offen, am Code gelesen, ohne beobachtete Wirkung: Beim Laden zählt jeder verdeckte Gegenstand mit gesetztem `points` zur Megaphon-Liste (`game.cpp`, Zweig `CoveredPowerup`), bei offen liegenden nur Megaphone.
 - Offen, beim Fahren beobachtet: Der Laufbefehl führt eigene Gruntz auch über Todeskacheln und Löcher, wenn das der kürzeste Weg ist (`Game::Impl::passable` sperrt sie nur für Computer-Gruntz), etwa Level 18 bei (47,22) oder Level 19 bei (18,21). Ob das Original so läuft, ist nicht geprüft. Die Routen setzen deshalb Zwischenziele.
 - Offen, einmal beobachtet und nicht untersucht: In Level 21 verschwand ein eigener Grunt auf (42,53), als ein zweiter über die Pfeile dorthin geschoben wurde.
@@ -107,7 +107,7 @@ Zu keinem offenen Level ist ein Fehler der Engine belegt. Die Level 25 und 28 bi
 | Level 22 | gewonnen (der Digger fällt per Schwammpistole ins Loch) | `26_level22.route` |
 | Level 23 | gewonnen | `27_level23.route` |
 | Level 24 | gewonnen, direkt gestartet geprüft | `28_level24.route` |
-| Level 25 | offen: Ein gebackener Grunt mit Dreirad (33,51). | |
+| Level 25 | gewonnen, direkt gestartet geprüft (Gravity Bootz auf der Bröckelkachel (2,32), #3897) | `29_level25.route` |
 | Level 26 | gewonnen (Gauntletz-Gegner 18 lebt, bricht die Pilze zum Fort auf) | `30_level26.route` |
 | Level 27 | gewonnen, direkt gestartet geprüft | `31_level27.route` |
 | Level 28 | gewonnen, direkt gestartet geprüft (der Warpstein liegt auf der einzigen Brücke zum König: aufheben und weitergehen) | `32_level28.route` |

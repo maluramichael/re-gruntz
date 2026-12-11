@@ -232,3 +232,21 @@ GRUNTZ_TEST_DATA(feature_pickup_before_crumble) {
     m.run(1500);
     check(m.info(id).alive && m.game.tile({5, 4}) != m.tile_id("CRUMBLE"), "danach bricht die Kachel");
 }
+
+// Gruntz.exe FUN_004996E0: liegende Gegenstände hebt in Questz nur das eigene Team auf (Level 29: sonst nimmt ein
+// Gegner den Todeshauch weg).
+GRUNTZ_TEST_DATA(feature_enemy_leaves_items) {
+    Mini m(game_dir, 14, 10);
+    m.grunt(4, 4, "", 1);
+    m.grunt(1, 1, "");
+    m.icon(5, 4, "GAME_INGAMEICONZ_TOOLZ_GAUNTLETZ");
+    m.start();
+    const int32_t id = m.ready(4, 4);
+    check(m.game.place_grunt(id, {5, 4}, true), "Gegner auf den Gegenstand gestellt");
+    m.run(2000);
+    check(m.info(id).tool.empty() && m.info(id).alive, "der Gegner steht darauf, ohne aufzuheben");
+    const int32_t own = m.ready(1, 1);
+    check(m.game.place_grunt(id, {7, 4}, true) && m.game.place_grunt(own, {5, 4}, true), "eigener Grunt an dieselbe Stelle");
+    m.run(2000);
+    check(m.info(own).tool == "GAUNTLETZ", "der eigene Grunt hebt auf");
+}

@@ -4,14 +4,15 @@ Belege und Schreibweise: [loesungsweg.md](../loesungsweg.md).
 
 ## Level 25
 
-Offen, gefahren bis Schritt 20 von 35 (Levelzeit 931150 ms). Aus Daten gelesen: Karte 70x70, 1 eigene Gruntz, 21 Gegner, Fort (64,5), Warpstein (61,2), Kontrollpunkte verlangen BIGWHEEL, NERFGUN, SHOVEL, SPRING, TIMEBOMB, WINGZ, 44 selbstschaltende Kacheln, Gefahren und Technik: RainCloud, RollingBall, StaticHazard, Teleporter.
+Gewonnen (11.12.2026). Aus Daten gelesen: Karte 70x70, 1 eigene Gruntz, 21 Gegner, Fort (64,5), Warpstein (61,2), Kontrollpunkte verlangen BIGWHEEL, NERFGUN, SHOVEL, SPRING, TIMEBOMB, WINGZ, 44 selbstschaltende Kacheln, Gefahren und Technik: RainCloud, RollingBall, StaticHazard, Teleporter.
 
 Komplettlösung: https://gooroosgruntz.info/7MM1.html
 
 - Der Startgrunt (5,62) darf nicht über das Loch (6,61), die Route geht über (5,60) zum Gauntletz (7,59).
 - Der Ausgang des Startbereichs ist eine Taktbrücke (DBRIDGE): jede Kachel 2 s oben, 18 s unten, die Welle wandert eine Kachel je Sekunde. Mit `until walkable` je Kachel und Rast auf den festen Kacheln (13,51), (16,54), (21,51) ist sie passierbar. `cross` plant keine Rastkacheln.
 - Schritt 20: beide Gruntz stehen auf den Kontrollpunkten (13,38) und (15,38).
-- Abbruch in Schritt 21 (Stand 10.12.2026): Die Gravity Bootz liegen auf einer Bröckelkachel (2,32), das Aufheben war im Nachbau tödlich. Seit #3897 behoben (siehe Level 28), ab Schritt 21 noch nicht neu gefahren.
+- Stand 11.12.2026: gewonnen (`routes/29_level25.route`, Levelzeit 1649850 ms). Schritt 21 (Gravity Bootz auf der Bröckelkachel (2,32)) geht seit #3897: beide Gruntz müssen fast gleichzeitig über die einzige Zugangskachel (12,33), jede Kachel als eigener `go`-Befehl.
+- Abweichungen von der Komplettlösung: der Flügel-Grunt tritt selbst auf den Einmalschalter (40,7), der Zeitbomben-Grunt trägt den Warpstein und nimmt vorher die versteckte Zap Cola unter dem Fels (3,27), die freiwilligen Schritte 31 und 32 fehlen.
 
 ## Level 26
 
