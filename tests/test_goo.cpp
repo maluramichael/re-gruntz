@@ -242,11 +242,12 @@ GRUNTZ_TEST_DATA(feature_enemy_leaves_items) {
     m.icon(5, 4, "GAME_INGAMEICONZ_TOOLZ_GAUNTLETZ");
     m.start();
     const int32_t id = m.ready(4, 4);
-    check(m.game.place_grunt(id, {5, 4}, true), "Gegner auf den Gegenstand gestellt");
+    constexpr bool kArrive = true;  // wie nach einem Teleporter auf der Kachel angekommen
+    check(m.game.place_grunt(id, {5, 4}, kArrive), "Gegner auf den Gegenstand gestellt");
     m.run(2000);
     check(m.info(id).tool.empty() && m.info(id).alive, "der Gegner steht darauf, ohne aufzuheben");
     const int32_t own = m.ready(1, 1);
-    check(m.game.place_grunt(id, {7, 4}, true) && m.game.place_grunt(own, {5, 4}, true),
+    check(m.game.place_grunt(id, {7, 4}, kArrive) && m.game.place_grunt(own, {5, 4}, kArrive),
           "eigener Grunt an dieselbe Stelle");
     m.run(2000);
     check(m.info(own).tool == "GAUNTLETZ", "der eigene Grunt hebt auf");
