@@ -4,7 +4,7 @@
 // einem zweiten Lauf dazugelegt. Die Musik der Level ist XMI und läuft nur über ein MIDI-Gerät: sie fehlt.
 #include <windows.h>
 
-#include <cstdio>
+#include <fstream>
 #include <map>
 #include <memory>
 #include <string>
@@ -55,6 +55,8 @@ public:
     ~VideoWriter();
     VideoWriter(const VideoWriter&) = delete;
     VideoWriter& operator=(const VideoWriter&) = delete;
+    VideoWriter(VideoWriter&&) = delete;
+    VideoWriter& operator=(VideoWriter&&) = delete;
 
     // Ein Bild und der Ton dazu.
     void frame(const Surface& picture, Mixer& mixer);
@@ -65,7 +67,7 @@ public:
 private:
     std::string path_, picture_path_, sound_path_;
     HANDLE pipe_ = nullptr, process_ = nullptr;
-    FILE* sound_ = nullptr;
+    std::ofstream sound_;
     int width_, height_, frames_ = 0;
 };
 

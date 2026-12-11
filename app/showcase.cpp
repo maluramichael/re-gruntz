@@ -40,6 +40,11 @@ constexpr double kMaxLagSeconds = 0.1;
 
 // Wer zusieht: das Fenster (Screen) oder die Aufnahme (Film).
 struct Viewer {
+    Viewer() = default;
+    Viewer(const Viewer&) = delete;
+    Viewer& operator=(const Viewer&) = delete;
+    Viewer(Viewer&&) = delete;
+    Viewer& operator=(Viewer&&) = delete;
     virtual ~Viewer() = default;
     // Nach jedem Schritt der Session. false: der Lauf soll enden.
     virtual bool frame(Session& s) = 0;
@@ -137,18 +142,23 @@ private:
     bool shot_done_ = false;
 };
 
+// Ohne Fenster: die Ansicht, die ein Fenster von 1920x1080 hätte.
+ViewFit record_view(const Options& opt) {
+    return fit_view(1920, 1080, opt.width, opt.height, opt.integer_scale);
+}
+
 // Die Aufnahme: ein Videobild je 1000/30 ms Videozeit, bei -record-speed entsprechend mehr Spielzeit je Bild. Der Ton
 // läuft in Videozeit, bleibt also in normaler Tonhöhe.
 class Film : public Viewer {
 public:
-    Film(const Options& opt, const ViewFit& fit, Session& session, RecordSink& sink, const BitmapFont* font)
+    Film(const Options& opt, Session& session, RecordSink& sink, const BitmapFont* font)
         : session_(session),
           sink_(sink),
           font_(font),
-          screen_(fit.view_w, fit.view_h),
-          video_(opt.record_path, fit.view_w, fit.view_h),
+          screen_(record_view(opt).view_w, record_view(opt).view_h),
+          video_(opt.record_path, screen_.width(), screen_.height()),
           span_(1000.0 / kRecordFps * opt.record_speed) {
-        session_.set_size(fit.view_w, fit.view_h);
+        session_.set_size(screen_.width(), screen_.height());
     }
 
     void set_caption(const std::string& text) override {
@@ -231,10 +241,10 @@ public:
           screen_(screen),
           player_(session, [&screen](Session& s) { return screen.frame(s); }),
           routes_(path_join(exe_directory(), "routes")) {
-        player_.on_order = [&screen](size_t number, size_t count, const std::string& line) {
+        player_.set_on_order([&screen](size_t number, size_t count, const std::string& line) {
             screen.set_step("Step " + std::to_string(number) + "/" + std::to_string(count) + ": " +
                             line.substr(0, line.find('#')));
-        };
+        });
     }
 
     // Lief bis zum Schlussbild, false bei Esc oder Schließen.
@@ -299,23 +309,22 @@ private:
     int won_ = 0, helps_ = 0;
 };
 
-}  // namespace
-
-// Ohne Fenster: die Ansicht, die ein Fenster von 1920x1080 hätte.
 int record_showcase(const Options& opt, const GameData& data) {
-    const ViewFit fit = fit_view(1920, 1080, opt.width, opt.height, opt.integer_scale);
+    const ViewFit fit = record_view(opt);
     RecordSink sink(data);
     Session session(data, fit.view_w, fit.view_h, &sink);
     session.set_menu_allowed(false);
     session.set_blur_borders(opt.blur_borders);
     session.set_progress_file(std::string());
     const std::unique_ptr<BitmapFont> font = load_caption_font(opt);
-    Film film(opt, fit, session, sink, font.get());
+    Film film(opt, session, sink, font.get());
     Campaign campaign(session, film);
     campaign.play();
     log_line("Aufnahme: %d von %d Leveln, Hilfen: %d", campaign.won(), kLevels, campaign.helps());
     return 0;
 }
+
+}  // namespace
 
 int run_showcase(const Options& opt, const GameData& data) {
     if (!opt.record_path.empty()) return record_showcase(opt, data);

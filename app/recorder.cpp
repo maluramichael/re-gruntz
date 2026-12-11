@@ -109,12 +109,12 @@ VideoWriter::VideoWriter(std::string path, int width, int height)
                             read);
     CloseHandle(read);
     if (!process_) throw std::runtime_error("Aufnahme: ffmpeg nicht gefunden (PATH)");
-    if (fopen_s(&sound_, sound_path_.c_str(), "wb") != 0) throw std::runtime_error("Aufnahme: " + sound_path_);
+    sound_.open(sound_path_, std::ios::binary);
+    if (!sound_) throw std::runtime_error("Aufnahme: " + sound_path_);
 }
 
 VideoWriter::~VideoWriter() {
     if (pipe_) CloseHandle(pipe_);
-    if (sound_) std::fclose(sound_);
     if (process_) wait_success(process_);
 }
 
@@ -126,15 +126,15 @@ void VideoWriter::frame(const Surface& picture, Mixer& mixer) {
         if (!WriteFile(pipe_, data, left, &written, nullptr)) throw std::runtime_error("Aufnahme: ffmpeg ist weg");
     std::vector<int16_t> samples(size_t(mixer.rate() / kRecordFps) * 2);
     mixer.render(samples.data(), samples.size() / 2);
-    std::fwrite(samples.data(), sizeof(int16_t), samples.size(), sound_);
+    sound_.write(reinterpret_cast<const char*>(samples.data()),
+                 std::streamsize(samples.size()) * std::streamsize(sizeof(int16_t)));
     ++frames_;
 }
 
 bool VideoWriter::finish() {
     CloseHandle(pipe_);
     pipe_ = nullptr;
-    std::fclose(sound_);
-    sound_ = nullptr;
+    sound_.close();
     const bool picture = wait_success(process_);
     process_ = nullptr;
     const bool muxed =

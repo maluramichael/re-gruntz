@@ -30,7 +30,8 @@ public:
     explicit CampaignPlayer(Session& session, FrameHook frame = {});
 
     // Vor jedem Befehl der Route (Nummer ab 1, Anzahl, Zeile), für die Einblendung der Aufnahme.
-    std::function<void(size_t, size_t, const std::string&)> on_order;
+    using OrderHook = std::function<void(size_t, size_t, const std::string&)>;
+    void set_on_order(OrderHook hook) { on_order_ = std::move(hook); }
 
     // Ein Schritt der Session (kStepMs), Eingaben leer.
     void frames(int ms);
@@ -48,6 +49,7 @@ public:
     bool play_level(int index, const std::vector<std::string>& route, SaveCheck save, std::string& why);
 
 private:
+    OrderHook on_order_;
     void update(const SessionInput& in);
     friend class SessionHost;
 

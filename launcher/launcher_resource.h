@@ -81,9 +81,11 @@
 #define IDC_L_SHOWCASE_WINDOW 1137
 #define IDC_L_SHOWCASE_SPEED 1138
 #define IDC_L_SHOWCASE_HINT 1139
+// NOLINTBEGIN(cppcoreguidelines-macro-usage): rc.exe versteht nur Makros.
 #define IDC_SHOWCASE_RECORD 1140
 #define IDC_L_SHOWCASE_RECORD 1141
 #define IDC_RECORD_SPEED 1142
 #define IDC_L_RECORD_SPEED 1143
+// NOLINTEND(cppcoreguidelines-macro-usage)
 #define IDC_MENUKEY 1130
 #define IDC_L_MENUKEY 1131

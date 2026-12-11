@@ -92,7 +92,7 @@ GRUNTZ_TEST_DATA(rules_menu_click_widescreen) {
     const GameData data(game_dir);
     Session s(data, 960, 540, nullptr);
     s.jump_to("options");
-    SessionInput idle;
+    const SessionInput idle;
     s.update(16, idle);
     Surface screen(960, 540);
     s.draw(screen);  // erst das Zeichnen legt den Ursprung der 640x480-Fläche fest
