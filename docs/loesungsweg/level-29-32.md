@@ -37,8 +37,13 @@ Komplettlösung, noch nicht nachgefahren: https://gooroosgruntz.info/8GS3.html
 
 ## Level 32
 
-Offen. Aus Daten gelesen: Karte 80x80, 5 eigene Gruntz, 36 Gegner, Fort (72,8), Warpstein (72,5), Kontrollpunkte verlangen BEACHBALL, GAUNTLETZ, GOOBER, NERFGUN, SHIELD, SHOVEL, SQUEAKTOY, WARPSTONE, YOYO, 37 selbstschaltende Kacheln, Gefahren und Technik: RollingBall, StaticHazard, Teleporter, UFO.
+Gewonnen (`routes/36_level32.route`, Levelzeit 3361 s, 11.12.2026). Direkt gestartet geprüft.
 
-Start mit fünf Gruntz, nur wenige Zustände: Gefahren im Takt (89).
+- Schritt 18 (rote Pyramiden und Stacheln im Wechsel): je Stufe 1500 ms auf der gesenkten Pyramide warten, dann erst auf die Stacheln.
+- Schritt 12: die Route nutzt, dass der Nachbau die Bemerk-Reichweite der Verfolger als Quadrat prüft. Mit dem Kreis der Exe (#3904) muss diese Stelle neu gefahren werden.
+- Endkampf: alle gemeinsam auf einen Gegner. Ein Treffer beendet das Spielen eines beschenkten Gegners, Spielzeug hilft deshalb nur bei den Gegnern, die gerade nicht Ziel sind.
+- Burg: sieben Gruntz gebraucht (vier Halter, Schaufel, Gauntletz und einer, der den umherlaufenden Gunhat mit dem Wasserball beschäftigt). Der Gauntletz-Grunt stirbt planmäßig am schwarzen Ziegel (72,10).
+- Möglicherweise weicht die Defender-KI ab: der Gunhat im Burgeingang ließ Gruntz neben sich vorbei und schoss auf einen weiter entfernten. Nicht untersucht.
+- Nicht gegen die Exe geprüft: Tod unter einer steigenden Pyramide, Schaden auf Stacheln.
 
-Komplettlösung, noch nicht nachgefahren: https://gooroosgruntz.info/8GS4.html
+Komplettlösung: https://gooroosgruntz.info/8GS4.html
