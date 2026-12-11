@@ -309,6 +309,26 @@ void LevelPlay::update(int ms, const LevelInput& in) {
     scroll_back();
 }
 
+// In der Bildmitte (±15 %) läuft der Grunt frei, erst außerhalb zieht die Kamera mit abklingendem Tempo nach. Ein
+// Wechsel des Grunts gilt frühestens nach 1,5 s, damit das Bild bei Befehlen an zwei Gruntz nicht hin und her fährt.
+void LevelPlay::ease_camera(int ms) {
+    const auto pose_of = [this](int32_t id) {
+        return std::find_if(poses_.begin(), poses_.end(), [id](const GruntPose& p) { return p.id == id; });
+    };
+    ease_ms_ += ms;
+    const std::vector<int32_t> sel = game_.selection();
+    if (!sel.empty() && sel.front() != ease_id_ && (ease_ms_ >= 1500 || pose_of(ease_id_) == poses_.end())) {
+        ease_id_ = sel.front();
+        ease_ms_ = 0;
+    }
+    const auto p = pose_of(ease_id_);
+    if (p == poses_.end()) return;  // gefallen oder im Fort: das Bild bleibt stehen
+    const double part = 1.0 - std::exp(-ms / 300.0);
+    const auto pull = [part](double off, double zone) { return (off - std::clamp(off, -zone, zone)) * part; };
+    cam_x_ = clamp_camera(cam_x_ + pull(p->x - (cam_x_ + play_w() / 2.0), play_w() * 0.15), view_->width(), play_w());
+    cam_y_ = clamp_camera(cam_y_ + pull(p->y - (cam_y_ + view_h_ / 2.0), view_h_ * 0.15), view_->height(), view_h_);
+}
+
 // Grunt-Kamera (FUN_004787a0): der Hauptschirm folgt dem Grunt. Sie endet, wenn er nicht mehr gewählt ist oder
 // verschwindet (FUN_00478300, FUN_00478130). Im Netzspiel kommt die Auswahl erst mit einem späteren Zug an.
 void LevelPlay::follow_grunt() {

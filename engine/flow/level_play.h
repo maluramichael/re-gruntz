@@ -82,6 +82,8 @@ public:
     // Neue Bildgröße (Fenster geändert), die Bildmitte bleibt an derselben Weltstelle.
     void set_view_size(int w, int h);
     int cam_x() const { return int(cam_x_); }
+    // Videoaufnahme (Karte 3915): die Kamera gleitet dem gewählten Grunt nach; ms: vergangene Videozeit.
+    void ease_camera(int ms);
     // Scrollen mit Tasten und Bildrand in Pixeln je Sekunde (Optionen, GameOptions::scroll_speed).
     void set_scroll_speed(double px_per_s) { scroll_speed_ = px_per_s; }
     // Breite des Spielfelds in Bildpixeln (ohne Seitenleiste), seine linke Kante und die der Leiste. cam_x ist die
@@ -309,6 +311,8 @@ private:
     void draw_cursor(Surface& target);
     void handle_keys(const LevelInput& in);
     void center_on(int wx, int wy);  // beendet die Grunt-Kamera
+    int32_t ease_id_ = 0;            // ease_camera: Grunt im Blick und seit wann (Videozeit)
+    int ease_ms_ = 0;
     void center_on_selection();
     void assign_group(int n);
     void select_group(int n);

@@ -19,6 +19,7 @@
 #include "core/file.h"
 #include "core/log.h"
 #include "flow/campaign_player.h"
+#include "flow/level_play.h"
 #include "flow/pointer.h"
 #include "flow/route.h"
 #include "flow/session.h"
@@ -183,6 +184,7 @@ public:
 
 private:
     void picture() {
+        if (LevelPlay* level = session_.level()) level->ease_camera(1000 / kRecordFps);
         session_.draw(screen_);
         if (font_) {
             line(caption_, 0);
