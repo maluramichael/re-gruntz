@@ -601,6 +601,28 @@ GRUNTZ_TEST_DATA(feature_scroll) {
     check(play.cam_x() == 200, "Maus in der Mitte: steht");
 }
 
+// Videoaufnahme (Karte 3915): die Kamera gleitet dem gewählten Grunt nach, ohne zu springen.
+GRUNTZ_TEST_DATA(feature_ease_camera) {
+    const GameData data(game_dir);
+    LevelPlay play(data, "AREA1/WORLDZ/LEVEL1.WWD", 640, 480, nullptr);
+    play.update(7000, LevelInput());
+    for (const GruntInfo& g : play.game().grunts())
+        if (g.team == 0) {
+            play.game().select(g.id);
+            break;
+        }
+    play.set_camera(0, 0);
+    int far_x = 0, far_y = 0, x = 0, y = 0;
+    check(play.own_grunt_screen(1, far_x, far_y), "eigener Grunt sichtbar");
+    play.ease_camera(33);
+    const int first = play.cam_x();
+    for (int t = 0; t < 3000; t += 33) play.ease_camera(33);
+    check(play.own_grunt_screen(1, x, y), "eigener Grunt nach dem Nachziehen sichtbar");
+    check(first < play.cam_x() / 4, "erster Schritt ist ein Bruchteil des Wegs (" + num(first) + ")");
+    check(x < far_x && x > 200 && x < 440 && y > 150 && y < 330,
+          "Grunt steht nahe der Mitte (" + num(x) + ", " + num(y) + ")");
+}
+
 // Interface | Selection marker and health bar (Dizgruntled GruntView.drawSelect: GRUNTSELECTEDSPRITE am Boden,
 // Lebensbalken GRUNTHEALTHSPRITE über dem Grunt, sichtbar bei Auswahl)
 GRUNTZ_TEST_DATA(feature_selection_marker) {
