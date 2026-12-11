@@ -230,7 +230,7 @@ public:
           player_(session, [&screen](Session& s) { return screen.frame(s); }),
           routes_(path_join(exe_directory(), "routes")) {
         player_.on_order = [&screen](size_t number, size_t count, const std::string& line) {
-            screen.set_step("Schritt " + std::to_string(number) + "/" + std::to_string(count) + ": " +
+            screen.set_step("Step " + std::to_string(number) + "/" + std::to_string(count) + ": " +
                             line.substr(0, line.find('#')));
         };
     }
@@ -239,7 +239,7 @@ public:
     bool play() {
         try {
             // Titelbilder und Vorspann laufen im Zeitraffer durch (kShowcaseFilmSpeed), erst dann beginnt das Spielen.
-            screen_.set_caption("Vorspann");
+            screen_.set_caption("Intro");
             session_.play_movies({"LOGO", "INTRO"});
             while (session_.movie()) player_.frames(kStepMs);
             for (int i = 0; i < kLevels; ++i) play_level(i);
@@ -260,7 +260,7 @@ private:
         return name + " (" + std::to_string(i + 1) + "/" + std::to_string(kLevels) + ")";
     }
     void caption(const std::string& label, const std::string& note) {
-        screen_.set_caption(label + note + ", Hilfen: " + std::to_string(helps_));
+        screen_.set_caption(label + note + ", helps: " + std::to_string(helps_));
     }
     // Weiter über die Menüs, wenn das Spiel das Level anbietet; sonst direkt (das zählt als Hilfe).
     bool start(int i, const std::string& label) {
@@ -274,7 +274,7 @@ private:
         const std::string label = label_of(i);
         const std::vector<std::string> route = playthrough::read_lines(path_join(routes_, playthrough::route_file(i)));
         if (route.empty()) {
-            caption(label, ": noch keine Route, übersprungen");
+            caption(label, ": no route yet, skipped");
             player_.frames(1500);
             return;
         }
@@ -285,7 +285,7 @@ private:
             return;
         }
         log_line("Schaufenster: %s nicht gewonnen: %s", label.c_str(), why.c_str());
-        caption(label, ": nicht gewonnen");
+        caption(label, ": not won");
         player_.frames(1500);
         player_.leave_level();
     }

@@ -128,10 +128,12 @@ Zu keinem offenen Level ist ein Fehler der Engine belegt. Die Level 25 und 28 bi
 | `-showcase-window x,y,b,h` | Außenmaß in echten Pixeln (Rahmen eingerechnet), Fenster genau auf der Kachel, ohne Fokus (`WS_EX_NOACTIVATE`), nicht oben, nie Vollbild, Alt+Enter wirkungslos, Maus nie gefangen. Ohne Angabe: Startgröße bei (80,80) |
 | `-showcase-speed n` | 1 bis 128 oder `max`. Im Fenster verdoppeln `+` und `-` (auch Ziffernblock) und halbieren in Stufen, darüber `max`. Bis 2x wird jeder Schritt gezeichnet, darüber nach einer Pause von mindestens 7 ms und der doppelten Zeichenzeit (ab dem Ende des Zeichnens) |
 | `-showcase-sound` | Ton an, dann nur Originaltempo und keine Tempotasten |
-| `-showcase-hold` | Fenster am Ende offen lassen; sonst steht "fertig, Hilfen: n" etwa 10 Sekunden |
+| `-showcase-hold` | Fenster am Ende offen lassen; sonst steht "done, helps: n" etwa 10 Sekunden |
+| `-showcase-record datei.mp4` | derselbe Lauf ohne Fenster als Video in 1920x1080 (ffmpeg im PATH), Ansicht wie ein Fenster dieser Größe, oben rechts zusätzlich der Schritt der Route. Der Ton kommt aus einem eigenen Mischer; die Level-Musik (XMI, nur über ein MIDI-Gerät) fehlt |
+| `-record-speed n` | Spielzeit je Videozeit, Vorgabe 1 |
 
 - Ein Klick ins Fenster holt den Fokus (für Esc und die Tempotasten), von selbst nimmt es ihn nie. Esc und Schließen beenden.
 - Logo und Vorspann laufen ohne Ton mindestens mit 16x.
-- Einblendung oben rechts: Level, Zahl der Hilfen, Tempo. Mit `-shot datei.bmp -shot-at s` speichert der Lauf das Bild samt Einblendung einmal (Beleg für Berichte). Als Hilfe zählt ein direkt gestartetes Level (die Kette über die Menüs ist dann unterbrochen). Level ohne Route zeigt das Fenster 1,5 Sekunden als "noch keine Route, übersprungen", der Schlusstext nennt dann die Zahl der gewonnenen Level.
+- Einblendung oben rechts: Level, Zahl der Hilfen, Tempo. Mit `-shot datei.bmp -shot-at s` speichert der Lauf das Bild samt Einblendung einmal (Beleg für Berichte). Als Hilfe zählt ein direkt gestartetes Level (die Kette über die Menüs ist dann unterbrochen). Level ohne Route zeigt das Fenster 1,5 Sekunden als "no route yet, skipped" (die Einblendungen sind englisch wie das Spiel), der Schlusstext nennt dann die Zahl der gewonnenen Level.
 - Die Routen liest die Exe aus `routes/` neben sich (`tools/build.ps1` kopiert sie dorthin).
 - Im Launcher steht alles auf dem Reiter Autopilot. Tests starten es nur außerhalb des Bildschirms (`-showcase-window -32000,-32000,660,520`), nie sichtbar.

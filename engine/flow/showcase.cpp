@@ -45,13 +45,12 @@ std::string showcase_speed_caption(int speed) {
 }
 
 std::string showcase_caption(const std::string& level, int helps, int speed) {
-    return level + ", Hilfen: " + std::to_string(helps) + ", " + showcase_speed_caption(speed);
+    return level + ", helps: " + std::to_string(helps) + ", " + showcase_speed_caption(speed);
 }
 
 std::string showcase_end_caption(int won, int total, int helps) {
-    if (won >= total) return "fertig, Hilfen: " + std::to_string(helps);
-    return "Ende, " + std::to_string(won) + " von " + std::to_string(total) +
-           " Leveln, Hilfen: " + std::to_string(helps);
+    if (won >= total) return "done, helps: " + std::to_string(helps);
+    return "end, " + std::to_string(won) + " of " + std::to_string(total) + " levels, helps: " + std::to_string(helps);
 }
 
 }  // namespace gruntz

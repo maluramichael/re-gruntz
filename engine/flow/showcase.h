@@ -36,7 +36,7 @@ bool showcase_draws_every_step(int speed);
 std::string showcase_speed_caption(int speed);
 // Einblendung oben rechts: laufendes Level und Zahl der Hilfen (ein Lauf mit Spielerbefehlen hat keine).
 std::string showcase_caption(const std::string& level, int helps, int speed);
-// Schlusstext: "fertig, Hilfen: n" wenn alle Level gespielt sind, sonst mit der Zahl.
+// Schlusstext: "done, helps: n" wenn alle Level gespielt sind, sonst mit der Zahl.
 std::string showcase_end_caption(int won, int total, int helps);
 
 }  // namespace gruntz

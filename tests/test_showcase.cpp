@@ -49,9 +49,9 @@ GRUNTZ_TEST(showcase_switch_values_and_captions) {
     check(!parse_showcase_tile("10,20,640") && !parse_showcase_tile("1,2,0,480") && !parse_showcase_tile("1,2,3,4,5") &&
               !parse_showcase_tile("a,b,c,d"),
           "-showcase-window: Schreibfehler und leere Fläche gehen nicht");
-    check(showcase_caption("Level 5 (9/36)", 0, 4) == "Level 5 (9/36), Hilfen: 0, 4x", "Einblendung im Lauf");
-    check(showcase_end_caption(36, 36, 0) == "fertig, Hilfen: 0", "Schluss, alle Level");
-    check(showcase_end_caption(24, 36, 3) == "Ende, 24 von 36 Leveln, Hilfen: 3", "Schluss, nicht alle Level");
+    check(showcase_caption("Level 5 (9/36)", 0, 4) == "Level 5 (9/36), helps: 0, 4x", "Einblendung im Lauf");
+    check(showcase_end_caption(36, 36, 0) == "done, helps: 0", "Schluss, alle Level");
+    check(showcase_end_caption(24, 36, 3) == "end, 24 of 36 levels, helps: 3", "Schluss, nicht alle Level");
 }
 
 GRUNTZ_TEST(showcase_window_is_a_quiet_tile) {
