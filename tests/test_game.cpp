@@ -115,6 +115,8 @@ GRUNTZ_TEST(tile_rules_tables) {
     check(TileRules::arrow_direction(207, f) && f == Facing::West && TileRules::arrow_direction(208, f) &&
               f == Facing::East && !TileRules::arrow_direction(209, f),
           "Pfeile 207 West, 208 Ost, 209 schiebt nicht");
+    check(a1.type_name(206) == "ARROW_B" && a1.type_name(207) == "ARROW_L" && a1.type_name(208) == "ARROW_R",
+          "Namen 206 bis 208 passen zur Schubrichtung");
     check(pickup_item(5) == "GAUNTLETZ" && pickup_item(80) == "COIN" && pickup_item(51) == "HEALTH1" &&
               pickup_item(13) == "SHOVEL",
           "Pickup-Nummern 5, 80, 51, 13");
