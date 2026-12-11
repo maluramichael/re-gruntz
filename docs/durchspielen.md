@@ -75,7 +75,7 @@ Das belegt "gewinnbar", nicht "so spielt man es": Die Wege enthalten Umwege und 
 
 ## Stand je Level
 
-32 von 36 Leveln haben eine Route, die sie gewinnt. Voller Testlauf am 11.12.2026: alle 32 am Stück vom Hauptmenü an, keines direkt gestartet. Es fehlen Level 29 bis 32. Ein direkter Start ist eine Hilfe im Sinn von Handbuch 30, weil die Level davor fehlen.
+33 von 36 Leveln haben eine Route, die sie gewinnt. Voller Testlauf am 11.12.2026: die ersten 32 am Stück vom Hauptmenü an, Level 29 ist danach dazugekommen (einzeln nachgespielt). Es fehlen Level 30 bis 32. Ein direkter Start ist eine Hilfe im Sinn von Handbuch 30, weil die Level davor fehlen.
 
 Zu keinem offenen Level ist ein Fehler der Engine belegt. Die Level 25 und 28 bis 32 haben noch keine Route. Die Gründe beschreiben, wo der Wegsucher oder die Fahrt nach Komplettlösung stehen blieb; ob dahinter ein Fehler steckt, ist damit nicht ausgeschlossen. Mehr je Level in [loesungsweg.md](loesungsweg.md).
 

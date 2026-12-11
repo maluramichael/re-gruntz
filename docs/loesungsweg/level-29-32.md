@@ -4,16 +4,15 @@ Belege und Schreibweise: [loesungsweg.md](../loesungsweg.md).
 
 ## Level 29
 
-Offen, bis Schritt 16 von 37 gefahren (Levelzeit 612 s, 09.12./10.12.2026). Es fehlt genau ein Grunt: der Bombenträger aus Schritt 17. Der Schwert-Grunt verliert in den Köderkämpfen so viel Leben, dass er die vier Stachelfelder zur Feder nicht überlebt (6 LP, nötig sind 9), und ein anderer muss für ihn gehen. Größter Verlust: 10 LP gegen den Gauntletz-Wächter bei (31,63).
+Gewonnen (`routes/33_level29.route`, Levelzeit 1925 s, 11.12.2026). Alle sechs eigenen Gruntz leben am Ende.
 
-Gefunden:
+- Schritt 32 geht erst, seit der Bomber im Kreis bemerkt (#3904): an der Westwand bis (39,29), dann auf (40,29) und (41,28). Er sprengt die Goldziegel selbst.
+- Jede gebrochene Bombenkachel zündet nach 2 s und nimmt die Nachbarn mit. Ein Bruch räumt in etwa 12 s das ganze Feld.
+- Unsichtbarkeit hält hier etwa 8 s. Über den Einmalschalter (53,14) muss der Grunt ohne Halt weiterlaufen. Ob sie im Original länger reicht, ist nicht gemessen.
+- Wer per Pfeil auf einen besetzten Platz geschoben wird, zerquetscht den Grunt dort.
+- Abweichungen: der Schaufel-Grunt hält den blauen Schalter (76,4), Schritt 36 (Geheimnis 2) ist ausgelassen.
 
-- Der Pfeiltrick am Start (75,61) geht, der Anfang ist damit nachgefahren.
-- Stachelfelder kosten je Schritt 2 LP und nehmen die Feder weg. Federsprünge gehen nur über Tod, Wasser, Loch oder Stachel.
-- `fire` auf eine Kachel, auf die gerade ein eigener Grunt läuft, wird abgelehnt.
-- Der Lauf entstand, als ein Stoß laufende Gegner noch nicht bewegte. Seit der Korrektur (`docs/durchspielen.md`, Karte 3584) lassen sich die Verfolger vermutlich ohne Köderkampf auf die Stacheln schießen, wie die Lösung es beschreibt. Nächster Anlauf ab dem Stachelfeld (Schritt 8).
-
-Komplettlösung, bis Schritt 16 nachgefahren: https://gooroosgruntz.info/8GS1.html
+Komplettlösung: https://gooroosgruntz.info/8GS1.html
 
 ## Level 30
 
