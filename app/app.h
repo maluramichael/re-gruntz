@@ -34,6 +34,8 @@ struct Options {
     int showcase_speed = 1;       // -showcase-speed 1..128 oder max (kShowcaseUnlocked)
     bool showcase_sound = false;  // -showcase-sound: Ton an, dann nur Originaltempo
     bool showcase_hold = false;   // -showcase-hold: Fenster am Ende offen lassen
+    std::string record_path;      // -showcase-record <datei.mp4>: Lauf ohne Fenster als Video (Abschnitt 42)
+    double record_speed = 1.0;    // -record-speed: Spielzeit je Videozeit, 1 = Originaltempo
     bool preview_grunts = false;
     bool grunt_gallery = false;
     std::string music, sound;

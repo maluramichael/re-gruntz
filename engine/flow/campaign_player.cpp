@@ -156,9 +156,14 @@ bool CampaignPlayer::play_level(int index, const std::vector<std::string>& route
     SessionHost host(*this, level_file(index));
     Runner runner(host);
     size_t last_order = route.size();
+    size_t orders = 0, order = 0;
     for (size_t i = 0; i < route.size(); ++i)
-        if (is_order(route[i])) last_order = i;
+        if (is_order(route[i])) {
+            last_order = i;
+            ++orders;
+        }
     for (size_t i = 0; i < route.size(); ++i) {
+        if (on_order && is_order(route[i])) on_order(++order, orders, route[i]);
         if (save == SaveCheck::Verify && i == last_order && s_.level() && !save_and_load(s_)) {
             why = "Spielstand nach dem Laden anders";
             return false;

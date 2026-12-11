@@ -29,6 +29,9 @@ class CampaignPlayer {
 public:
     explicit CampaignPlayer(Session& session, FrameHook frame = {});
 
+    // Vor jedem Befehl der Route (Nummer ab 1, Anzahl, Zeile), für die Einblendung der Aufnahme.
+    std::function<void(size_t, size_t, const std::string&)> on_order;
+
     // Ein Schritt der Session (kStepMs), Eingaben leer.
     void frames(int ms);
     // Linksklick an einer Bildstelle.

@@ -4,6 +4,8 @@
 // Das Fenster nimmt nie den Fokus, kennt kein Vollbild, fängt die Maus nicht und liest und schreibt keine ini; echte
 // Eingaben ändern den Lauf nicht (nur die Tempotasten, nicht mit Ton). Am Ende steht das Schlussbild etwa 10 Sekunden,
 // dann endet das Spiel von selbst (-showcase-hold: erst beim Schließen).
+// -showcase-record <datei.mp4> (Abschnitt 42): derselbe Fahrer ohne Fenster und Tongerät, jedes Bild geht an ffmpeg,
+// die Ansicht ist die des Fensters in 1920x1080, oben rechts steht der Schritt der Route.
 #include <windows.h>
 
 #include <algorithm>
@@ -24,6 +26,7 @@
 #include "frontend/font.h"
 #include "gfx/surface.h"
 #include "platform/window.h"
+#include "recorder.h"
 
 namespace gruntz {
 namespace {
@@ -35,7 +38,17 @@ constexpr uint32_t kCaptionColor = 0xFFFFE060u;
 // So weit darf das Zeichnen hinter der Uhr liegen, bevor sie nachgestellt wird (Fenster verschoben, Rechner voll).
 constexpr double kMaxLagSeconds = 0.1;
 
-class Screen {
+// Wer zusieht: das Fenster (Screen) oder die Aufnahme (Film).
+struct Viewer {
+    virtual ~Viewer() = default;
+    // Nach jedem Schritt der Session. false: der Lauf soll enden.
+    virtual bool frame(Session& s) = 0;
+    virtual void finish(const std::string& text) = 0;
+    virtual void set_caption(const std::string& text) = 0;
+    virtual void set_step(const std::string& /*text*/) {}
+};
+
+class Screen : public Viewer {
 public:
     Screen(const Options& opt, Window& window, Session& session, const BitmapFont* font)
         : opt_(opt),
@@ -46,11 +59,10 @@ public:
           speed_(opt.showcase_speed),
           sound_(opt.showcase_sound && opt.showcase_speed == 1) {}
 
-    void set_caption(const std::string& text) { caption_ = text; }
-    int speed() const { return speed_; }
+    void set_caption(const std::string& text) override { caption_ = text; }
 
-    // Nach jedem Schritt der Session. false: der Lauf soll enden (Esc, Schließen).
-    bool frame(Session& s) {
+    // false auch bei Esc oder Schließen.
+    bool frame(Session& s) override {
         if (!window_.pump_messages() || window_.key_down(VK_ESCAPE)) return false;
         if (!sound_)
             for (const int direction : window_.take_speed_steps()) speed_ = showcase_speed_step(speed_, direction);
@@ -73,7 +85,7 @@ public:
     }
 
     // Schlussbild stehen lassen; Esc und Schließen beenden sofort.
-    void finish(const std::string& text) {
+    void finish(const std::string& text) override {
         caption_ = text;
         const double end = seconds();
         while (window_.pump_messages() && !window_.key_down(VK_ESCAPE) &&
@@ -125,6 +137,65 @@ private:
     bool shot_done_ = false;
 };
 
+// Die Aufnahme: ein Videobild je 1000/30 ms Videozeit, bei -record-speed entsprechend mehr Spielzeit je Bild. Der Ton
+// läuft in Videozeit, bleibt also in normaler Tonhöhe.
+class Film : public Viewer {
+public:
+    Film(const Options& opt, const ViewFit& fit, Session& session, RecordSink& sink, const BitmapFont* font)
+        : session_(session),
+          sink_(sink),
+          font_(font),
+          screen_(fit.view_w, fit.view_h),
+          video_(opt.record_path, fit.view_w, fit.view_h),
+          span_(1000.0 / kRecordFps * opt.record_speed) {
+        session_.set_size(fit.view_w, fit.view_h);
+    }
+
+    void set_caption(const std::string& text) override {
+        caption_ = text;
+        step_.clear();
+    }
+    void set_step(const std::string& text) override { step_ = text; }
+
+    bool frame(Session& /*s*/) override {
+        for (due_ += kStepMs; due_ >= span_; due_ -= span_) picture();
+        return true;
+    }
+
+    void finish(const std::string& text) override {
+        set_caption(text);
+        for (int i = 0; i < int(kShowcaseLinger * kRecordFps); ++i) picture();
+        const bool done = video_.finish();
+        log_line("Aufnahme: %d Bilder, %s", video_.frames(), done ? "Datei fertig" : "FEHLER beim Abschluss");
+    }
+
+private:
+    void picture() {
+        session_.draw(screen_);
+        if (font_) {
+            line(caption_, 0);
+            line(step_, 1);
+        }
+        video_.frame(screen_, sink_.mixer());
+    }
+    // Rechtsbündig oben, Zeile für Zeile.
+    void line(const std::string& text, int row) {
+        if (text.empty()) return;
+        const int w = font_->text_width(text) + 8, h = font_->height() + 6;
+        screen_.fill_rect(screen_.width() - w, row * h, w, h, 0x00101010u);
+        font_->draw(screen_, screen_.width() - w + 4, row * h + 3, text, kCaptionColor);
+    }
+
+    Session& session_;
+    RecordSink& sink_;
+    const BitmapFont* font_;
+    Surface screen_;
+    VideoWriter video_;
+    std::string caption_, step_;
+    const double span_;
+    double due_ = 0;
+};
+
 // Außenmaß der Kachel: aus -showcase-window, sonst das Fenster, in dem das Bild genau -res groß ist.
 Window::Tile tile_of(const Options& opt) {
     Window::Tile t;
@@ -153,11 +224,16 @@ std::unique_ptr<BitmapFont> load_caption_font(const Options& opt) {
 // Die Kampagne vom Vorspann bis zum Abspann, Level für Level nach den Routen neben der Exe.
 class Campaign {
 public:
-    Campaign(Session& session, Screen& screen)
+    Campaign(Session& session, Viewer& screen)
         : session_(session),
           screen_(screen),
           player_(session, [&screen](Session& s) { return screen.frame(s); }),
-          routes_(path_join(exe_directory(), "routes")) {}
+          routes_(path_join(exe_directory(), "routes")) {
+        player_.on_order = [&screen](size_t number, size_t count, const std::string& line) {
+            screen.set_step("Schritt " + std::to_string(number) + "/" + std::to_string(count) + ": " +
+                            line.substr(0, line.find('#')));
+        };
+    }
 
     // Lief bis zum Schlussbild, false bei Esc oder Schließen.
     bool play() {
@@ -215,7 +291,7 @@ private:
     }
 
     Session& session_;
-    Screen& screen_;
+    Viewer& screen_;
     playthrough::CampaignPlayer player_;
     std::string routes_;
     int won_ = 0, helps_ = 0;
@@ -223,7 +299,24 @@ private:
 
 }  // namespace
 
+// Ohne Fenster: die Ansicht, die ein Fenster von 1920x1080 hätte.
+int record_showcase(const Options& opt, const GameData& data) {
+    const ViewFit fit = fit_view(1920, 1080, opt.width, opt.height, opt.integer_scale);
+    RecordSink sink(data);
+    Session session(data, fit.view_w, fit.view_h, &sink);
+    session.set_menu_allowed(false);
+    session.set_blur_borders(opt.blur_borders);
+    session.set_progress_file(std::string());
+    const std::unique_ptr<BitmapFont> font = load_caption_font(opt);
+    Film film(opt, fit, session, sink, font.get());
+    Campaign campaign(session, film);
+    campaign.play();
+    log_line("Aufnahme: %d von %d Leveln, Hilfen: %d", campaign.won(), kLevels, campaign.helps());
+    return 0;
+}
+
 int run_showcase(const Options& opt, const GameData& data) {
+    if (!opt.record_path.empty()) return record_showcase(opt, data);
     timeBeginPeriod(1);  // schnelle Uhr für Sleep(1) und die Pausen zwischen den Bildern
     Window window("Gruntz (re-gruntz) Autopilot", opt.width, opt.height, tile_of(opt));
     window.set_escape_closes(false);

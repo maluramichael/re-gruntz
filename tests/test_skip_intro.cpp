@@ -11,6 +11,7 @@
 #include "core/game_options.h"
 #include "flow/session.h"
 #include "frontend/frontend.h"
+#include "gfx/surface.h"
 
 using namespace gruntz;
 using gruntz::test::check;
@@ -84,4 +85,16 @@ GRUNTZ_TEST_DATA(feature_menu_skip_intro) {
     bool back = false;
     for (const Frontend::ButtonInfo& b : s.frontend().buttons()) back |= b.id == "BACK" && b.y + b.h <= 480;
     check(back, "BACK liegt noch im Bild");
+}
+
+// Menu | Options: auch bei größerer Ansicht (Breitbild) liegt der Klickpunkt auf dem Knopf, der Versatz zählt einmal.
+GRUNTZ_TEST_DATA(rules_menu_click_widescreen) {
+    const GameData data(game_dir);
+    Session s(data, 960, 540, nullptr);
+    s.jump_to("options");
+    SessionInput idle;
+    s.update(16, idle);
+    Surface screen(960, 540);
+    s.draw(screen);  // erst das Zeichnen legt den Ursprung der 640x480-Fläche fest
+    check(press_id(s, "SKIPINTRO") && !s.frontend().options().skip_intro, "Klick bei 960x540 schaltet um");
 }

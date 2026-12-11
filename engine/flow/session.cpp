@@ -627,11 +627,8 @@ bool Session::locate(const ScriptStep& step, int& x, int& y) {
                 if (level_->quit_dialog()) return level_->quit_dialog_button(step.text, x, y);
                 return level_->side_bar() && level_->side_bar()->button_center(step.text, level_->bar_x(), x, y);
             }
-            if (!frontend_.button_center(step.text, x, y)) return false;
-            // Knöpfe liegen in 640x480, das Frontend zeichnet diese Fläche mittig.
-            x += (width_ - kFrontendW) / 2;
-            y += (height_ - kFrontendH) / 2;
-            return true;
+            // Knöpfe liegen in 640x480, das Frontend zeichnet diese Fläche mittig und rechnet den Versatz selbst ein.
+            return frontend_.button_center(step.text, x, y);
         case ScriptStep::Kind::Grunt:
             return level_ && level_->own_grunt_screen(step.v[0], x, y);
         case ScriptStep::Kind::Tile:

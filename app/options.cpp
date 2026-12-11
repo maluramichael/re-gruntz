@@ -58,7 +58,8 @@ Options parse_options(int argc, char** argv) {
     }
     // Schaufenster: ini weder lesen noch schreiben, der Lauf soll nicht von Einstellungen abhängen.
     bool showcase = false;
-    for (int i = 1; i < argc; ++i) showcase = showcase || std::string(argv[i]) == "-showcase";
+    for (int i = 1; i < argc; ++i)
+        showcase = showcase || std::string(argv[i]) == "-showcase" || std::string(argv[i]) == "-showcase-record";
     if (!background_mode() && !showcase) load_ini(o);
     for (int i = 1; i < argc; ++i) {
         const std::string a = argv[i];
@@ -117,6 +118,11 @@ Options parse_options(int argc, char** argv) {
             o.showcase_sound = true;
         else if (a == "-showcase-hold")
             o.showcase_hold = true;
+        else if (a == "-showcase-record" && has1) {
+            o.showcase = true;
+            o.record_path = argv[++i];
+        } else if (a == "-record-speed" && has1)
+            o.record_speed = (std::max)(1.0, std::atof(argv[++i]));
         else if (a == "-skipintro")
             o.skip_intro = 1;
         else if (a == "-intro")
