@@ -1,4 +1,4 @@
-# Level 32 The Final Battle, gewonnen (Quelle https://gooroosgruntz.info/8GS4.html), Levelzeit 56 min
+# Level 32 The Final Battle, gewonnen (Quelle https://gooroosgruntz.info/8GS4.html), Levelzeit 56 min, repariert nach Karte 3910 (Karte 3544)
 walk 1 7 75
 walk 1 8 74
 walk 1 9 73
@@ -1073,7 +1073,7 @@ walk 16 10 2
 walk 16 22 1
 walk 15 18 14
 walk 15 18 13
-wait 8000
+wait 11300
 walk 15 18 12
 expect at 15 18 12
 walk 15 18 11
@@ -2610,158 +2610,27 @@ wait 2000
 wait 1000
 wait 1000
 wait 1000
+go 52 51 7
 wait 1000
-go 44 51 10
-go 47 51 6
-go 51 51 10
-go 52 51 6
-wait 1000
-go 44 51 10
-go 47 50 7
-go 49 50 7
-go 50 50 7
-go 51 51 10
+go 52 51 8
+attack 47 28
 go 52 50 7
-wait 1000
-go 47 50 8
-go 49 50 8
-go 51 51 11
-go 52 50 8
-wait 1000
-go 47 50 8
-go 49 50 8
-go 51 51 10
-go 52 50 8
-wait 1000
-go 47 50 8
-go 49 50 8
-go 51 52 11
-go 52 50 8
-wait 1000
-go 47 50 8
-go 49 50 8
-go 51 52 11
-go 52 50 8
-wait 1000
-go 51 53 11
-go 52 52 8
-wait 1000
-go 47 51 9
-go 51 53 11
-go 52 51 9
-wait 1000
-go 47 51 9
-go 52 51 9
-wait 1000
-go 47 51 9
-go 52 51 9
-wait 1000
-go 47 51 9
-go 52 53 9
-wait 1000
-go 47 51 9
-go 52 53 9
-wait 1000
-go 14 50 11
-go 47 51 9
-go 48 50 11
-go 52 52 8
-wait 1000
-go 14 50 11
-go 47 51 9
-go 48 50 11
-go 52 52 8
-wait 1000
-go 14 50 11
-go 47 51 9
-go 48 50 11
-go 52 52 8
-wait 1000
-go 14 50 11
-go 47 51 9
-go 48 50 11
-go 52 52 8
-wait 1000
-go 14 50 11
-go 47 51 9
-go 48 50 11
-go 52 51 9
-wait 1000
-go 14 50 11
-go 47 51 9
-go 48 50 11
-wait 1000
-go 14 50 11
-go 47 51 9
-go 48 50 11
-wait 1000
-go 14 50 11
-go 47 51 9
-go 48 50 11
-wait 1000
-go 14 50 11
-go 48 50 11
-wait 1000
-go 14 50 11
-go 48 50 11
-wait 1000
-go 14 50 11
-go 48 50 11
-wait 1000
-go 14 50 11
-go 48 50 11
-go 52 54 6
-wait 1000
-go 14 50 11
-go 48 50 11
-go 52 54 6
-wait 1000
-go 14 50 11
-go 48 50 11
-go 52 54 6
-wait 1000
-go 52 54 6
-wait 1000
-wait 1000
-go 52 54 6
-wait 1000
-wait 1000
-wait 1000
-wait 1000
-wait 1000
-wait 1000
-wait 1000
-wait 1000
-go 47 54 9
-wait 1000
-go 47 54 9
-wait 1000
-go 47 54 9
-wait 1000
-wait 1000
-wait 1000
-wait 1000
-wait 1000
-wait 1000
-wait 1000
-wait 1000
-wait 1000
-wait 1000
-wait 1000
-go 14 53 10
-wait 1000
-wait 1000
-wait 1000
-wait 1000
-wait 1000
-wait 1000
-wait 1000
+attack 48 39
+attack 47 40
+attack 48 33
+attack 48 31
+attack 16 35
+go 46 49 12
+go 48 49 10
+walk 16 47 8
+until at 46 49 12
 fire 45 29
 fire 46 34
 wait 1500
 fire 45 29
 wait 3000
 wait 3000
+wait 13350
 go 2 54 4
 go 42 55 4
 go 45 53 4
@@ -2807,7 +2676,6 @@ go 50 56 2
 toyon 15 37
 wait 1000
 go 2 58 5
-go 15 58 5
 go 42 58 5
 go 43 58 5
 go 45 58 5
@@ -2816,7 +2684,6 @@ go 49 58 5
 go 50 58 5
 wait 1000
 go 2 58 5
-go 15 58 5
 go 42 58 5
 go 43 58 5
 go 45 58 5
@@ -2825,114 +2692,97 @@ go 49 58 5
 go 50 58 5
 wait 1000
 go 2 59 6
-go 15 59 6
 go 42 59 6
-go 43 59 6
 go 45 59 6
 go 46 59 6
 go 49 59 6
 go 50 59 6
 wait 1000
 go 2 59 6
-go 15 59 6
 go 42 59 6
 go 45 59 6
 go 46 59 6
 go 49 59 6
 go 50 59 6
 wait 1000
-go 15 58 6
 go 42 58 6
 go 45 58 6
 go 46 58 6
 go 49 58 6
 go 50 58 6
 wait 1000
-go 15 58 6
 go 42 58 6
 go 45 58 6
 go 46 58 6
 go 49 58 6
 go 50 58 6
 wait 1000
-go 15 58 6
 go 42 58 6
 go 45 58 6
 go 46 58 6
 go 49 58 6
 go 50 58 6
 wait 1000
-go 15 58 6
 go 42 58 6
 go 45 58 6
 go 46 58 6
 go 49 58 6
 go 50 58 6
 wait 1000
-go 15 59 7
 go 42 59 7
 go 45 59 7
 go 46 59 7
 go 49 59 7
 go 50 59 7
 wait 1000
-go 15 59 7
 go 42 59 7
 go 45 59 7
 go 46 59 7
 go 49 59 7
 go 50 59 7
 wait 1000
-go 15 59 7
 go 42 59 7
 go 45 59 7
 go 46 59 7
 go 49 59 7
 go 50 59 7
 wait 1000
-go 15 58 11
 go 42 58 11
 go 45 58 11
 go 46 58 11
 go 49 58 11
 go 50 58 11
 wait 1000
-go 15 58 11
 go 42 58 11
 go 45 58 11
 go 46 58 11
 go 49 58 11
 go 50 58 11
 wait 1000
-go 15 58 11
 go 42 58 11
 go 45 58 11
 go 46 58 11
 go 49 58 11
 go 50 58 11
 wait 1000
-go 15 59 12
 go 42 59 12
 go 45 59 12
 go 46 59 12
 go 49 59 12
 go 50 59 12
 wait 1000
-go 15 59 12
 go 42 59 12
 go 45 59 12
 go 46 59 12
 go 49 59 12
 go 50 59 12
 wait 1000
-go 15 59 12
 go 42 59 12
 go 45 59 12
 go 46 59 12
 go 49 59 12
 go 50 59 12
 wait 1000
-go 15 59 12
 go 42 59 12
 go 45 59 12
 go 46 59 12
@@ -2948,12 +2798,10 @@ go 46 65 8
 until gone 27
 go 15 67 9
 go 16 67 8
-go 45 65 2
+go 46 65 2
 go 42 65 14
-toyon 46 36
 go 50 77 2
 go 49 77 14
-go 46 70 3
 until at 15 67 9
 until at 16 67 8
 until at 50 77 2

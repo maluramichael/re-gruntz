@@ -1,4 +1,4 @@
-# Level 21. Von Hand nach der Komplettlösung https://gooroosgruntz.info/6Ho1.html (Gauntletz-Verteidiger mit Quietschtier getrennt, Zeitpyramiden, Bombe, Oliven, Steckdosen). Münzen und Geheimnisse ausgelassen.
+# Level 21. Von Hand nach der Komplettlösung https://gooroosgruntz.info/6Ho1.html (Gauntletz-Verteidiger mit Quietschtier getrennt, Zeitpyramiden, Bombe, Oliven, Steckdosen). Seit #3910 läuft der getroffene Grunt 1 nicht mehr von selbst nach, ein go-Befehl ersetzt das. Münzen und Geheimnisse ausgelassen.
 walk 1 5 33
 walk 1 6 34
 walk 1 7 35
@@ -456,6 +456,7 @@ walk 1 12 7
 walk 1 11 6
 walk 1 10 6
 walk 1 9 7
+go 1 12 5
 wait 4000
 walk 4 32 8
 walk 4 33 9

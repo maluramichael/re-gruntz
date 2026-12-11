@@ -1,4 +1,4 @@
-# Level 13 (Just Wing It). Nach der Komplettlösung https://gooroosgruntz.info/4HS1.html, repariert für Questz-Gegner, die nur Spielzeug aufheben (#3544). Münzen und Geheimnisse ausgelassen.
+# Level 13 (Just Wing It). Nach der Komplettlösung https://gooroosgruntz.info/4HS1.html, repariert für Questz-Gegner, die nur Spielzeug aufheben (#3544), und für Gruntz, die getroffen nur noch aus dem Stand zurückschlagen (#3910): die vier HitAndRun-Schützen im Pferch (1, 6, 16, 15) jagt Grunt 11 per Nachklicken (go alle 400 ms auf die Kachel des Gegners). Münzen und Geheimnisse ausgelassen.
 wait 8000
 walk 11 16 2
 wait 3000
@@ -53,32 +53,398 @@ walk 10 24 27
 wait 3000
 walk 10 19 32
 walk 11 13 33
-attack 11 1
+go 11 8 30
+wait 400
+go 11 7 29
+wait 400
+go 11 6 28
+wait 800
+go 11 5 27
+wait 400
+go 11 4 26
+wait 800
+go 11 3 27
+wait 4400
+go 11 4 26
+wait 800
+go 11 5 26
+wait 1200
+go 11 4 25
+wait 400
+go 11 4 24
+wait 800
+go 11 4 23
+wait 400
+go 11 4 22
+wait 800
+go 11 4 21
+wait 400
+go 11 5 20
+wait 800
+go 11 6 19
+wait 400
+go 11 6 20
+wait 1200
+go 11 5 21
+wait 800
+go 11 4 22
+wait 400
+go 11 4 23
+wait 800
+go 11 5 24
+wait 400
+go 11 6 25
+wait 800
+go 11 7 26
+wait 400
+go 11 8 27
+wait 800
+go 11 9 28
+wait 1200
+go 11 10 29
+wait 800
+go 11 10 30
+wait 400
+go 11 9 31
+wait 800
+go 11 8 32
+wait 400
+go 11 7 33
+wait 800
+go 11 6 34
+wait 400
+go 11 5 34
+wait 800
+go 11 4 33
+wait 1200
+go 11 3 32
+wait 400
+go 11 2 31
+wait 800
+go 11 1 30
+wait 400
+go 11 1 29
+wait 800
+go 11 2 29
+wait 400
+go 11 3 30
+wait 800
+go 11 4 31
+wait 400
+go 11 5 32
+wait 1200
+go 11 6 33
+wait 800
+go 11 7 34
+wait 400
+go 11 8 34
+wait 800
+go 11 9 33
+wait 400
+go 11 10 32
+wait 800
+go 11 10 31
+wait 400
+go 11 9 30
+wait 800
+go 11 8 29
+wait 4000
 wait 4000
 walk 11 1 27
 walk 10 20 33
 wait 4000
 walk 11 4 25
 use 11 4 24
-wait 2480
+wait 950
 use 11 4 24
 walk 11 4 24
 wait 15000
-attack 11 6
-wait 3000
-attack 11 16
+go 11 5 19
+wait 400
+go 11 6 19
+wait 400
+go 11 6 20
+wait 1600
+go 11 5 19
+wait 400
+go 11 6 19
+wait 800
+go 11 6 20
+wait 400
+go 11 6 21
+wait 800
+go 11 5 22
+wait 400
+go 11 4 23
+wait 800
+go 11 4 24
+wait 400
+go 11 5 25
+wait 1200
+go 11 6 26
+wait 800
+go 11 7 27
+wait 400
+go 11 8 28
+wait 800
+go 11 9 29
+wait 400
+go 11 10 30
+wait 800
+go 11 10 31
+wait 400
+go 11 9 32
+wait 800
+go 11 8 33
+wait 1200
+go 11 7 34
+wait 800
+go 11 6 34
+wait 400
+go 11 5 33
+wait 400
+go 11 4 32
+wait 800
+go 11 3 31
+wait 400
+go 11 2 30
+wait 800
+go 11 1 29
+wait 400
+go 11 1 28
+wait 1200
+go 11 2 27
+wait 800
+go 11 3 27
+wait 400
+go 11 4 26
+wait 800
+go 11 5 25
+wait 400
+go 11 6 24
+wait 800
+go 11 6 23
+wait 400
+go 11 5 22
+wait 800
+go 11 4 21
 wait 4000
+go 11 12 34
+wait 1600
+go 11 11 33
+wait 400
+go 11 10 32
+wait 1200
+go 11 11 33
+wait 800
+go 11 12 34
+wait 400
+go 11 12 33
+wait 800
+go 11 12 34
+wait 400
+go 11 12 33
+wait 800
+go 11 12 32
+wait 400
+go 11 11 32
+wait 800
+go 11 10 31
+wait 1200
+go 11 9 30
+wait 400
+go 11 8 29
+wait 800
+go 11 7 28
+wait 400
+go 11 6 27
+wait 800
+go 11 5 26
+wait 400
+go 11 4 25
+wait 800
+go 11 4 24
+wait 400
+go 11 5 23
+wait 1200
+go 11 6 22
+wait 800
+go 11 6 21
+wait 400
+go 11 5 20
+wait 800
+go 11 4 19
+wait 400
+go 11 5 19
+wait 800
+go 11 6 19
+wait 400
+go 11 6 20
+wait 800
+go 11 5 21
+wait 1200
+go 11 5 22
+wait 400
+go 11 5 23
+wait 800
+go 11 6 24
+wait 400
+go 11 7 25
+wait 800
+go 11 8 26
+wait 400
+go 11 9 27
+wait 800
+go 11 10 28
+wait 400
+go 11 10 29
+wait 1600
+go 11 9 30
+wait 400
+go 11 8 31
+wait 800
+go 11 7 32
+wait 400
+go 11 6 33
+wait 800
+go 11 5 34
+wait 400
+go 11 4 34
+wait 800
+go 11 3 33
+wait 400
+go 11 2 32
+wait 1200
+go 11 1 31
+wait 800
+go 11 1 30
+wait 400
+go 11 2 29
+wait 800
+go 11 3 28
+wait 400
+go 11 4 27
+wait 800
+go 11 5 26
+wait 400
+go 11 6 25
+wait 800
+go 11 7 24
+wait 4000
+go 11 6 19
+wait 400
+go 11 5 19
+wait 400
+go 11 4 19
+wait 800
+go 11 5 19
+wait 400
+go 11 6 19
+wait 400
+go 11 5 19
+wait 1600
+go 11 4 19
+wait 400
+go 11 4 20
+wait 800
+go 11 5 21
+wait 400
+go 11 6 22
+wait 800
+go 11 6 23
+wait 400
+go 11 5 24
+wait 800
+go 11 4 25
+wait 400
+go 11 4 26
+wait 1200
+go 11 3 27
+wait 800
+go 11 2 28
+wait 400
+go 11 1 29
+wait 800
+go 11 1 30
+wait 400
+go 11 2 31
+wait 800
+go 11 3 32
+wait 400
+go 11 4 33
+wait 800
+go 11 5 34
+wait 1200
+go 11 6 34
+wait 800
+go 11 7 34
+wait 400
+go 11 8 33
+wait 800
+go 11 9 32
+wait 400
+go 11 10 31
+wait 800
+go 11 10 30
+wait 400
+go 11 9 29
+wait 800
+go 11 8 28
+wait 1200
+go 11 7 27
+wait 400
+go 11 6 26
+wait 800
+go 11 5 25
+wait 400
+go 11 4 24
+wait 800
+go 11 4 23
+wait 400
+go 11 5 22
+wait 800
+go 11 6 21
+wait 400
+go 11 6 20
+wait 1200
+go 11 5 19
+wait 800
+go 11 4 19
+wait 400
+go 11 4 20
+wait 800
+go 11 5 21
+wait 400
+go 11 6 22
+wait 800
+go 11 6 23
+wait 400
+go 11 5 24
+wait 800
+go 11 4 25
+wait 1200
+go 11 4 26
+wait 400
+go 11 3 27
+wait 800
+go 11 2 28
+wait 400
+go 11 1 29
+wait 800
+go 11 1 30
+wait 400
+go 11 2 31
+wait 800
+go 11 3 32
+wait 400
+go 11 4 33
+wait 4400
 walk 11 10 34
 walk 10 12 33
-use 10 12 34
-wait 3000
-walk 10 2 28
-use 10 1 28
-wait 1000
-walk 10 1 28
-use 10 1 27
-wait 6000
-use 10 4 20
+use 10 4 33
+use 10 8 29
+use 10 7 24
+use 10 4 21
 wait 3000
 drop 5 17
 walk 11 1 34
@@ -106,7 +472,7 @@ walk 10 1 33
 walk 10 2 34
 walk 10 2 35
 walk 10 3 36
-wait 500
+wait 1550
 walk 10 2 37
 walk 10 3 38
 walk 10 2 39
@@ -218,14 +584,7 @@ walk 10 6 34
 walk 10 5 34
 walk 10 4 35
 walk 10 3 36
-walk 10 2 36
-walk 10 1 36
-walk 10 2 37
-walk 10 1 36
-walk 10 2 37
-walk 10 2 36
-walk 10 3 36
-walk 10 2 37
+wait 1800
 walk 10 3 38
 walk 10 2 39
 walk 10 2 40
@@ -293,15 +652,10 @@ walk 22 6 36
 wait 3000
 walk 22 14 38
 walk 22 21 37
-useon 22 13
-wait 2500
 walk 22 21 38
 useon 22 14
-wait 3000
-walk 22 21 38
-wait 2000
-stop 22
-wait 6000
+wait 8000
+expect gone 13
 expect gone 14
 expect at 22 21 38
 walk 22 21 37
@@ -403,9 +757,7 @@ walk 22 43 36
 walk 11 43 38
 walk 11 43 37
 walk 11 44 36
-wait 3000
-wait 200
-wait 1000
+wait 950
 walk 22 43 35
 walk 22 42 34
 walk 22 41 33
@@ -432,10 +784,8 @@ walk 22 35 26
 walk 22 35 27
 walk 22 36 28
 wait 500
-walk 22 37 29
 attack 22 21
-wait 5000
-wait 2900
+walk 22 37 29
 walk 11 43 35
 walk 11 42 34
 walk 11 42 33
@@ -478,7 +828,6 @@ walk 22 43 18
 walk 22 43 17
 walk 22 43 16
 walk 22 43 15
-wait 500
 walk 22 44 14
 expect at 22 44 14
 walk 22 45 13
@@ -588,17 +937,8 @@ walk 11 32 8
 walk 11 31 7
 walk 11 30 6
 walk 11 29 5
-wait 500
-wait 500
-wait 500
-wait 500
 walk 11 28 4
 walk 11 29 3
-wait 500
-wait 500
-wait 500
-wait 500
-wait 500
 walk 11 28 4
 walk 11 29 5
 walk 11 30 6

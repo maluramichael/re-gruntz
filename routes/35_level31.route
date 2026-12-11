@@ -1,4 +1,5 @@
 # Level 31 "Could Someone Get Those Purple Switchez for Me?" (Gruntz in Space 3), gewonnen, Levelzeit 1989,6 s, Lösung nach https://gooroosgruntz.info/8GS3.html
+# Repariert für Gruntz, die getroffen nur noch aus dem Stand zurückschlagen (#3910): Gegner 14 (HitAndRun, GLOVEZ) stößt Grunt 2 bei jedem Treffer weg, statt attack jetzt Angriffsklicks (go auf seine Kachel) im richtigen Moment; danach 6350 ms länger warten, damit die Kugeln bei (60..66,1..4) wieder im alten Takt stehen.
 walk 2 15 18
 walk 2 15 19
 walk 2 15 20
@@ -788,7 +789,17 @@ walk 2 68 3
 walk 2 71 4
 attack 2 13
 walk 2 78 15
-attack 2 14
+wait 3300
+go 2 77 14
+wait 4600
+go 2 71 8
+wait 1500
+go 2 71 8
+wait 2000
+go 2 71 7
+wait 5300
+go 2 76 2
+wait 1500
 walk 2 74 5
 walk 2 72 16
 use 2 71 16
@@ -824,7 +835,7 @@ walk 2 71 15
 walk 2 72 14
 walk 2 68 4
 walk 2 64 2
-wait 700
+wait 7050
 walk 2 59 2
 walk 2 57 4
 wait 500

@@ -6,6 +6,8 @@ Belege und Schreibweise: [loesungsweg.md](../loesungsweg.md).
 
 Gefahren, aus Komplettlösung (https://gooroosgruntz.info/4HS1.html). Karte 48x48, 2 eigene Gruntz, 19 Gegner, Fort (23,10), Warpstein (29,3), Kontrollpunkte verlangen CLUB, GOOBER, SHOVEL, 7 selbstschaltende Kacheln, Gefahren und Technik: RollingBall, StaticHazard.
 
+Seit #3910 setzt ein getroffener Grunt nicht mehr von selbst nach. Die vier HitAndRun-Schützen (1, 6, 16, 15) muss Grunt 11 deshalb durch Nachklicken jagen; ihre Pfützen liegen dann bei (8,29), (4,21), (7,24) und (4,33), und Gegner 13 braucht keinen Schuss mehr. Die Schrittliste unten stammt in diesen Punkten noch von der alten Route, maßgeblich ist `routes/17_level13.route`.
+
 Die Flügel haben 10 s Flugzeit über Gefahren, der Weg über (14,38) reicht. Die zwei gelben Halteschalter müssen umgetreten werden, während der Grunt durch die Pfeile fährt. Der Toob-Wächter wird nicht bekehrt (bei uns reicht das Leben dafür nicht) und auch nicht gebraucht.
 
 1. Grunt 11 zu MEGAPHONEZ (16,2)

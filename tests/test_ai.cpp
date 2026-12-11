@@ -138,6 +138,24 @@ GRUNTZ_TEST_DATA(ai_postguard) {
     check(back >= 0 && a.m.info(a.foe).tile == (TilePos{10, 4}), "getroffen: schlägt zurück und bleibt auf der Stelle");
 }
 
+// Karte 3910 (Gruntz.exe FUN_0045af20): ein getroffener eigener Grunt wehrt sich nur aus dem Stand.
+GRUNTZ_TEST_DATA(ai_struck_player_stays) {
+    AiLevel far(game_dir, DumbChaser, 4, "ROCK");
+    far.start();
+    far.put_me(6, 4);
+    far.m.run_until(8000, [&] { return far.m.idle(far.me); });
+    const int health = far.m.info(far.me).health;
+    const long long hit = far.m.run_until(8000, [&] { return far.m.info(far.me).health < health; });
+    far.m.run(2000);
+    check(hit >= 0 && far.m.info(far.me).tile == (TilePos{6, 4}), "Angreifer außer Reichweite: läuft nicht hin");
+
+    AiLevel near(game_dir, DumbChaser, 4);
+    near.start();
+    near.put_me(8, 4);
+    const long long back = near.m.run_until(10000, [&] { return near.m.info(near.foe).health < 20; });
+    check(back >= 0, "Angreifer daneben: schlägt ohne Befehl zurück");
+}
+
 // AI | Object guard: läuft im Uhrzeigersinn um das bewachte Objekt (minX, maxX = Kachel).
 GRUNTZ_TEST_DATA(ai_objectguard) {
     AiLevel a(game_dir, ObjectGuard, 2);

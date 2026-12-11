@@ -302,6 +302,7 @@ struct Grunt {
     bool walking = false;
     TilePos walk_target;
     bool walk_use_tool = false;
+    bool strike_back = false;  // wehrt sich nur: schlägt aus dem Stand zu und folgt dem Gegner nicht
     int32_t enemy_id = 0;
     int walk_retries = 0;
     int alert_distance = 0;
@@ -1106,7 +1107,9 @@ struct Game::Impl {
             // wenn er angegriffen wurde. Ein Post Guard verlässt seinen Platz unter keinen Umständen.
             const bool reach = chebyshev(g.tile, target) == 1 || can_use_ranged(g, target);
             const bool chaser = g.ai == "DumbChaser" || g.ai == "SmartChaser" || g.ai == "HitAndRun";
-            if ((chaser && !poses_threat(g, *e)) || (g.ai == "PostGuard" && !reach) ||
+            // Gruntz.exe FUN_0045af20/FUN_0045b5c0 (statisch): ein getroffener eigener Grunt greift nur an, solange der
+            // Angreifer in seinem Angriffsrechteck steht (FUN_00451720, ToolAA). Hinlaufen nur auf Befehl (+0x218).
+            if ((chaser && !poses_threat(g, *e)) || (!reach && (g.ai == "PostGuard" || g.strike_back)) ||
                 (g.ai == "SmartChaser" && is_weaker(g, *e) && !(g.provoked_id == e->id && reach))) {
                 g.walking = false;
                 g.enemy_id = 0;
@@ -3279,6 +3282,7 @@ struct Game::Impl {
                 e.walk_target = by->tile;
                 e.walk_use_tool = true;
                 e.walk_use_toy = false;
+                e.strike_back = true;
             }
             schedule_grunt(e, uint32_t(tool_info(e.tool).struck_delay), TaskKind::FinishStruck);
         }
@@ -3326,6 +3330,7 @@ struct Game::Impl {
         if (!g.ai.empty() && g.action == GruntAction::Idle && found)
             voice(g, "VOICES/ENEMYDETECT/ENEMYSEES", {"A", "B", "C", "E", "F", "G", "H", "I", "J", "K"});
         g.walking = true;
+        g.strike_back = false;
         g.enemy_id = e.id;
         g.walk_target = target;
         g.walk_use_tool = true;
@@ -3361,6 +3366,7 @@ struct Game::Impl {
         plan(g, g.tile, target, use_tool, false, found);
         if (!found) return false;
         g.walking = true;
+        g.strike_back = false;
         g.walk_target = target;
         g.walk_use_tool = use_tool;
         g.walk_use_toy = false;
@@ -4602,6 +4608,7 @@ bool issue(Game::Impl& m, int32_t x, int32_t y, bool use_tool, bool use_toy = fa
         m.plan(*g, g->moving ? g->move_to : g->tile, target, tool, false, found);
         if (!found && !(tool && !use_toy && (victim || g->tool != "WINGZ") && m.can_use_ranged(*g, target))) continue;
         g->walking = true;
+        g->strike_back = false;
         g->walk_target = target;
         g->walk_use_tool = tool && !use_toy;
         g->walk_use_toy = use_toy;
