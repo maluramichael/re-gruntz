@@ -110,6 +110,9 @@ private:
             screen_ = Surface(fit.view_w, fit.view_h);
             session_.set_size(fit.view_w, fit.view_h);
         }
+        const double now = seconds();
+        if (LevelPlay* level = session_.level()) level->ease_camera(int((now - eased_) * 1000));
+        eased_ = now;
         session_.draw(screen_);
         if (font_ && !caption_.empty()) {
             const std::string text = caption_ + ", " + showcase_speed_caption(speed_);
@@ -139,7 +142,7 @@ private:
     std::string caption_;
     int speed_;
     const bool sound_;
-    double due_ = 0, next_draw_ = 0;
+    double due_ = 0, next_draw_ = 0, eased_ = 0;
     bool shot_done_ = false;
 };
 
