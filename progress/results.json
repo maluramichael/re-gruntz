@@ -182,6 +182,7 @@
   "hilfe_warp_letters_saved",
   "hilfe_wingz_bar",
   "hilfe_wingz_tornado",
+  "hilfe_wingz_wasserrand",
   "inflate_known_vector",
   "integration_backdrop",
   "integration_level_view_changes",
@@ -259,6 +260,7 @@
   "rules_battlez_random_spells",
   "rules_battlez_start",
   "rules_battlez_win",
+  "rules_menu_click_widescreen",
   "rules_multiplayer_command_sink",
   "rules_multiplayer_end",
   "rules_multiplayer_foreign_grunts",
@@ -339,7 +341,7 @@
  ],
  "progress": {
   "autopilot_levels": [
-   32,
+   34,
    36
   ],
   "same_as_original": [
