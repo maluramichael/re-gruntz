@@ -54,6 +54,7 @@
   "display_window_modes",
   "exe_minimap_foreign_buffer",
   "feature_ambient_sounds",
+  "feature_ball_spares_drop",
   "feature_booty_letters",
   "feature_brickz_break",
   "feature_checkpoint",
@@ -62,6 +63,7 @@
   "feature_creation_point",
   "feature_crumble",
   "feature_death_kinds",
+  "feature_enemy_leaves_items",
   "feature_entrance",
   "feature_giant_rock",
   "feature_grunt_puddles",
@@ -88,6 +90,7 @@
   "feature_one_multi_switch",
   "feature_orange_red_switch",
   "feature_pickup",
+  "feature_pickup_before_crumble",
   "feature_pyramid",
   "feature_rain_cloud",
   "feature_rain_cloud_shade",
@@ -336,7 +339,7 @@
  ],
  "progress": {
   "autopilot_levels": [
-   29,
+   32,
    36
   ],
   "same_as_original": [
