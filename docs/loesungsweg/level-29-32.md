@@ -16,16 +16,16 @@ Komplettlösung: https://gooroosgruntz.info/8GS1.html
 
 ## Level 30
 
-Offen, bis Schritt 10 gefahren (Levelzeit 704 s, 10.12.2026). Der Gauntletz-Grunt steht mit 2 LP auf dem letzten Einmalschalter (2,39), der Schaufel-Wächter von (5,38) erschlägt ihn dort. Für Schritt 11 braucht er mindestens 7 LP. Die Punkte gehen beim Toob-Kampf (20 auf 2), auf den Stacheln (6) und bei den zwei Sprungfeder-Gegnern (10, mit Roidz) verloren.
+Gewonnen (`routes/34_level30.route`, Levelzeit 1586 s, 11.12.2026). Direkt gestartet geprüft. Münzen und Geheimnisse ausgelassen.
 
-Gefunden:
+- Die Handschuh-Gegner brauchen genau gewählte Angriffsposten, sonst fliehen sie über die Pfeile in den Todesblock und lassen keine Pfütze. Die Flucht im Nachbau meidet keine Pfeile und lässt die zufällige Abwertung aus Dizgruntled weg (nicht am Original gemessen).
+- Die Schwertwache 34 stirbt durch `drop 77 18`. Der Gauntletz-Grunt muss vor dem Kontrollpunkt (47,18) mit dem Westen fertig sein, danach gibt es keinen Rückweg.
+- Flügel-Plattform (Schritt 26): die Verfolger treffen aus bis zu 4 Kacheln und stoßen den Getroffenen, deshalb nur auf Kacheln ohne benachbartes Loch stehen.
+- Der grüne Trittschalter der Lösung liegt unter dem Kristall (23,43). Die lila Schalter (11,46) und (16,46) senken (9,67) und (10,67).
+- Nach einem Bumerangwurf auf einen Grunt läuft der Werfer dem Ziel nach und verliert den Bumerang; die Route klickt ihn sofort auf die eigene Kachel zurück. Ob das Original das auch tut, ist nicht belegt.
+- Die Route nutzt, dass Gunhat 22 den Nachbarn auf (12,49) einige Sekunden nicht beschießt. Ob das Original einen Nachbarn verschont, ist nicht geprüft.
 
-- Die Schwertwache 34 stirbt durch `drop 77 18`. Die Handschuh-Gegner brauchen genau gewählte Angriffsposten, sonst fliehen sie über die Pfeile in den Todesblock und lassen keine Pfütze. Die Flucht im Nachbau meidet keine Pfeile und lässt die zufällige Abwertung aus Dizgruntled weg (nicht am Original gemessen).
-- Der Gauntletz-Grunt muss vor dem Kontrollpunkt (47,18) fertig sein mit dem Westen, danach gibt es keinen Rückweg.
-
-Vermutet (nicht gegen das Original geprüft): Toob-Kampf, Stacheln, Sprungfedern oder die Reichweite des Schaufel-Wächters sind dort milder.
-
-Komplettlösung, bis Schritt 10 nachgefahren: https://gooroosgruntz.info/8GS2.html
+Komplettlösung: https://gooroosgruntz.info/8GS2.html
 
 ## Level 31
 

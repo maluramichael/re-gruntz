@@ -75,9 +75,9 @@ Das belegt "gewinnbar", nicht "so spielt man es": Die Wege enthalten Umwege und 
 
 ## Stand je Level
 
-35 von 36 Leveln haben eine Route, die sie gewinnt (11.12.2026). Training 1 bis Level 29 laufen am Stück vom Hauptmenü an, Level 31 wird direkt gestartet, weil Level 30 davor fehlt; Level 32 folgt daraus. Ein direkter Start ist eine Hilfe im Sinn von Handbuch 30.
+36 von 36 Leveln haben eine Route, die sie gewinnt, und der Autopilot spielt alle in einem Lauf vom Hauptmenü bis zum Ende der Kampagne (11.12.2026, `playthrough_campaign`). Keine Abkürzung, nur Befehle, die ein Spieler geben kann.
 
-Zu keinem offenen Level ist ein Fehler der Engine belegt. Level 30 hat noch keine Route. Die Gründe beschreiben, wo der Wegsucher oder die Fahrt nach Komplettlösung stehen blieb; ob dahinter ein Fehler steckt, ist damit nicht ausgeschlossen. Mehr je Level in [loesungsweg.md](loesungsweg.md).
+Die Routen klicken genauer und öfter als ein Mensch (Nachklicken im Abstand von 400 ms, Wartezeiten auf 100 ms) und nutzen an einzelnen Stellen Verhalten, das gegen das Original nicht belegt ist (siehe [loesungsweg.md](loesungsweg.md)). Das ist ein Nachweis, dass jedes Level im Nachbau gewinnbar ist, nicht dass ein Mensch es genau so spielen würde.
 
 | Level | Stand | Route |
 |---|---|---|
@@ -103,20 +103,20 @@ Zu keinem offenen Level ist ein Fehler der Engine belegt. Level 30 hat noch kein
 | Level 16 | gewonnen | `20_level16.route` |
 | Level 17 | gewonnen | `21_level17.route` |
 | Level 18 | gewonnen (Wingz fliegen einen Umweg über den Kartenrand, siehe [Level 17 bis 20](loesungsweg/level-17-20.md)) | `22_level18.route` |
-| Level 19 | gewonnen, direkt gestartet | `23_level19.route` |
+| Level 19 | gewonnen | `23_level19.route` |
 | Level 20 | gewonnen | `24_level20.route` |
 | Level 21 | gewonnen | `25_level21.route` |
 | Level 22 | gewonnen (der Digger fällt per Schwammpistole ins Loch) | `26_level22.route` |
 | Level 23 | gewonnen | `27_level23.route` |
-| Level 24 | gewonnen, direkt gestartet geprüft | `28_level24.route` |
-| Level 25 | gewonnen, direkt gestartet geprüft (Gravity Bootz auf der Bröckelkachel (2,32), #3897) | `29_level25.route` |
+| Level 24 | gewonnen | `28_level24.route` |
+| Level 25 | gewonnen, auch direkt gestartet geprüft (Gravity Bootz auf der Bröckelkachel (2,32), #3897) | `29_level25.route` |
 | Level 26 | gewonnen (Gauntletz-Gegner 18 lebt, bricht die Pilze zum Fort auf) | `30_level26.route` |
-| Level 27 | gewonnen, direkt gestartet geprüft | `31_level27.route` |
-| Level 28 | gewonnen, direkt gestartet geprüft (der Warpstein liegt auf der einzigen Brücke zum König: aufheben und weitergehen) | `32_level28.route` |
+| Level 27 | gewonnen | `31_level27.route` |
+| Level 28 | gewonnen, auch direkt gestartet geprüft (der Warpstein liegt auf der einzigen Brücke zum König: aufheben und weitergehen) | `32_level28.route` |
 | Level 29 | gewonnen (Levelzeit 32 min, [Level 29 bis 32](loesungsweg/level-29-32.md)) | `33_level29.route` |
-| Level 30 | offen: bis Schritt 10 gefahren, dem Gauntletz-Grunt fehlen Lebenspunkte (2 statt mindestens 7). | |
-| Level 31 | gewonnen, direkt gestartet geprüft (Levelzeit 33 min, [Level 29 bis 32](loesungsweg/level-29-32.md)) | `35_level31.route` |
-| Level 32 | gewonnen, direkt gestartet geprüft (Levelzeit 56 min) | `36_level32.route` |
+| Level 30 | gewonnen (Levelzeit 26 min, [Level 29 bis 32](loesungsweg/level-29-32.md)) | `34_level30.route` |
+| Level 31 | gewonnen, auch direkt gestartet geprüft (Levelzeit 33 min, [Level 29 bis 32](loesungsweg/level-29-32.md)) | `35_level31.route` |
+| Level 32 | gewonnen, auch direkt gestartet geprüft (Levelzeit 56 min) | `36_level32.route` |
 
 ## Schaufenster (`-showcase`, Handbuch 31)
 
