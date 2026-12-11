@@ -106,6 +106,9 @@ const std::vector<LauncherSwitch>& launcher_switches() {
         {"showcase-speed", SwitchKind::Text, CONTROL_ID(IDC_SHOWCASE_SPEED)},
         {"showcase-sound", SwitchKind::Flag, CONTROL_ID(IDC_SHOWCASE_SOUND)},
         {"showcase-hold", SwitchKind::Flag, CONTROL_ID(IDC_SHOWCASE_HOLD)},
+        {"showcase-record", SwitchKind::Text, CONTROL_ID(IDC_SHOWCASE_RECORD)},
+        // Seconds: beliebige positive Kommazahl, hier ein Faktor wie 6,5.
+        {"record-speed", SwitchKind::Seconds, CONTROL_ID(IDC_RECORD_SPEED)},
         {"menu", SwitchKind::Text, CONTROL_ID(IDC_MENU)},
         {"cam", SwitchKind::Pair, CONTROL_ID(IDC_CAM)},
         {"quit", SwitchKind::Seconds, CONTROL_ID(IDC_QUIT)},

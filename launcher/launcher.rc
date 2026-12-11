@@ -94,10 +94,14 @@ BEGIN
 
     // Tab "Autopilot"
     AUTOCHECKBOX    "Watch the autopilot play the whole campaign (-showcase)", IDC_SHOWCASE, 20, 90, 316, 10
-    LTEXT           "Window x,y,width,height in pixels (-showcase-window):", IDC_L_SHOWCASE_WINDOW, 20, 110, 316, 9
+    LTEXT           "Window x,y,w,h (-showcase-window):", IDC_L_SHOWCASE_WINDOW, 20, 110, 156, 9
     EDITTEXT        IDC_SHOWCASE_WINDOW, 20, 120, 150, 13, ES_AUTOHSCROLL
-    LTEXT           "Speed 1 to 128 or max (-showcase-speed):", IDC_L_SHOWCASE_SPEED, 20, 142, 316, 9
+    LTEXT           "Speed 1-128 or max (-showcase-speed):", IDC_L_SHOWCASE_SPEED, 20, 142, 156, 9
     EDITTEXT        IDC_SHOWCASE_SPEED, 20, 152, 150, 13, ES_AUTOHSCROLL
+    LTEXT           "Save as video (-showcase-record):", IDC_L_SHOWCASE_RECORD, 186, 110, 156, 9
+    EDITTEXT        IDC_SHOWCASE_RECORD, 186, 120, 150, 13, ES_AUTOHSCROLL
+    LTEXT           "Video speed 1 or more (-record-speed):", IDC_L_RECORD_SPEED, 186, 142, 156, 9
+    EDITTEXT        IDC_RECORD_SPEED, 186, 152, 150, 13, ES_AUTOHSCROLL
     AUTOCHECKBOX    "Sound on, original speed only (-showcase-sound)", IDC_SHOWCASE_SOUND, 20, 174, 316, 10
     AUTOCHECKBOX    "Keep the window open at the end (-showcase-hold)", IDC_SHOWCASE_HOLD, 20, 188, 316, 10
     LTEXT           "The window never takes the focus, never goes full screen and leaves your settings alone. Click into it to use Esc, + and - (speed). Levels without a route are skipped.", IDC_L_SHOWCASE_HINT, 20, 208, 316, 24
