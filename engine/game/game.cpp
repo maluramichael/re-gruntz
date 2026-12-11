@@ -802,7 +802,9 @@ struct Game::Impl {
         return has(p, kTraitDeath | kTraitWater | kTraitHole | kTraitPain);
     }
     // Gruntz.exe: Wingz sperrt nichts, was in der Flugmaske 0xD02 steht (Wasser samt Rand, Tod, Loch, Stacheln).
-    static bool flies_over(const Grunt& g, uint64_t tr) { return g.tool == "WINGZ" && g.flight > 0 && (tr & kTraitFly); }
+    static bool flies_over(const Grunt& g, uint64_t tr) {
+        return g.tool == "WINGZ" && g.flight > 0 && (tr & kTraitFly);
+    }
     bool can_move_to(const Grunt& g, TilePos from, TilePos to) const {
         if (!valid(to)) return false;
         const int dist = chebyshev(from, to);
