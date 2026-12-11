@@ -11,8 +11,9 @@ namespace gruntz {
 namespace {
 
 constexpr float kWavMusicVolume = 0.7f;  // wie app/audio_sink.cpp
-// Viele Geräusche zugleich übersteuern bei voller Lautstärke (HANDBUCH.md Abschnitt 42).
-constexpr float kMasterVolume = 0.5f;
+// Viele Geräusche zugleich übersteuern (HANDBUCH.md Abschnitt 42): leise mischen, ffmpeg hebt am Ende auf -16 LUFS.
+// Bei 0,5 und Tempo 7,2 waren 1,4 % der Werte abgeschnitten.
+constexpr float kMasterVolume = 0.2f;
 
 // ffmpeg aus dem PATH ohne Konsolenfenster starten; input != nullptr wird seine Standardeingabe.
 HANDLE start_ffmpeg(const std::string& arguments, HANDLE input) {
@@ -138,10 +139,12 @@ bool VideoWriter::finish() {
     const bool picture = wait_success(process_);
     process_ = nullptr;
     const bool muxed =
-        picture && wait_success(start_ffmpeg("-i \"" + picture_path_ + "\" -f s16le -ar " +
-                                                 std::to_string(Mixer::kDefaultRate) + " -ac 2 -i \"" + sound_path_ +
-                                                 "\" -c:v copy -c:a aac -b:a 160k -shortest \"" + path_ + "\"",
-                                             nullptr));
+        picture && wait_success(start_ffmpeg(
+                       "-i \"" + picture_path_ + "\" -f s16le -ar " + std::to_string(Mixer::kDefaultRate) +
+                           " -ac 2 -i \"" + sound_path_ +
+                           "\" -c:v copy -af loudnorm=I=-16:TP=-1.5:LRA=11 -ar 48000 -c:a aac -b:a 160k -shortest \"" +
+                           path_ + "\"",
+                       nullptr));
     if (muxed) {
         std::remove(picture_path_.c_str());
         std::remove(sound_path_.c_str());
