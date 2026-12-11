@@ -14,15 +14,27 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 # Statische Runtime: auf XP liegt keine passende VC-Runtime bereit.
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 
-add_compile_options(/W4 /WX /utf-8 /EHsc /Zc:threadSafeInit- /Zc:__cplusplus)
+# /W4 /WX stehen weiter unten, nach anvil: sie gelten nur für den eigenen Code, anvil setzt seine Warnungen selbst.
+add_compile_options(/utf-8 /EHsc /Zc:threadSafeInit- /Zc:__cplusplus)
 add_compile_definitions(WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0501 WINVER=0x0501 _CRT_SECURE_NO_WARNINGS)
 # XP verlangt Subsystem-Version 5.01 im PE-Kopf, gesetzt je Ziel (app/, tests/).
 include(cmake/ReCheck.cmake)
+
+# Gemeinsamer Code der Nachbauten: anvil (https://github.com/maluramichael/anvil), immer auf einem festen Tag, nie auf
+# master. Tag anheben: uv run --no-project python -I tools/anvil_bump.py --to latest --cmd "pwsh -File tools/build.ps1"
+# (das Spiel hat kein ctest). Lokal live gegen einen Checkout: -DFETCHCONTENT_SOURCE_DIR_ANVIL=<pfad>.
+# lobby_server/Dockerfile liest den Tag aus der FetchContent_Declare-Zeile.
+include(FetchContent)
+FetchContent_Declare(anvil GIT_REPOSITORY https://github.com/maluramichael/anvil.git GIT_TAG v0.1.0)
+set(ANVIL_BUILD_TESTS OFF)
+FetchContent_MakeAvailable(anvil)
+
+# Warnungen nur für den eigenen Code (add_compile_options gilt für alles, was danach angelegt wird).
+add_compile_options(/W4 /WX)
 
 add_subdirectory(engine)
 add_subdirectory(app)
 add_subdirectory(setup)
 add_subdirectory(launcher)
-add_subdirectory(common)  # gemeinsamer Code der re-Projekte (nur re_lobby wird gebaut, der Rest bei Bedarf)
 add_subdirectory(lobby_server)  # Lobby-Server (Container auf dem Game-Master-Server, docs/module-netz.md)
 add_subdirectory(tests)

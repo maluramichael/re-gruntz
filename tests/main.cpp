@@ -2,7 +2,7 @@
 // Ohne Filter schreibt der Lauf test-results.json neben die Exe: Ergebnis je Fall, übersprungene Fälle und die
 // Fortschrittszahlen, Grundlage für tools/progress.py (re-playbook HANDBUCH.md Abschnitt 16, nach re-sacredgold).
 // Im Debug-Build (tools/check.ps1, RE_CHECK=leak) läuft jeder Fall zweimal; was beim zweiten Lauf liegen bleibt, ist
-// ein Fehler (common/include/re/leak_check.h). Fälle müssen deshalb wiederholbar sein.
+// ein Fehler (anvil include/re/leak_check.h). Fälle müssen deshalb wiederholbar sein.
 // Ein Lauf ohne einen einzigen Fall ist ein Fehler (HANDBUCH.md Abschnitt 26).
 // Läuft ein Fall länger als GRUNTZ_TEST_TIMEOUT_S Sekunden (Vorgabe 1800, 0 aus), nennt der Lauf ihn und endet mit 124.
 #include <windows.h>
@@ -74,7 +74,7 @@ void write_results(const std::vector<std::pair<std::string, bool>>& cases, const
 }
 
 // CRT-Meldungen (assert, Iteratorprüfung, /RTC1, abort, Absturz) nach stderr statt in ein Fenster: ein Dialog hielte
-// den unbeaufsichtigten Lauf an (HANDBUCH.md Abschnitt 18; aus re-playbook common/src/test_main.cpp).
+// den unbeaufsichtigten Lauf an (HANDBUCH.md Abschnitt 18; aus re-playbook anvil src/test_main.cpp).
 void quiet_crt() {
     SetErrorMode(SEM_FAILCRITICALERRORS | SEM_NOGPFAULTERRORBOX);
     _set_error_mode(_OUT_TO_STDERR);
@@ -87,7 +87,7 @@ void quiet_crt() {
 #endif
 }
 
-// Zeitgrenze je Fall wie im gemeinsamen Testrahmen (common/src/test_main.cpp). Das eigene main bleibt, weil dort die
+// Zeitgrenze je Fall wie im gemeinsamen Testrahmen (anvil src/test_main.cpp). Das eigene main bleibt, weil dort die
 // Kategorie "braucht das Original" (skipped_original) fehlt. WriteFile statt printf: hängt der Fall mit der Sperre
 // von stdout, bliebe die Meldung sonst auch hängen.
 void CALLBACK time_up(void* name, BOOLEAN) {
@@ -102,7 +102,7 @@ void CALLBACK time_up(void* name, BOOLEAN) {
 
 // Eigener Temp-Ordner neben der Exe: Fälle legen unter %TEMP% Ordner mit festen Namen an und leeren sie vorher, zwei
 // Testprogramme (Worktrees, normal und ASan) löschten sich so gegenseitig die Dateien (aus re-playbook
-// common/src/test_main.cpp). ponytail: zwei Läufe derselben Exe teilen sich den Ordner weiter.
+// anvil src/test_main.cpp). ponytail: zwei Läufe derselben Exe teilen sich den Ordner weiter.
 void own_temp_dir() {
     const std::string temp = exe_dir() + "\\test-temp";
     if (!CreateDirectoryA(temp.c_str(), nullptr) && GetLastError() != ERROR_ALREADY_EXISTS) return;

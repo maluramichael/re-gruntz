@@ -27,7 +27,7 @@ $BuildTarget = @()                     # nur diese Ziele bauen (z. B. die Testpr
 $TestEnv = @{ GRUNTZ_TEST_MEM_MB = $(if ($env:GRUNTZ_TEST_MEM_MB) { $env:GRUNTZ_TEST_MEM_MB } else { "3072" }) }
 $BuildLock = ""                        # tools/build.ps1 hat keine Build-Sperre
 $AsanOptions = ""                      # z. B. "quarantine_size_mb=32"; nie continue_on_error=1 (endet mit 0)
-$TidySkip = "[\\/]third_party[\\/]"  # ohne Lint: Fremdcode (Lua in common/); Hook-Nachbauten wie "^src/.*/game/" gehören auch hierher
+$TidySkip = "[\\/]third_party[\\/]"  # ohne Lint: Fremdcode (Lua aus anvil); Hook-Nachbauten wie "^src/.*/game/" gehören auch hierher
 
 $repo = Split-Path -Parent $PSScriptRoot
 Set-Location $repo
@@ -121,7 +121,7 @@ function Invoke-Tests([string]$mode) {
 	Write-Host ("Tests ($mode): {0:n0} s" -f $watch.Elapsed.TotalSeconds)
 	if ($code -ne 0) { throw "Tests ($mode) fehlgeschlagen, Exitcode $code" }
 	if ($mode -eq "leak") {
-		# Die Zeile kommt aus re::leaked_bytes (common/include/re/leak_check.h). Fehlt sie, wurde nichts gemessen.
+		# Die Zeile kommt aus re::leaked_bytes (anvil include/re/leak_check.h). Fehlt sie, wurde nichts gemessen.
 		$m = $output | Select-String '^leaks: (\d+) bytes in (\d+) measurements' | Select-Object -Last 1
 		if (-not $m -or [long]$m.Matches[0].Groups[2].Value -eq 0) { throw "Leckprüfung hat nichts gemessen: das Testprogramm muss jeden Fall über re::leaked_bytes laufen lassen (HANDBUCH.md Abschnitt 26)" }
 		if ([long]$m.Matches[0].Groups[1].Value -gt 0) { throw "Leckprüfung: $($m.Matches[0].Groups[1].Value) Byte liegen geblieben" }
@@ -152,10 +152,12 @@ foreach ($step in $steps) {
 				$private = git grep -nIE '[A-Za-z]:[\/]+Users[\/]' -- .githooks .claude/settings.json
 				if ($private) { $private | Write-Host; throw "Benutzerpfad eingecheckt: in den Hooks _PINNED='' setzen" }
 			}
-			# Gemeinsamer Code (Abschnitt 27) darf im Projekt nicht abweichen.
-			if ((Test-Path common/MANIFEST) -and -not $Fix) {
-				pwsh -NoProfile -File "$PSScriptRoot/sync-common.ps1" -Check | Out-Host
-				if ($LASTEXITCODE -ne 0) { throw "common/ weicht vom Playbook ab: pwsh -File tools/sync-common.ps1" }
+			# Gemeinsamer Code (Abschnitt 27): anvil nur auf einem festen Tag vX.Y.Z, nie auf master oder einem Zweig.
+			if (-not $Fix) {
+				$decl = [regex]::Match((Get-Content CMakeLists.txt -Raw), '(?is)FetchContent_Declare\(\s*anvil\b[^)]*?\bGIT_TAG\s+([^\s)]+)')
+				if (-not $decl.Success) { throw "CMakeLists.txt: FetchContent_Declare(anvil ... GIT_TAG ...) fehlt" }
+				if ($decl.Groups[1].Value -notmatch '^v\d+\.\d+\.\d+$') { throw "anvil muss auf einem Tag vX.Y.Z stehen, nicht auf '$($decl.Groups[1].Value)': uv run --no-project python -I tools/anvil_bump.py --to <tag> --cmd <Bau und Tests>" }
+				Write-Host "anvil $($decl.Groups[1].Value) (fester Tag)"
 			}
 		}
 		"tidy" {

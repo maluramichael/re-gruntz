@@ -36,9 +36,6 @@ function Invoke-Limited([string]$What, [int]$Seconds, [string]$File, [string[]]$
 	if ($process.ExitCode -ne 0) { throw "$What fehlgeschlagen, Exitcode $($process.ExitCode)" }
 }
 $repo = Split-Path -Parent $PSScriptRoot
-# common/ ist eine eingebettete Kopie aus dem Playbook und darf hier nicht geändert werden.
-pwsh -NoProfile -File (Join-Path $repo "tools/sync-common.ps1") -Check
-if ($LASTEXITCODE -ne 0) { throw "common/ weicht vom Playbook ab" }
 & (Join-Path $PSScriptRoot "check-names.ps1")  # gleiche Typnamen in zwei Headern brechen ab (HANDBUCH.md Abschnitt 17)
 # Spieldaten: eigene .local/game, sonst die des Hauptarbeitsbaums (Worktrees haben keine Kopie).
 if (-not $Game) {

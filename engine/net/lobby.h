@@ -1,5 +1,5 @@
 #pragma once
-// Lobby-Server von re-gruntz als Adapter auf den gemeinsamen Kern (common/include/re/lobby.h, Handbuch 40): Der Kern
+// Lobby-Server von re-gruntz als Adapter auf den gemeinsamen Kern (anvil include/re/lobby.h, Handbuch 40): Der Kern
 // kennt Anmelden, Auffrischen, Ablauf, Liste in Seiten, Vermittlung und den Schutz gegen Missbrauch; hier steckt nur
 // das Protokoll des Spiels (engine/net/lobby_protocol.h), die Pakete sind unverändert. tests/test_lobby.cpp prüft alles
 // ohne Socket, lobby_server/main.cpp ist re::lobby::serve. Der Server hält nichts außer der Liste im Speicher und

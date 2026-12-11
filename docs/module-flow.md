@@ -213,7 +213,7 @@ Grenzen:
 
 ## Zeitquelle und Sprünge (Karte 3470)
 
-Eine Zeitquelle: `app/main.cpp` zählt mit `re::Timeline` (`common/include/re/timeline.h`, Kopie aus dem Playbook, geholt mit `tools/sync-common.ps1`) ganze Millisekunden und gibt sie an `Session::update`. Spiel, Animationen und Menü rechnen nur damit. Eigene Positionen führen nur zwei Dinge:
+Eine Zeitquelle: `app/main.cpp` zählt mit `re::Timeline` (`re/timeline.h` aus anvil) ganze Millisekunden und gibt sie an `Session::update`. Spiel, Animationen und Menü rechnen nur damit. Eigene Positionen führen nur zwei Dinge:
 
 - **Filmton:** Er läuft am Stück. Solange er läuft, richtet sich das Filmbild nach der hörbaren Stelle (`SoundSink::position_ms`), auch wenn die Schleife hing und Zeit verloren ging.
 - **Umgebungsgeräusche:** Nach jedem Sprung (Laden, Kontrollpunkt) startet `LevelPlay::start_ambient` die Dauerschleifen neu und plant die übrigen ab der neuen Levelzeit. Vorher blieben die Schleifen nach dem Kontrollpunkt stumm.

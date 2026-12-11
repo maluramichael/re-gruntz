@@ -19,6 +19,7 @@ Eigene Engine für Gruntz (Monolith Productions, 1999) in C++, nur für Windows 
 |---|---|
 | Plan, Quellen, Stand | Index `docs/README.md`, `docs/xp-build.md`, Moduldokus `docs/module-*.md` |
 | Engine | `engine/` (Bibliothek: `core`, `assets`, `gfx`, `platform`, `scene`), `app/` (gruntz.exe), `tests/` (gruntz_test.exe) |
+| Gemeinsamer Code | anvil (`github.com/maluramichael/anvil`), per FetchContent auf festem Tag in `CMakeLists.txt`, nie auf master; heben mit `uv run --no-project python -I tools/anvil_bump.py --to latest --cmd "pwsh -File tools/build.ps1"`. Änderungen daran gehören nach anvil |
 | Bauen und testen | `pwsh -File tools/build.ps1` (CMake, VS 2022, `-A Win32 -T v141_xp`) → `.local/bin/`, danach läuft der Test gegen `.local/game` |
 | Starten | `.local/bin/gruntz.exe -data .local/game -level 1 [-shot bild.bmp -shot-at 2]` |
 | Spieldaten lokal | `.local/game/` (gitignored): `GRUNTZ.REZ`, `GRUNTZ.VRZ`, `GRUNTZ.ZZZ`, `*.FNT` aus der eigenen Installation |

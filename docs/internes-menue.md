@@ -1,6 +1,6 @@
 # Internes Menü (Karte 3797, Playbook Handbuch 37)
 
-Eine Taste öffnet im Level und auf den Menüseiten ein Fenster mit den Einstellungen und den Spielständen. Es ist das Menü aller Nachbauten: das Gerüst (`re::menu`, `common/include/re/menu.h`) kommt aus dem Playbook, hier stehen nur die Einträge und der Anschluss an die Engine.
+Eine Taste öffnet im Level und auf den Menüseiten ein Fenster mit den Einstellungen und den Spielständen. Es ist das Menü aller Nachbauten: das Gerüst (`re::menu`, `re/menu.h`) kommt aus anvil, hier stehen nur die Einträge und der Anschluss an die Engine.
 
 ## Bedienung
 

@@ -2,6 +2,10 @@
 
 re-gruntz contains no code from the original game executable and ships no game data. File formats and game rules were worked out from the game's own data files and from the open projects below. Each source file names the place it relied on.
 
+## anvil
+
+The shared engine code (logging, timeline, background mode, settings menu, lobby server core) comes from [anvil](https://github.com/maluramichael/anvil) (Apache-2.0, same author), fetched by CMake on a fixed tag (`FetchContent_Declare(anvil ...)` in `CMakeLists.txt`).
+
 ## Dizgruntled
 
 <https://github.com/Dizgruntled/Dizgruntled>, an open-source TypeScript remake of Gruntz. Its tile tables, tile toggle rules, grunt values, level names, sound and voice tables served as the reference for the C++ tables in `engine/game/`, `engine/audio/sound_table.*`, `engine/anim/` and `engine/frontend/`. Licensed under MIT:

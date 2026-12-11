@@ -26,7 +26,7 @@ engine/core                files, bytes, inflate, logging, ini files, options
 
 Dependencies point downward. `engine/game` does not include anything from `scene`, `flow`, `frontend` or the platform layer, so tests run the rules without a window. `engine/net` depends on nothing but Winsock; `engine/flow` connects it to the game.
 
-There is one time source: the app loop counts milliseconds with `re::Timeline` (`common/`, shared code of the re projects) and hands them to `Session::update`. Anything that keeps its own position (movie audio, ambient loops) realigns after jumps; the picture of a movie follows its audio.
+There is one time source: the app loop counts milliseconds with `re::Timeline` ([anvil](https://github.com/maluramichael/anvil), shared code of the re projects, fetched by CMake) and hands them to `Session::update`. Anything that keeps its own position (movie audio, ambient loops) realigns after jumps; the picture of a movie follows its audio.
 
 ## Data flow in a level
 
@@ -61,7 +61,7 @@ Three notions of "team" are kept apart: the team of a command, whether a human p
 | Side bar, cursor, hotkeys | `engine/flow` (`side_bar`, `level_play`, `keys.h`) |
 | Speed mode (`-speed`, `-headless`, autopilot, record/replay) | `app/main.cpp`, `engine/flow` (`autopilot`, `script`, `save_game`) |
 | Menus and screens | `engine/frontend` |
-| In-game settings menu (F10) | `engine/flow/internal_menu.*` on the shared `re::menu` (`common/`), see `docs/internes-menue.md` |
+| In-game settings menu (F10) | `engine/flow/internal_menu.*` on the shared `re::menu` (anvil), see `docs/internes-menue.md` |
 | Network games | `engine/net` (protocol, lockstep), `engine/flow` (`net_game`, `session_net`) |
 | Lobby server (list of hosted games) | `lobby_server/` (program, Dockerfile), `engine/net/lobby*` (registry and protocol, no sockets) |
 | Settings files (`gruntz.ini`, `options.ini`) | `engine/core` (`display_ini`, `game_options`), shared with the launcher |

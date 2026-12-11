@@ -21,7 +21,8 @@ Checks: >
 WarningsAsErrors: '*'
 # Die Ordnerliste muss zum Projekt passen, wie $Folders in tools/check.ps1.
 HeaderFilterRegex: '[\\/](engine|app|launcher|setup|common|tests|src|lobby_server)[\\/]'
-# Fremde Header (Lua-Host aus common/) nicht mitprüfen (re-playbook 82fc1a1).
+# Fremdcode (anvil, FetchContent unter .local/build-check/_deps, darin third_party/lua): Funde in seinen Headern
+# nicht melden (re-playbook 82fc1a1).
 ExcludeHeaderFilterRegex: '[\\/]third_party[\\/]'
 # MSVC-Header: offsetof ist sonst für clang in static_assert kein konstanter Ausdruck.
 ExtraArgs: ['-D_CRT_USE_BUILTIN_OFFSETOF']

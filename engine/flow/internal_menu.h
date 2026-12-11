@@ -2,7 +2,7 @@
 // Internes Menü im laufenden Spiel (Karte 3797, Handbuch 37): ein Fenster über Level oder Menüseite mit den
 // Einstellungen der options.ini (Audio, Steuerung, Spiel) und den Spielständen (Save Game, Load Game). Taste: eine
 // F-Taste, einstellbar (menu_key, Vorgabe F10), im Launcher und hier im Menü. Das Gerüst (Reiter, Zeilen, Navigation)
-// ist re::menu aus common/, hier stehen nur die Einträge, die Schrift und die Übergabe an GameOptions. Cheats,
+// ist re::menu aus anvil, hier stehen nur die Einträge, die Schrift und die Übergabe an GameOptions. Cheats,
 // Teleporter und Entwicklerschalter sind Karten für später und kämen als Reiter mit developer = true dazu: Das Spiel
 // hat heute keine, der Original-Modus (nur Einstellungen) gilt damit schon. Im Hintergrundmodus und im Autopiloten
 // öffnet das Menü nie (set_allowed). Gezeichnet wird mit TINY.FNT aus dem Spielordner; fehlt sie, bleibt das Menü
