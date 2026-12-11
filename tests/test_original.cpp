@@ -352,7 +352,7 @@ std::string percent(double v) {
 
 GRUNTZ_TEST(original_compare_rules) {
     // Die Maßstäbe aus docs/original-vergleich.md an gebauten Bildern.
-    const Image grey(kPixels, 0x808080);
+    Image grey(kPixels, 0x808080);
     Image almost = grey, off = grey, moving = grey;
     for (int p = 0; p < kPixels / 100 - 2000; ++p) off[p] = 0x80808A + 0x000800;  // knapp 1 % ungleich
     for (int p = 0; p < kPixels; ++p) almost[p] = 0x878787;
