@@ -121,7 +121,7 @@ void match_moving(const std::vector<const Image*>& frames, int count, Next next,
         const Image engine = next();
         for (size_t k = 0; k < frames.size(); ++k) {
             size_t wrong = 0;
-    for (size_t i = 0; i < hidden.size(); ++i) {
+            for (size_t i = 0; i < hidden.size(); ++i) {
                 now[i] = same_pixel(round565(engine[hidden[i]]), (*frames[k])[hidden[i]]);
                 wrong += !now[i];
             }
@@ -439,12 +439,13 @@ GRUNTZ_TEST_ORIGINAL(original_level_start) {
             // Wandernder Hintergrund oder Wolkenschatten: die Phase suchen, die jede Aufnahme zeigt.
             Session moving(data, kW, kH, nullptr);
             moving.start_level(test::original_level_path(i));
-            match_moving(still, kPhaseSpanMs / kStepMs,
-                         [&] {
-                             run(moving, kStepMs);
-                             return draw(moving);
-                         },
-                         v);
+            match_moving(
+                still, kPhaseSpanMs / kStepMs,
+                [&] {
+                    run(moving, kStepMs);
+                    return draw(moving);
+                },
+                v);
         }
         image_equal += v.ok();
         sound_equal += why.empty();

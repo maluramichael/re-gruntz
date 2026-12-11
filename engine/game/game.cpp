@@ -3206,7 +3206,8 @@ struct Game::Impl {
         if (stepping) {
             // Der Schritt hat die Startkachel schon verlassen: nur die Belegung zurücknehmen.
             if (occ[size_t(index(e.move_to))] == e.id) occ[size_t(index(e.move_to))] = 0;
-            e.tile = from;  // ponytail: das Bild springt höchstens eine Kachel vor, statt von der Zwischenlage zu rutschen
+            e.tile =
+                from;  // ponytail: das Bild springt höchstens eine Kachel vor, statt von der Zwischenlage zu rutschen
             e.moving = false;
         } else {
             exit_tile(e);

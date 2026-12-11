@@ -223,8 +223,8 @@ GRUNTZ_TEST_DATA(tool_nerfgun_knocks_moving_grunt) {
         // Ob er danach zum alten Ziel weiterläuft, prüft der Test nicht (am Original nicht belegt).
         const bool knocked = m.run_until(1500, [&] { return m.info(walker).tile == (TilePos{8, 4}); }) >= 0;
         const GruntInfo i = m.info(walker);
-        check(knocked && i.health == 19,
-              std::string(arrow ? "über den Pfeil hinweg" : "mitten im Schritt") + " gestoßen (steht auf " +
-                  num(i.tile.x) + "," + num(i.tile.y) + ", Leben " + num(i.health) + ")");
+        check(knocked && i.health == 19, std::string(arrow ? "über den Pfeil hinweg" : "mitten im Schritt") +
+                                             " gestoßen (steht auf " + num(i.tile.x) + "," + num(i.tile.y) +
+                                             ", Leben " + num(i.health) + ")");
     }
 }

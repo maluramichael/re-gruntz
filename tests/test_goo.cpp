@@ -107,8 +107,8 @@ GRUNTZ_TEST_DATA(feature_ball_spares_drop) {
     goober_level(m);
     m.add("GruntCreationPoint", 8, 7).points = 0;
     std::vector<int32_t>& tiles = m.level.planes[0].tiles;
-    tiles[size_t(5 * m.w + 8)] = 206;  // Pfeil nach Süden (TileRules::arrow_direction)
-    tiles[size_t(9 * m.w + 8)] = 205;  // Pfeil nach Norden
+    tiles[size_t(5 * m.w + 8)] = 206;           // Pfeil nach Süden (TileRules::arrow_direction)
+    tiles[size_t(9 * m.w + 8)] = 205;           // Pfeil nach Norden
     WwdObject& b = m.add("RollingBall", 8, 5);  // pendelt in Spalte 8, alle 1200 ms über den Erschaffungspunkt
     b.image_set = "LEVEL_ROLLINGBALL_SOUTH";
     b.speed = 300;
@@ -246,7 +246,8 @@ GRUNTZ_TEST_DATA(feature_enemy_leaves_items) {
     m.run(2000);
     check(m.info(id).tool.empty() && m.info(id).alive, "der Gegner steht darauf, ohne aufzuheben");
     const int32_t own = m.ready(1, 1);
-    check(m.game.place_grunt(id, {7, 4}, true) && m.game.place_grunt(own, {5, 4}, true), "eigener Grunt an dieselbe Stelle");
+    check(m.game.place_grunt(id, {7, 4}, true) && m.game.place_grunt(own, {5, 4}, true),
+          "eigener Grunt an dieselbe Stelle");
     m.run(2000);
     check(m.info(own).tool == "GAUNTLETZ", "der eigene Grunt hebt auf");
 }
