@@ -1,12 +1,18 @@
-Original colours on the overview map, and a new license.
-
-**Overview map**
-- With `Gruntz.exe` 1.01 in your game folder, every tile is drawn in the original colour of its area. The engine reads single bytes at known positions of the executable and runs nothing from it. With the 1.00 CD version the map keeps the average tile colour. Not yet compared with screenshots of the running original.
-
-**License**
-- re-gruntz is now licensed under Apache-2.0 with a NOTICE file. Please keep the notice and credit the author when you use the code. The setup installs the license texts next to the program.
+The whole campaign can now be finished by the autopilot, and many details behave more like the original.
 
 **Automated play**
-- An autopilot using only player commands wins 24 of 36 levels (automated run, not played by hand). The other levels are not solved yet.
+- An autopilot using only player commands wins all 36 levels in one run from the main menu (automated run, not played by hand).
+- `-showcase` plays those routes visibly, `-showcase-record` writes them to a video with sound; the camera follows the selected Grunt. Both have fields in the launcher.
+
+**Closer to the original**
+- Start screen and sounds at level start match in all 36 campaign levels, the first walk order in 30 of 36.
+- Your own Gruntz no longer run after an attacker when hit. They strike back only when the attacker is within reach.
+- In Questz, computer Gruntz pick up toy boxes only.
+- Bombers notice Gruntz in a circle, Wingz fly across the water's edge, rain clouds hit only the player's Gruntz in single player.
+- Fixes for crumbling tiles, rolling balls, shoves on walking Gruntz and shovels next to holes.
+
+**New**
+- An in-game menu (rebindable key) for audio, controls, game settings and saves.
+- Random scroll and wand spells in Battlez, including Random Toyz and Teleport.
 
 You need your own copy of Gruntz. No game data is included. The setup is not signed, so Windows SmartScreen warns on the first start.
