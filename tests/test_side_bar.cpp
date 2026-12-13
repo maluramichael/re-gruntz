@@ -402,6 +402,13 @@ GRUNTZ_TEST_DATA(ui_action_optionz) {
     const std::vector<GameCommand>& cmds = lp.game().commands();
     check(lp.armed() == LevelPlay::Armed::None && cmds.size() > before && cmds.back().kind == GameCommand::Kind::Toy,
           "nächster Linksklick: Spielzeugbefehl");
+    // Karte 3685: der Grunt geht hin und die Kiste steht wirklich da.
+    for (int t = 0; t < 8000; t += 20) lp.update(20, idle);
+    int boxes = 0;
+    for (const Game::Item& i : lp.game().items()) boxes += i.item == "TOYBOX";
+    GruntInfo after;
+    check(boxes > 0 && lp.game().grunt(id, after) && after.toy.empty(),
+          "Spielzeugkiste liegt, der Grunt ist sie los (" + num(boxes) + ", " + after.toy + ")");
     LevelInput t = idle;
     t.tool_key = true;
     lp.update(20, t);
