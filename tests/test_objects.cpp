@@ -355,3 +355,18 @@ GRUNTZ_TEST_DATA(feature_spotlight_start_level17) {
             at += std::to_string(c.x) + "," + std::to_string(c.y) + " ";
     check(at == "48,144 208,464 ", "LEVEL17: Lichter beim Start, " + at);
 }
+
+// Karte 3610: wer über einen Pfeil auf einen Grunt geschoben wird, zerquetscht ihn, wie Gruntz.exe (FUN_0044c040: der
+// erzwungene Schritt trifft die belegte Kachel mit Todesart 2).
+GRUNTZ_TEST_DATA(feature_arrow_push_squashes) {
+    Mini m(game_dir);
+    m.set(6, 4, "ARROW_L");
+    m.grunt(5, 4);
+    m.grunt(7, 4);
+    m.start();
+    const int32_t under = m.ready(5, 4), pushed = m.ready(7, 4);
+    m.order(pushed, 6, 4);
+    const long long dead = m.run_until(10000, [&] { return !m.info(under).alive; });
+    check(dead >= 0 && m.info(pushed).alive && m.game.grunt_at(TilePos{5, 4}) == pushed,
+          "der Geschobene steht auf der Kachel, der andere ist zerquetscht (" + num(dead) + " ms)");
+}
