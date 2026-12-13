@@ -454,7 +454,42 @@ walk 3 77 36
 walk 3 76 36
 walk 16 68 38
 wait 2050
+walk 16 69 38
+expect at 16 69 38
+walk 16 70 38
+expect at 16 70 38
+walk 16 71 38
+expect at 16 71 38
+walk 16 72 38
+expect at 16 72 38
+wait 500
+walk 16 73 39
+expect at 16 73 39
+walk 16 74 39
+expect at 16 74 39
+walk 16 74 40
+expect at 16 74 40
+wait 1500
+walk 16 74 41
+expect at 16 74 41
+walk 16 74 42
+expect at 16 74 42
+walk 16 74 43
+expect at 16 74 43
+walk 16 74 44
+expect at 16 74 44
+walk 16 74 45
+expect at 16 74 45
+walk 16 74 46
+expect at 16 74 46
+walk 16 74 47
+expect at 16 74 47
+walk 16 74 48
+expect at 16 74 48
+walk 16 74 49
+expect at 16 74 49
 walk 16 74 50
+expect at 16 74 50
 walk 16 76 53
 walk 16 76 54
 fire 16 9
@@ -489,6 +524,7 @@ walk 3 77 38
 walk 3 72 38
 walk 3 71 39
 walk 3 71 49
+walk 3 77 49
 walk 3 62 48
 walk 3 61 47
 walk 3 60 46
@@ -510,6 +546,7 @@ walk 3 58 43
 walk 3 57 44
 walk 3 57 45
 walk 3 57 46
+walk 3 51 46
 walk 3 56 49
 walk 3 56 51
 walk 3 55 52
@@ -621,6 +658,7 @@ walk 2 2 19
 walk 2 3 19
 walk 2 4 19
 wait 200
+walk 2 7 13
 walk 2 5 20
 walk 2 6 20
 walk 2 7 20
@@ -692,6 +730,7 @@ walk 15 55 39
 wait 600
 go 15 54 41
 until at 15 54 41
+walk 15 57 35
 go 15 54 45
 until at 15 54 45
 go 15 53 45
@@ -748,8 +787,8 @@ walk 10 28 5
 fire 15 29 5
 wait 1400
 go 10 29 5
-go 10 32 6
-wait 2500
+walk 10 32 6
+wait 2000
 expect at 10 32 6
 walk 2 34 1
 walk 10 34 7
@@ -759,8 +798,11 @@ walk 3 30 4
 walk 3 31 5
 walk 2 40 4
 use 2 41 4
+walk 2 46 1
 walk 2 41 4
 attack 2 11
+walk 2 43 9
+walk 2 45 5
 attack 2 12
 walk 2 41 6
 use 2 41 7
@@ -784,6 +826,7 @@ go 2 64 2
 wait 2500
 expect at 2 64 2
 wait 600
+walk 2 65 3
 walk 2 67 2
 walk 2 68 3
 walk 2 71 4
@@ -918,6 +961,7 @@ walk 3 42 33
 walk 3 41 36
 walk 3 40 38
 walk 3 38 36
+walk 3 32 42
 walk 3 36 38
 walk 3 34 38
 walk 3 34 42
@@ -1006,6 +1050,7 @@ wait 3000
 expect at 2 61 24
 walk 2 64 36
 use 2 65 36
+walk 2 58 33
 walk 2 65 36
 fire 2 66 36
 go 2 62 33
@@ -1026,6 +1071,7 @@ walk 15 37 59
 walk 2 37 64
 walk 2 39 65
 wait 1200
+wait 4000
 walk 2 40 66
 walk 2 40 70
 walk 2 41 71
@@ -1035,7 +1081,7 @@ walk 2 41 71
 walk 2 40 70
 walk 2 39 71
 walk 2 35 71
-wait 3100
+wait 0
 go 2 34 71
 until at 2 33 71
 go 2 32 71
@@ -1044,12 +1090,13 @@ go 2 31 71
 until at 2 31 71
 go 2 30 71
 until at 2 30 70
+walk 2 29 69
 go 2 29 70
 until at 2 29 70
 wait 600
 walk 2 28 69
 walk 2 29 69
-wait 200
+wait 0
 go 2 30 68
 until at 2 31 68
 go 2 33 68
@@ -1062,6 +1109,7 @@ wait 600
 walk 2 36 67
 walk 2 36 65
 walk 2 39 65
+wait 1500
 walk 2 40 66
 walk 2 40 70
 walk 2 39 71
@@ -1090,6 +1138,7 @@ walk 2 40 75
 walk 2 41 75
 walk 2 42 77
 walk 2 41 78
+walk 2 42 77
 walk 2 38 78
 wait 3300
 go 2 37 77
@@ -1166,6 +1215,7 @@ go 15 22 74
 until at 15 22 74
 wait 300
 walk 2 20 75
+walk 2 21 73
 go 2 19 75
 until at 2 19 75
 go 2 18 75
@@ -1192,6 +1242,7 @@ until at 15 18 75
 wait 300
 go 15 17 75
 until at 15 17 75
+walk 15 14 69
 go 15 16 75
 until at 15 16 75
 go 15 15 75
