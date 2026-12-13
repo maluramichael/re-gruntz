@@ -68,7 +68,7 @@ void dump(Session& s) {
 
 }  // namespace
 
-GRUNTZ_TEST_DATA(playthrough_campaign) {
+GRUNTZ_TEST_DATA(flow_autopilot_campaign) {
     const int from = range_end("GRUNTZ_PLAY_FROM", 0), to = range_end("GRUNTZ_PLAY_TO", kLevels - 1);
     const std::string progress_file = "playthrough_progress.ini", save_file = "playthrough_save.txt";
     std::remove(progress_file.c_str());

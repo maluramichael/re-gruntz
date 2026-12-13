@@ -16,7 +16,7 @@
 using namespace gruntz;
 using gruntz::test::check;
 
-GRUNTZ_TEST_DATA(flow_autopilot_campaign) {
+GRUNTZ_TEST_DATA(flow_load_all_levels) {
     const GameData data(game_dir);
     std::vector<std::string> levels;
     for (int t = 1; t <= 4; ++t) levels.push_back("AREA1/WORLDZ/TRAINING" + std::to_string(t) + ".WWD");

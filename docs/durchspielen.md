@@ -4,14 +4,14 @@ Ein Test spielt die Kampagne so, wie es ein Spieler könnte: Hauptmenü, Einzels
 
 Niemand schummelt: Der Läufer liest den Spielzustand und ändert ihn nur über Mausklicks in den Menüs, die Befehle eines Spielers im Level und die Knöpfe Save Game und Load Game. Der Test `playthrough_uses_only_player_commands` durchsucht `tests/test_playthrough.cpp` und `engine/flow/route.h` nach verbotenen Aufrufen (`place_grunt`, `give_tool`, `set_tile`, `teleport`, Wiederherstellen und andere) und läuft auch ohne Spieldaten.
 
-Der ältere Test `flow_autopilot_campaign` zählt nicht: Er schenkt einem Grunt den Warpstein und setzt ihn ans Fort. Er ist eine Ladeprüfung.
+Der Routen-Autopilot ist `flow_autopilot_campaign`. Der Test `flow_load_all_levels` zählt nicht: Er schenkt einem Grunt den Warpstein und setzt ihn ans Fort. Er ist eine Ladeprüfung.
 
 ## Aufruf
 
 ```
 pwsh -File tools/build.ps1 -NoTest
 $env:GRUNTZ_BACKGROUND='1'
-.local/bin/gruntz_test.exe .local/game playthrough_campaign
+.local/bin/gruntz_test.exe .local/game flow_autopilot_campaign
 ```
 
 | Variable | Wirkung |
@@ -84,7 +84,7 @@ Das belegt "gewinnbar", nicht "so spielt man es": Die Wege enthalten Umwege und 
 
 ## Stand je Level
 
-36 von 36 Leveln haben eine Route, die sie gewinnt, und der Autopilot spielt alle in einem Lauf vom Hauptmenü bis zum Ende der Kampagne (11.12.2026, `playthrough_campaign`). Keine Abkürzung, nur Befehle, die ein Spieler geben kann.
+36 von 36 Leveln haben eine Route, die sie gewinnt, und der Autopilot spielt alle in einem Lauf vom Hauptmenü bis zum Ende der Kampagne (11.12.2026, `flow_autopilot_campaign`). Keine Abkürzung, nur Befehle, die ein Spieler geben kann.
 
 Die Routen klicken genauer und öfter als ein Mensch (Nachklicken im Abstand von 400 ms, Wartezeiten auf 100 ms) und nutzen an einzelnen Stellen Verhalten, das gegen das Original nicht belegt ist (siehe [loesungsweg.md](loesungsweg.md)). Das ist ein Nachweis, dass jedes Level im Nachbau gewinnbar ist, nicht dass ein Mensch es genau so spielen würde.
 
