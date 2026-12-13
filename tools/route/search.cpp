@@ -1189,8 +1189,16 @@ int trace(GameHost& h, const std::string& route_file) {
         for (int i = 0; i < Game::kOvens; ++i) ovens += h.g.oven(i);
         std::string pud;
         for (const TilePos& p : h.g.puddles()) pud += " " + std::to_string(p.x) + "," + std::to_string(p.y);
-        std::printf("\t%s [tot:%s]\t%d/%d\t%s\n", (ok ? line : "FEHLER " + line + ": " + r.error()).c_str(),
-                    h.deaths.c_str(), ovens, h.g.goo(), pud.c_str());
+        std::string balls;  // Kachel und Richtung jeder Rollkugel
+        for (const Game::BallInfo& k : h.g.rolling_balls())
+            balls += " " + std::to_string(k.tile.x) + "," + std::to_string(k.tile.y) + ":" + std::to_string(k.dx) +
+                     std::to_string(k.dy);
+        std::string foes;  // Nummer und Kachel jedes lebenden Gegners
+        for (const GruntInfo& g : h.g.grunts())
+            if (enemy(g) && g.alive)
+                foes += " " + std::to_string(g.id) + ":" + std::to_string(g.tile.x) + "," + std::to_string(g.tile.y);
+        std::printf("\t%s [tot:%s]\t%d/%d\t%s\t%s\t%s\n", (ok ? line : "FEHLER " + line + ": " + r.error()).c_str(),
+                    h.deaths.c_str(), ovens, h.g.goo(), pud.c_str(), balls.c_str(), foes.c_str());
         if (!ok) break;
     }
     return 0;

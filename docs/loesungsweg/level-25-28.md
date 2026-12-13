@@ -35,12 +35,13 @@ Gefahrenzonen: Die zwei Regenwolken (20,58) und (14,65) laufen dasselbe Rechteck
 
 ## Level 27
 
-Gewonnen, nach https://gooroosgruntz.info/7MM3.html. Die Route steht in `31_level27.route` (Levelzeit 420 s, beide Gruntz überleben). Sie hängt an Wartezeiten mit 50 bis 100 ms Spielraum.
+Gewonnen, nach https://gooroosgruntz.info/7MM3.html. Die Route steht in `31_level27.route` (Levelzeit 434 s, beide Gruntz überleben). Sie hängt an Wartezeiten mit 50 bis 100 ms Spielraum.
 
 Aus Daten gelesen: Karte 42x42, 2 eigene Gruntz, 3 Gegner, Fort (3,23), Warpstein (7,23), Kontrollpunkte verlangen SQUEAKTOY, SWORD, 14 selbstschaltende Kacheln, Gefahren und Technik: RollingBall, StaticHazard, Teleporter.
 
 - Wellenbrücken (23..25,35), (27,33), (26..30,32): je 2 s oben, Takt 10 s, eine Kachel je Sekunde versetzt. Auf den Bröckelkacheln (26,35), (27,35), (28,34) nur 400 ms warten.
 - Grunt 2 tritt 19,6 s später auf den gelben Halteschalter (35,37), sonst reicht das Fenster von 3,2 s am roten Halteschalter (33,20) nicht.
+- Seit #3904 läuft der Schwert-Gegner nicht mehr von selbst hinterher: Grunt 2 lockt ihn bis (11,2) und gibt ihm das Quietschtier ohne Pause. Die Wartezeiten sind auf die Golfbälle abgestimmt, die letzte Überquerung des Stachelfelds hat `reach` geplant.
 - Grunt 1 trinkt die Zap Cola (34,1), nur so besiegen beide den Schwert-Gegner. Die Lösung lässt ihn mit dem Quietschtier am Leben, im Nachbau greift er nach rund 10 s wieder an (ob das Original anders ist, ist nicht gemessen).
 - Beobachtet: Liegt ein Gegenstand auf einem Schalter, drückt ein Grunt den Schalter beim Aufheben nicht.
 

@@ -1,4 +1,4 @@
-# Level 27 Golf Anyone?, nach https://gooroosgruntz.info/7MM3.html (beide Gruntz überleben, Sieg bei 420 s)
+# Level 27 Golf Anyone?, nach https://gooroosgruntz.info/7MM3.html (beide Gruntz überleben, Sieg bei 434 s)
 wait 8000
 walk 1 8 36
 expect at 1 8 36
@@ -93,6 +93,7 @@ wait 3700
 walk 2 38 36
 walk 2 39 37
 expect tool 2 GAUNTLETZ
+wait 2900
 walk 2 41 34
 walk 2 41 28
 walk 2 41 22
@@ -101,11 +102,11 @@ walk 2 40 20
 go 2 35 20
 walk 1 33 27
 fire 2 34 20
-attack 1 4
 walk 2 34 20
 use 2 33 19
 walk 2 33 18
 walk 2 32 17
+attack 1 4
 walk 2 33 16
 walk 2 32 15
 walk 2 31 14
@@ -122,6 +123,7 @@ walk 2 32 4
 walk 2 33 3
 use 2 33 2
 walk 2 33 1
+wait 4600
 use 2 34 1
 until walkable 33 6
 walk 2 33 7
@@ -154,9 +156,9 @@ walk 1 24 2
 walk 2 25 3
 walk 2 24 3
 walk 1 20 1
-walk 2 12 2
+walk 2 11 2
 walk 2 19 1
-wait 2300
+wait 1500
 toyon 2 5
 wait 300
 until walkable 9 7
@@ -180,6 +182,7 @@ fire 1 5 14
 wait 5400
 walk 1 5 14
 fire 1 6 15
+wait 1500
 walk 2 14 16
 wait 500
 walk 2 15 16
@@ -189,6 +192,7 @@ wait 400
 walk 2 15 16
 until blocked 13 4
 walk 1 4 13
+wait 2100
 walk 1 4 12
 walk 1 21 12
 walk 1 21 14
@@ -228,6 +232,7 @@ walk 2 26 19
 until walkable 22 21
 walk 1 6 18
 walk 1 20 18
+wait 7200
 walk 1 21 18
 walk 1 22 18
 until walkable 21 21
@@ -263,6 +268,7 @@ wait 500
 walk 1 12 23
 walk 1 13 22
 wait 500
+wait 100
 walk 1 12 21
 walk 1 11 21
 walk 1 10 22
@@ -281,25 +287,25 @@ walk 2 19 21
 walk 2 18 22
 wait 500
 wait 500
-walk 2 18 21
+walk 2 17 21
 walk 2 17 20
-wait 500
 walk 2 16 20
+wait 500
 walk 2 15 20
 wait 500
-walk 2 15 21
-walk 2 14 20
+wait 500
 walk 2 14 21
+wait 500
 walk 2 13 22
 wait 500
-walk 2 12 21
-walk 2 13 22
-walk 2 13 23
-walk 2 12 22
-walk 2 11 21
-walk 2 10 22
+walk 2 12 23
+walk 2 13 24
+walk 2 13 25
+walk 2 12 25
+walk 2 11 24
+walk 2 10 23
 walk 2 9 22
-walk 2 8 23
+walk 2 8 22
 walk 2 7 23
 go 2 4 23
 until won
