@@ -21,6 +21,7 @@
 #include "audio/wave.h"
 #include "audio/xmi.h"
 #include "check.h"
+#include "game/items.h"
 #include "core/file.h"
 
 using namespace gruntz;
@@ -433,6 +434,11 @@ GRUNTZ_TEST_DATA(audio_sound_table) {
     check(has_wav(data, pickup_voice_path("SHOVELZ", 0)) && has_wav(data, pickup_voice_path("SHOVELZ", 1)) &&
               has_wav(data, megaphone_voice_path("BRICKZ", 0)),
           "Aufheben- und Megafonstimmen (SHOVELZPICKUPA/B, BRICKZPHONEZA)");
+    // Karte 3686: Zap Cola hat wie in der Exe nur Stimme und Aufheb-Animation, beide liegen im Archiv.
+    for (const char* zap : {"HEALTH1", "HEALTH2", "HEALTH3"})
+        check(has_wav(data, pickup_voice_path(pickup_voice_name(zap), 0)) &&
+                  data.find(std::string("GRUNTZ/ANIZ/PICKUPS/") + zap + ".ANI"),
+              std::string("Aufheben ") + zap + ": Stimme und Animation");
     bool triggers = true;
     for (int g = 0; g < 3; ++g) triggers = triggers && has_wav(data, area_trigger_voice_path(g, 0));
     check(triggers, "Gebietsauslöser CONFUSEDA, SCAREDA, TIMINGA");
