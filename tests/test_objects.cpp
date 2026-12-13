@@ -162,7 +162,7 @@ std::string death_of(Mini& m, int32_t g, uint32_t max_ms, long long& at) {
 }
 }  // namespace
 
-// Objects | Rain clouds (RainCloudController): fährt mit speed ms je Kachel von Punkt zu Punkt, wer bis 32 Pixel unter
+// Objects | Rain clouds (RainCloudController): fährt mit speed ms je Kachel von Punkt zu Punkt, wer bis 42 Pixel je Achse unter
 // ihr steht, stirbt mit ELECTROCUTE.
 GRUNTZ_TEST_DATA(feature_rain_cloud) {
     Mini m(game_dir, 18, 10);
@@ -179,6 +179,17 @@ GRUNTZ_TEST_DATA(feature_rain_cloud) {
     m.game.place_grunt(g, TilePos{9, 6});
     const std::string kind = death_of(m, g, 12000, at);
     check(kind == "ELECTROCUTE", "auf dem Weg: Blitz (" + kind + ", " + num(at) + " ms)");
+
+    // Karte 3916: getroffen wird im Kasten (42 je Achse), auch schräg neben dem Wendepunkt (Abstand 45).
+    Mini d(game_dir, 18, 10);
+    d.grunt(15, 5);
+    WwdObject& v = d.add("RainCloud", 4, 6);
+    v.move_rect.left = 14;
+    v.move_rect.top = 6;
+    v.speed = 500;
+    d.start();
+    const int32_t corner = d.game.grunt_at(TilePos{15, 5});
+    check(death_of(d, corner, 20000, at) == "ELECTROCUTE", "schräg am Wendepunkt: Blitz");
 
     // Computer-Gruntz überleben die Wolke im Einzelspieler (Gruntz.exe FUN_004b4010: nur Team 0, Level 26 braucht den
     // Gauntletz-Gegner 18 lebend).

@@ -2426,7 +2426,9 @@ struct Game::Impl {
             position(g, gx, gy);
             if (m.ufo) {
                 if (std::hypot(gx - lx[0], gy - ly[0]) <= 20 || std::hypot(gx - lx[1], gy - ly[1]) <= 20) melt(g);
-            } else if (std::hypot(gx - x, gy - y) <= 32) {
+            } else if (std::abs(gx - x) <= 42 && std::abs(gy - y) <= 42) {
+                // Kasten statt Kreis: Gruntz.exe FUN_004b43e0 sucht im Rechteck der halben Bildgröße (84x84, Deutung
+                // der Bildfelder vermutet, am Original in Level 25 bestätigt).
                 // Gruntz.exe (FUN_004b4010, FUN_004b43e0, Karte 3844): im Einzelspieler (Spielmodus 1, vermutet) trifft
                 // der Blitz nur Gruntz von Team 0, Computer-Gruntz überspringt die Wolke.
                 if (!battle && g.team != 0) continue;
