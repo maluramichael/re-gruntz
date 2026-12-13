@@ -979,16 +979,30 @@ struct Fix {
     long long score = 0;
     bool won = false;
     std::string why;
+    uint64_t state = 0;          // Stand an der Bruchstelle (eigene Gruntz und Zeit), gegen doppelte Wege
+    std::vector<uint64_t> own;   // je gefahrener Zeile: welche eigenen Gruntz (Bit = Nummer % 64) vorher lebten
 };
+
+std::shared_ptr<const Game::Impl> repair_root;  // Stand vor der ersten Zeile
+
+uint64_t own_mask(const Game& g) {
+    uint64_t m = 0;
+    for (const GruntInfo& i : g.grunts())
+        if (!enemy(i) && i.alive) m |= 1ull << (i.id % 64);
+    return m;
+}
 
 void repair_run(GameHost& h, Runner& r, Fix& f, size_t from) {
     h.g.restore(f.before.back().second);
     f.before.pop_back();
     size_t i = from;
+    f.own.resize(from);
     for (; i < f.lines.size(); ++i) {
+        f.own.push_back(own_mask(h.g));
         f.before.emplace_back(i, h.g.snapshot());
         if (f.before.size() > repair_window + 1) f.before.pop_front();
         if (!r.run(f.lines[i])) break;
+        if (h.g.state() == GameState::Running && h.g.time_ms() > 120u * 60000u) break;  // wie kLevelCapMs (campaign_player.cpp)
     }
     f.fail = i;
     f.won = i == f.lines.size() && h.won();
@@ -996,8 +1010,15 @@ void repair_run(GameHost& h, Runner& r, Fix& f, size_t from) {
     // Stand an der Bruchstelle: weiter gekommen zählt, dann eigene Gruntz und ihre Gesundheit.
     if (!f.before.empty()) h.g.restore(f.before.back().second);
     long long health = 0;
+    f.state = 1469598103934665603ull;
+    mix(f.state, h.g.time_ms() / 500);
     for (const GruntInfo& g : h.g.grunts())
-        if (!enemy(g) && g.alive) health += 100 + g.health;
+        if (!enemy(g) && g.alive) {
+            health += 100 + g.health;
+            mix(f.state, uint64_t(g.id) << 32 | uint64_t(g.tile.x) << 16 | uint64_t(g.tile.y));
+            mix(f.state, uint64_t(g.health));
+            mix(f.state, g.tool);
+        }
     f.score = (static_cast<long long>(i) - f.added) * 100000 + health;
 }
 
@@ -1019,9 +1040,18 @@ std::vector<std::pair<std::string, bool>> repair_edits(const Game& game, const s
     }
     const std::vector<GruntInfo> all = game.grunts();
     std::istringstream in(line);
-    std::string verb;
+    std::string verb, rest;
     int self = -1;
     in >> verb >> self;
+    std::getline(in, rest);
+    // Der genannte Grunt fehlt: ein anderer eigener übernimmt.
+    if (self >= 0 && verb != "wait" && verb != "drop" && verb != "give") {
+        bool there = false;
+        for (const GruntInfo& g : all) there |= g.id == self && g.alive;
+        if (!there)
+            for (const GruntInfo& g : all)
+                if (!enemy(g) && g.alive) out.emplace_back(verb + " " + std::to_string(g.id) + rest, true);
+    }
     for (const GruntInfo& me : all) {
         if (enemy(me) || !me.alive || (me.id != who && me.id != self)) continue;
         std::vector<std::pair<int, const GruntInfo*>> near;
@@ -1057,11 +1087,12 @@ int repair(GameHost& h, const std::string& route_file, const std::string& out_fi
         if (!line.empty() && line.back() == '\r') line.pop_back();
         start->lines.push_back(line);
     }
-    start->before.emplace_back(0, h.g.snapshot());
+    repair_root = h.g.snapshot();
+    start->before.emplace_back(0, repair_root);
     repair_run(h, r, *start, 0);
     std::printf("Start: %s\n", start->why.c_str());
     std::multimap<long long, std::shared_ptr<Fix>> open{{start->score, start}};
-    std::map<long long, int> seen{{start->score, 1}};
+    std::set<uint64_t> seen{start->state};
     const auto until = std::chrono::steady_clock::now() + std::chrono::seconds(seconds);
     long long best = start->score;
     size_t runs = 0;
@@ -1077,6 +1108,20 @@ int repair(GameHost& h, const std::string& route_file, const std::string& out_fi
             words >> verb >> arg;
             if (verb == "until" || verb == "expect") words >> arg;
             who = std::atoi(arg.c_str());
+        }
+        // Ist der Grunt schon früher gefallen, liegt die Ursache dort: Fenster an die Todeszeile setzen.
+        size_t died = node->own.size();
+        if (who >= 0)
+            while (died > 0 && !(node->own[died - 1] >> (who % 64) & 1)) --died;
+        if (died > 0 && died + 2 < node->fail) {
+            const size_t end = died, begin = end > repair_window ? end - repair_window : 0;
+            h.g.restore(repair_root);
+            std::deque<std::pair<size_t, std::shared_ptr<const Game::Impl>>> before;
+            for (size_t i = 0; i < end; ++i) {
+                if (i >= begin) before.emplace_back(i, h.g.snapshot());
+                r.run(node->lines[i]);
+            }
+            node->before = std::move(before);
         }
         for (size_t n = node->before.size(); n-- > 0 && !done;) {
             const size_t k = node->before[n].first;
@@ -1101,8 +1146,8 @@ int repair(GameHost& h, const std::string& route_file, const std::string& out_fi
                     done = child;
                     break;
                 }
-                // Je Stand höchstens zwei Wege weiterverfolgen, Rückschritte gar nicht.
-                if (child->score / 100000 < node->score / 100000 || ++seen[child->score] > 2) continue;
+                // Gleiche Stände nur einmal, Rückschritte gar nicht.
+                if (child->score / 100000 < node->score / 100000 || !seen.insert(child->state).second) continue;
                 if (child->score > best) {
                     best = child->score;
                     std::printf("%zu Läufe: %s\n", runs, child->why.c_str());
