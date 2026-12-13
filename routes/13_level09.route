@@ -158,6 +158,7 @@ go 2 26 33
 wait 4000
 go 2 25 31
 go 13 25 31
+walk 2 26 30
 attack 1 3
 wait 4000
 walk 13 37 37

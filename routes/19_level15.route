@@ -281,6 +281,7 @@ walk 18 21 35
 until ready 18
 walk 18 22 35
 fire 18 16
+wait 500
 wait 1200
 go 18 26 35
 wait 5000
@@ -288,24 +289,27 @@ until ready 18
 walk 18 22 35
 fire 18 15
 wait 1200
+wait 1000
 go 18 26 35
 wait 5000
 until ready 18
 walk 18 22 35
 fire 18 15
 wait 1200
+wait 1000
 go 18 26 35
 wait 5000
 until ready 18
 walk 18 22 35
 fire 18 15
 wait 1200
+wait 1000
 go 18 26 35
 wait 5000
 until ready 18
 walk 18 22 35
 fire 18 15
-wait 1200
+wait 5000
 go 18 26 35
 wait 5000
 until ready 18
@@ -324,6 +328,7 @@ until ready 18
 walk 18 21 35
 fire 18 17
 wait 1200
+wait 2500
 go 18 26 35
 wait 5000
 until ready 18
@@ -350,6 +355,7 @@ walk 9 25 35
 walk 9 24 35
 walk 9 23 35
 walk 9 22 35
+attack 9 16
 walk 9 21 35
 walk 9 20 35
 walk 9 19 34
@@ -522,6 +528,7 @@ walk 9 32 14
 wait 5700
 walk 9 33 14
 walk 9 34 14
+wait 7000
 walk 9 35 14
 walk 9 35 13
 walk 9 35 12

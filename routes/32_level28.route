@@ -152,6 +152,7 @@ walk 2 39 45
 walk 2 39 46
 walk 2 40 47
 walk 2 39 48
+walk 2 41 47
 walk 2 39 49
 walk 2 39 50
 walk 2 39 51
@@ -243,6 +244,7 @@ walk 2 9 68
 walk 2 8 68
 walk 2 8 67
 walk 2 8 66
+wait 500
 walk 2 8 65
 walk 2 8 64
 wait 500
@@ -254,6 +256,7 @@ wait 500
 walk 2 8 61
 walk 2 7 61
 walk 2 6 61
+wait 12000
 walk 2 5 61
 walk 2 4 62
 wait 500
@@ -261,15 +264,16 @@ walk 2 4 63
 wait 500
 wait 500
 walk 2 4 64
+wait 200
 walk 2 4 65
-walk 2 4 66
-walk 2 4 67
-walk 2 4 68
-walk 2 5 68
-walk 2 6 68
-walk 2 7 68
-walk 2 8 68
-walk 2 8 67
+go 2 4 66
+go 2 4 67
+go 2 4 68
+go 2 5 68
+go 2 6 68
+go 2 7 68
+go 2 8 68
+go 2 8 67
 walk 1 36 62
 walk 2 8 68
 walk 2 9 68
@@ -303,6 +307,7 @@ walk 2 31 61
 walk 2 31 60
 walk 2 31 59
 walk 2 31 58
+walk 2 30 60
 walk 2 30 57
 walk 2 30 56
 walk 2 30 55
@@ -314,6 +319,7 @@ walk 2 30 50
 walk 2 30 49
 walk 2 30 48
 walk 2 30 47
+walk 2 28 45
 walk 2 30 46
 walk 2 30 45
 walk 2 30 44
@@ -393,6 +399,7 @@ walk 1 15 7
 walk 1 8 4
 give 0 1
 walk 1 11 4
+wait 2500
 walk 1 11 7
 wait 2900
 useon 1 26
@@ -474,6 +481,7 @@ walk 2 1 34
 walk 2 1 33
 walk 2 1 32
 walk 2 2 31
+wait 200
 walk 2 3 30
 walk 2 4 29
 walk 2 5 28
@@ -494,6 +502,7 @@ walk 2 8 19
 walk 2 6 19
 walk 2 5 19
 walk 2 5 20
+wait 2500
 walk 2 5 21
 go 2 5 22
 wait 3000
@@ -522,6 +531,7 @@ walk 28 20 7
 walk 28 21 7
 walk 28 22 7
 walk 28 23 6
+wait 500
 walk 28 24 5
 walk 28 25 6
 walk 28 26 5
@@ -571,13 +581,15 @@ walk 1 25 3
 walk 1 26 3
 walk 1 27 4
 walk 1 28 3
+walk 1 28 1
 walk 1 29 4
 walk 1 30 5
 walk 1 31 6
-walk 1 32 5
-walk 1 33 5
-walk 1 34 4
-walk 1 34 5
+walk 1 29 8
+go 1 32 5
+go 1 33 5
+go 1 34 4
+go 1 34 5
 walk 1 35 6
 walk 1 36 5
 walk 1 37 5
@@ -602,7 +614,7 @@ wait 2250
 go 28 31 19
 wait 1500
 go 28 31 20
-wait 3000
+wait 5000
 expect at 1 33 25
 go 1 30 27
 wait 2000
@@ -713,6 +725,7 @@ wait 2000
 until idle 2
 walk 2 68 25
 wait 4400
+walk 2 66 24
 walk 2 68 26
 wait 400
 walk 2 68 27
@@ -878,7 +891,6 @@ walk 2 61 14
 read 2
 wait 1000
 wait 3200
-walk 28 53 10
 fire 28 54 11
 until walkable 54 11
 walk 28 54 11

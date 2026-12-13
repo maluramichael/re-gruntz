@@ -6,6 +6,7 @@
 // und neu lädt. Heraus kommt eine Befehlsliste ab dem Levelstart; ob sie gilt, entscheidet allein der Durchlauf
 // (tests/test_playthrough.cpp), der die Kopien nicht kennt. Der Wegsucher ist nicht Teil des Durchlaufs und nicht Teil
 // des normalen Builds.
+#include <deque>
 #include <algorithm>
 #include <atomic>
 #include <chrono>
@@ -964,12 +965,173 @@ int play_script(GameHost& host, Runner& runner, Level lv, std::istream& in, cons
 
 }  // namespace
 
+// -repair: eine Route, die an einer geänderten Regel bricht, kurz vor der Bruchstelle umschreiben. Probiert je Zeile der
+// letzten repair_window Zeilen Wartezeiten und Zusatzangriffe und verfolgt weiter, was am weitesten kommt. Die Engine
+// ist deterministisch, ein gewinnender Lauf ist also die neue Route.
+size_t repair_window = 30;  // -window
+
+struct Fix {
+    std::vector<std::string> lines;
+    std::deque<std::pair<size_t, std::shared_ptr<const Game::Impl>>> before;  // Stand vor den letzten Zeilen
+    size_t fail = 0;                                                        // erste Zeile, die nicht geht
+    int added = 0;
+    int deleted = 0;
+    long long score = 0;
+    bool won = false;
+    std::string why;
+};
+
+void repair_run(GameHost& h, Runner& r, Fix& f, size_t from) {
+    h.g.restore(f.before.back().second);
+    f.before.pop_back();
+    size_t i = from;
+    for (; i < f.lines.size(); ++i) {
+        f.before.emplace_back(i, h.g.snapshot());
+        if (f.before.size() > repair_window + 1) f.before.pop_front();
+        if (!r.run(f.lines[i])) break;
+    }
+    f.fail = i;
+    f.won = i == f.lines.size() && h.won();
+    f.why = i < f.lines.size() ? "Zeile " + std::to_string(i + 1) + " '" + f.lines[i] + "': " + r.error() : "nicht gewonnen";
+    // Stand an der Bruchstelle: weiter gekommen zählt, dann eigene Gruntz und ihre Gesundheit.
+    if (!f.before.empty()) h.g.restore(f.before.back().second);
+    long long health = 0;
+    for (const GruntInfo& g : h.g.grunts())
+        if (!enemy(g) && g.alive) health += 100 + g.health;
+    f.score = (static_cast<long long>(i) - f.added) * 100000 + health;
+}
+
+std::vector<std::pair<std::string, bool>> repair_edits(const Game& game, const std::string& line, int who,
+                                                      const std::string& failed) {
+    std::vector<std::pair<std::string, bool>> out;  // Zeile, true = ersetzt die alte
+    if (!line.empty() && line[0] != '#') out.emplace_back("", true);  // streichen: schon erledigt
+    // Was die gescheiterte Bedingung verlangt, selbst herbeiführen.
+    std::istringstream want(failed);
+    std::string kind, what, a1, a2, a3;
+    want >> kind >> what >> a1 >> a2 >> a3;
+    if ((kind == "expect" || kind == "until") && what == "at") out.emplace_back("walk " + a1 + " " + a2 + " " + a3, false);
+    if ((kind == "expect" || kind == "until") && what == "gone")
+        for (const GruntInfo& g : game.grunts())
+            if (!enemy(g) && g.alive) out.emplace_back("attack " + std::to_string(g.id) + " " + a1, false);
+    for (int ms : {200, 500, 1000, 1500, 2500, 4000, 7000, 12000}) out.emplace_back("wait " + std::to_string(ms), false);
+    if (line.compare(0, 5, "wait ") == 0) {
+        for (int ms : {0, 500, 2000, 5000}) out.emplace_back("wait " + std::to_string(ms), true);
+    }
+    const std::vector<GruntInfo> all = game.grunts();
+    std::istringstream in(line);
+    std::string verb;
+    int self = -1;
+    in >> verb >> self;
+    for (const GruntInfo& me : all) {
+        if (enemy(me) || !me.alive || (me.id != who && me.id != self)) continue;
+        std::vector<std::pair<int, const GruntInfo*>> near;
+        for (const GruntInfo& e : all) {
+            const int d = std::max(std::abs(e.tile.x - me.tile.x), std::abs(e.tile.y - me.tile.y));
+            if (enemy(e) && e.alive && d <= 6) near.emplace_back(d, &e);
+        }
+        std::sort(near.begin(), near.end(), [](const auto& a, const auto& b) { return a.first < b.first; });
+        for (size_t i = 0; i < near.size() && i < 3; ++i) {
+            const std::string ids = std::to_string(me.id) + " " + std::to_string(near[i].second->id);
+            out.emplace_back("attack " + ids, false);
+            if (!me.toy.empty()) out.emplace_back("toyon " + ids, false);
+            if (!me.tool.empty()) out.emplace_back("useon " + ids, false);
+        }
+        for (int dy = -2; dy <= 2; ++dy)
+            for (int dx = -2; dx <= 2; ++dx)
+                if (dx || dy)
+                    out.emplace_back("walk " + std::to_string(me.id) + " " + std::to_string(me.tile.x + dx) + " " +
+                                         std::to_string(me.tile.y + dy),
+                                     false);
+    }
+    if (verb == "walk" || verb == "go") {
+        out.emplace_back((verb == "walk" ? "go" : "walk") + line.substr(verb.size()), true);
+    }
+    return out;
+}
+
+int repair(GameHost& h, const std::string& route_file, const std::string& out_file, int seconds) {
+    Runner r(h);
+    auto start = std::make_shared<Fix>();
+    std::ifstream in(route_file);
+    for (std::string line; std::getline(in, line);) {
+        if (!line.empty() && line.back() == '\r') line.pop_back();
+        start->lines.push_back(line);
+    }
+    start->before.emplace_back(0, h.g.snapshot());
+    repair_run(h, r, *start, 0);
+    std::printf("Start: %s\n", start->why.c_str());
+    std::multimap<long long, std::shared_ptr<Fix>> open{{start->score, start}};
+    std::map<long long, int> seen{{start->score, 1}};
+    const auto until = std::chrono::steady_clock::now() + std::chrono::seconds(seconds);
+    long long best = start->score;
+    size_t runs = 0;
+    std::shared_ptr<Fix> done = start->won ? start : nullptr;
+    while (!done && !open.empty() && std::chrono::steady_clock::now() < until) {
+        const std::shared_ptr<Fix> node = open.rbegin()->second;
+        open.erase(std::prev(open.end()));
+        // Die Nummer des Grunts, an dem es hing.
+        int who = -1;
+        if (node->fail < node->lines.size()) {
+            std::istringstream words(node->lines[node->fail]);
+            std::string verb, arg;
+            words >> verb >> arg;
+            if (verb == "until" || verb == "expect") words >> arg;
+            who = std::atoi(arg.c_str());
+        }
+        for (size_t n = node->before.size(); n-- > 0 && !done;) {
+            const size_t k = node->before[n].first;
+            h.g.restore(node->before[n].second);
+            for (const auto& [text, replace] : repair_edits(h.g, k < node->lines.size() ? node->lines[k] : "", who,
+                                                  node->fail < node->lines.size() ? node->lines[node->fail] : "")) {
+                if (std::chrono::steady_clock::now() >= until) break;
+                // Streichen nur an der Bruchzeile und höchstens dreimal, sonst wäre Weglassen schon Fortschritt.
+                if (text.empty() && (k != node->fail || node->deleted >= 3)) continue;
+                auto child = std::make_shared<Fix>();
+                child->deleted = node->deleted + (text.empty() ? 1 : 0);
+                child->lines = node->lines;
+                if (replace)
+                    child->lines[k] = text;
+                else
+                    child->lines.insert(child->lines.begin() + k, text);
+                child->added = node->added + (replace ? 0 : 1);
+                child->before.assign(node->before.begin(), node->before.begin() + n + 1);
+                repair_run(h, r, *child, k);
+                ++runs;
+                if (child->won) {
+                    done = child;
+                    break;
+                }
+                // Je Stand höchstens zwei Wege weiterverfolgen, Rückschritte gar nicht.
+                if (child->score / 100000 < node->score / 100000 || ++seen[child->score] > 2) continue;
+                if (child->score > best) {
+                    best = child->score;
+                    std::printf("%zu Läufe: %s\n", runs, child->why.c_str());
+                    std::fflush(stdout);
+                    // Zwischenstand: ein neuer Aufruf setzt hier an.
+                    std::ofstream part(out_file + ".part", std::ios::binary);
+                    for (const std::string& line : child->lines) part << line << "\n";
+                }
+                open.emplace(child->score, std::move(child));
+                if (open.size() > 400) open.erase(open.begin());
+            }
+        }
+    }
+    if (!done) {
+        std::printf("offen nach %zu Läufen\n", runs);
+        return 1;
+    }
+    std::ofstream out(out_file, std::ios::binary);
+    for (const std::string& line : done->lines) out << line << "\n";
+    std::printf("gewonnen nach %zu Läufen, %d Zeilen dazu\n", runs, done->added);
+    return 0;
+}
+
 int main(int argc, char** argv) {
     if (argc < 3) {
         std::printf("route_search <spielverzeichnis> <level> [-prefix f] [-out f] [-seconds n] [-threads n]\n");
         return 2;
     }
-    std::string prefix_file, out_file, explain_file, play_file;
+    std::string prefix_file, out_file, explain_file, play_file, repair_file;
     int seconds = 120, threads = 8, toy_value = 20;
     uint64_t patience = 4000;  // Knoten ohne neuen Meilenstein, bevor ein früherer wieder drankommt
     bool probe = false;
@@ -984,6 +1146,8 @@ int main(int argc, char** argv) {
         if (k == "-seconds") seconds = std::atoi(argv[i + 1]);
         if (k == "-threads") threads = std::atoi(argv[i + 1]);
         if (k == "-toys") toy_value = std::atoi(argv[i + 1]);
+        if (k == "-repair") repair_file = argv[i + 1];
+        if (k == "-window") repair_window = size_t(std::atoi(argv[i + 1]));
         if (k == "-patience") patience = uint64_t(std::atoi(argv[i + 1]));
     }
     const GameData data(argv[1]);
@@ -1055,6 +1219,7 @@ int main(int argc, char** argv) {
         std::ifstream in(play_file);
         return play_script(first, runner, lv, in, out_file);
     }
+    if (!repair_file.empty()) return repair(first, repair_file, out_file, seconds);
     if (!prefix_file.empty()) {
         std::ifstream in(prefix_file);
         // Wie die Versuche: lange Wege in Etappen um Gefahren, "cross G X Y" über taktgesteuerte Brücken.

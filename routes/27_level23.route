@@ -87,6 +87,7 @@ until idle 2
 wait 9000
 walk 2 49 16
 use 2 48 16
+walk 2 50 15
 wait 300
 go 2 50 13
 wait 5000
@@ -141,6 +142,7 @@ until idle 2
 expect alive 2
 give 4 1
 wait 500
+walk 2 47 5
 go 1 4 19
 until idle 1
 toyon 1 10
@@ -314,6 +316,7 @@ walk 1 54 37
 walk 1 53 37
 walk 1 53 38
 walk 1 52 38
+walk 1 53 40
 walk 1 50 37
 walk 1 49 36
 wait 500
@@ -345,6 +348,7 @@ wait 500
 wait 500
 walk 2 49 37
 walk 2 48 38
+walk 2 49 36
 walk 2 46 38
 walk 2 45 38
 wait 500

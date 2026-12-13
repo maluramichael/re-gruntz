@@ -69,7 +69,7 @@ use 22 45 53
 drop 33 56
 walk 22 45 52
 walk 23 44 48
-walk 23 44 46
+go 23 44 46
 walk 23 46 45
 walk 23 40 45
 walk 22 44 52
@@ -102,6 +102,7 @@ wait 500
 walk 22 56 66
 walk 22 56 65
 wait 1000
+wait 12000
 walk 22 54 67
 walk 22 52 67
 walk 22 51 66
@@ -134,6 +135,7 @@ walk 22 64 64
 walk 22 65 63
 walk 22 64 62
 walk 22 64 61
+walk 22 65 61
 walk 22 64 60
 walk 22 64 59
 walk 22 64 58
@@ -226,6 +228,7 @@ walk 22 65 41
 walk 22 64 40
 walk 22 65 39
 walk 22 65 38
+walk 22 65 39
 wait 500
 walk 22 65 39
 wait 500
@@ -322,6 +325,7 @@ walk 23 60 22
 walk 23 37 63
 walk 22 60 22
 walk 22 36 64
+wait 12000
 walk 23 29 62
 walk 23 24 62
 walk 23 19 62
@@ -362,6 +366,7 @@ walk 22 5 44
 walk 22 5 43
 walk 22 5 42
 expect at 22 10 42
+walk 22 8 41
 walk 22 11 41
 walk 22 12 41
 walk 22 15 45
@@ -482,6 +487,7 @@ walk 22 31 23
 walk 23 29 25
 fire 22 7
 attack 23 7
+wait 7000
 walk 22 36 33
 use 22 36 34
 walk 22 36 35
@@ -501,6 +507,7 @@ walk 23 22 34
 walk 23 21 35
 walk 23 19 35
 walk 23 19 31
+walk 23 20 33
 walk 23 19 39
 walk 23 21 35
 walk 23 22 34
@@ -510,6 +517,7 @@ walk 23 25 35
 walk 23 26 35
 walk 23 27 34
 walk 23 28 34
+wait 200
 walk 23 29 34
 walk 23 30 34
 walk 23 31 34
@@ -522,6 +530,7 @@ walk 22 39 35
 walk 23 34 37
 walk 23 38 37
 walk 23 39 36
+walk 22 39 34
 walk 22 39 35
 walk 23 40 36
 give 0 23
@@ -534,6 +543,7 @@ until idle 23
 walk 23 43 35
 walk 23 42 36
 walk 23 41 37
+walk 23 39 38
 walk 23 40 36
 wait 6000
 walk 23 41 35
@@ -545,6 +555,7 @@ walk 23 46 35
 walk 23 47 35
 walk 23 48 34
 walk 23 49 34
+wait 12000
 walk 23 50 35
 walk 23 51 34
 fire 23 51 33
@@ -552,6 +563,7 @@ until idle 23
 walk 23 50 35
 walk 23 49 34
 walk 23 48 35
+walk 23 49 37
 wait 9000
 walk 23 49 34
 wait 500
@@ -606,6 +618,8 @@ walk 23 2 20
 walk 23 5 21
 fire 23 6 22
 until idle 23
+wait 4000
+walk 23 4 23
 walk 23 3 19
 wait 6000
 expect alive 22
@@ -762,6 +776,7 @@ until gone 19
 useon 22 18
 until gone 18
 useon 22 20
+wait 4000
 useon 22 20
 useon 22 20
 useon 22 20

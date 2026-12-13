@@ -25,7 +25,7 @@ walk 2 5 6
 walk 2 5 5
 walk 2 6 4
 walk 2 7 4
-walk 1 7 4
+go 1 7 4
 go 1 12 2
 attack 2 12
 attack 1 11
@@ -40,6 +40,7 @@ walk 1 19 3
 walk 1 20 3
 walk 2 14 2
 walk 2 15 2
+walk 2 15 3
 walk 2 16 3
 walk 2 17 2
 walk 2 18 2
@@ -149,6 +150,7 @@ wait 500
 wait 500
 wait 500
 wait 500
+wait 7000
 walk 1 9 45
 walk 1 8 46
 walk 1 13 46
@@ -232,6 +234,7 @@ walk 1 15 40
 walk 1 15 41
 walk 1 15 42
 walk 1 15 43
+walk 1 13 42
 walk 1 15 44
 walk 1 14 44
 walk 1 13 44
@@ -243,6 +246,7 @@ walk 1 10 46
 walk 1 13 46
 walk 1 14 46
 walk 1 15 46
+walk 1 13 47
 walk 1 16 46
 wait 500
 walk 1 18 43
@@ -259,6 +263,7 @@ walk 1 18 25
 walk 1 18 24
 walk 1 14 24
 walk 1 13 24
+walk 1 15 23
 walk 1 12 24
 walk 1 7 24
 walk 1 6 24
@@ -471,6 +476,7 @@ walk 1 6 44
 wait 500
 walk 1 7 44
 walk 1 8 44
+useon 1 5
 walk 1 9 45
 walk 1 8 46
 walk 1 13 46
