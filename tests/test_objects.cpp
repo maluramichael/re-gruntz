@@ -274,7 +274,7 @@ bool valid_dir_suffix(const std::string& image_set) {
 }  // namespace
 
 // Objects | Rolling balls (RollingBallController): rollt in der Richtung aus dem Bildverweis, speed ms je Kachel, und
-// zerquetscht einen Grunt bis 14 Pixel. In allen Leveln tragen die Kugeln eine Richtung im Bildverweis.
+// zerquetscht einen Grunt bis 14 Pixel je Achse. In allen Leveln tragen die Kugeln eine Richtung im Bildverweis.
 GRUNTZ_TEST_DATA(feature_rolling_ball) {
     size_t balls = 0, bad = 0;
     const GameData data(game_dir);
@@ -386,4 +386,20 @@ GRUNTZ_TEST_DATA(feature_arrow_onto_arrow_shares) {
     check(m.info(under).alive && m.info(pushed).alive && m.info(pushed).tile == (TilePos{0, 4}) &&
               m.info(under).tile == (TilePos{0, 4}),
           "beide leben auf der Pfeilkachel");
+}
+
+// Karte 3907: die Kugel trifft je Achse bis 14 Pixel (Gruntz.exe FUN_00475b30), nicht im Kreis. Der Grunt schneidet
+// die Bahn schräg so, dass nur das Quadrat ihn erreicht.
+GRUNTZ_TEST_DATA(feature_rolling_ball_square_hit) {
+    Mini m(game_dir, 30, 10);
+    m.grunt(20, 8);
+    WwdObject& b = m.add("RollingBall", 3, 6);
+    b.image_set = "LEVEL_ROLLINGBALL_EAST";
+    b.speed = 600;
+    m.start();
+    const int32_t g = m.ready(20, 8);
+    m.run(1100);
+    m.order(g, 18, 4);
+    long long at = 0;
+    check(death_of(m, g, 6000, at) == "SQUASH", "schräg an der Bahnkante zerquetscht");
 }

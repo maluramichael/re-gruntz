@@ -2573,7 +2573,8 @@ struct Game::Impl {
             if (g.action == GruntAction::Entrance && g.entrance_kind == "DROP") continue;
             int32_t gx, gy;
             position(g, gx, gy);
-            if (std::hypot(gx - x, gy - y) <= 14) squash(g);
+            // Rechteck gegen Rechteck, je ±7 (Gruntz.exe FUN_00475b30): höchstens 14 Pixel je Achse.
+            if (std::abs(gx - x) <= 14 && std::abs(gy - y) <= 14) squash(g);
         }
     }
 
