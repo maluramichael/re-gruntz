@@ -35,10 +35,12 @@ namespace {
 struct GameHost : playthrough::Host {
     Game g;
     bool finished = false;
+    std::string deaths;  // Todesfälle seit dem letzten Leeren (-trace)
     Game* game() override { return g.state() == GameState::Running ? &g : nullptr; }
     void step() override {
         g.tick(kStepMs);
-        g.take_events();
+        for (const GameEvent& e : g.take_events())
+            if (e.kind == GameEventKind::Death) deaths += " " + std::to_string(e.grunt_id) + ":" + e.detail;
         g.take_tile_changes();
         g.take_object_changes();
     }
@@ -981,7 +983,59 @@ struct Fix {
     std::string why;
     uint64_t state = 0;          // Stand an der Bruchstelle (eigene Gruntz und Zeit), gegen doppelte Wege
     std::vector<uint64_t> own;   // je gefahrener Zeile: welche eigenen Gruntz (Bit = Nummer % 64) vorher lebten
+    std::vector<int> orig;       // je Zeile: Nummer in der Ausgangsroute, -1 = eingefügt
+    size_t same = SIZE_MAX;      // erste Zeile der Ausgangsroute, an der der Stand vom alten abweicht
 };
+
+// -ref: die Spur (-trace) derselben Route auf dem alten Stand, je Zeile die eigenen Gruntz. Sie führt die Suche:
+// wichtiger als weit zu kommen ist, lange so dazustehen wie dort.
+struct Unit {
+    int id, x, y, health;
+    std::string tool, toy;
+};
+std::vector<std::vector<Unit>> repair_ref;
+
+void read_ref(const std::string& file) {
+    std::ifstream in(file);
+    for (std::string line; std::getline(in, line);) {
+        std::istringstream fields(line);
+        std::string no, time, units;
+        std::getline(fields, no, '\t');
+        std::getline(fields, time, '\t');
+        std::getline(fields, units, '\t');
+        std::istringstream list(units);
+        repair_ref.emplace_back();
+        for (std::string u; list >> u;) {
+            std::istringstream part(u);
+            std::string id, pos, tool, toy, health;
+            std::getline(part, id, ':');
+            std::getline(part, pos, ':');
+            std::getline(part, tool, ':');
+            std::getline(part, toy, ':');
+            std::getline(part, health, ':');
+            repair_ref.back().push_back({std::atoi(id.c_str()), std::atoi(pos.c_str()),
+                                         std::atoi(pos.c_str() + pos.find(',') + 1), std::atoi(health.c_str()), tool, toy});
+        }
+    }
+}
+
+bool like_ref(const Game& game, size_t o, const std::string& line) {
+    if (o >= repair_ref.size()) return true;
+    std::istringstream in(line);
+    std::string verb;
+    int self = -1;
+    in >> verb >> self;
+    const std::vector<GruntInfo> all = game.grunts();
+    for (const Unit& u : repair_ref[o]) {
+        const GruntInfo* g = nullptr;
+        for (const GruntInfo& i : all)
+            if (i.id == u.id && i.alive) g = &i;
+        if (!g || g->tool != u.tool || g->toy != u.toy || g->health + 6 < u.health) return false;
+        // Nach "walk" muss der Grunt auch dort stehen.
+        if (verb == "walk" && self == u.id && (g->tile.x != u.x || g->tile.y != u.y)) return false;
+    }
+    return true;
+}
 
 std::shared_ptr<const Game::Impl> repair_root;  // Stand vor der ersten Zeile
 
@@ -997,12 +1051,20 @@ void repair_run(GameHost& h, Runner& r, Fix& f, size_t from) {
     f.before.pop_back();
     size_t i = from;
     f.own.resize(from);
+    for (size_t j = from; j < f.lines.size(); ++j)
+        if (f.orig[j] >= 0) {
+            if (f.same >= size_t(f.orig[j])) f.same = SIZE_MAX;  // die Abweichung lag hinter der Änderung
+            break;
+        }
     for (; i < f.lines.size(); ++i) {
         f.own.push_back(own_mask(h.g));
         f.before.emplace_back(i, h.g.snapshot());
         if (f.before.size() > repair_window + 1) f.before.pop_front();
         if (!r.run(f.lines[i])) break;
         if (h.g.state() == GameState::Running && h.g.time_ms() > 120u * 60000u) break;  // wie kLevelCapMs (campaign_player.cpp)
+        if (f.same == SIZE_MAX && f.orig[i] >= 0 && h.g.state() == GameState::Running &&
+            !like_ref(h.g, size_t(f.orig[i]), f.lines[i]))
+            f.same = size_t(f.orig[i]);
     }
     f.fail = i;
     f.won = i == f.lines.size() && h.won();
@@ -1019,13 +1081,29 @@ void repair_run(GameHost& h, Runner& r, Fix& f, size_t from) {
             mix(f.state, uint64_t(g.health));
             mix(f.state, g.tool);
         }
-    f.score = (static_cast<long long>(i) - f.added) * 100000 + health;
+    const long long same = repair_ref.empty() ? 0 : static_cast<long long>(std::min(f.same, i - std::min<size_t>(i, f.added)));
+    f.score = same * 1000000000ll + (static_cast<long long>(i) - f.added) * 10000 + health;
 }
 
 std::vector<std::pair<std::string, bool>> repair_edits(const Game& game, const std::string& line, int who,
                                                       const std::string& failed) {
     std::vector<std::pair<std::string, bool>> out;  // Zeile, true = ersetzt die alte
-    if (!line.empty() && line[0] != '#') out.emplace_back("", true);  // streichen: schon erledigt
+    // Streichen (schon erledigt) nur bei Aktionen, nie Wege oder Bedingungen.
+    for (const char* v : {"use ", "toy ", "toyon ", "useon ", "fire "})
+        if (line.rfind(v, 0) == 0) out.emplace_back("", true);
+    if (line.rfind("use ", 0) == 0 || line.rfind("toy ", 0) == 0) {  // das Ziel liegt jetzt woanders
+        std::istringstream words(line);
+        std::string v, g;
+        int x = -1, y = -1;
+        words >> v >> g >> x >> y;
+        std::vector<TilePos> near;
+        for (const TilePos& p : game.puddles()) near.push_back(p);
+        for (int dy = -2; dy <= 2; ++dy)
+            for (int dx = -2; dx <= 2; ++dx)
+                if (dx || dy) near.push_back({x + dx, y + dy});
+        for (const TilePos& p : near)
+            out.emplace_back(v + " " + g + " " + std::to_string(p.x) + " " + std::to_string(p.y), true);
+    }
     // Was die gescheiterte Bedingung verlangt, selbst herbeiführen.
     std::istringstream want(failed);
     std::string kind, what, a1, a2, a3;
@@ -1074,9 +1152,37 @@ std::vector<std::pair<std::string, bool>> repair_edits(const Game& game, const s
                                      false);
     }
     if (verb == "walk" || verb == "go") {
+        for (const GruntInfo& me : all) {  // weite Umwege vor einem gefährlichen Weg
+            if (me.id != self || !me.alive) continue;
+            for (int dy = -6; dy <= 6; dy += 3)
+                for (int dx = -6; dx <= 6; dx += 3)
+                    if (std::abs(dx) > 2 || std::abs(dy) > 2)
+                        out.emplace_back("walk " + std::to_string(me.id) + " " + std::to_string(me.tile.x + dx) + " " +
+                                             std::to_string(me.tile.y + dy),
+                                         false);
+        }
         out.emplace_back((verb == "walk" ? "go" : "walk") + line.substr(verb.size()), true);
     }
     return out;
+}
+
+// -trace: je Zeile der Route der Stand der eigenen Gruntz, um zwei Engine-Stände zu vergleichen.
+int trace(GameHost& h, const std::string& route_file) {
+    Runner r(h);
+    std::ifstream in(route_file);
+    int n = 0;
+    for (std::string line; std::getline(in, line);) {
+        ++n;
+        h.deaths.clear();
+        const bool ok = r.run(line);
+        std::printf("%d\t%u\t", n, h.g.state() == GameState::Running ? h.g.time_ms() : 0u);
+        for (const GruntInfo& g : h.g.grunts())
+            if (!enemy(g) && g.alive)
+                std::printf("%d:%d,%d:%s:%s:%d ", g.id, g.tile.x, g.tile.y, g.tool.c_str(), g.toy.c_str(), g.health);
+        std::printf("\t%s [tot:%s]\n", (ok ? line : "FEHLER " + line + ": " + r.error()).c_str(), h.deaths.c_str());
+        if (!ok) break;
+    }
+    return 0;
 }
 
 int repair(GameHost& h, const std::string& route_file, const std::string& out_file, int seconds) {
@@ -1085,6 +1191,7 @@ int repair(GameHost& h, const std::string& route_file, const std::string& out_fi
     std::ifstream in(route_file);
     for (std::string line; std::getline(in, line);) {
         if (!line.empty() && line.back() == '\r') line.pop_back();
+        start->orig.push_back(int(start->lines.size()));
         start->lines.push_back(line);
     }
     repair_root = h.g.snapshot();
@@ -1113,6 +1220,9 @@ int repair(GameHost& h, const std::string& route_file, const std::string& out_fi
         size_t died = node->own.size();
         if (who >= 0)
             while (died > 0 && !(node->own[died - 1] >> (who % 64) & 1)) --died;
+        // Ebenso, wenn der Stand schon früher vom alten abweicht.
+        for (size_t j = 0; j < node->orig.size() && !repair_ref.empty(); ++j)
+            if (node->orig[j] >= 0 && size_t(node->orig[j]) == node->same) died = std::min(died, j + 1);
         if (died > 0 && died + 2 < node->fail) {
             const size_t end = died, begin = end > repair_window ? end - repair_window : 0;
             h.g.restore(repair_root);
@@ -1122,6 +1232,40 @@ int repair(GameHost& h, const std::string& route_file, const std::string& out_fi
                 r.run(node->lines[i]);
             }
             node->before = std::move(before);
+        }
+        // Stirbt er unterwegs (Rollkugel, Wolke, Falle): den Weg Kachel für Kachel mit passenden Wartezeiten gehen.
+        const size_t at = node->before.empty() ? SIZE_MAX : node->before.back().first;
+        const bool here = at == node->fail && node->why.find("gestorben") != std::string::npos;
+        if (at < node->lines.size() && (here || (at + 1 == died && at < node->fail))) {
+            std::istringstream words(node->lines[at]);
+            std::string verb;
+            int id = -1, x = -1, y = -1;
+            words >> verb >> id >> x >> y;
+            if ((verb == "walk" || verb == "go") && (here || id == who)) {
+                h.g.restore(node->before.back().second);
+                const std::vector<TilePos> path = h.g.find_path(id, TilePos{x, y});
+                std::vector<std::string> steps;
+                int budget = 1500;
+                if (!path.empty() && path.size() < 40 && cross_from(h, r, id, path, 0, steps, budget) && !steps.empty()) {
+                    auto child = std::make_shared<Fix>();
+                    child->lines = node->lines;
+                    child->orig = node->orig;
+                    child->same = node->same;
+                    child->deleted = node->deleted;
+                    const size_t k = at, extra = steps.size() - 1;
+                    child->lines.erase(child->lines.begin() + k);
+                    child->lines.insert(child->lines.begin() + k, steps.begin(), steps.end());
+                    child->orig.insert(child->orig.begin() + k, extra, -1);
+                    child->added = node->added + int(extra);
+                    child->before = node->before;
+                    repair_run(h, r, *child, k);
+                    std::printf("Etappenweg in Zeile %zu (%zu Schritte): %s\n", k + 1, steps.size(), child->why.c_str());
+                    if (child->won)
+                        done = child;
+                    else if (seen.insert(child->state).second)
+                        open.emplace(child->score, std::move(child));
+                }
+            }
         }
         for (size_t n = node->before.size(); n-- > 0 && !done;) {
             const size_t k = node->before[n].first;
@@ -1134,10 +1278,12 @@ int repair(GameHost& h, const std::string& route_file, const std::string& out_fi
                 auto child = std::make_shared<Fix>();
                 child->deleted = node->deleted + (text.empty() ? 1 : 0);
                 child->lines = node->lines;
+                child->orig = node->orig;
+                child->same = node->same;
                 if (replace)
                     child->lines[k] = text;
                 else
-                    child->lines.insert(child->lines.begin() + k, text);
+                    child->lines.insert(child->lines.begin() + k, text), child->orig.insert(child->orig.begin() + k, -1);
                 child->added = node->added + (replace ? 0 : 1);
                 child->before.assign(node->before.begin(), node->before.begin() + n + 1);
                 repair_run(h, r, *child, k);
@@ -1147,7 +1293,7 @@ int repair(GameHost& h, const std::string& route_file, const std::string& out_fi
                     break;
                 }
                 // Gleiche Stände nur einmal, Rückschritte gar nicht.
-                if (child->score / 100000 < node->score / 100000 || !seen.insert(child->state).second) continue;
+                if (child->score / 10000 < node->score / 10000 || !seen.insert(child->state).second) continue;
                 if (child->score > best) {
                     best = child->score;
                     std::printf("%zu Läufe: %s\n", runs, child->why.c_str());
@@ -1176,7 +1322,7 @@ int main(int argc, char** argv) {
         std::printf("route_search <spielverzeichnis> <level> [-prefix f] [-out f] [-seconds n] [-threads n]\n");
         return 2;
     }
-    std::string prefix_file, out_file, explain_file, play_file, repair_file;
+    std::string prefix_file, out_file, explain_file, play_file, repair_file, trace_file;
     int seconds = 120, threads = 8, toy_value = 20;
     uint64_t patience = 4000;  // Knoten ohne neuen Meilenstein, bevor ein früherer wieder drankommt
     bool probe = false;
@@ -1192,6 +1338,8 @@ int main(int argc, char** argv) {
         if (k == "-threads") threads = std::atoi(argv[i + 1]);
         if (k == "-toys") toy_value = std::atoi(argv[i + 1]);
         if (k == "-repair") repair_file = argv[i + 1];
+        if (k == "-trace") trace_file = argv[i + 1];
+        if (k == "-ref") read_ref(argv[i + 1]);
         if (k == "-window") repair_window = size_t(std::atoi(argv[i + 1]));
         if (k == "-patience") patience = uint64_t(std::atoi(argv[i + 1]));
     }
@@ -1264,6 +1412,7 @@ int main(int argc, char** argv) {
         std::ifstream in(play_file);
         return play_script(first, runner, lv, in, out_file);
     }
+    if (!trace_file.empty()) return trace(first, trace_file);
     if (!repair_file.empty()) return repair(first, repair_file, out_file, seconds);
     if (!prefix_file.empty()) {
         std::ifstream in(prefix_file);

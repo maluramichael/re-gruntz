@@ -6,6 +6,7 @@ walk 1 6 36
 walk 1 7 37
 walk 1 7 38
 walk 1 6 38
+walk 1 6 35
 walk 1 7 39
 walk 1 8 38
 wait 500
@@ -116,6 +117,7 @@ toyon 1 6
 go 1 43 57
 walk 2 40 57
 wait 3000
+walk 1 39 53
 walk 1 44 57
 walk 2 44 56
 walk 2 47 56
@@ -147,6 +149,7 @@ walk 1 32 48
 walk 1 36 48
 use 2 40 48
 walk 1 41 48
+walk 4 39 49
 go 4 37 39
 attack 2 7
 walk 4 32 34
@@ -170,9 +173,12 @@ walk 2 53 32
 walk 2 54 32
 walk 2 53 33
 walk 2 54 33
+walk 2 48 30
 walk 2 55 32
+walk 2 57 32
 walk 2 56 33
 walk 2 57 33
+walk 2 59 34
 walk 2 58 33
 walk 1 40 48
 walk 1 39 47
@@ -204,12 +210,16 @@ walk 1 44 31
 walk 1 43 30
 walk 1 42 30
 walk 1 41 31
+walk 1 40 29
 walk 1 40 31
+walk 1 40 34
 walk 1 39 32
 walk 1 38 33
+walk 1 36 33
 walk 1 37 32
 walk 1 36 32
 walk 1 37 33
+walk 1 35 34
 walk 1 38 32
 walk 1 39 32
 walk 1 40 33
@@ -218,6 +228,7 @@ walk 1 42 34
 wait 500
 walk 1 43 34
 walk 1 44 33
+walk 1 43 33
 walk 1 45 32
 walk 1 46 31
 walk 1 47 32
@@ -230,6 +241,7 @@ walk 1 48 37
 walk 1 47 38
 walk 1 48 38
 walk 1 47 38
+walk 1 45 39
 walk 1 46 39
 walk 1 45 38
 walk 1 45 37
@@ -246,6 +258,7 @@ walk 1 36 40
 walk 2 58 32
 walk 2 57 32
 wait 500
+wait 2500
 walk 2 56 32
 walk 2 55 32
 walk 2 54 32
@@ -269,6 +282,7 @@ walk 2 38 40
 walk 4 31 33
 walk 4 31 32
 walk 4 31 31
+walk 4 37 37
 walk 4 31 30
 walk 1 35 39
 walk 1 34 38
@@ -279,6 +293,10 @@ walk 1 30 34
 walk 1 31 33
 walk 1 31 32
 walk 1 31 31
+walk 1 37 37
+walk 1 31 34
+walk 1 31 43
+walk 1 37 49
 walk 1 32 30
 walk 2 37 39
 walk 2 36 38
@@ -296,7 +314,9 @@ wait 2000
 go 2 33 20
 go 4 33 20
 wait 600
-toyon 1 9
+
+walk 2 36 26
+walk 2 33 28
 fire 2 8
 until gone 8
 until idle 9
@@ -341,6 +361,7 @@ wait 4000
 walk 4 56 24
 use 4 56 25
 walk 4 56 26
+walk 4 57 24
 walk 4 55 5
 walk 4 52 5
 use 4 51 5
@@ -420,6 +441,7 @@ walk 1 43 13
 walk 1 42 13
 walk 1 41 14
 walk 1 40 14
+wait 4000
 walk 1 39 14
 walk 1 38 13
 walk 1 37 13
@@ -445,6 +467,7 @@ walk 1 17 8
 walk 1 17 9
 walk 1 16 10
 walk 1 15 11
+walk 1 18 8
 walk 1 14 12
 attack 1 11
 walk 1 15 11
@@ -498,6 +521,7 @@ walk 4 31 13
 walk 4 30 13
 walk 4 29 13
 walk 4 28 12
+wait 2500
 walk 4 27 11
 walk 4 26 11
 walk 4 25 11
@@ -527,6 +551,7 @@ walk 4 10 1
 walk 4 9 1
 walk 4 8 1
 walk 4 7 1
+walk 4 9 0
 walk 4 6 1
 walk 4 5 1
 walk 4 4 1
@@ -541,6 +566,7 @@ walk 4 1 4
 walk 4 1 5
 walk 4 2 6
 walk 4 1 5
+walk 4 1 2
 walk 4 1 6
 walk 4 2 6
 walk 4 3 6
