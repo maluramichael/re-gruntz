@@ -118,8 +118,7 @@ Options parse_options(int argc, char** argv) {
             std::replace(v.begin(), v.end(), ',', '.');
             o.showcase_speed = parse_showcase_speed(v.c_str());
             o.record_speed = (std::max)(1.0, std::atof(v.c_str()));
-        }
-        else if (a == "-showcase-sound")
+        } else if (a == "-showcase-sound")
             o.showcase_sound = true;
         else if (a == "-showcase-hold")
             o.showcase_hold = true;

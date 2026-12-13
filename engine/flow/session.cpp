@@ -329,7 +329,8 @@ void Session::enter_level(const std::string& level_path, int easy) {
             setup.difficulty[i + 1] = opt.battle_opponent[i] > 0 ? opt.battle_opponent[i] - 1 : 1;
         }
         for (int& m : setup.max_gruntz) m = opt.battle_max_gruntz;
-        level_ = std::make_unique<LevelPlay>(data_, level_path, width_, height_, sink_, side_bar_, &setup, 0, easy < 0 ? opt.easy_mode : easy != 0);
+        level_ = std::make_unique<LevelPlay>(data_, level_path, width_, height_, sink_, side_bar_, &setup, 0,
+                                             easy < 0 ? opt.easy_mode : easy != 0);
         level_->set_scroll_speed(frontend_.options().scroll_speed());
         if (bar_left_) level_->set_bar_pos(SideBar::Pos::Left);
         ++levels_started_;

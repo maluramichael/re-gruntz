@@ -1,6 +1,7 @@
 #pragma once
 // Ton der Videoaufnahme (HANDBUCH.md Abschnitt 42, -showcase-record): ein eigener Mischer ohne Tongerät. Die Datei
-// selbst schreibt re::VideoRecorder aus anvil. Die Musik der Level ist XMI und läuft nur über ein MIDI-Gerät: sie fehlt.
+// selbst schreibt re::VideoRecorder aus anvil. Die Musik der Level ist XMI und läuft nur über ein MIDI-Gerät: sie
+// fehlt.
 #include <map>
 #include <memory>
 #include <string>

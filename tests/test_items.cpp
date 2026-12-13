@@ -141,7 +141,8 @@ GRUNTZ_TEST_DATA(item_megaphone_covered) {
     phone.points = 5;
     phone.score = 1;
     m.start();
-    check(m.game.next_megaphone_item() == pickup_item(5), "nur das Megaphon zählt (" + m.game.next_megaphone_item() + ")");
+    check(m.game.next_megaphone_item() == pickup_item(5),
+          "nur das Megaphon zählt (" + m.game.next_megaphone_item() + ")");
 }
 
 // Rules | Warpstein: stirbt der Träger, ist das Level verloren; er tauscht den Stein nicht gegen ein Werkzeug (Karte

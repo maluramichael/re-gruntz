@@ -3460,7 +3460,8 @@ struct Game::Impl {
         auto dist = [&](TilePos p) { return std::hypot(double(p.x - from.x), double(p.y - from.y)); };
         std::stable_sort(adj.begin(), adj.end(), [&](TilePos a, TilePos b) { return dist(a) > dist(b); });
         for (const TilePos& p : adj)
-            if (valid(p) && !has(p, kTraitHole | kTraitPain | kTraitDeath | kTraitArrow) && can_move_to(g, g.tile, p) && move(g, p))
+            if (valid(p) && !has(p, kTraitHole | kTraitPain | kTraitDeath | kTraitArrow) && can_move_to(g, g.tile, p) &&
+                move(g, p))
                 return true;
         return false;
     }
@@ -4507,7 +4508,9 @@ void Game::restore(const std::shared_ptr<const Impl>& s) {
 }
 Game::~Game() = default;
 
-bool Game::easy() const { return impl_->easy; }
+bool Game::easy() const {
+    return impl_->easy;
+}
 
 void Game::load(const GameData& data, const WwdLevel& level, int quest_level, uint32_t lead_ms) {
     impl_ = std::make_unique<Impl>();

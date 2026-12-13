@@ -21,8 +21,8 @@
 #include "audio/wave.h"
 #include "audio/xmi.h"
 #include "check.h"
-#include "game/items.h"
 #include "core/file.h"
+#include "game/items.h"
 
 using namespace gruntz;
 using gruntz::test::check;
