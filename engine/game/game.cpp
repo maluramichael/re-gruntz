@@ -3337,11 +3337,10 @@ struct Game::Impl {
             return false;  // Questz: Computer-Teams lassen sich in Ruhe
         if (!e.alive() || e.exiting || e.health == 0 || e.powerup == "GHOST") return false;
         if (untouchable(e)) return false;  // IGNORE_ACTIONS und Schutz nach dem Abwurf
-        // Gruntz.exe FUN_004679d0 (statisch): DumbChaser, Bomber, Brick und Gauntletz sehen im Kreis
+        // Gruntz.exe FUN_004679d0 (statisch): DumbChaser, Bomber, Brick, Gauntletz und HitAndRun sehen im Kreis
         // dx² + dy² < (Alarmweite + 1 + ToolAA)². ToolAA aus ATTRIBUTEZ: Fernwaffe = Reichweite, sonst 1.
-        // HitAndRun prüft in der Exe genauso, bleibt hier aber beim Quadrat: unsere Flucht (Karte 3975) läuft weiter
-        // als die der Exe, mit dem Kreis käme er nie zurück.
-        if (g.ai == "DumbChaser" || g.ai == "Bomber" || g.ai == "Brick" || g.ai == "Gauntletz") {
+        if (g.ai == "DumbChaser" || g.ai == "Bomber" || g.ai == "Brick" || g.ai == "Gauntletz" ||
+            g.ai == "HitAndRun") {
             const RangedInfo* r = ranged_info(combat_tool(g));
             const int reach = g.alert_distance + 1 + (r ? r->range : 1);
             const int dx = e.occupied().x - g.tile.x, dy = e.occupied().y - g.tile.y;
@@ -3465,25 +3464,25 @@ struct Game::Impl {
         g.follow_id = 0;
         g.flee_id = enemy_id;
     }
-    // GruntController.checkFlee: Nachbarkachel am weitesten vom Gegner, ohne Loch, Stacheln, Tod, Pfeil (die Exe plant
-    // Gegnerwege mit der Maske 0x1C000D83, sie sperrt Pfeile).
-    // ponytail: ohne die zufällige Abwertung guter Kacheln (random > 5), Fluchtweg dadurch vorhersagbar.
+    // HitAndRun-Flucht (Gruntz.exe FUN_004EDB20, Zustand 5): solange die Ausdauer lädt und kein Weg läuft, ein
+    // zufälliges Ziel -2..+1 um sich selbst. Im 5x5-Feld um den Gegner verfällt es, ebenso ein Weg über Loch,
+    // Stacheln, Tod oder Pfeil (Gegnermaske 0x1C000D83). Steht der Gegner westlich oder nördlich daneben, liegt jedes
+    // Ziel im Feld und er bleibt stehen. Die Exe würfelt jeden Takt neu, hier nach kAttackRetryDelay.
     bool continue_flee(Grunt& g) {
-        Grunt* e = find_grunt(g.flee_id);
-        if (!e || !e->alive()) {
-            g.flee_id = 0;
-            return false;
+        if (g.walking && continue_walk(g)) return true;
+        const Grunt* e = find_grunt(g.flee_id);
+        const TilePos to{g.tile.x + int(random(4)) - 2, g.tile.y + int(random(4)) - 2};
+        if (valid(to) && !(e && e->alive() && chebyshev(e->occupied(), to) <= 2)) {
+            bool found = false;
+            const std::vector<TilePos> path = plan(g, g.tile, to, false, false, found);
+            const bool safe = std::none_of(path.begin(), path.end(), [&](TilePos p) {
+                return has(p, kTraitHole | kTraitPain | kTraitDeath | kTraitArrow);
+            });
+            if (found && safe && walk_to(g, to)) return true;
         }
-        const TilePos from = e->occupied();
-        std::vector<TilePos> adj;
-        for (const Dir& d : kDirs) adj.push_back(TilePos{g.tile.x + d.dx, g.tile.y + d.dy});
-        auto dist = [&](TilePos p) { return std::hypot(double(p.x - from.x), double(p.y - from.y)); };
-        std::stable_sort(adj.begin(), adj.end(), [&](TilePos a, TilePos b) { return dist(a) > dist(b); });
-        for (const TilePos& p : adj)
-            if (valid(p) && !has(p, kTraitHole | kTraitPain | kTraitDeath | kTraitArrow) && can_move_to(g, g.tile, p) &&
-                move(g, p))
-                return true;
-        return false;
+        set_idle(g);
+        schedule_grunt(g, kAttackRetryDelay, TaskKind::Think);
+        return true;
     }
     // AIController.think (TimeBomb): weg von der Zeitbombe, am liebsten genau in die Gegenrichtung. Liegt sie unter ihm
     // oder ist dort zu, die nächstgelegene Kachel mit zwei Feldern Abstand.

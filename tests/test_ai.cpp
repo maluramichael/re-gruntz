@@ -98,21 +98,27 @@ GRUNTZ_TEST_DATA(ai_smartchaser) {
     check(bare.m.info(bare.foe).tile != (TilePos{10, 4}), "gegen gleich starken Grunt: jagt ihn");
 }
 
-// AI | Hit and run: schlägt zu, flieht, solange die Ausdauer lädt, und kommt dann wieder.
+// AI | Hit and run: schlägt zu und flieht, solange die Ausdauer lädt. Ziele -2..+1 um sich, keines im 5x5-Feld um den
+// Gegner (Gruntz.exe FUN_004EDB20): steht der Gegner östlich, weicht er nach Westen, steht er westlich, bleibt er.
 GRUNTZ_TEST_DATA(ai_hitandrun) {
-    AiLevel a(game_dir, HitAndRun, 2);
-    a.start();
-    a.put_me(7, 4);
-    const long long hit = a.m.run_until(6000, [&] { return a.m.info(a.me).health < 20; });
-    const TilePos at = a.m.info(a.foe).tile;
-    int far = 0;
-    a.m.run_until(2500, [&] {
-        far = std::max(far, dist(a.m.info(a.foe).tile, at));
-        return false;
-    });
-    check(hit >= 0 && far >= 2, "nach dem Schlag mindestens 2 Kacheln weg (" + num(far) + ")");
-    const long long again = a.m.run_until(8000, [&] { return a.m.info(a.me).health < 19; });
-    check(again >= 0, "mit voller Ausdauer wieder da und zweiter Schlag");
+    for (const bool east : {true, false}) {
+        AiLevel a(game_dir, HitAndRun, 2);
+        a.start();
+        a.put_me(east ? 13 : 7, 4);
+        const long long hit = a.m.run_until(6000, [&] { return a.m.info(a.me).health < 20; });
+        const TilePos at = a.m.info(a.foe).tile;
+        int far = 0;
+        a.m.run_until(2500, [&] {
+            far = std::max(far, dist(a.m.info(a.foe).tile, at));
+            return false;
+        });
+        if (east)
+            check(hit >= 0 && far >= 2, "Gegner östlich: mindestens 2 Kacheln weg (" + num(far) + ")");
+        else
+            check(hit >= 0 && far == 0, "Gegner westlich: bleibt stehen (" + num(far) + ")");
+        const long long again = a.m.run_until(8000, [&] { return a.m.info(a.me).health < 19; });
+        check(again >= 0, "mit voller Ausdauer zweiter Schlag");
+    }
 }
 
 // AI | Hit and run flieht nicht über Pfeile (Gruntz.exe: Gegnerwege sperren Pfeilkacheln, Maske 0x1C000D83).
