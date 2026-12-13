@@ -1510,11 +1510,16 @@ struct Game::Impl {
         set_action(g, GruntAction::Play, 2);
         schedule(uint32_t(info ? info->break_duration : 2080), Task{TaskKind::FinishToy, g.id, g.toy_gen, {}, 0});
     }
+    // Gruntz.exe: nach dem Spielen legt FUN_0044DC20 das gemerkte Werkzeug neu an, Wingz dabei mit voller Flugzeit.
+    static void refill_wings(Grunt& g) {
+        if (g.tool == "WINGZ") g.flight = 20;
+    }
     void finish_toy(Grunt& g) {
         if (g.play_own && g.play_toy == "SCROLL") g.toy.clear();
         g.play_toy.clear();
         g.play_break = false;
         g.play_own = false;
+        refill_wings(g);
         set_idle(g);
         check_idle(g);
     }
@@ -1527,6 +1532,7 @@ struct Game::Impl {
         }
         g.play_toy.clear();
         g.play_own = g.play_break = false;
+        refill_wings(g);
         set_idle(g);
     }
     // ToyController.castSpell: Quadrat von kSpellRadius Kacheln um den Grunt, Blitz GAME/ANIZ/FLASH.

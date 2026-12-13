@@ -41,6 +41,39 @@ GRUNTZ_TEST_DATA(tool_boomerang_stays) {
               d.m.info(d.me).tool + ")");
 }
 
+// Tools | Wingz: nach dem Spielen sind die Flügel wieder voll (Gruntz.exe: FUN_0044DC20 legt nach dem Spielzeug das
+// gemerkte Werkzeug neu an, der Fall WINGZ setzt die Flugzeit auf 100 %; Tipz: "vermutlich Fehler im Original").
+GRUNTZ_TEST_DATA(tool_wingz_toy_refill) {
+    Mini m(game_dir, 16, 10);
+    m.grunt(1, 4, "WINGZ");
+    for (int x = 3; x <= 8; ++x) m.set(x, 4, "HOLE");
+    m.icon(9, 4, "GAME_INGAMEICONZ_TOYZ_BEACHBALLZ");
+    m.start();
+    const int32_t g = m.ready(1, 4);
+    auto flight = [&] {
+        for (const GruntPose& p : m.game.poses()) return p.flight;
+        return -1;
+    };
+    auto fly_to = [&](int x) {  // höchste Flugzeit, die unterwegs zu sehen ist, und die letzte
+        std::pair<int, int> seen{-1, -1};
+        m.order(g, x, 4);
+        m.run_until(15000, [&] {
+            const int f = flight();
+            if (f >= 0) seen = {f > seen.first ? f : seen.first, f};
+            return m.info(g).tile == (TilePos{x, 4}) && m.idle(g);
+        });
+        return seen;
+    };
+    const std::pair<int, int> first = fly_to(9);
+    m.run(2000);
+    m.game.select(g);
+    check(m.game.command_toy(tile_center(9), tile_center(4)), "spielt mit dem eigenen Ball");
+    m.run(30000);
+    const std::pair<int, int> second = fly_to(1);
+    check(first.second >= 0 && first.second < 18 && second.first >= 19,
+          "nach dem ersten Flug " + num(first.second) + ", nach dem Spielen " + num(second.first));
+}
+
 // Tools | Club: Schaden 8, Erholung 3500 ms zwischen zwei Schlägen.
 GRUNTZ_TEST_DATA(tool_club) {
     Duel d(game_dir, "CLUB");
