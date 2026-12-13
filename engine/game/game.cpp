@@ -2971,6 +2971,9 @@ struct Game::Impl {
         if (g.tool == "BOOMERANG") {  // fliegt, bis er zurückkommt
             g.tool.clear();
             g.rate = tool_info(g.tool).rate;
+            // Gruntz.exe FUN_00461B80: der Angriff löscht den Laufbefehl (+0x218), der eigene Werfer läuft dem Ziel
+            // nicht nach und kann wieder fangen.
+            if (human(g.team)) g.strike_back = true;
         }
         check_idle(g);
     }
