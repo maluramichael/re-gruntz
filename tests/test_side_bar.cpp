@@ -146,7 +146,7 @@ GRUNTZ_TEST_DATA(ui_side_bar_machine_icons) {
     m.grunt(2, 2);
     m.set(13, 6, "ROCK");
     WwdObject& b = m.add("CoveredPowerup", 13, 6);
-    b.powerup = pickup_index("COIN");
+    b.powerup = pickup_index("MEGAPHONEZ");
     b.points = pickup_index("SHOVEL");
     b.score = 0;
     m.icon(5, 2, "GAME_INGAMEICONZ_MEGAPHONEZ");
@@ -209,7 +209,7 @@ GRUNTZ_TEST_DATA(ui_side_bar_chip_drag) {
     m.grunt(2, 2);
     m.set(13, 6, "ROCK");
     WwdObject& b = m.add("CoveredPowerup", 13, 6);
-    b.powerup = pickup_index("COIN");
+    b.powerup = pickup_index("MEGAPHONEZ");
     b.points = pickup_index("SHOVEL");
     b.score = 0;
     m.icon(5, 2, "GAME_INGAMEICONZ_MEGAPHONEZ");

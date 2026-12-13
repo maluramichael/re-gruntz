@@ -201,7 +201,7 @@ GRUNTZ_TEST_DATA(ui_side_tab_chip_release) {
     m.grunt(2, 2);
     m.set(13, 6, "ROCK");
     WwdObject& covered = m.add("CoveredPowerup", 13, 6);
-    covered.powerup = pickup_index("COIN");
+    covered.powerup = pickup_index("MEGAPHONEZ");
     covered.points = pickup_index("SHOVEL");
     covered.score = 0;
     m.icon(5, 2, "GAME_INGAMEICONZ_MEGAPHONEZ");

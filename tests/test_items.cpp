@@ -52,12 +52,12 @@ GRUNTZ_TEST_DATA(item_megaphone) {
     m.grunt(2, 2);
     m.set(12, 6, "ROCK");
     WwdObject& a = m.add("CoveredPowerup", 12, 6);
-    a.powerup = pickup_index("COIN");
+    a.powerup = pickup_index("MEGAPHONEZ");
     a.points = pickup_index("BEACHBALL");
     a.score = 1;
     m.set(13, 6, "ROCK");
     WwdObject& b = m.add("CoveredPowerup", 13, 6);
-    b.powerup = pickup_index("COIN");
+    b.powerup = pickup_index("MEGAPHONEZ");
     b.points = pickup_index("SHOVEL");
     b.score = 0;
     m.icon(5, 2, "GAME_INGAMEICONZ_MEGAPHONEZ");
@@ -127,6 +127,21 @@ GRUNTZ_TEST_DATA(item_megaphone_levels) {
     }
     check(levels >= 25 && right == levels,
           num(right) + " von " + num(levels) + " Leveln mit Megaphon kennen den ersten Gegenstand");
+}
+
+// Items | Megaphone: verdeckt zählt nur, was selbst ein Megaphon ist (Gruntz.exe FUN_004D5400, powerup 0x32).
+GRUNTZ_TEST_DATA(item_megaphone_covered) {
+    Mini m(game_dir, 16, 8);
+    m.grunt(2, 2);
+    WwdObject& rest = m.add("CoveredPowerup", 5, 2);  // Gesundheit mit Resten in points
+    rest.powerup = 51;
+    rest.points = 13;
+    WwdObject& phone = m.add("CoveredPowerup", 7, 2);
+    phone.powerup = 50;
+    phone.points = 5;
+    phone.score = 1;
+    m.start();
+    check(m.game.next_megaphone_item() == pickup_item(5), "nur das Megaphon zählt (" + m.game.next_megaphone_item() + ")");
 }
 
 // Rules | Warpstein: stirbt der Träger, ist das Level verloren; er tauscht den Stein nicht gegen ein Werkzeug (Karte

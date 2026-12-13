@@ -1854,6 +1854,13 @@ struct Game::Impl {
         }
         schedule_grunt(g, kPickupDelay, TaskKind::FinishPickup);
     }
+    // Gruntz.exe FUN_004D5400: unter Kachel und Fels zählt nur ein Megaphon (powerup 0x32), die Reste in points
+    // anderer Gegenstände nicht. Gegenstand = points, Reihenfolge = score.
+    void add_megaphone_item(const WwdObject& o) {
+        if (pickup_item(o.powerup) == "MEGAPHONEZ" && !pickup_item(o.points).empty())
+            megaphone_items.emplace(o.score, pickup_item(o.points));
+    }
+
     // TeamController.megaphone: nächster Gegenstand der Liste kommt in die erste freie Zeile seiner Art.
     std::string next_megaphone_item() const {
         return megaphone_items.empty() ? std::string() : megaphone_items.begin()->second;
@@ -4168,8 +4175,8 @@ struct Game::Impl {
                 if (it.item == "TOYBOX") {
                     it.toy = toy_from_index(o.points);  // buildLogic.ts: toy = points, team = score
                     it.team = o.score;
-                } else if (!pickup_item(o.points).empty()) {
-                    megaphone_items.emplace(o.score, pickup_item(o.points));  // megaphoneOrder = score
+                } else {
+                    add_megaphone_item(o);
                 }
                 items.push_back(it);
             } else if (logic == "ToobSpikez") {
@@ -4367,7 +4374,7 @@ struct Game::Impl {
                     r.tiles[k * 3 + 2] = rc[k]->right;
                 }
                 r.item = quest_warpstone(pickup_item(o.powerup), quest_level);
-                if (!pickup_item(o.points).empty()) megaphone_items.emplace(o.score, pickup_item(o.points));
+                add_megaphone_item(o);
                 rocks.push_back(r);
             } else if (logic == "Brickz") {
                 BrickzObj b;
