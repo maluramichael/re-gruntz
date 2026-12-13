@@ -253,7 +253,7 @@ GRUNTZ_TEST_DATA(tool_warpstone_rate) {
             m.run(4000);
         }
         const TilePos from = m.info(g).tile;
-        m.order(g, from.x + 5, from.y, false);
+        m.order(g, from.x + 5, from.y);
         const long long ms = m.run_until(9000, [&] { return m.info(g).tile.x == from.x + 5; });
         check(m.info(g).tool.compare(0, 9, "WARPSTONE") == 0, "Werkzeug " + m.info(g).tool);
         check(ms >= 3900, std::string(picked ? "aufgehoben" : "gesetzt") + ": 5 Kacheln in " + num(ms) + " ms");

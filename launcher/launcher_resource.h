@@ -10,7 +10,7 @@
 #define IDC_BORDERS 1007
 #define IDC_SAVE 1008
 #define IDC_SKIPINTRO 1009
-#define IDC_EASY 1144
+
 #define IDC_SPEED 1010
 #define IDC_LEVEL 1011
 #define IDC_SOLVE 1012
@@ -85,6 +85,7 @@
 // NOLINTBEGIN(cppcoreguidelines-macro-usage): rc.exe versteht nur Makros.
 #define IDC_SHOWCASE_RECORD 1140
 #define IDC_L_SHOWCASE_RECORD 1141
+#define IDC_EASY 1144
 // NOLINTEND(cppcoreguidelines-macro-usage)
 #define IDC_MENUKEY 1130
 #define IDC_L_MENUKEY 1131

@@ -13,7 +13,7 @@ using gruntz::test::Mini;
 using gruntz::test::num;
 
 GRUNTZ_TEST_DATA(easy_damage) {
-    for (bool easy : {false, true}) {
+    for (const bool easy : {false, true}) {
         Mini m(game_dir, 16, 10);
         m.game.set_easy(easy);
         m.grunt(2, 4);
@@ -25,7 +25,8 @@ GRUNTZ_TEST_DATA(easy_damage) {
         m.grunt(13, 7);
         m.icon(14, 7, "GAME_INGAMEICONZ_POWERUPZ_DEATHTOUCH");
         m.start();
-        const int32_t a = m.ready(2, 4), b = m.ready(10, 4);
+        const int32_t a = m.ready(2, 4);
+        const int32_t b = m.ready(10, 4);
         m.walk(a, 3, 4);
         m.run(100);
         const int spikes = 20 - m.info(a).health;
@@ -37,7 +38,7 @@ GRUNTZ_TEST_DATA(easy_damage) {
 }
 
 GRUNTZ_TEST_DATA(easy_level) {
-    for (bool easy : {false, true}) {
+    for (const bool easy : {false, true}) {
         Mini m(game_dir, 16, 8);
         m.game.set_easy(easy);
         m.grunt(2, 2);

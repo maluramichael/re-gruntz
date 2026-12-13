@@ -116,7 +116,7 @@ Options parse_options(int argc, char** argv) {
             // Ein Tempo für Fenster und Video (HANDBUCH.md Abschnitt 42): das Video nimmt auch Zahlen wie 6,5.
             std::string v = argv[++i];
             std::replace(v.begin(), v.end(), ',', '.');
-            o.showcase_speed = parse_showcase_speed(v.c_str());
+            o.showcase_speed = parse_showcase_speed(v);
             o.record_speed = (std::max)(1.0, std::atof(v.c_str()));
         } else if (a == "-showcase-sound")
             o.showcase_sound = true;

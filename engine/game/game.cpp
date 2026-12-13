@@ -2415,6 +2415,23 @@ struct Game::Impl {
         sound("GRUNTZ/SOUNDZ/DEATHZ/DEATHZMELT1A", x, y);
         spawn_puddle(g.tile, g.color);
     }
+    // Wer unter dem Licht oder der Wolke steht, stirbt.
+    void mover_hit(const MoverObj& m, double x, double y, const double (&lx)[2], const double (&ly)[2]) {
+        for (Grunt& g : grunts) {
+            if (!g.alive()) continue;
+            int32_t gx, gy;
+            position(g, gx, gy);
+            if (m.ufo) {
+                if (std::hypot(gx - lx[0], gy - ly[0]) <= 20 || std::hypot(gx - lx[1], gy - ly[1]) <= 20) melt(g);
+            } else if (std::hypot(gx - x, gy - y) <= 32) {
+                // Gruntz.exe (FUN_004b4010, FUN_004b43e0, Karte 3844): im Einzelspieler (Spielmodus 1, vermutet) trifft
+                // der Blitz nur Gruntz von Team 0, Computer-Gruntz überspringt die Wolke.
+                if (!battle && g.team != 0) continue;
+                set_death(g, "ELECTROCUTE");
+            }
+        }
+    }
+
     void mover_tick(size_t i) {
         MoverObj& m = movers[i];
         schedule(m.ufo ? 50 : 100, Task{TaskKind::MoverTick, int32_t(i), 0, {}, 0});  // MELT_TICK, ZAP_TICK
@@ -2438,19 +2455,7 @@ struct Game::Impl {
                 ufo_light(m, k == 0 ? 1 : -1, lx[k], ly[k]);
                 move_visual(m.light[k], lx[k], ly[k]);
             }
-        for (Grunt& g : grunts) {
-            if (!g.alive() || easy) continue;
-            int32_t gx, gy;
-            position(g, gx, gy);
-            if (m.ufo) {
-                if (std::hypot(gx - lx[0], gy - ly[0]) <= 20 || std::hypot(gx - lx[1], gy - ly[1]) <= 20) melt(g);
-            } else if (std::hypot(gx - x, gy - y) <= 32) {
-                // Gruntz.exe (FUN_004b4010, FUN_004b43e0, Karte 3844): im Einzelspieler (Spielmodus 1, vermutet) trifft
-                // der Blitz nur Gruntz von Team 0, Computer-Gruntz überspringt die Wolke.
-                if (!battle && g.team != 0) continue;
-                set_death(g, "ELECTROCUTE");
-            }
-        }
+        if (!easy) mover_hit(m, x, y, lx, ly);  // Easy Mode: harmlos (FUN_004B43E0)
     }
 
     // SlimeController.updateTarget: Richtung am Rand des Rechtecks.
