@@ -1111,8 +1111,8 @@ struct Game::Impl {
             // wenn er angegriffen wurde. Ein Post Guard verlässt seinen Platz unter keinen Umständen.
             const bool reach = chebyshev(g.tile, target) == 1 || can_use_ranged(g, target);
             const bool chaser = g.ai == "DumbChaser" || g.ai == "SmartChaser" || g.ai == "HitAndRun";
-            // Gruntz.exe FUN_0045af20/FUN_0045b5c0 (statisch): ein getroffener eigener Grunt greift nur an, solange der
-            // Angreifer in seinem Angriffsrechteck steht (FUN_00451720, ToolAA). Hinlaufen nur auf Befehl (+0x218).
+            // strike_back: nach dem ersten Angriff (engaged) oder nach einem Treffer läuft ein eigener Grunt nicht mehr
+            // nach, er greift nur an, was in Reichweite steht (Gruntz.exe FUN_0045b5c0).
             if ((chaser && !poses_threat(g, *e)) || (!reach && (g.ai == "PostGuard" || g.strike_back)) ||
                 (g.ai == "SmartChaser" && is_weaker(g, *e) && !(g.provoked_id == e->id && reach))) {
                 g.walking = false;
@@ -2936,6 +2936,7 @@ struct Game::Impl {
     }
     bool use_ranged(Grunt& g, TilePos target, Grunt* enemy) {
         if (!can_use_ranged(g, target)) return false;
+        if (enemy) engaged(g);
         // Tornados nur auf Gegner: ein Klick auf Boden lässt den Wingz-Grunt dorthin fliegen (Spielhilfe "Wingz").
         if (!enemy && combat_tool(g) == "WINGZ") return false;
         face(g, target);
@@ -2994,9 +2995,6 @@ struct Game::Impl {
         if (g.tool == "BOOMERANG") {  // fliegt, bis er zurückkommt
             g.tool.clear();
             g.rate = tool_info(g.tool).rate;
-            // Gruntz.exe FUN_00461B80: der Angriff löscht den Laufbefehl (+0x218), der eigene Werfer läuft dem Ziel
-            // nicht nach und kann wieder fangen.
-            if (human(g.team)) g.strike_back = true;
         }
         check_idle(g);
     }
@@ -3137,12 +3135,18 @@ struct Game::Impl {
     }
 
     // ---- Kampf (stark vereinfacht nach AttackController) ----
+    // Der Angriffsbefehl verfolgt das Ziel nur, bis es das erste Mal in Reichweite ist: Gruntz.exe setzt ihn in
+    // FUN_0044b290 (+0x450 = 2), sucht in FUN_0045f1e0 je Kachel den Weg neu und löscht ihn in FUN_0046d9b0.
+    void engaged(Grunt& g) const {
+        if (human(g.team) && g.ai.empty()) g.strike_back = true;
+    }
     bool start_attack(Grunt& g, Grunt& e) {
         if (harmless(g)) {
             g.walking = false;
             g.enemy_id = 0;
             return false;
         }
+        engaged(g);
         if (use_ranged(g, e.occupied(), &e)) return true;
         face(g, e.occupied());
         if (g.stamina < 20) {

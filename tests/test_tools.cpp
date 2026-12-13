@@ -270,3 +270,15 @@ GRUNTZ_TEST_DATA(tool_warpstone_rate) {
         check(ms >= 3900, std::string(picked ? "aufgehoben" : "gesetzt") + ": 5 Kacheln in " + num(ms) + " ms");
     }
 }
+
+// Karte 3976: der Angriffsbefehl verfolgt das Ziel nur bis zum ersten Schlag (Gruntz.exe FUN_0046d9b0 löscht ihn).
+GRUNTZ_TEST_DATA(tool_attack_no_chase_after_hit) {
+    Duel d(game_dir, "GAUNTLETZ");
+    const long long hit = d.first_hit();
+    d.m.game.set_local_team(1);  // der Gegner geht weg
+    d.m.order(d.foe, 12, 4);
+    d.m.game.set_local_team(0);
+    d.m.run(8000);
+    check(hit >= 0 && d.m.info(d.foe).tile == (TilePos{12, 4}) && d.m.info(d.me).tile == (TilePos{4, 4}),
+          "Gegner weg, der Angreifer bleibt stehen (" + num(d.m.info(d.me).tile.x) + ")");
+}
