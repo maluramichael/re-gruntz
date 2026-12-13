@@ -1117,6 +1117,12 @@ std::vector<std::pair<std::string, bool>> repair_edits(const Game& game, const s
         for (int ms : {0, 500, 2000, 5000}) out.emplace_back("wait " + std::to_string(ms), true);
     }
     const std::vector<GruntInfo> all = game.grunts();
+    if (failed.rfind("drop ", 0) == 0)  // der Ofen hat zu wenig Glibber: noch Pfützen aufsaugen
+        for (const GruntInfo& g : all)
+            if (!enemy(g) && g.alive && g.tool == "GOOBER")
+                for (const TilePos& p : game.puddles())
+                    out.emplace_back("use " + std::to_string(g.id) + " " + std::to_string(p.x) + " " + std::to_string(p.y),
+                                     false);
     std::istringstream in(line);
     std::string verb, rest;
     int self = -1;
@@ -1179,7 +1185,12 @@ int trace(GameHost& h, const std::string& route_file) {
         for (const GruntInfo& g : h.g.grunts())
             if (!enemy(g) && g.alive)
                 std::printf("%d:%d,%d:%s:%s:%d ", g.id, g.tile.x, g.tile.y, g.tool.c_str(), g.toy.c_str(), g.health);
-        std::printf("\t%s [tot:%s]\n", (ok ? line : "FEHLER " + line + ": " + r.error()).c_str(), h.deaths.c_str());
+        int ovens = 0;
+        for (int i = 0; i < Game::kOvens; ++i) ovens += h.g.oven(i);
+        std::string pud;
+        for (const TilePos& p : h.g.puddles()) pud += " " + std::to_string(p.x) + "," + std::to_string(p.y);
+        std::printf("\t%s [tot:%s]\t%d/%d\t%s\n", (ok ? line : "FEHLER " + line + ": " + r.error()).c_str(),
+                    h.deaths.c_str(), ovens, h.g.goo(), pud.c_str());
         if (!ok) break;
     }
     return 0;
@@ -1202,11 +1213,16 @@ int repair(GameHost& h, const std::string& route_file, const std::string& out_fi
     std::set<uint64_t> seen{start->state};
     const auto until = std::chrono::steady_clock::now() + std::chrono::seconds(seconds);
     long long best = start->score;
-    size_t runs = 0;
+    size_t runs = 0, turn = 0;
     std::shared_ptr<Fix> done = start->won ? start : nullptr;
     while (!done && !open.empty() && std::chrono::steady_clock::now() < until) {
-        const std::shared_ptr<Fix> node = open.rbegin()->second;
-        open.erase(std::prev(open.end()));
+        // Abwechselnd der Weg nah am alten Lauf und der, der am weitesten kommt.
+        auto pick = std::prev(open.end());
+        if (++turn % 2 == 0)
+            for (auto it = open.begin(); it != open.end(); ++it)
+                if (it->second->fail - it->second->added > pick->second->fail - pick->second->added) pick = it;
+        const std::shared_ptr<Fix> node = pick->second;
+        open.erase(pick);
         // Die Nummer des Grunts, an dem es hing.
         int who = -1;
         if (node->fail < node->lines.size()) {
@@ -1217,6 +1233,14 @@ int repair(GameHost& h, const std::string& route_file, const std::string& out_fi
             who = std::atoi(arg.c_str());
         }
         // Ist der Grunt schon früher gefallen, liegt die Ursache dort: Fenster an die Todeszeile setzen.
+        if (who >= 0 && (node->lines[std::min(node->fail, node->lines.size() - 1)].rfind("drop ", 0) == 0 ||
+                         node->why.find("Level ist zu Ende") != std::string::npos ||
+                         node->why.find("Level ist schon zu Ende") != std::string::npos)) {
+            who = -1;
+            for (size_t i = node->own.size(); i-- > 1 && who < 0;)
+                for (int bit = 0; bit < 64; ++bit)
+                    if ((node->own[i - 1] >> bit & 1) && !(node->own[i] >> bit & 1)) who = bit;
+        }
         size_t died = node->own.size();
         if (who >= 0)
             while (died > 0 && !(node->own[died - 1] >> (who % 64) & 1)) --died;
@@ -1241,12 +1265,15 @@ int repair(GameHost& h, const std::string& route_file, const std::string& out_fi
             std::string verb;
             int id = -1, x = -1, y = -1;
             words >> verb >> id >> x >> y;
-            if ((verb == "walk" || verb == "go") && (here || id == who)) {
+            const bool act = verb == "use" || verb == "toy";
+            if ((verb == "walk" || verb == "go" || act) && (here || id == who)) {
                 h.g.restore(node->before.back().second);
-                const std::vector<TilePos> path = h.g.find_path(id, TilePos{x, y});
+                std::vector<TilePos> path = h.g.find_path(id, TilePos{x, y}, act);
+                if (act && !path.empty()) path.pop_back();  // bis neben das Ziel, dann die Zeile selbst
                 std::vector<std::string> steps;
                 int budget = 1500;
                 if (!path.empty() && path.size() < 40 && cross_from(h, r, id, path, 0, steps, budget) && !steps.empty()) {
+                    if (act) steps.push_back(node->lines[at]);
                     auto child = std::make_shared<Fix>();
                     child->lines = node->lines;
                     child->orig = node->orig;
@@ -1265,6 +1292,62 @@ int repair(GameHost& h, const std::string& route_file, const std::string& out_fi
                     else if (seen.insert(child->state).second)
                         open.emplace(child->score, std::move(child));
                 }
+            }
+        }
+        // Kein Grunt im Ofen: vor dem "drop" so viele Pfützen aufsaugen, bis einer fertig ist, als ein Manöver.
+        if (node->fail < node->lines.size() && node->lines[node->fail].rfind("drop ", 0) == 0 && !node->before.empty() &&
+            node->before.back().first == node->fail) {
+            h.g.restore(node->before.back().second);
+            std::vector<std::string> steps;
+            const auto ready = [&] {
+                for (int i = 0; i < Game::kOvens; ++i)
+                    if (h.g.oven(i)) return true;
+                return false;
+            };
+            for (int tries = 0; tries < 12 && !ready() && h.game(); ++tries) {
+                bool sucked = false;
+                for (const GruntInfo& g : h.g.grunts()) {
+                    if (enemy(g) || !g.alive || g.tool != "GOOBER") continue;
+                    std::vector<TilePos> pud = h.g.puddles();
+                    std::sort(pud.begin(), pud.end(), [&](TilePos a, TilePos b) {
+                        return std::max(std::abs(a.x - g.tile.x), std::abs(a.y - g.tile.y)) <
+                               std::max(std::abs(b.x - g.tile.x), std::abs(b.y - g.tile.y));
+                    });
+                    for (const TilePos& p : pud) {
+                        const auto here = h.g.snapshot();
+                        const std::string use =
+                            "use " + std::to_string(g.id) + " " + std::to_string(p.x) + " " + std::to_string(p.y);
+                        if (r.run(use)) {
+                            steps.push_back(use);
+                            sucked = true;
+                            break;
+                        }
+                        h.g.restore(here);
+                    }
+                    if (sucked) break;
+                }
+                if (!sucked) break;
+            }
+            if (!steps.empty()) {
+                steps.push_back("wait 8000");
+                steps.push_back(node->lines[node->fail]);
+                auto child = std::make_shared<Fix>();
+                child->lines = node->lines;
+                child->orig = node->orig;
+                child->same = node->same;
+                child->deleted = node->deleted;
+                const size_t k = node->fail, extra = steps.size() - 1;
+                child->lines.erase(child->lines.begin() + k);
+                child->lines.insert(child->lines.begin() + k, steps.begin(), steps.end());
+                child->orig.insert(child->orig.begin() + k, extra, -1);
+                child->added = node->added + int(extra);
+                child->before = node->before;
+                repair_run(h, r, *child, k);
+                std::printf("Ofen in Zeile %zu (%zu Zeilen): %s\n", k + 1, steps.size(), child->why.c_str());
+                if (child->won)
+                    done = child;
+                else if (seen.insert(child->state).second)
+                    open.emplace(child->score, std::move(child));
             }
         }
         for (size_t n = node->before.size(); n-- > 0 && !done;) {
@@ -1293,7 +1376,7 @@ int repair(GameHost& h, const std::string& route_file, const std::string& out_fi
                     break;
                 }
                 // Gleiche Stände nur einmal, Rückschritte gar nicht.
-                if (child->score / 10000 < node->score / 10000 || !seen.insert(child->state).second) continue;
+                if ((child->fail - child->added < node->fail - node->added && child->same <= node->same) || !seen.insert(child->state).second) continue;
                 if (child->score > best) {
                     best = child->score;
                     std::printf("%zu Läufe: %s\n", runs, child->why.c_str());
