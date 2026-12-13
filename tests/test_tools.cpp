@@ -249,3 +249,24 @@ GRUNTZ_TEST_DATA(tool_timebomb) {
     check(ticks == 10, "Ticken: Start, 3 langsam, schnell, 5 schnell (" + num(ticks) + ")");
     check(death_of(m, foe) == "EXPLODE" && m.info(g).alive, "Gegner neben der Bombe explodiert, Leger ist weg");
 }
+
+// Tools | Warpstein: der Träger läuft mit seinem eigenen Takt (800 ms je Kachel, nicht die 600 ohne Werkzeug),
+// gesetzt wie aufgehoben (Karte 3554).
+GRUNTZ_TEST_DATA(tool_warpstone_rate) {
+    for (const bool picked : {false, true}) {
+        Mini m(game_dir, 16, 8);
+        m.grunt(2, 2, picked ? "" : "WARPSTONE");
+        if (picked) m.icon(3, 2, "GAME_INGAMEICONZ_TOOLZ_WARPSTONEZ1");
+        m.start();
+        const int32_t g = m.ready(2, 2);
+        if (picked) {
+            m.walk(g, 3, 2);
+            m.run(4000);
+        }
+        const TilePos from = m.info(g).tile;
+        m.order(g, from.x + 5, from.y, false);
+        const long long ms = m.run_until(9000, [&] { return m.info(g).tile.x == from.x + 5; });
+        check(m.info(g).tool.compare(0, 9, "WARPSTONE") == 0, "Werkzeug " + m.info(g).tool);
+        check(ms >= 3900, std::string(picked ? "aufgehoben" : "gesetzt") + ": 5 Kacheln in " + num(ms) + " ms");
+    }
+}

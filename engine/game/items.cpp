@@ -73,7 +73,7 @@ const ToyInfo* toy_info(const std::string& toy) {
 }
 
 const ToolInfo& tool_info(const std::string& tool) {
-    const std::string key = tool.compare(0, 10, "WARPSTONEZ") == 0 ? "WARPSTONEZ" : tool;
+    const std::string key = tool.compare(0, 9, "WARPSTONE") == 0 ? "WARPSTONEZ" : tool;  // gesetzt heißt er WARPSTONE
     for (const ToolInfo& t : kToolInfos)
         if (key == t.name) return t;
     return kToolInfos[0];
