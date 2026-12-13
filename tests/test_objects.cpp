@@ -370,3 +370,20 @@ GRUNTZ_TEST_DATA(feature_arrow_push_squashes) {
     check(dead >= 0 && m.info(pushed).alive && m.game.grunt_at(TilePos{5, 4}) == pushed,
           "der Geschobene steht auf der Kachel, der andere ist zerquetscht (" + num(dead) + " ms)");
 }
+
+// Karte 3974: ist die Zielkachel des erzwungenen Schritts selbst ein Pfeil, teilen sich beide die Kachel
+// (Gruntz.exe FUN_0044c040, Merkmal 0x80). Der Pfeil am Kartenrand schiebt nicht, dort bleibt der erste stehen.
+GRUNTZ_TEST_DATA(feature_arrow_onto_arrow_shares) {
+    Mini m(game_dir);
+    m.set(0, 4, "ARROW_L");
+    m.set(1, 4, "ARROW_L");
+    m.grunt(0, 4);
+    m.grunt(2, 4);
+    m.start();
+    const int32_t under = m.ready(0, 4), pushed = m.ready(2, 4);
+    m.order(pushed, 1, 4);
+    m.run(5000);
+    check(m.info(under).alive && m.info(pushed).alive && m.info(pushed).tile == (TilePos{0, 4}) &&
+              m.info(under).tile == (TilePos{0, 4}),
+          "beide leben auf der Pfeilkachel");
+}

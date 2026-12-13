@@ -873,19 +873,22 @@ struct Game::Impl {
             if (s.tile == g.tile) release_switch(s);
         if (valid(g.tile) && occ[size_t(index(g.tile))] == g.id) occ[size_t(index(g.tile))] = 0;
     }
-    void enter_tile(Grunt& g, TilePos to) {
+    void enter_tile(Grunt& g, TilePos to, bool share = false) {
         if (Grunt* other = grunt_on(to))
-            if (other->id != g.id) squash(*other);
+            if (other->id != g.id && !share) squash(*other);
         occ[size_t(index(to))] = g.id;
     }
     // Dizgruntled MoveController.move: nur Nachbarkacheln, keine Prüfung der Kachel (Pfeile schieben auch in Wände).
-    bool move(Grunt& g, TilePos to) {
+    bool move(Grunt& g, TilePos to, bool forced = false) {
         const int dist = chebyshev(g.tile, to);
         if (g.exiting || !valid(to) || !(dist == 1 || (dist == 2 && g.tool == "SPRING"))) return false;
         face(g, to);
         exit_tile(g);
         if (!g.alive()) return true;  // Loslassen eines Schalters hat die eigene Kachel umgeschaltet (z. B. Brücke)
-        enter_tile(g, to);
+        // Erzwungener Schritt auf Pfeil oder Kreuzung: beide teilen sich die Kachel, gequetscht wird erst am Ende der
+        // Kette (Gruntz.exe FUN_0044c040, Kachelmerkmal 0x80).
+        Facing f;
+        enter_tile(g, to, forced && (TileRules::is_intersection(tile_at(to)) || TileRules::arrow_direction(tile_at(to), f)));
         const bool continuing = g.action == GruntAction::Walk;
         g.moving = true;
         g.sliding = false;
@@ -1274,7 +1277,7 @@ struct Game::Impl {
             // Anders als ein Pfeil drückt die Kreuzung niemanden in eine Wand (vermutet).
             if (cross && (!valid(to) || has(to, kTraitSolid | kTraitNogo))) return false;
             g.walking = false;
-            if (valid(to)) return move(g, to);
+            if (valid(to)) return move(g, to, true);
         }
         return false;
     }
