@@ -203,3 +203,22 @@ Prüfung `tool_projectiles_drawn` in `tests/test_ranged.cpp`.
 - Belegt an den Spieldaten: je Werkzeug `GRUNTZ/IMAGEZ/<WERKZEUG>GRUNT/PROJECTILE/OBJECT` und `SHADOW` mit `PROJECTILE1.ANI`. Stein, Gun Hat, Nerfgun und Schweißgerät haben `PROJECTILE1` bis `5` (mit steigender Nummer wird das Geschoss größer und der Schatten kleiner), dazu `PROJECTILEIMPACT` und `PROJECTILEFALL`. Die Schatten sind Lichtbilder (Farbindex = Deckkraft), nur der des Schweißgeräts hat eine eigene Palette.
 - Vermutet: die Nummern 1 bis 5 sind Höhenstufen über den Flug, Bogenhöhe 60 Pixel und Bumerang 10 Pixel über seinem Schatten (Dizgruntled `views/ProjectileView.ts`, dort ohne Stufen), `PROJECTILEFALL` beim Einschlag ohne Treffer in Wasser, Loch oder Todeskachel.
 - Der Einschlag liegt über den Gruntz. Der Bumerang pfeift während des Flugs im Takt seiner ANI (Ereignis im ersten Bild).
+
+## Easy Mode
+
+Schalter des Originals (Registry "Easy Mode", Feld `+0x118` des Spielverwalters, ab Werk 0, Konstruktor `0x482f50`). Wirkt nur in Questz (`+0x134 == 1`). Bei uns `Game::set_easy` vor `load`, Test `tests/test_easy.cpp`. Belegt durch Lesen der Exe, nicht am laufenden Original gemessen.
+
+| Wirkung | Fundstelle in `Gruntz.exe` |
+|---|---|
+| Stacheln halber Schaden | `FUN_0045d0e0` |
+| Kampfschaden an eigenen Gruntz halbiert: `h = d / 2`, dann `h + h % 5` (von 100). Bei uns auf der 20er-Skala aufgerundet, 1, 3, 5 geben 1, 2, 3 statt 0,8, 1,8, 2,8 | `FUN_00459670` |
+| Keine Geheimbuchstaben W, A, R, P | `FUN_00495a30` |
+| Geheimteleporter bleibt aus | `FUN_00441db0` |
+| Rollkugeln 1000 ms je Kachel langsamer (außer `smarts == 1`), töten weiter | `FUN_004af810` |
+| `StaticHazard` zündet nicht | `FUN_004fc1e0` |
+| Flieger (`ObjectDropper`) werfen nichts ab | `FUN_004c6310` |
+| Küchenschleim, Scheinwerfer, Regenwolke, UFO töten nicht | `FUN_004b2c90`, `FUN_004b43e0` |
+| Stoppuhr zählt doppelt | `FUN_0044dc20` |
+| Bröckelnde Brücken (`CRUMBLE`, `DCRUMBLE`) sind feste Brücken | `FUN_00481010` |
+
+Ohne Wirkung in den Leveln 1 bis 32 und deshalb nicht gebaut: Filter der `InGameText` nach Lebenspunkten (`FUN_00499030`, alle haben 0), doppeltes Zeitlimit (`FUN_004d2e00`, kein Level setzt eines), `PathHazard` (`FUN_004b4010`, keine Objekte).

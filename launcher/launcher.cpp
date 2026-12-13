@@ -61,6 +61,7 @@ struct PageItem {
 const wchar_t* const kTabNames[] = {L"Game", L"Graphics", L"Developer", L"Network", L"Autopilot"};
 const PageItem kPages[] = {
     {IDC_SKIPINTRO, 0},
+    {IDC_EASY, 0},
     {IDC_L_SOUNDVOL, 0},
     {IDC_SOUNDVOL, 0},
     {IDC_L_MUSICVOL, 0},
@@ -250,6 +251,7 @@ GameOptions dialog_options(HWND dlg) {
     GameOptions o;
     if (!background_mode()) read_game_options(options_ini(), o);
     o.skip_intro = checked(dlg, IDC_SKIPINTRO);
+    o.easy_mode = checked(dlg, IDC_EASY);
     for (const LauncherOptionList& list : launcher_option_lists()) {
         const LRESULT i = SendDlgItemMessageW(dlg, list.control, CB_GETCURSEL, 0, 0);
         if (i >= 0 && i < list.count) list.value(o) = list.first + int(i);
@@ -368,6 +370,7 @@ void show_page(HWND dlg, int page) {
 
 void fill_game(HWND dlg, GameOptions opts) {
     check_box(dlg, IDC_SKIPINTRO, opts.skip_intro);
+    check_box(dlg, IDC_EASY, opts.easy_mode);
     for (const LauncherOptionList& list : launcher_option_lists()) {
         const std::string key = list.key;
         for (int i = 0; i < list.count; ++i) {

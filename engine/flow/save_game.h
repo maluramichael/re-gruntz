@@ -7,6 +7,7 @@
 //   level <pfad>
 //   time <ms>
 //   camera <x> <y>
+//   easy 1                                nur im Easy Mode
 //   <ms> <art> <a> <b> <c> <d> <add>     je Befehl, art ist der Buchstabe aus GameCommand::Kind
 #include <cstdint>
 #include <string>
@@ -20,6 +21,7 @@ struct SaveGame {
     std::string level_path;
     uint32_t time_ms = 0;
     int cam_x = 0, cam_y = 0;
+    bool easy = false;  // Level lief im Easy Mode: so muss es auch nachgespielt werden
     std::vector<GameCommand> commands;
 };
 

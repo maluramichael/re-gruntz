@@ -49,6 +49,8 @@ void read_game_options(const std::string& path, GameOptions& o) {
             o.battle_max_gruntz = v;
         else if (key == "skip_intro")
             o.skip_intro = v != 0;
+        else if (key == "easy_mode")
+            o.easy_mode = v != 0;
         else if (key == "menu_key")
             o.menu_key = v;
     }
@@ -70,7 +72,8 @@ bool write_game_options(const std::string& path, const GameOptions& o) {
         << "# Logo und Intro beim Start ueberspringen (1) oder wie im Original zeigen (0)\n"
         << "skip_intro = " << (o.skip_intro ? 1 : 0) << "\n"
         << "# Taste des internen Menüs im Spiel: Nummer der F-Taste, 1 bis 12\n"
-        << "menu_key = " << o.menu_key << "\n";
+        << "menu_key = " << o.menu_key << "\n"
+        << "easy_mode = " << (o.easy_mode ? 1 : 0) << "\n";
     return bool(out);
 }
 

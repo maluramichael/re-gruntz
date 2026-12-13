@@ -612,6 +612,7 @@ struct Game::Impl {
     // Grunt-Maschine je Team (TeamController): Megaphon-Gegenstände in Reihenfolge, 3 Reihen zu 4 Plätzen
     // (Werkzeuge, Spielzeuge, Rest).
     std::multimap<int32_t, std::string> megaphone_items;
+    bool easy = false;  // Easy Mode (Gruntz.exe +0x118 in Questz)
     bool warpstone_lost = false;
     std::string slots[4][12];
     uint32_t slot_time[4][12] =
@@ -1384,7 +1385,7 @@ struct Game::Impl {
         g.hurting = true;
         // Gruntz.exe FUN_0045D0E0: auch Unverwundbare verschonen die Stacheln.
         const bool can_hurt = g.tool != "GRAVITYBOOTZ" && g.tool != "WINGZ" && g.powerup != "INVULNERABILITY";
-        if (can_hurt) g.health = std::max(0, g.health - kSpikesDamage);
+        if (can_hurt) g.health = std::max(0, g.health - (easy ? kSpikesDamage / 2 : kSpikesDamage));
         if (g.health == 0) {
             g.hurting = false;
             goo(g);
@@ -1816,7 +1817,7 @@ struct Game::Impl {
                     g.toy = it.toy;
                     g.spell = it.spell;
                 } else if (it.item == "STOPWATCH") {
-                    add_time(kStopwatchMs);
+                    add_time(easy ? 2 * kStopwatchMs : kStopwatchMs);  // FUN_0044DC20
                 } else if (it.item == "MEGAPHONEZ" && human(g.team)) {
                     schedule(kMegaphoneDelay, Task{TaskKind::Megaphone, g.team, 0, {}, 0});
                 } else if (it.item == "HEALTH1")
@@ -2363,7 +2364,7 @@ struct Game::Impl {
         object_changes.push_back(c);
         bool found = false;
         for (Grunt& g : grunts) {
-            if (!g.alive()) continue;
+            if (!g.alive() || easy) continue;
             int32_t x, y;
             position(g, x, y);
             if (std::hypot(double(x - sx), double(y - sy)) <= 16) {
@@ -2438,7 +2439,7 @@ struct Game::Impl {
                 move_visual(m.light[k], lx[k], ly[k]);
             }
         for (Grunt& g : grunts) {
-            if (!g.alive()) continue;
+            if (!g.alive() || easy) continue;
             int32_t gx, gy;
             position(g, gx, gy);
             if (m.ufo) {
@@ -2497,7 +2498,7 @@ struct Game::Impl {
             if (!g.alive() || chebyshev(g.occupied(), s.at) > 1) continue;
             int32_t gx, gy;
             position(g, gx, gy);
-            if (std::hypot(gx - x, gy - y) <= 10) melt(g);  // KILL_DISTANCE
+            if (!easy && std::hypot(gx - x, gy - y) <= 10) melt(g);  // KILL_DISTANCE
         }
     }
 
@@ -2581,7 +2582,7 @@ struct Game::Impl {
             if (!p.hit)
                 move_visual(p.visual, p.x,
                             p.y - kDropHeight * (1.0 - std::min(1.0, double(now - p.start) / kDropFall)));
-        if (d.cooldown > now) return;
+        if (d.cooldown > now || easy) return;  // Easy Mode: die Flieger werfen nichts ab (FUN_004C6310)
         for (Grunt& g : grunts) {
             if (!g.alive() || !human(g.team)) continue;
             int32_t gx, gy;
@@ -3279,6 +3280,9 @@ struct Game::Impl {
             set_death(e, "SHATTER");
             return;
         }
+        // Gruntz.exe FUN_00459670: h = d / 2, dann h + h % 5 auf 100 Lebenspunkten.
+        // ponytail: auf unserer 20er-Skala aufgerundet (1, 3, 5 geben 1, 2, 3 statt 0,8, 1,8, 2,8).
+        if (easy && human(e.team)) damage = (damage + 1) / 2;
         e.health = std::max(0, e.health - damage);
         if (e.health == 0) {
             if (battle) {
@@ -4103,6 +4107,7 @@ struct Game::Impl {
     void load(const GameData& data, const WwdLevel& level, int quest_level, uint32_t lead_ms) {
         build_asset_index(data);
         battle = level.name.find("Battlez") != std::string::npos;
+        easy = easy && !battle;
         rules = std::make_shared<const TileRules>(level_area_number(level));
         const WwdPlane& plane = level.main_plane();
         if (plane.tile_width != kTileSize || plane.tile_height != kTileSize)
@@ -4229,6 +4234,7 @@ struct Game::Impl {
                     b.dy = dy;
                     b.dir = dir.empty() ? "EAST" : dir;
                     b.rate = o.speed > 0 ? o.speed : 1000;
+                    if (easy && o.smarts != 1) b.rate += 1000;
                     balls.push_back(b);
                 } else {
                     DropperObj d;
@@ -4305,7 +4311,7 @@ struct Game::Impl {
             } else if (logic == "SecretLevelTrigger") {
                 secret_levels.push_back(
                     SecretLevelObj{p, tool_from_index(o.powerup), o.damage ? pickup_item(o.damage) : ""});
-            } else if (logic == "SecretTeleporterTrigger") {
+            } else if (logic == "SecretTeleporterTrigger" && !easy) {
                 // buildLogic.ts: Eingang (score, points), Ausgang (powerup, damage), Ziel (speedX, speedY), Dauer
                 // speed.
                 WormholeTriggerObj t;
@@ -4390,6 +4396,10 @@ struct Game::Impl {
             const std::string& type = rules->type_name(tile_at(b.tile));
             if (starts_with(type, "BRICKZ_")) b.value = type.substr(7);
         }
+        // Easy Mode: keine Geheimbuchstaben (FUN_00495A30).
+        if (easy)
+            for (ItemObj& it : items)
+                if (it.item.size() == 7 && starts_with(it.item, "SECRET")) remove_item(it);
         // Secretz des Levels. Ein geheimer Schalter kann verdeckt liegen: dann trägt seine Kachel das Merkmal noch
         // nicht, aber ein TileSecretTrigger nennt ihn.
         has_secret_teleporter = !wormhole_triggers.empty();
@@ -4421,7 +4431,7 @@ struct Game::Impl {
             trigger_loop(i, elapsed);
         }
         // Fallen und Scheinwerfer starten (StaticHazardController.init, SpotLightController.init).
-        for (size_t i = 0; i < hazards.size(); ++i) hazard_start(i, lead);
+        for (size_t i = 0; i < hazards.size() && !easy; ++i) hazard_start(i, lead);
         for (size_t i = 0; i < spots.size(); ++i) {
             int32_t x, y;
             spot_position(spots[i], 0, x, y);
@@ -4478,6 +4488,10 @@ struct Game::Impl {
             }
         }
         tile_changes.clear();
+        // Easy Mode: bröckelnde Brücken (261, 262) werden fest (FUN_00481010). Nach dem Leeren, das Bild braucht sie.
+        for (size_t i = 0; easy && i < tiles.size(); ++i)
+            if (tiles[i] == 261 || tiles[i] == 262)
+                set_tile(TilePos{int(i) % w, int(i) / w}, tiles[i] == 261 ? 257 : 259);
     }
 };
 
@@ -4496,8 +4510,11 @@ void Game::restore(const std::shared_ptr<const Impl>& s) {
 }
 Game::~Game() = default;
 
+bool Game::easy() const { return impl_->easy; }
+
 void Game::load(const GameData& data, const WwdLevel& level, int quest_level, uint32_t lead_ms) {
     impl_ = std::make_unique<Impl>();
+    impl_->easy = easy_;
     impl_->load(data, level, quest_level, lead_ms);
 }
 

@@ -131,7 +131,7 @@ public:
     static constexpr int kLostDelayMs = 2000;
 
 private:
-    void enter_level(const std::string& level_path);
+    void enter_level(const std::string& level_path, int easy = -1);  // easy -1: aus den Optionen
     void leave_level(bool booty);
     void update_music();
     // Ein Schritt des Frontends samt Tönen und geänderten Optionen (Menü, oder Optionz und Hilfe über dem Level).

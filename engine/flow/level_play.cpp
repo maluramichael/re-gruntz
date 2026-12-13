@@ -80,7 +80,7 @@ float ambient_rect_volume(float base, const WwdRect& rect, int mid_x, int mid_y)
 }
 
 LevelPlay::LevelPlay(const GameData& data, const std::string& level_path, int view_w, int view_h, SoundSink* sink,
-                     bool side_bar, const Game::BattleSetup* battle, int local_team)
+                     bool side_bar, const Game::BattleSetup* battle, int local_team, bool easy)
     : data_(data),
       path_(level_path),
       level_(load_level(data, level_path)),
@@ -97,6 +97,7 @@ LevelPlay::LevelPlay(const GameData& data, const std::string& level_path, int vi
     // Nummer des Questz-Levels aus dem Archivpfad ("AREAn/WORLDZ/LEVELk.WWD"), für das Warpstein-Teil.
     const size_t number_at = path_.rfind("LEVEL");
     const bool quest = data.find(level_path) && number_at != std::string::npos;
+    game_.set_easy(easy);
     game_.load(data, level_, quest ? std::atoi(path_.c_str() + number_at + 5) : 0, Game::kLoadingLeadMs);
     game_.set_local_team(local_team);
     if (game_.is_battle())
@@ -554,6 +555,7 @@ SaveGame LevelPlay::save_state() const {
     s.time_ms = game_.time_ms();
     s.cam_x = cam_x();
     s.cam_y = cam_y();
+    s.easy = game_.easy();
     s.commands = game_.commands();
     return s;
 }

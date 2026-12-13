@@ -26,6 +26,7 @@ std::vector<re::menu::Entry> entries() {
         {"scroll", "Controls", Kind::Number, nullptr, nullptr, 3, 1, GameOptions::kScrollLevels, 1},
         {"menu_key", "Controls", Kind::Number, nullptr, nullptr, 10, 1, 12, 1},
         {"skip_intro", "Game", Kind::Toggle, nullptr, nullptr, 1},
+        {"easy_mode", "Game", Kind::Toggle, nullptr, nullptr, 0},
         {"opponent1", "Game", Kind::Choice, nullptr, nullptr, 2, 0, 3, 1, kOpponents},
         {"opponent2", "Game", Kind::Choice, nullptr, nullptr, 2, 0, 3, 1, kOpponents},
         {"opponent3", "Game", Kind::Choice, nullptr, nullptr, 2, 0, 3, 1, kOpponents},
@@ -50,6 +51,7 @@ constexpr Label kLabels[] = {
     {"scroll", "Scroll speed"},
     {"menu_key", "Menu key (F key)"},
     {"skip_intro", "Skip logo and intro"},
+    {"easy_mode", "Easy mode (next level)"},
     {"opponent1", "Opponent 1"},
     {"opponent2", "Opponent 2"},
     {"opponent3", "Opponent 3"},
@@ -147,6 +149,7 @@ void InternalMenu::load_from(const GameOptions& o) {
     menu_.set("scroll", o.scroll);
     menu_.set("menu_key", o.menu_key);
     menu_.set("skip_intro", o.skip_intro ? 1 : 0);
+    menu_.set("easy_mode", o.easy_mode ? 1 : 0);
     menu_.set("opponent1", o.battle_opponent[0]);
     menu_.set("opponent2", o.battle_opponent[1]);
     menu_.set("opponent3", o.battle_opponent[2]);
@@ -160,6 +163,7 @@ GameOptions InternalMenu::store_into(GameOptions o) const {
     o.scroll = menu_.value("scroll");
     o.menu_key = menu_.value("menu_key");
     o.skip_intro = menu_.value("skip_intro") != 0;
+    o.easy_mode = menu_.value("easy_mode") != 0;
     o.battle_opponent[0] = menu_.value("opponent1");
     o.battle_opponent[1] = menu_.value("opponent2");
     o.battle_opponent[2] = menu_.value("opponent3");

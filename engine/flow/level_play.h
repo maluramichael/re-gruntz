@@ -59,7 +59,7 @@ public:
     // side_bar: Seitenleiste rechts und eigener Mauszeiger (Karte 3263); das Spielfeld ist dann 160 Pixel schmaler.
     // local_team: das Team, das hier spielt und angezeigt wird (Netzspiel, sonst 0).
     LevelPlay(const GameData& data, const std::string& level_path, int view_w, int view_h, SoundSink* sink,
-              bool side_bar = false, const Game::BattleSetup* battle = nullptr, int local_team = 0);
+              bool side_bar = false, const Game::BattleSetup* battle = nullptr, int local_team = 0, bool easy = false);
     ~LevelPlay();
     LevelPlay(const LevelPlay&) = delete;
     LevelPlay& operator=(const LevelPlay&) = delete;

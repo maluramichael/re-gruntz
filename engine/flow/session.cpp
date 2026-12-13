@@ -113,7 +113,7 @@ bool Session::load_game_from(const std::string& path) {
     if (match_) return false;  // im Netzspiel wird nicht geladen
     SaveGame s;
     if (!read_save_game(path, s)) return false;
-    enter_level(s.level_path);
+    enter_level(s.level_path, s.easy ? 1 : 0);
     if (!level_) return false;
     level_->restore_from(s);
     set_paused(false);
@@ -316,7 +316,7 @@ void Session::level_completed() {
     log_line("Spielstand: Level 1 bis %d frei (%s)", frontend_.unlocked(), progress_path_.c_str());
 }
 
-void Session::enter_level(const std::string& level_path) {
+void Session::enter_level(const std::string& level_path, int easy) {
     try {
         level_.reset();
         if (sink_) sink_->stop_all();
@@ -329,7 +329,7 @@ void Session::enter_level(const std::string& level_path) {
             setup.difficulty[i + 1] = opt.battle_opponent[i] > 0 ? opt.battle_opponent[i] - 1 : 1;
         }
         for (int& m : setup.max_gruntz) m = opt.battle_max_gruntz;
-        level_ = std::make_unique<LevelPlay>(data_, level_path, width_, height_, sink_, side_bar_, &setup);
+        level_ = std::make_unique<LevelPlay>(data_, level_path, width_, height_, sink_, side_bar_, &setup, 0, easy < 0 ? opt.easy_mode : easy != 0);
         level_->set_scroll_speed(frontend_.options().scroll_speed());
         if (bar_left_) level_->set_bar_pos(SideBar::Pos::Left);
         ++levels_started_;

@@ -12,6 +12,7 @@ bool write_save_game(const std::string& path, const SaveGame& s) {
         << "level " << s.level_path << "\n"
         << "time " << s.time_ms << "\n"
         << "camera " << s.cam_x << " " << s.cam_y << "\n";
+    if (s.easy) out << "easy 1\n";
     for (const GameCommand& c : s.commands)
         out << c.time_ms << " " << char(c.kind) << " " << c.a << " " << c.b << " " << c.c << " " << c.d << " "
             << (c.add ? 1 : 0) << "\n";
@@ -36,6 +37,8 @@ bool read_save_game(const std::string& path, SaveGame& s) {
             ls >> s.time_ms;
         else if (key == "camera")
             ls >> s.cam_x >> s.cam_y;
+        else if (key == "easy")
+            ls >> s.easy;
         else if (!key.empty()) {
             GameCommand c;
             char kind = 0;

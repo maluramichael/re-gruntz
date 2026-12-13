@@ -148,6 +148,9 @@ public:
     // Questz-Levels (1 bis 32, bestimmt das Warpstein-Teil), 0 = keine. lead_ms: so lange liefen selbstlaufende
     // Brücken und Fallen schon, wenn die Levelzeit bei 0 beginnt (in Battlez ohne Wirkung).
     void load(const GameData& data, const WwdLevel& level, int quest_level = 0, uint32_t lead_ms = 0);
+    // Easy Mode des Originals (Gruntz.exe, Registry "Easy Mode", ab Werk aus). Gilt ab dem nächsten load, nie in Battlez.
+    void set_easy(bool easy) { easy_ = easy; }
+    bool easy() const;  // das geladene Level läuft im Easy Mode
 
     // Mehrspieler (Karte 3440, docs/module-netz.md). Das lokale Team ist reine Anzeige: Auswahl, Öfen, Maschine,
     // Zeiger, Farben unter dem Fluch und Sieg oder Niederlage in state() gelten für dieses Team. Am Spielablauf ändert
@@ -337,6 +340,7 @@ private:
     std::unique_ptr<Impl> impl_;
     CommandSink sink_;
     int local_team_ = 0;
+    bool easy_ = false;
     bool applying_ = false;  // apply läuft: Team aus dem Befehl, nie an die Senke
 };
 

@@ -145,7 +145,7 @@ Tests `feature_menu_options`, `feature_menu_custom_levels` (`tests/test_menu_opt
 
 ## Offene Punkte
 
-- Battlez: siehe docs/module-battlez.md (Kartenliste, Setup, Statz-Seite). Optionen ohne "High Detail", "Easy Mode" (Wirkung nicht belegt) und Videoauflösung (die steht beim Launcher bzw. in `gruntz.ini`). Mehr als 8 eigene Level werden nicht geblättert.
+- Battlez: siehe docs/module-battlez.md (Kartenliste, Setup, Statz-Seite). Optionen ohne "High Detail" und Videoauflösung (die steht beim Launcher bzw. in `gruntz.ini`). Mehr als 8 eigene Level werden nicht geblättert.
 - Bootybildschirm ohne Glitzern (`GLITTER1.ANI`) und ohne Weltstatistik nach der vierten Stufe.
 - Sind alle vier WARP-Buchstaben eines Gebiets da, gibt das Original nach der vierten Stufe Cheatcodes aus (`[BootyCheatz]` in ATTRIBUTEZ nennt je Gebiet drei Einträge). Die Engine hat keine Cheats und zeigt nur eine Meldung.
 - `STATEZ/BOOTY/SCREENZ/MULTI.PCX` und `CUSTOMLEVEL.PCX` werden noch nicht genutzt.

@@ -149,6 +149,7 @@ const std::vector<LauncherIniKey>& launcher_ini_keys() {
         {"gruntz.ini", "integer_scale", CONTROL_ID(IDC_INTEGER)},
         {"gruntz.ini", "borders", CONTROL_ID(IDC_BORDERS)},
         {"options.ini", "skip_intro", CONTROL_ID(IDC_SKIPINTRO)},
+        {"options.ini", "easy_mode", CONTROL_ID(IDC_EASY)},
         {"options.ini", "sound_volume", CONTROL_ID(IDC_SOUNDVOL)},
         {"options.ini", "voice_volume", CONTROL_ID(IDC_VOICEVOL)},
         {"options.ini", "music_volume", CONTROL_ID(IDC_MUSICVOL)},

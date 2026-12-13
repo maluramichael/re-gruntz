@@ -27,6 +27,9 @@ struct GameOptions {
     // Taste des internen Menüs: die Nummer der F-Taste (Karte 3797, Handbuch 37), Vorgabe F10, 1 bis 12.
     int menu_key = 10;
 
+    // Easy Mode des Originals (Registry "Easy Mode", ab Werk aus): nur Questz, gilt ab dem nächsten Levelstart.
+    bool easy_mode = false;
+
     float sound_volume() const { return sound / float(kSteps); }
     float voice_volume() const { return voice / float(kSteps); }
     float music_volume() const { return music / float(kSteps); }
@@ -38,7 +41,7 @@ struct GameOptions {
         return sound == o.sound && voice == o.voice && music == o.music && scroll == o.scroll &&
                battle_opponent[0] == o.battle_opponent[0] && battle_opponent[1] == o.battle_opponent[1] &&
                battle_opponent[2] == o.battle_opponent[2] && battle_max_gruntz == o.battle_max_gruntz &&
-               skip_intro == o.skip_intro && menu_key == o.menu_key;
+               skip_intro == o.skip_intro && menu_key == o.menu_key && easy_mode == o.easy_mode;
     }
 };
 

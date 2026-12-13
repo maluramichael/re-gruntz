@@ -748,8 +748,9 @@ namespace {
 // Zeilen der Optionsseite: Bezeichnung (wie im Dialog des Originals: "Sound Effectz", "Music", "Scroll Speed").
 const char* const kOptionLabels[4] = {"Sound Effectz", "Voicez", "Music", "Scroll Speed"};
 const char kSkipIntroLabel[] = "Skip Intro Movies";
+const char kEasyLabel[] = "Easy Mode";
 const char* const kOptionIds[4] = {"SOUND", "VOICE", "MUSIC", "SCROLL"};
-constexpr int kOptionTop = 140, kOptionStep = 50, kOptionLabelX = 90, kOptionMinusX = 380, kOptionValueX = 455,
+constexpr int kOptionTop = 140, kOptionStep = 45, kOptionLabelX = 90, kOptionMinusX = 380, kOptionValueX = 455,
               kOptionPlusX = 540;
 }  // namespace
 
@@ -771,11 +772,18 @@ void Frontend::layout_options() {
         b.r.x = kOptionValueX - b.r.w / 2;
         b.r.y = kOptionTop + 4 * kOptionStep;
     }
+    // Sechste Zeile: Easy Mode des Originals (Karte 3553).
+    add_text_button("EASY", options_.easy_mode ? "ON" : "OFF", true);
+    if (!buttons_.empty()) {
+        Button& b = buttons_.back();
+        b.r.x = kOptionValueX - b.r.w / 2;
+        b.r.y = kOptionTop + 5 * kOptionStep;
+    }
     add_button("BACK", true, std::string(kMenuImages) + "/SINGLEPLAYER/BACK");
     if (!buttons_.empty() && buttons_.back().id == "BACK") {
         Button& b = buttons_.back();
         b.r.x = (kScreenW - b.r.w) / 2;
-        b.r.y = kOptionTop + 5 * kOptionStep + 10;
+        b.r.y = kOptionTop + 6 * kOptionStep + 5;
     }
 }
 
@@ -790,6 +798,8 @@ void Frontend::draw_options(Surface& s, int ox, int oy) {
         font_medium_->draw_centered(s, ox + kOptionValueX, y, v, rgb(255, 216, 0), 2);
     }
     font_medium_->draw_shadowed(s, ox + kOptionLabelX, oy + kOptionTop + 4 * kOptionStep, kSkipIntroLabel,
+                                rgb(255, 255, 255));
+    font_medium_->draw_shadowed(s, ox + kOptionLabelX, oy + kOptionTop + 5 * kOptionStep, kEasyLabel,
                                 rgb(255, 255, 255));
 }
 
@@ -903,8 +913,9 @@ FrontendResult Frontend::click(const Button& b) {
             }
             break;
         case Page::Options: {
-            if (id == "SKIPINTRO") {
-                options_.skip_intro = !options_.skip_intro;
+            if (id == "SKIPINTRO" || id == "EASY") {
+                bool& on = id == "EASY" ? options_.easy_mode : options_.skip_intro;
+                on = !on;
                 options_changed_ = true;
                 layout_page();
                 break;
