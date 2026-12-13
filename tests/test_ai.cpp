@@ -111,6 +111,22 @@ GRUNTZ_TEST_DATA(ai_hitandrun) {
     check(again >= 0, "mit voller Ausdauer wieder da und zweiter Schlag");
 }
 
+// AI | Hit and run flieht nicht über Pfeile (Gruntz.exe: Gegnerwege sperren Pfeilkacheln, Maske 0x1C000D83).
+GRUNTZ_TEST_DATA(ai_hitandrun_arrows) {
+    AiLevel a(game_dir, HitAndRun, 2);
+    for (int y = 0; y < a.m.h; ++y)
+        if (y != 4) a.m.set(9, y, "ARROW_L");
+    a.start();
+    a.put_me(7, 4);
+    bool arrow = false;
+    a.m.run_until(8000, [&] {
+        const TilePos t = a.m.info(a.foe).tile;
+        arrow |= t.x == 9 && t.y != 4;
+        return false;
+    });
+    check(a.m.info(a.me).health < 20 && !arrow, "zugeschlagen und auf der Flucht keine Pfeilkachel betreten");
+}
+
 // AI | Defender: jagt nur, solange der Gegner höchstens Alarmweite + 2 vom Posten steht, und kehrt dann zurück.
 GRUNTZ_TEST_DATA(ai_defender) {
     AiLevel a(game_dir, Defender, 2);

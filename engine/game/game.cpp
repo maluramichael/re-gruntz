@@ -3427,7 +3427,8 @@ struct Game::Impl {
         g.follow_id = 0;
         g.flee_id = enemy_id;
     }
-    // GruntController.checkFlee: Nachbarkachel am weitesten vom Gegner, ohne Loch, Stacheln, Tod.
+    // GruntController.checkFlee: Nachbarkachel am weitesten vom Gegner, ohne Loch, Stacheln, Tod, Pfeil (die Exe plant
+    // Gegnerwege mit der Maske 0x1C000D83, sie sperrt Pfeile).
     // ponytail: ohne die zufällige Abwertung guter Kacheln (random > 5), Fluchtweg dadurch vorhersagbar.
     bool continue_flee(Grunt& g) {
         Grunt* e = find_grunt(g.flee_id);
@@ -3441,7 +3442,7 @@ struct Game::Impl {
         auto dist = [&](TilePos p) { return std::hypot(double(p.x - from.x), double(p.y - from.y)); };
         std::stable_sort(adj.begin(), adj.end(), [&](TilePos a, TilePos b) { return dist(a) > dist(b); });
         for (const TilePos& p : adj)
-            if (valid(p) && !has(p, kTraitHole | kTraitPain | kTraitDeath) && can_move_to(g, g.tile, p) && move(g, p))
+            if (valid(p) && !has(p, kTraitHole | kTraitPain | kTraitDeath | kTraitArrow) && can_move_to(g, g.tile, p) && move(g, p))
                 return true;
         return false;
     }
