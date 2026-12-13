@@ -40,8 +40,8 @@ GRUNTZ_TEST_DATA(tool_wingz_toy_refill) {
     m.start();
     const int32_t g = m.ready(1, 4);
     auto flight = [&] {
-        for (const GruntPose& p : m.game.poses()) return p.flight;
-        return -1;
+        const std::vector<GruntPose> poses = m.game.poses();
+        return poses.empty() ? -1 : poses.front().flight;
     };
     auto fly_to = [&](int x) {  // höchste Flugzeit, die unterwegs zu sehen ist, und die letzte
         std::pair<int, int> seen{-1, -1};
