@@ -1382,7 +1382,8 @@ struct Game::Impl {
     }
     void hurt(Grunt& g, int count) {
         g.hurting = true;
-        const bool can_hurt = g.tool != "GRAVITYBOOTZ" && g.tool != "WINGZ";
+        // Gruntz.exe FUN_0045D0E0: auch Unverwundbare verschonen die Stacheln.
+        const bool can_hurt = g.tool != "GRAVITYBOOTZ" && g.tool != "WINGZ" && g.powerup != "INVULNERABILITY";
         if (can_hurt) g.health = std::max(0, g.health - kSpikesDamage);
         if (g.health == 0) {
             g.hurting = false;

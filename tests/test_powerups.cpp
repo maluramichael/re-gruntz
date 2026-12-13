@@ -69,6 +69,17 @@ GRUNTZ_TEST_DATA(powerup_superspeed) {
     check(t >= 1780 && t <= 1820, "6 Kacheln in 1800 ms statt 3600 (" + num(t) + ")");
 }
 
+// Powerups | Invulnerability: auch Stacheln kosten nichts (Gruntz.exe FUN_0045D0E0, Zustand 0x38).
+GRUNTZ_TEST_DATA(powerup_invulnerability_spikes) {
+    PowerupLevel p(game_dir, "INVULNERABILITY");
+    p.m.set(5, 4, "SPIKEZ");
+    p.start();
+    p.m.walk(p.me, 5, 4);
+    p.m.run(3000);
+    check(p.m.info(p.me).health == 20 && p.m.info(p.me).tile == (TilePos{5, 4}),
+          "auf Stacheln: keine Schäden (" + num(p.m.info(p.me).health) + ")");
+}
+
 // Powerups | Invulnerability: Treffer kosten nichts (struckForDamage).
 GRUNTZ_TEST_DATA(powerup_invulnerability) {
     PowerupLevel p(game_dir, "INVULNERABILITY");
