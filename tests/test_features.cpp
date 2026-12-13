@@ -74,6 +74,24 @@ GRUNTZ_TEST_DATA(feature_step_switch) {
     check(m.type(8, 6) == "BRIDGE_LO", "zweiter Druck: Brücke wieder unten");
 }
 
+// Rules | A switch under an item is pressed after the pickup (Gruntz.exe FUN_0044DC20 ruft nach dem Aufheben die
+// Ankunft der Kachel auf, FUN_0046C000).
+GRUNTZ_TEST_DATA(feature_switch_under_item) {
+    Mini m(game_dir);
+    m.grunt(2, 2);
+    m.set(4, 2, "SWITCH_BSTEP");
+    m.add("TileTriggerSwitch", 4, 2);
+    m.icon(4, 2, "GAME_INGAMEICONZ_TOOLZ_GAUNTLETZ");
+    m.set(8, 6, "BRIDGE_LO");
+    m.trigger(8, 6, {Mini::link(4, 2)});
+    m.start();
+    const int32_t g = m.ready(2, 2);
+    m.walk(g, 4, 2);
+    m.run(2000);
+    check(m.type(4, 2) == "SWITCH_BSTEP_LO" && m.type(8, 6) == "BRIDGE",
+          "Schalter unter dem Gegenstand gedrückt (" + m.type(4, 2) + ", " + m.type(8, 6) + ")");
+}
+
 // Rules | Hold switches pop up when the Grunt on them dies (Spielhilfe "Green Hold Switchez": zurück, wenn der Grunt
 // nicht mehr darauf steht). In 11 Leveln startet ein Gegner auf einem gedrückten Halteschalter; Level 8 braucht den
 // Doppelpfeil, der erst nach seinem Tod nach Osten zeigt.
