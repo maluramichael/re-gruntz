@@ -138,8 +138,6 @@ const PageItem kPages[] = {
     {IDC_SHOWCASE_HOLD, 4},
     {IDC_L_SHOWCASE_RECORD, 4},
     {IDC_SHOWCASE_RECORD, 4},
-    {IDC_L_RECORD_SPEED, 4},
-    {IDC_RECORD_SPEED, 4},
     {IDC_L_SHOWCASE_HINT, 4},
 };
 

@@ -112,8 +112,13 @@ Options parse_options(int argc, char** argv) {
             o.showcase = true;
         else if (a == "-showcase-window" && has1)
             o.showcase_window = argv[++i];
-        else if (a == "-showcase-speed" && has1)
-            o.showcase_speed = parse_showcase_speed(argv[++i]);
+        else if (a == "-showcase-speed" && has1) {
+            // Ein Tempo für Fenster und Video (HANDBUCH.md Abschnitt 42): das Video nimmt auch Zahlen wie 6,5.
+            std::string v = argv[++i];
+            std::replace(v.begin(), v.end(), ',', '.');
+            o.showcase_speed = parse_showcase_speed(v.c_str());
+            o.record_speed = (std::max)(1.0, std::atof(v.c_str()));
+        }
         else if (a == "-showcase-sound")
             o.showcase_sound = true;
         else if (a == "-showcase-hold")
@@ -121,9 +126,7 @@ Options parse_options(int argc, char** argv) {
         else if (a == "-showcase-record" && has1) {
             o.showcase = true;
             o.record_path = argv[++i];
-        } else if (a == "-record-speed" && has1)
-            o.record_speed = (std::max)(1.0, std::atof(argv[++i]));
-        else if (a == "-skipintro")
+        } else if (a == "-skipintro")
             o.skip_intro = 1;
         else if (a == "-intro")
             o.skip_intro = 0;

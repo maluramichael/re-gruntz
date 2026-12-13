@@ -22,7 +22,7 @@ struct Options {
     double quit_after = 0;  // 0 = nie
     std::string shot_path;
     double shot_at = 3;
-    double record_speed = 1.0;  // -record-speed: Spielzeit je Videozeit, 1 = Originaltempo
+    double record_speed = 1.0;  // -showcase-speed: Spielzeit je Videozeit, 1 = Originaltempo
     std::string script;         // -script, siehe flow/script.h
     // Speed-Modus zum Prüfen (Karte 3447), im normalen Spiel alles aus.
     int speed = 1;               // -speed N: N Logikschritte je Bild

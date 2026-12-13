@@ -179,7 +179,6 @@ GRUNTZ_TEST(launcher_command_line_reaches_the_engine) {
         {"showcase-sound", L"1"},
         {"showcase-hold", L"1"},
         {"showcase-record", L"video.mp4"},
-        {"record-speed", L"6,5"},
         {"menu", L"main:SINGLEPLAYER"},
         {"cam", L"120, -40"},
         {"quit", L"12,5"},
@@ -217,7 +216,9 @@ GRUNTZ_TEST(launcher_command_line_reaches_the_engine) {
     check(o.showcase && o.showcase_window == "10,20,640,480" && o.showcase_speed == kShowcaseUnlocked &&
               o.showcase_sound && o.showcase_hold,
           "-showcase, -showcase-window, -showcase-speed, -showcase-sound, -showcase-hold");
-    check(o.record_path == "video.mp4" && o.record_speed == 6.5, "-showcase-record, -record-speed");
+    check(o.record_path == "video.mp4" && o.record_speed == 1.0, "-showcase-record, -showcase-speed max");
+    check(parse_command_line(L"gruntz.exe -showcase-record v.mp4 -showcase-speed 6,5").record_speed == 6.5,
+          "-showcase-speed 6,5 für das Video");
     check(o.menu && o.menu_target == "main:SINGLEPLAYER", "-menu");
     check(o.cam_set && o.cam_x == 120 && o.cam_y == -40, "-cam");
     check(o.quit_after == 12.5 && o.shot_at == 7, "-quit mit Komma, -shot-at");

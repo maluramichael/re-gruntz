@@ -135,11 +135,10 @@ Die Routen klicken genauer und öfter als ein Mensch (Nachklicken im Abstand von
 |---|---|
 | `-showcase` | Lauf starten. gruntz.ini, options.ini, progress.ini und savegame.txt werden weder gelesen noch geschrieben, das interne Menü öffnet nie |
 | `-showcase-window x,y,b,h` | Außenmaß in echten Pixeln (Rahmen eingerechnet), Fenster genau auf der Kachel, ohne Fokus (`WS_EX_NOACTIVATE`), nicht oben, nie Vollbild, Alt+Enter wirkungslos, Maus nie gefangen. Ohne Angabe: Startgröße bei (80,80) |
-| `-showcase-speed n` | 1 bis 128 oder `max`. Im Fenster verdoppeln `+` und `-` (auch Ziffernblock) und halbieren in Stufen, darüber `max`. Bis 2x wird jeder Schritt gezeichnet, darüber nach einer Pause von mindestens 7 ms und der doppelten Zeichenzeit (ab dem Ende des Zeichnens) |
+| `-showcase-speed n` | Ein Tempo für Fenster und Video. Fenster: 1 bis 128 oder `max`; Video: Spielzeit je Videozeit ab 1, auch 6,5. Im Fenster verdoppeln `+` und `-` (auch Ziffernblock) und halbieren in Stufen, darüber `max`. Bis 2x wird jeder Schritt gezeichnet, darüber nach einer Pause von mindestens 7 ms und der doppelten Zeichenzeit (ab dem Ende des Zeichnens) |
 | `-showcase-sound` | Ton an, dann nur Originaltempo und keine Tempotasten |
 | `-showcase-hold` | Fenster am Ende offen lassen; sonst steht "done, helps: n" etwa 10 Sekunden |
-| `-showcase-record datei.mp4` | derselbe Lauf ohne Fenster als Video in 1920x1080 (ffmpeg im PATH), Ansicht wie ein Fenster dieser Größe, oben rechts zusätzlich der Schritt der Route. Der Ton kommt aus einem eigenen Mischer; die Level-Musik (XMI, nur über ein MIDI-Gerät) fehlt |
-| `-record-speed n` | Spielzeit je Videozeit, Vorgabe 1 |
+| `-showcase-record datei.mp4` | derselbe Lauf ohne Fenster als Video in 1920x1080 (ffmpeg im PATH, geschrieben von `re::VideoRecorder` aus anvil: BT.709, AAC 192k; der Ton wird nicht in der Lautheit nachgeregelt), Ansicht wie ein Fenster dieser Größe, oben rechts zusätzlich der Schritt der Route. Der Ton kommt aus einem eigenen Mischer; die Level-Musik (XMI, nur über ein MIDI-Gerät) fehlt |
 
 - Ein Klick ins Fenster holt den Fokus (für Esc und die Tempotasten), von selbst nimmt es ihn nie. Esc und Schließen beenden.
 - Logo und Vorspann laufen ohne Ton mindestens mit 16x.

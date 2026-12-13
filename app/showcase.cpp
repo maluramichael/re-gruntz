@@ -27,6 +27,7 @@
 #include "frontend/font.h"
 #include "gfx/surface.h"
 #include "platform/window.h"
+#include "re/video_recorder.h"
 #include "recorder.h"
 
 namespace gruntz {
@@ -151,7 +152,7 @@ ViewFit record_view(const Options& opt) {
     return fit_view(1920, 1080, opt.width, opt.height, opt.integer_scale);
 }
 
-// Die Aufnahme: ein Videobild je 1000/30 ms Videozeit, bei -record-speed entsprechend mehr Spielzeit je Bild. Der Ton
+// Die Aufnahme: ein Videobild je 1000/30 ms Videozeit, bei -showcase-speed entsprechend mehr Spielzeit je Bild. Der Ton
 // läuft in Videozeit, bleibt also in normaler Tonhöhe.
 class Film : public Viewer {
 public:
@@ -160,14 +161,20 @@ public:
           sink_(sink),
           font_(font),
           screen_(record_view(opt).view_w, record_view(opt).view_h),
-          video_(opt.record_path, screen_.width(), screen_.height()),
           span_(1000.0 / kRecordFps * opt.record_speed) {
         session_.set_size(screen_.width(), screen_.height());
+        re::VideoFormat format;
+        format.width = screen_.width();
+        format.height = screen_.height();
+        format.fps = kRecordFps;
+        format.audio_rate = Mixer::kDefaultRate;
+        format.pixels = "bgr0";
+        if (!video_.open(opt.record_path, format)) throw std::runtime_error("Aufnahme: " + video_.error());
     }
 
     void set_caption(const std::string& text) override {
         // Zeitmarken für die Kapitel der Videobeschreibung.
-        log_line("Aufnahme: ab %d s: %s", video_.frames() / kRecordFps, text.c_str());
+        log_line("Aufnahme: ab %d s: %s", int(video_.frames() / kRecordFps), text.c_str());
         caption_ = text;
         step_.clear();
     }
@@ -182,7 +189,7 @@ public:
         set_caption(text);
         for (int i = 0; i < int(kShowcaseLinger * kRecordFps); ++i) picture();
         const bool done = video_.finish();
-        log_line("Aufnahme: %d Bilder, %s", video_.frames(), done ? "Datei fertig" : "FEHLER beim Abschluss");
+        log_line("Aufnahme: %d Bilder, %s", int(video_.frames()), done ? "Datei fertig" : video_.error().c_str());
     }
 
 private:
@@ -193,7 +200,11 @@ private:
             line(caption_, 0);
             line(step_, 1);
         }
-        video_.frame(screen_, sink_.mixer());
+        std::vector<int16_t> sound(video_.samples_due() * 2);
+        sink_.mixer().render(sound.data(), sound.size() / 2);
+        const size_t bytes = size_t(screen_.width()) * size_t(screen_.height()) * 4;
+        if (!video_.frame(screen_.pixels(), bytes, sound.data()))
+            throw std::runtime_error("Aufnahme: " + video_.error());
     }
     // Rechtsbündig oben, Zeile für Zeile.
     void line(const std::string& text, int row) {
@@ -207,7 +218,7 @@ private:
     RecordSink& sink_;
     const BitmapFont* font_;
     Surface screen_;
-    VideoWriter video_;
+    re::VideoRecorder video_;
     std::string caption_, step_;
     const double span_;
     double due_ = 0;
