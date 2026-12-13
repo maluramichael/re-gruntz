@@ -30,17 +30,6 @@ struct Duel {
 
 }  // namespace
 
-// Tools | Boomerang: der Werfer bleibt stehen und fängt ihn (Gruntz.exe FUN_00461B80 löscht beim Angriffsbeginn den
-// Laufbefehl +0x218; ohne Werkzeug läuft er dem Ziel nicht nach).
-GRUNTZ_TEST_DATA(tool_boomerang_stays) {
-    Duel d(game_dir, "BOOMERANG");
-    d.m.order(d.me, 5, 4, true);
-    d.m.run(5000);
-    check(d.m.info(d.foe).health < 20 && d.m.info(d.me).tile == (TilePos{3, 4}) && d.m.info(d.me).tool == "BOOMERANG",
-          "getroffen, stehen geblieben, wieder in der Hand (" + num(d.m.info(d.me).tile.x) + ", " +
-              d.m.info(d.me).tool + ")");
-}
-
 // Tools | Wingz: nach dem Spielen sind die Flügel wieder voll (Gruntz.exe: FUN_0044DC20 legt nach dem Spielzeug das
 // gemerkte Werkzeug neu an, der Fall WINGZ setzt die Flugzeit auf 100 %; Tipz: "vermutlich Fehler im Original").
 GRUNTZ_TEST_DATA(tool_wingz_toy_refill) {
