@@ -3334,11 +3334,13 @@ struct Game::Impl {
             return false;  // Questz: Computer-Teams lassen sich in Ruhe
         if (!e.alive() || e.exiting || e.health == 0 || e.powerup == "GHOST") return false;
         if (untouchable(e)) return false;  // IGNORE_ACTIONS und Schutz nach dem Abwurf
-        // Gruntz.exe FUN_004679d0 (statisch): der Bomber sieht im Kreis dx² + dy² < (Alarmweite + 1 + ToolAA)²,
-        // ToolAA der Bombe 1 (ATTRIBUTEZ). Dieselbe Prüfung nutzen in der Exe DumbChaser, HitAndRun, Brick und
-        // Gauntletz; die laufen hier noch mit dem Quadrat, weil die Routen darauf gebaut sind (Karte 3904).
-        if (g.ai == "Bomber") {
-            const int reach = g.alert_distance + 2;
+        // Gruntz.exe FUN_004679d0 (statisch): DumbChaser, Bomber, Brick und Gauntletz sehen im Kreis
+        // dx² + dy² < (Alarmweite + 1 + ToolAA)². ToolAA aus ATTRIBUTEZ: Fernwaffe = Reichweite, sonst 1.
+        // HitAndRun prüft in der Exe genauso, bleibt hier aber beim Quadrat: unsere Flucht (Karte 3975) läuft weiter
+        // als die der Exe, mit dem Kreis käme er nie zurück.
+        if (g.ai == "DumbChaser" || g.ai == "Bomber" || g.ai == "Brick" || g.ai == "Gauntletz") {
+            const RangedInfo* r = ranged_info(combat_tool(g));
+            const int reach = g.alert_distance + 1 + (r ? r->range : 1);
             const int dx = e.occupied().x - g.tile.x, dy = e.occupied().y - g.tile.y;
             return dx * dx + dy * dy < reach * reach;
         }

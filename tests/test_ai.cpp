@@ -63,21 +63,25 @@ struct AiLevel {
 
 }  // namespace
 
-// AI | Dumb chaser: sieht Gegner in Alarmweite + 2 Kacheln, ruft ENEMYSEES und läuft hin.
+// AI | Dumb chaser: sieht Gegner im Kreis dx² + dy² < (Alarmweite + 1 + ToolAA)² (Exe FUN_004679d0), ruft ENEMYSEES
+// und läuft hin.
 GRUNTZ_TEST_DATA(ai_dumbchaser) {
-    AiLevel a(game_dir, DumbChaser, 2);
+    AiLevel a(game_dir, DumbChaser, 2);  // Radius 4, Kreisrand ausgenommen
     a.start();
-    a.put_me(5, 4);  // 5 Kacheln: außer Sicht
+    a.put_me(6, 4);  // 4 gerade: auf dem Rand
     a.m.run(2000);
-    check(a.m.info(a.foe).tile == (TilePos{10, 4}), "5 Kacheln weg: Jäger bleibt stehen");
+    check(a.m.info(a.foe).tile == (TilePos{10, 4}), "4 Kacheln gerade: Jäger bleibt stehen");
+    a.put_me(7, 1);  // 3 und 3 schräg: 18, außerhalb
+    a.m.run(2000);
+    check(a.m.info(a.foe).tile == (TilePos{10, 4}), "3 und 3 schräg: Jäger bleibt stehen");
     a.m.game.take_events();
-    a.put_me(6, 4);  // 4 Kacheln = 2 + 2
+    a.put_me(7, 2);  // 3 und 2: 13, innerhalb
     bool seen = false;
     const long long t = a.m.run_until(6000, [&] {
         seen |= a.m.event(GameEventKind::Voice, "VOICES/ENEMYDETECT/ENEMYSEES");
         return a.m.info(a.me).health < 20;
     });
-    check(t >= 0 && seen, "4 Kacheln: ENEMYSEES, kommt und schlägt zu (" + num(t) + ")");
+    check(t >= 0 && seen, "3 und 2: ENEMYSEES, kommt und schlägt zu (" + num(t) + ")");
 }
 
 // AI | Smart chaser: lässt Gegner mit stärkerem Werkzeug in Ruhe (isWeaker), jagt gleich starke.
@@ -201,7 +205,7 @@ GRUNTZ_TEST_DATA(ai_gauntletz) {
     int rocks = 0;
     for (int y = 0; y < 10; ++y) rocks += a.m.tile(8, y) == a.m.tile_id("ROCK");
     check(rocks == 10 && a.m.info(a.foe).tile == (TilePos{10, 4}), "ohne Gegner in Reichweite: Felsen bleiben");
-    a.put_me(5, 4);  // 5 Kacheln = 3 + 2, hinter der Wand
+    a.put_me(6, 4);  // 4 Kacheln, innerhalb des Radius 5, hinter der Wand
     const long long t = a.m.run_until(20000, [&] { return a.m.info(a.me).health < 20; });
     check(t >= 0, "bricht durch die Wand und schlägt zu (" + num(t) + ")");
 }
