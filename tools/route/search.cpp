@@ -876,6 +876,12 @@ int play_script(GameHost& host, Runner& runner, Level lv, std::istream& in, cons
             std::printf("  (%d,%d) %d %s\n", a, b, host.g.tile(p), host.g.rules().type_name(host.g.tile(p)).c_str());
             continue;
         }
+        if (verb == "items") {
+            for (const auto& it : host.g.items())
+                if (it.item != "HELPBOX") std::printf("  (%d,%d) %s;", it.tile.x, it.tile.y, it.item.c_str());
+            std::printf("  verdeckt: %d\n", host.g.hidden_items());
+            continue;
+        }
         if (verb == "map") {
             show_map(host.g, a, b, c, d);
             continue;
