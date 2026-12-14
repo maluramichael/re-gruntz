@@ -1046,6 +1046,8 @@ uint64_t own_mask(const Game& g) {
     return m;
 }
 
+int repair_health = 0;  // -health: was ein Lebenspunkt gegenüber einer Zeile (10000) zählt
+
 void repair_run(GameHost& h, Runner& r, Fix& f, size_t from) {
     h.g.restore(f.before.back().second);
     f.before.pop_back();
@@ -1076,7 +1078,7 @@ void repair_run(GameHost& h, Runner& r, Fix& f, size_t from) {
     mix(f.state, h.g.time_ms() / 500);
     for (const GruntInfo& g : h.g.grunts())
         if (!enemy(g) && g.alive) {
-            health += 100 + g.health;
+            health += 100 + g.health + static_cast<long long>(repair_health) * g.health;
             mix(f.state, uint64_t(g.id) << 32 | uint64_t(g.tile.x) << 16 | uint64_t(g.tile.y));
             mix(f.state, uint64_t(g.health));
             mix(f.state, g.tool);
@@ -1432,6 +1434,7 @@ int main(int argc, char** argv) {
         if (k == "-trace") trace_file = argv[i + 1];
         if (k == "-ref") read_ref(argv[i + 1]);
         if (k == "-window") repair_window = size_t(std::atoi(argv[i + 1]));
+        if (k == "-health") repair_health = std::atoi(argv[i + 1]);
         if (k == "-patience") patience = uint64_t(std::atoi(argv[i + 1]));
     }
     const GameData data(argv[1]);

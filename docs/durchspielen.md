@@ -49,7 +49,7 @@ Mit `-play` schreibt man eine Route nach einer Komplettlösung von Hand: Zeile f
 
 Das belegt "gewinnbar", nicht "so spielt man es": Die Wege enthalten Umwege und unnötige Befehle. Nach Änderungen an Regeln, KI oder Zeiten kann eine Route brechen, dann neu suchen.
 
-Bricht eine Route nach einer Regeländerung, schreibt `-repair` sie um: Schnappschuss vor jeder Zeile, dann kurz vor der Bruchstelle (oder vor dem Tod des genannten Grunts) Wartezeiten, Zusatzangriffe, Ausweichschritte, andere Grunt-Nummern und höchstens drei Streichungen probieren und das Weiteste weiterverfolgen. Aufruf: `route_search .local/game 6 -repair routes/10_level06.route -out neu.route [-seconds 300] [-window 40]`. Ein Zwischenstand liegt in `neu.route.part`. Bauen: `cmake -S tools/route -B .local/build-route -A Win32`, dann `cmake --build .local/build-route --config Release`.
+Bricht eine Route nach einer Regeländerung, schreibt `-repair` sie um: Schnappschuss vor jeder Zeile, dann kurz vor der Bruchstelle (oder vor dem Tod des genannten Grunts) Wartezeiten, Zusatzangriffe, Ausweichschritte, andere Grunt-Nummern und höchstens drei Streichungen probieren und das Weiteste weiterverfolgen. Aufruf: `route_search .local/game 6 -repair routes/10_level06.route -out neu.route [-seconds 300] [-window 40]`. Ein Zwischenstand liegt in `neu.route.part`. Bauen: `cmake -S tools/route -B .local/build-route -A Win32`, dann `cmake --build .local/build-route --config Release`. Mit `-health n` zählt bei der Auswahl jeder Lebenspunkt der eigenen Gruntz zusätzlich n (zum Vergleich: eine Zeile zählt 10000).
 
 ## Befunde an der Engine
 
