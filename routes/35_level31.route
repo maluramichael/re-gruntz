@@ -800,9 +800,13 @@ walk 2 40 4
 use 2 41 4
 walk 2 46 1
 walk 2 41 4
+walk 2 44 2
 attack 2 11
 walk 2 43 9
 walk 2 45 5
+go 2 47 1
+go 10 46 1
+wait 2500
 attack 2 12
 walk 2 41 6
 use 2 41 7
@@ -830,6 +834,7 @@ walk 2 65 3
 walk 2 67 2
 walk 2 68 3
 walk 2 71 4
+walk 2 72 3
 attack 2 13
 walk 2 78 15
 wait 3300
@@ -1071,8 +1076,11 @@ walk 15 37 59
 walk 2 37 64
 walk 2 39 65
 wait 1200
-wait 4000
+wait 3000
 walk 2 40 66
+walk 2 40 67
+walk 2 40 68
+walk 2 40 69
 walk 2 40 70
 walk 2 41 71
 walk 2 42 71
@@ -1081,8 +1089,11 @@ walk 2 41 71
 walk 2 40 70
 walk 2 39 71
 walk 2 35 71
-wait 0
-go 2 34 71
+wait 200
+wait 200
+wait 200
+walk 2 34 70
+walk 2 33 71
 until at 2 33 71
 go 2 32 71
 until at 2 32 71
@@ -1121,6 +1132,7 @@ until at 2 37 74
 go 2 36 74
 until at 2 36 74
 wait 300
+wait 100
 go 2 37 75
 until at 2 37 75
 go 2 37 76
