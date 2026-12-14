@@ -12,6 +12,7 @@
 #include <chrono>
 #include <cstdio>
 #include <fstream>
+#include <iostream>
 #include <map>
 #include <mutex>
 #include <queue>
@@ -742,6 +743,9 @@ void explain(GameHost& host, Runner& runner, const Level& lv, std::istream& in) 
 
 // "reach G X Y": Kachel für Kachel mit Warten, auf Kopien (A* über Ort und Zeit): Taktbrücken, Pyramiden im Takt,
 // Pfeile, Löcher. Heraus kommen gewöhnliche walk- und wait-Zeilen.
+int reach_budget = 30000;  // Kacheln, die reach ausrollt; jede hält Schnappschüsse (-serve nimmt weniger)
+int reach_wait = 500;      // Schritt des Wartens in ms (-serve nimmt 200)
+std::string reach_then;    // "reach G X Y ; Zeile ; Zeile": eine Ankunft zählt nur, wenn danach auch die Zeilen gelingen
 bool reach(GameHost& host, Runner& runner, int id, TilePos to, std::vector<std::string>& lines) {
     struct State {
         std::shared_ptr<const Game::Impl> game;
@@ -758,13 +762,13 @@ bool reach(GameHost& host, Runner& runner, int id, TilePos to, std::vector<std::
     const std::shared_ptr<const Game::Impl> origin = host.g.snapshot();
     std::multimap<int64_t, State> todo{{cost(start, g.tile), State{origin, {}, start}}};
     std::set<std::pair<int, uint32_t>> seen;
-    for (int n = 0; n < 30000 && !todo.empty(); ++n) {
+    for (int n = 0; n < reach_budget && !todo.empty(); ++n) {
         const State s = todo.begin()->second;
         todo.erase(todo.begin());
         for (int k = 0; k < 9; ++k) {
             host.g.restore(s.game);
             if (!host.g.grunt(id, g)) break;
-            std::string line = "wait 500";
+            std::string line = "wait " + std::to_string(reach_wait);
             if (k < 8) {
                 static const int kx[] = {-1, 0, 1, -1, 1, -1, 0, 1}, ky[] = {-1, -1, -1, 0, 0, 1, 1, 1};
                 const TilePos p{g.tile.x + kx[k], g.tile.y + ky[k]};
@@ -773,13 +777,23 @@ bool reach(GameHost& host, Runner& runner, int id, TilePos to, std::vector<std::
             }
             if (!runner.run(line) || !host.game() || !host.g.grunt(id, g) || !g.alive || g.health < health) continue;
             const uint32_t time = host.g.time_ms();
-            if (time > start + 120000 || !seen.insert({g.tile.y * host.g.tiles_x() + g.tile.x, time / 500}).second)
+            if (time > start + 120000 || !seen.insert({g.tile.y * host.g.tiles_x() + g.tile.x, time / reach_wait}).second)
                 continue;
             State next{host.g.snapshot(), s.lines, time};
             next.lines.push_back(line);
             if (g.tile == to) {
-                lines.insert(lines.end(), next.lines.begin(), next.lines.end());
-                return true;
+                std::istringstream then(reach_then);
+                std::vector<std::string> after;
+                bool good = true;
+                for (std::string t; good && std::getline(then, t, ';'); after.push_back(t))
+                    good = runner.run(t) && host.game() && host.g.grunt(id, g) && g.alive && g.health >= health;
+                if (good) {
+                    lines.insert(lines.end(), next.lines.begin(), next.lines.end());
+                    lines.insert(lines.end(), after.begin(), after.end());
+                    return true;
+                }
+                host.g.restore(next.game);  // zur falschen Zeit angekommen, weiter suchen
+                host.g.grunt(id, g);
             }
             todo.emplace(cost(time, g.tile), std::move(next));
         }
@@ -1206,6 +1220,127 @@ int trace(GameHost& h, const std::string& route_file) {
     return 0;
 }
 
+// -serve: viele Varianten einer Route schnell fahren, für ein Skript davor. Schnappschüsse der Zeilenstände bleiben,
+// also läuft je Variante nur der Rest. Eingabe: "L n" und n Zeilen setzt die Route; "J von bis n" und n Zeilen fährt
+// sie mit den Zeilen [von, bis) ersetzt ("reach" und "cross" werden wie bei -play ausgeschrieben). Antwort: "Z zeile
+// fehler gesamt", die Ersatzzeilen ("+"), verlorene Gruntz ("D nr index"), die letzten Stände ("U index ..."),
+// die Gegner ("F ..."), die Meldung ("M ...") und "."
+int serve(GameHost& h, const Level& lv) {
+    reach_budget = 30000;
+    reach_wait = 200;
+    Runner r(h);
+    std::vector<std::string> base;
+    std::map<size_t, std::shared_ptr<const Game::Impl>> snaps{{0, h.g.snapshot()}};
+    const auto read = [](size_t n) {
+        std::vector<std::string> lines(n);
+        for (std::string& l : lines) {
+            std::getline(std::cin, l);
+            if (!l.empty() && l.back() == '\r') l.pop_back();
+        }
+        return lines;
+    };
+    for (std::string head; std::getline(std::cin, head);) {
+        std::istringstream in(head);
+        std::string kind;
+        size_t a = 0, b = 0, n = 0;
+        in >> kind >> a;
+        if (kind == "L") {
+            const std::vector<std::string> next = read(a);
+            size_t same = 0;
+            while (same < next.size() && same < base.size() && next[same] == base[same]) ++same;
+            snaps.erase(snaps.upper_bound(same), snaps.end());
+            base = next;
+            continue;
+        }
+        in >> b >> n;
+        const std::vector<std::string> swap = read(n);
+        const auto from = std::prev(snaps.upper_bound(a));
+        h.g.restore(from->second);
+        size_t i = from->first;
+        std::map<int, size_t> lost;
+        std::deque<std::pair<size_t, std::string>> units;
+        std::set<int> alive;
+        const auto note = [&](size_t index) {
+            std::string text;
+            std::set<int> now;
+            for (const GruntInfo& g : h.g.grunts())
+                if (!enemy(g) && g.alive) {
+                    now.insert(g.id);
+                    text += " " + std::to_string(g.id) + ":" + std::to_string(g.tile.x) + "," +
+                            std::to_string(g.tile.y) + ":" + std::to_string(g.health);
+                }
+            for (const int id : alive)
+                if (!now.count(id)) lost[id] = index;
+            alive = std::move(now);
+            units.emplace_back(index, std::move(text));
+            if (units.size() > 60) units.pop_front();
+        };
+        note(i);
+        std::string why;
+        std::vector<std::string> done;
+        const auto run = [&](const std::string& line) {
+            if (h.g.state() == GameState::Running && h.g.time_ms() > 120u * 60000u) {
+                why = "Zeit um";
+                return false;
+            }
+            if (r.run(line)) return true;
+            why = line + ": " + r.error();
+            return false;
+        };
+        bool bad = false;
+        size_t count = i;  // Zeilen der neuen Route, die gelaufen sind
+        for (; i < a && !bad; ++i) {
+            if (!(bad = !run(base[i]))) {
+                ++count;
+                note(count);
+                if ((i + 1) % 50 == 0 || i + 60 >= a) snaps.emplace(i + 1, h.g.snapshot());
+            }
+        }
+        for (size_t j = 0; j < swap.size() && !bad; ++j) {
+            std::istringstream words(swap[j]);
+            std::string verb;
+            int id = -1, x = -1, y = -1;
+            words >> verb >> id >> x >> y;
+            const size_t before = done.size();
+            if (verb == "reach" || verb == "cross") {
+                const size_t semi = swap[j].find(';');
+                reach_then = semi == std::string::npos ? "" : swap[j].substr(swap[j].find_first_not_of(' ', semi + 1));
+                const bool ok = verb == "reach" ? reach(h, r, id, TilePos{x, y}, done)
+                                                : play(h, r, lv, swap[j], done);
+                reach_then.clear();
+                if ((bad = !ok)) why = swap[j] + ": kein Weg";
+            } else if (!(bad = !run(swap[j]))) {
+                done.push_back(swap[j]);
+            }
+            if (!bad) {
+                count += done.size() - before;
+                note(count);
+            }
+        }
+        for (size_t j = b; j < base.size() && !bad; ++j) {
+            if (!(bad = !run(base[j]))) {
+                ++count;
+                note(count);
+            }
+        }
+        const size_t total = a + done.size() + base.size() - b;
+        if (!bad && !h.won()) bad = true, why = "nicht gewonnen";
+        std::printf("Z %zu %d %zu\n", count + 1, bad ? 1 : 0, total);
+        for (const std::string& line : done) std::printf("+%s\n", line.c_str());
+        for (const auto& [id, index] : lost) std::printf("D %d %zu\n", id, index);
+        for (const auto& [index, text] : units) std::printf("U %zu%s\n", index, text.c_str());
+        std::printf("F");
+        for (const GruntInfo& g : h.g.grunts())
+            if (enemy(g) && g.alive) std::printf(" %d:%d,%d", g.id, g.tile.x, g.tile.y);
+        std::printf("\nM %s\n.\n", why.c_str());
+        std::fflush(stdout);
+        if (snaps.size() > 260)  // ponytail: älteste Zwischenstände weg, die 50er-Stände bleiben
+            for (auto it = snaps.begin(); it != snaps.end() && snaps.size() > 200;)
+                it = it->first % 50 ? snaps.erase(it) : std::next(it);
+    }
+    return 0;
+}
+
 int repair(GameHost& h, const std::string& route_file, const std::string& out_file, int seconds) {
     Runner r(h);
     auto start = std::make_shared<Fix>();
@@ -1418,10 +1553,11 @@ int main(int argc, char** argv) {
     std::string prefix_file, out_file, explain_file, play_file, repair_file, trace_file;
     int seconds = 120, threads = 8, toy_value = 20;
     uint64_t patience = 4000;  // Knoten ohne neuen Meilenstein, bevor ein früherer wieder drankommt
-    bool probe = false;
+    bool probe = false, serving = false;
     for (int i = 3; i < argc; i += 2) {
         const std::string k = argv[i];
         if (k == "-probe") probe = true;
+        if (k == "-serve") serving = true;
         if (i + 1 >= argc) break;
         if (k == "-prefix") prefix_file = argv[i + 1];
         if (k == "-out") out_file = argv[i + 1];
@@ -1497,6 +1633,7 @@ int main(int argc, char** argv) {
 
     std::vector<std::string> start_lines;
     Runner runner(first);
+    if (serving) return serve(first, lv);
     if (!explain_file.empty()) {
         std::ifstream in(explain_file);
         explain(first, runner, lv, in);
