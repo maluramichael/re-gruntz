@@ -285,7 +285,7 @@ GRUNTZ_TEST_DATA(hilfe_chaser_loses_sense) {
     enemy(m, 14, 4, 1, 2);
     m.start();
     const int32_t foe = m.game.grunt_at(TilePos{14, 4}), me = m.ready(1, 8);
-    m.game.place_grunt(me, TilePos{10, 4});
+    m.game.place_grunt(me, TilePos{11, 4});  // gesehen wird im Kreis, dx² < (2 + 1 + 1)²
     m.run_until(3000, [&] { return m.info(foe).tile != (TilePos{14, 4}); });
     check(m.info(foe).tile != (TilePos{14, 4}), "in Reichweite: kommt");
     m.game.place_grunt(me, TilePos{1, 8});

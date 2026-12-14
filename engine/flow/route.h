@@ -217,14 +217,16 @@ private:
             }
             if (foes.empty()) return true;
             if (own.empty()) return fail("kein eigener Grunt mehr für die Schlacht");
-            for (const auto& [id, me] : own) {
+            for (const auto& mine : own) {
+                const int id = mine.first;
+                const GruntInfo& me = mine.second;
                 idle[id] = me.busy ? 0 : idle[id] + kStepMs;
                 if (idle[id] < kClickMs) continue;
-                const auto near = [&](const std::pair<int, GruntInfo>& f) {
+                const auto distance = [&](const std::pair<int, GruntInfo>& f) {
                     return std::max(std::abs(f.second.tile.x - me.tile.x), std::abs(f.second.tile.y - me.tile.y));
                 };
                 const auto foe = std::min_element(foes.begin(), foes.end(),
-                                                  [&](const auto& l, const auto& r) { return near(l) < near(r); });
+                                                  [&](const auto& l, const auto& r) { return distance(l) < distance(r); });
                 if (!pick(id)) return false;
                 host_.game()->command_move(tile_center(foe->second.tile.x), tile_center(foe->second.tile.y));
                 idle[id] = 0;
