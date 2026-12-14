@@ -15,8 +15,10 @@
 #include "assets/animation.h"
 #include "assets/rez_archive.h"
 #include "assets/world.h"
+#include "audio/dls.h"
 #include "audio/midi.h"
 #include "audio/mixer.h"
+#include "audio/music_player.h"
 #include "audio/sound_table.h"
 #include "audio/wave.h"
 #include "audio/xmi.h"
@@ -109,6 +111,49 @@ struct Counter {
     }
 };
 
+// Synthesizer der Videoaufnahme mit der gm.dls des Systems: eine Note klingt, nach dem Loslassen endet sie.
+GRUNTZ_TEST(audio_synth_gm) {
+    const auto bank = DlsBank::system_gm();
+    check(bank && bank->instruments.size() > 100 && bank->waves.size() > 100, "gm.dls gelesen");
+    if (!bank) return;
+    Synth synth(bank, 22050);
+    std::vector<float> out(22050, 0.0f);
+    synth.send(0x000000C0);  // Klavier
+    synth.send(0x00643C90);  // Note 60, Anschlag 100
+    synth.render(out.data(), out.size() / 2);
+    float peak = 0;
+    for (float x : out) peak = (std::max)(peak, x < 0 ? -x : x);
+    check(peak > 1000 && peak < 32767, "Note klingt (Spitze " + num(int(peak)) + ")");
+    synth.send(0x00003C80);
+    for (int i = 0; i < 20; ++i) synth.render(out.data(), out.size() / 2);
+    check(synth.voice_count() == 0, "nach dem Loslassen ist sie aus");
+}
+
+
+// Levelmusik der Videoaufnahme: die XMI klingt über Sequenzer und Synthesizer (app/recorder.cpp).
+GRUNTZ_TEST_DATA(audio_synth_level_music) {
+    const GameData data(game_dir);
+    const auto bank = DlsBank::system_gm();
+    const auto song = load_song(data, "AREA1/MIDIZ/AMBIENT0");
+    check(bank && song, "gm.dls und XMI geladen");
+    if (!bank || !song) return;
+    Synth synth(bank, 22050);
+    MidiSequencer seq;
+    const MidiSequencer::Sink out = [&](uint32_t m) { synth.send(m); };
+    seq.start(song, true, out);
+    std::vector<float> slice(2 * 441);
+    double sum = 0;
+    float peak = 0;
+    for (int i = 0; i < 3000; ++i) {  // 60 s in Scheiben von 20 ms
+        std::fill(slice.begin(), slice.end(), 0.0f);
+        seq.advance(0.02, out);
+        synth.render(slice.data(), slice.size() / 2);
+        for (float x : slice) sum += double(x) * x, peak = (std::max)(peak, x < 0 ? -x : x);
+    }
+    const double rms = std::sqrt(sum / (3000.0 * slice.size()));
+    std::printf("     Musik: RMS %.0f, Spitze %.0f\n", rms, peak);
+    check(rms > 300, "Musik klingt");
+}
 }  // namespace
 
 GRUNTZ_TEST_DATA(audio_wav_formats) {

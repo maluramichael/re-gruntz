@@ -20,6 +20,9 @@ namespace gruntz {
 
 class GameData;
 
+// Liest eine XMI oder MID aus dem Archiv (Pfad mit oder ohne ".XMI"); nullptr, wenn sie fehlt oder kaputt ist (Log).
+std::shared_ptr<const MidiSong> load_song(const GameData& data, const std::string& path);
+
 class MusicPlayer {
 public:
     // device: Nummer für midiOutOpen, Grundwert MIDI_MAPPER (das in der Systemsteuerung gewählte Gerät).
