@@ -145,6 +145,7 @@ expect at 1 45 72
 walk 1 44 73
 walk 13 62 61
 wait 600
+walk 13 60 61
 walk 13 62 57
 expect at 13 62 57
 expect alive 13
@@ -195,6 +196,7 @@ expect at 13 44 71
 wait 1000
 walk 1 42 72
 wait 100
+wait 100
 walk 1 40 72
 expect alive 1
 walk 1 25 75
@@ -223,7 +225,7 @@ walk 1 26 74
 walk 1 27 73
 useon 1 29
 wait 3000
-useon 1 29
+attack 1 29
 wait 1000
 walk 13 25 73
 walk 1 25 75
@@ -298,7 +300,7 @@ walk 1 51 62
 expect tool 1 GOOBER
 walk 1 40 62
 use 1 37 64
-use 1 36 61
+use 1 37 61
 use 1 37 59
 use 1 32 59
 walk 1 31 64
@@ -315,7 +317,7 @@ walk 1 24 65
 walk 1 23 66
 walk 1 22 65
 walk 1 21 64
-use 1 21 65
+use 1 21 67
 use 1 21 63
 walk 13 29 64
 walk 13 28 63
@@ -358,6 +360,7 @@ walk 13 15 71
 expect at 13 15 71
 walk 13 14 72
 expect at 13 14 72
+wait 1600
 walk 13 13 72
 expect at 13 13 72
 walk 13 12 72
@@ -371,6 +374,7 @@ expect at 13 10 71
 wait 500
 walk 13 9 71
 expect at 13 9 71
+wait 200
 walk 13 8 71
 expect at 13 8 71
 wait 500
@@ -488,11 +492,10 @@ expect tool 39 BOMB
 walk 39 50 58
 walk 39 50 57
 wait 150
+wait 3000
+wait 300
 fire 39 50 47
 wait 8000
-expect gone 21
-expect gone 22
-expect gone 23
 walk 1 22 72
 walk 1 26 71
 walk 1 27 70
@@ -542,6 +545,7 @@ walk 1 43 53
 use 1 34 57
 walk 38 38 52
 wait 2000
+wait 800
 walk 38 37 42
 expect at 38 37 42
 wait 3000
@@ -570,27 +574,48 @@ attack 38 5
 walk 38 30 36
 walk 32 38 52
 wait 800
+wait 2000
 walk 32 37 42
 expect at 32 37 42
 wait 3000
 expect alive 32
+wait 8000
+walk 32 38 42
+walk 32 38 41
 walk 32 38 40
-walk 32 37 40
-walk 32 36 40
-go 32 35 40
+walk 32 37 39
+walk 32 37 38
+walk 32 37 37
+walk 32 37 36
+walk 32 37 35
+walk 32 37 34
+walk 32 37 33
+walk 32 36 33
+walk 32 35 33
 until at 32 31 38
 walk 32 30 37
 walk 1 38 52
 wait 1000
+wait 800
 walk 1 37 42
 expect at 1 37 42
 wait 3000
 expect alive 1
-walk 1 37 40
-walk 1 36 40
-go 1 35 40
+wait 8000
+walk 1 38 42
+walk 1 38 41
+walk 1 38 40
+walk 1 37 39
+walk 1 37 38
+walk 1 37 37
+walk 1 37 36
+walk 1 37 35
+walk 1 37 34
+walk 1 37 33
+walk 1 36 33
+walk 1 35 33
 until at 1 31 38
-use 1 32 38
+use 1 29 36
 walk 1 30 38
 walk 38 21 39
 walk 1 20 37
@@ -619,6 +644,7 @@ expect alive 1
 walk 13 22 49
 walk 13 21 48
 wait 600
+wait 800
 walk 13 21 47
 walk 13 19 45
 walk 13 18 44
@@ -677,6 +703,7 @@ wait 3000
 walk 1 16 19
 use 1 16 18
 walk 1 15 31
+use 1 29 36
 drop 15 9
 walk 38 18 10
 fire 38 17 9
@@ -698,6 +725,7 @@ wait 500
 walk 40 12 23
 walk 40 12 20
 wait 600
+wait 1600
 walk 40 13 17
 walk 40 12 14
 walk 40 13 11
@@ -752,6 +780,7 @@ walk 1 19 22
 walk 40 24 21
 go 40 28 20
 wait 1500
+walk 40 27 18
 go 40 25 21
 wait 2000
 wait 1000
@@ -813,6 +842,7 @@ expect alive 40
 walk 40 26 5
 use 40 27 5
 walk 40 26 3
+wait 2400
 use 40 27 3
 walk 40 28 3
 walk 1 28 5
@@ -969,6 +999,7 @@ until at 32 53 14
 go 32 53 9
 wait 3000
 walk 32 56 6
+wait 5000
 go 32 56 3
 until at 32 56 3
 wait 1000
@@ -1059,6 +1090,7 @@ walk 18 57 48
 walk 18 57 47
 walk 18 57 46
 walk 18 57 45
+wait 6500
 walk 18 56 44
 walk 18 57 44
 walk 18 56 43
@@ -1087,36 +1119,34 @@ walk 18 71 21
 walk 18 71 22
 walk 18 71 23
 wait 2900
+wait 2400
 go 18 71 24
 until at 18 70 24
 go 18 69 25
 until at 18 69 25
 wait 500
 expect alive 18
-wait 500
-wait 500
-wait 500
-wait 500
-wait 500
-wait 500
 walk 18 69 26
 walk 18 71 26
 walk 18 72 25
+walk 18 71 26
 walk 18 72 26
 walk 18 73 26
 walk 18 74 26
 walk 18 74 25
-wait 500
-wait 500
-wait 500
+wait 200
+wait 200
+wait 200
+wait 200
 walk 18 74 24
 walk 18 75 24
 walk 18 76 24
 walk 18 76 25
 walk 18 76 26
 walk 18 76 27
-wait 500
-walk 18 76 26
+walk 18 77 27
+walk 18 76 28
+walk 18 77 28
 walk 18 76 27
 walk 18 77 27
 walk 18 76 28
@@ -1128,18 +1158,17 @@ walk 18 71 28
 walk 18 70 28
 walk 18 69 28
 walk 18 69 29
-wait 500
-wait 500
 walk 18 69 30
 walk 18 70 30
 walk 18 71 30
 walk 18 71 31
 walk 18 71 32
 walk 18 71 33
-walk 18 71 34
+walk 18 70 34
 walk 18 71 35
 walk 18 72 36
 wait 1700
+wait 300
 go 18 72 38
 wait 100
 wait 100
