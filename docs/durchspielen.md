@@ -94,7 +94,7 @@ Pfeilfelder neben einer Kugelbahn taugen als Unterstand: Ein `walk` auf den Pfei
 
 ## Stand je Level
 
-36 von 36 Leveln haben eine Route, die sie gewinnt, und der Autopilot spielt alle in einem Lauf vom Hauptmenü bis zum Ende der Kampagne (11.12.2026, `flow_autopilot_campaign`). Keine Abkürzung, nur Befehle, die ein Spieler geben kann.
+36 von 36 Leveln haben eine Route, die sie gewinnt, und der Autopilot spielt alle in einem Lauf vom Hauptmenü bis zum Ende der Kampagne (14.12.2026, `flow_autopilot_campaign`). Keine Abkürzung, nur Befehle, die ein Spieler geben kann. Am 14.12.2026 wurden die Routen an die Treffer- und Gegnerregeln aus `Gruntz.exe` angepasst (#3840, #3904, #3975, #3976): eigene Gruntz setzen nach dem ersten Schlag nicht mehr nach, deshalb klickt der Befehl `storm` in Schlachten immer wieder nach, wie es ein Spieler täte.
 
 Die Routen klicken genauer und öfter als ein Mensch (Nachklicken im Abstand von 400 ms, Wartezeiten auf 100 ms) und nutzen an einzelnen Stellen Verhalten, das gegen das Original nicht belegt ist (siehe [loesungsweg.md](loesungsweg.md)). Das ist ein Nachweis, dass jedes Level im Nachbau gewinnbar ist, nicht dass ein Mensch es genau so spielen würde.
 
