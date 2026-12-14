@@ -1052,7 +1052,9 @@ struct Game::Impl {
         if (g.action != GruntAction::Idle) set_action(g, GruntAction::Idle);
     }
     void check_idle(Grunt& g) {
-        if (!g.alive() || g.exiting) return;
+        // Mitten im Schritt nichts Neues beginnen: ein zweiter Schritt ließe die erste Zielkachel belegt (Think und
+        // FinishRanged eines fliehenden HitAndRun). FinishMove ruft check_idle selbst.
+        if (!g.alive() || g.exiting || g.moving) return;
         if (check_tile(g)) return;
         if (g.health <= 0) {
             goo(g);

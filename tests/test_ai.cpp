@@ -137,6 +137,27 @@ GRUNTZ_TEST_DATA(ai_hitandrun_arrows) {
     check(a.m.info(a.me).health < 20 && !arrow, "zugeschlagen und auf der Flucht keine Pfeilkachel betreten");
 }
 
+// AI | Hit and run beginnt mitten im Schritt keinen neuen: sonst bleibt die erste Zielkachel belegt (Level 13 hatte
+// denselben Gegner auf fünf Kacheln). Der Spieler greift jede zweite Runde an, damit Schlag und Flucht sich überschneiden.
+GRUNTZ_TEST_DATA(ai_hitandrun_occupancy) {
+    AiLevel a(game_dir, HitAndRun, 2);
+    a.start();
+    a.put_me(13, 4);
+    int most = 0;
+    for (int round = 0; round < 60; ++round) {
+        const TilePos t = a.m.info(a.foe).tile;
+        if (round % 2) a.m.order(a.me, t.x, t.y, true);
+        a.m.run_until(700, [&] {
+            int tiles = 0;
+            for (int y = 0; y < a.m.h; ++y)
+                for (int x = 0; x < a.m.w; ++x) tiles += a.m.game.grunt_at(TilePos{x, y}) == a.foe;
+            most = std::max(most, tiles);
+            return false;
+        });
+    }
+    check(most == 1, "Gegner belegt nie mehr als eine Kachel (" + num(most) + ")");
+}
+
 // AI | Defender: jagt nur, solange der Gegner höchstens Alarmweite + 2 vom Posten steht, und kehrt dann zurück.
 GRUNTZ_TEST_DATA(ai_defender) {
     AiLevel a(game_dir, Defender, 2);
