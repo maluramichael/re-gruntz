@@ -14,10 +14,11 @@ namespace {
 constexpr float kWavMusicVolume = 0.7f;  // wie app/audio_sink.cpp
 // Pegel des Videos, anvil regelt die Lautheit nicht nach. Gemessen bei Tempo 8 (HANDBUCH.md Abschnitt 42): 0,2 ergab
 // -14,1 LUFS mit Spitze -0,4 dBFS, 0,16 liegt 2 dB darunter bei rund -16 LUFS ohne abgeschnittene Werte.
-constexpr float kMasterVolume = 0.16f;
+// Mit Musik darüber auf 0,14 und 0,7 gesenkt: 0,16 und 0,8 ergaben -14,3 LUFS mit Spitze +0,6 dBFS.
+constexpr float kMasterVolume = 0.14f;
 // Pegel der XMI-Musik aus dem Synthesizer, unabhängig von kMasterVolume. AMBIENT0 kommt mit -25 dBFS RMS und Spitze
 // -1 dBFS heraus (Test audio_synth_level_music), mit 0,8 liegt sie unter den Geräuschen und bleibt hörbar.
-constexpr float kSynthVolume = 0.8f;
+constexpr float kSynthVolume = 0.7f;
 
 }  // namespace
 
