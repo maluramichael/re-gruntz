@@ -15,6 +15,8 @@
 //   fire G X Y     dasselbe auf eine Kachel
 //   useon G E      Werkzeug auf den Grunt E, ebenso (Fernwaffe: Wurf auf seine jetzige Kachel)
 //   attack G E     auf den Grunt E losgehen, warten bis E oder G nicht mehr da ist
+//   storm X1 Y1 X2 Y2 [G...]  Schlacht: jeder untätige eigene Grunt (außer den genannten) klickt den nächsten Gegner
+//                  im Rechteck an, bis keiner mehr darin steht
 //   cast G         Zauberstab
 //   cast G nowait  dasselbe, ohne auf das Ende zu warten (gleich danach wegklicken)
 //   read G         Schriftrolle lesen (Klick auf ihr Symbol in den Action Optionz)
@@ -24,7 +26,9 @@
 //   wait MS        Spielzeit verstreichen lassen
 //   until at G X Y | until idle G | until walkable X Y | until blocked X Y | until ready G | until won
 //   expect at G X Y | expect tool G NAME | expect alive G | expect gone E
+#include <algorithm>
 #include <cstdint>
+#include <cstdlib>
 #include <functional>
 #include <sstream>
 #include <string>
@@ -79,6 +83,11 @@ public:
             GruntInfo other;
             if (!info(num(1), other)) return fail("Grunt " + std::to_string(num(1)) + " ist weg");
             return order(num(0), other.tile, verb == "toyon" ? Order::Toy : Order::Use, verb != "fire");
+        }
+        if (verb == "storm" && a.size() >= 4) {
+            std::vector<int> spare;
+            for (size_t i = 4; i < a.size(); ++i) spare.push_back(num(i));
+            return storm(TilePos{num(0), num(1)}, TilePos{num(2), num(3)}, spare);
         }
         if (verb == "cast") {
             if (!ready(num(0))) return false;
@@ -189,6 +198,41 @@ private:
             if (!host_.game()) return won_or_fail();
         }
         return fail("der Gegner " + std::to_string(enemy) + " fällt nicht");
+    }
+    // Eigene Grunts setzen nach dem ersten Schlag nicht nach (Karte 3976): wie ein Spieler immer wieder klicken.
+    bool storm(TilePos from, TilePos to, const std::vector<int>& spare) {
+        constexpr int kIds = 256, kClickMs = 400;
+        int idle[kIds] = {};
+        for (int t = 0; t <= 2 * kAttackCapMs; t += kStepMs) {
+            std::vector<std::pair<int, GruntInfo>> own, foes;
+            for (int id = 1; id < kIds; ++id) {
+                GruntInfo i;
+                if (!info(id, i)) continue;
+                if (i.team != 0) {
+                    if (i.tile.x >= from.x && i.tile.x <= to.x && i.tile.y >= from.y && i.tile.y <= to.y)
+                        foes.emplace_back(id, i);
+                } else if (std::find(spare.begin(), spare.end(), id) == spare.end()) {
+                    own.emplace_back(id, i);
+                }
+            }
+            if (foes.empty()) return true;
+            if (own.empty()) return fail("kein eigener Grunt mehr für die Schlacht");
+            for (const auto& [id, me] : own) {
+                idle[id] = me.busy ? 0 : idle[id] + kStepMs;
+                if (idle[id] < kClickMs) continue;
+                const auto near = [&](const std::pair<int, GruntInfo>& f) {
+                    return std::max(std::abs(f.second.tile.x - me.tile.x), std::abs(f.second.tile.y - me.tile.y));
+                };
+                const auto foe = std::min_element(foes.begin(), foes.end(),
+                                                  [&](const auto& l, const auto& r) { return near(l) < near(r); });
+                if (!pick(id)) return false;
+                host_.game()->command_move(tile_center(foe->second.tile.x), tile_center(foe->second.tile.y));
+                idle[id] = 0;
+            }
+            host_.step();
+            if (!host_.game()) return won_or_fail();
+        }
+        return fail("die Schlacht endet nicht");
     }
     // Wie LevelPlay::use_slot für das Symbol der Schriftrolle: command_toy auf die eigene Kachel.
     bool read(int id) {

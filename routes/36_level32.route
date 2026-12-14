@@ -700,9 +700,10 @@ go 14 40 29
 go 16 40 30
 wait 1500
 wait 2000
-go 14 41 29
-go 16 41 29
-wait 600
+go 14 42 28
+go 16 41 28
+wait 3000
+attack 14 24
 expect gone 24
 wait 3300
 wait 100
@@ -711,7 +712,14 @@ go 16 41 30
 wait 600
 expect gone 25
 wait 4000
-attack 16 26
+go 16 46 30
+go 14 45 30
+wait 2500
+fire 16 26
+attack 14 26
+go 16 48 29
+wait 600
+attack 14 26
 walk 14 48 30
 give 0 2
 walk 2 43 45
@@ -923,26 +931,55 @@ until walkable 51 25
 walk 16 51 24
 walk 16 42 19
 walk 16 42 18
-walk 14 41 22
+walk 14 52 18
+walk 14 51 18
+walk 14 50 18
+walk 14 49 19
+walk 14 48 19
+walk 14 47 19
+walk 14 46 18
+walk 14 45 19
+walk 14 44 20
+walk 14 43 21
+walk 14 42 22
 walk 14 41 23
+wait 500
+wait 500
+wait 500
+wait 500
+wait 500
+wait 500
+wait 500
+wait 500
+wait 500
+wait 500
+wait 500
+wait 500
 walk 14 40 22
 walk 14 38 22
 walk 14 37 22
 walk 14 36 22
 walk 14 35 22
-walk 14 34 22
 walk 14 34 23
-walk 14 33 22
-walk 14 32 22
-walk 14 31 22
-walk 14 30 22
-walk 14 29 22
-walk 14 28 21
+walk 14 33 24
+walk 14 34 25
+wait 500
+walk 14 34 26
+wait 500
+walk 14 34 26
+walk 14 33 24
+walk 14 32 23
+walk 14 31 24
+walk 14 30 25
+walk 14 30 26
+walk 14 29 24
+walk 14 28 23
+walk 14 27 22
+walk 14 26 21
 walk 14 27 20
 walk 16 41 22
 walk 16 42 22
 walk 16 41 23
-wait 500
 wait 500
 wait 500
 wait 500
@@ -954,12 +991,21 @@ walk 16 37 22
 walk 16 36 22
 walk 16 35 22
 walk 16 34 22
-walk 16 33 22
-walk 16 32 22
-walk 16 31 23
-walk 16 30 22
-walk 16 29 22
-walk 16 28 21
+walk 16 33 23
+walk 16 33 24
+walk 16 34 25
+walk 16 34 26
+walk 16 33 25
+walk 16 34 26
+walk 16 33 24
+walk 16 32 23
+walk 16 31 24
+walk 16 30 25
+walk 16 30 26
+walk 16 29 24
+walk 16 28 23
+walk 16 27 22
+walk 16 27 21
 walk 16 28 20
 walk 15 18 28
 walk 15 19 27
@@ -981,16 +1027,11 @@ walk 14 15 14
 walk 14 12 16
 walk 14 10 17
 walk 14 8 17
-attack 14 21
-wait 2000
-walk 14 5 17
-walk 16 25 17
-walk 16 25 15
-walk 16 21 15
-walk 16 20 14
-walk 16 15 14
+go 14 8 15
+attack 16 21
 walk 16 12 16
 walk 16 10 17
+walk 14 5 17
 walk 16 6 17
 walk 15 25 17
 walk 15 25 15
@@ -1108,27 +1149,18 @@ walk 15 18 15
 walk 15 24 16
 walk 15 25 19
 walk 15 26 21
-wait 2800
 walk 15 27 20
-walk 15 28 20
+walk 15 28 19
+walk 15 29 19
+walk 15 29 20
 walk 15 29 21
-wait 500
-walk 15 29 22
-walk 15 30 22
-walk 15 31 22
-walk 15 32 22
-walk 15 33 22
-walk 15 34 22
-walk 15 35 22
-walk 15 36 22
-walk 15 37 23
-walk 15 37 24
-wait 500
-walk 15 37 25
-walk 15 38 24
-walk 15 38 23
-walk 15 39 22
-use 15 39 21
+wait 1300
+walk 15 33 25
+go 15 34 26
+wait 600
+walk 15 38 22
+fire 15 39 21
+wait 3900
 walk 15 39 20
 walk 15 38 20
 walk 16 10 2
@@ -1137,19 +1169,14 @@ walk 16 18 15
 walk 16 24 16
 walk 16 27 21
 walk 16 28 21
+wait 6700
 walk 16 29 22
-walk 16 30 22
-walk 16 31 22
-walk 16 32 22
 walk 16 33 22
-walk 16 32 23
-walk 16 33 22
-walk 16 34 22
-walk 16 35 22
-walk 16 36 22
-walk 16 37 22
+walk 16 34 23
+walk 16 34 24
+walk 16 33 25
+go 16 34 26
 walk 16 38 22
-walk 16 39 22
 walk 16 39 21
 walk 16 39 18
 walk 16 38 18
@@ -1158,20 +1185,10 @@ walk 14 9 13
 walk 14 18 15
 walk 14 24 16
 walk 14 28 21
-walk 14 29 22
-walk 14 30 22
-walk 14 31 22
-walk 14 32 22
-walk 14 33 22
-walk 14 34 22
-walk 14 33 22
-walk 14 33 23
-walk 14 34 22
-walk 14 35 22
-walk 14 36 22
-walk 14 37 22
+wait 300
+walk 14 33 25
+go 14 34 26
 walk 14 38 22
-walk 14 39 22
 walk 14 39 21
 walk 14 39 19
 walk 14 38 19
@@ -1255,6 +1272,7 @@ walk 15 29 4
 walk 15 29 3
 walk 15 30 3
 wait 450
+wait 800
 walk 15 31 3
 walk 15 32 4
 expect at 15 32 4
@@ -1754,6 +1772,7 @@ walk 14 72 27
 walk 14 71 27
 walk 14 70 28
 walk 14 69 28
+wait 1000
 walk 14 68 29
 walk 14 67 29
 walk 14 66 28
@@ -1794,6 +1813,7 @@ walk 14 64 32
 walk 14 65 32
 expect at 14 65 32
 wait 100
+wait 300
 go 15 73 29
 go 16 69 29
 go 14 65 29
@@ -1815,6 +1835,7 @@ walk 14 58 27
 walk 14 57 27
 walk 14 56 27
 walk 14 55 28
+wait 2000
 walk 16 68 31
 walk 16 67 30
 walk 16 66 29
@@ -1858,21 +1879,20 @@ walk 16 57 29
 walk 15 57 30
 walk 2 55 27
 walk 2 55 24
+wait 3000
 walk 2 55 24
 walk 2 55 23
 walk 2 54 23
 walk 2 53 23
 walk 2 52 24
 walk 2 51 24
-walk 2 50 24
 walk 2 50 25
 walk 2 51 26
 walk 2 50 27
 walk 2 42 29
-use 2 41 29
-use 2 41 30
+use 2 43 28
 walk 2 44 29
-use 2 45 29
+use 2 46 30
 walk 2 49 28
 walk 2 50 27
 walk 2 51 26
@@ -1896,6 +1916,7 @@ walk 2 40 11
 walk 2 41 10
 use 2 41 9
 wait 5000
+use 2 41 5
 drop 58 42
 walk 42 57 42
 walk 42 58 41
@@ -1922,6 +1943,7 @@ walk 14 68 44
 go 14 69 45
 until at 14 69 45
 go 14 70 46
+wait 8000
 until at 14 70 46
 wait 800
 expect at 14 70 46
@@ -2610,195 +2632,10 @@ wait 2000
 wait 1000
 wait 1000
 wait 1000
-go 52 51 7
-wait 1000
-go 52 51 8
-attack 47 28
-go 52 50 7
-attack 48 39
-attack 47 40
-attack 48 33
-attack 48 31
-attack 16 35
-go 46 49 12
-go 48 49 10
-walk 16 47 8
-until at 46 49 12
-fire 45 29
-fire 46 34
-wait 1500
-fire 45 29
-wait 3000
-wait 3000
-wait 13350
-go 2 54 4
-go 42 55 4
-go 45 53 4
-go 46 52 4
-go 49 56 3
-go 50 55 3
-go 15 53 3
-toyon 43 38
-go 2 56 2
-go 15 56 2
-go 42 56 2
-go 43 56 2
-go 45 56 2
-go 46 56 2
-go 49 56 2
-go 50 56 2
-wait 1000
-go 2 56 2
-go 15 56 2
-go 42 56 2
-go 43 56 2
-go 45 56 2
-go 46 56 2
-go 49 56 2
-go 50 56 2
-wait 1000
-go 2 56 2
-go 15 56 2
-go 42 56 2
-go 43 56 2
-go 45 56 2
-go 46 56 2
-go 49 56 2
-go 50 56 2
-wait 1000
-go 2 56 2
-go 42 56 2
-go 43 56 2
-go 45 56 2
-go 46 56 2
-go 49 56 2
-go 50 56 2
-toyon 15 37
-wait 1000
-go 2 58 5
-go 42 58 5
-go 43 58 5
-go 45 58 5
-go 46 58 5
-go 49 58 5
-go 50 58 5
-wait 1000
-go 2 58 5
-go 42 58 5
-go 43 58 5
-go 45 58 5
-go 46 58 5
-go 49 58 5
-go 50 58 5
-wait 1000
-go 2 59 6
-go 42 59 6
-go 45 59 6
-go 46 59 6
-go 49 59 6
-go 50 59 6
-wait 1000
-go 2 59 6
-go 42 59 6
-go 45 59 6
-go 46 59 6
-go 49 59 6
-go 50 59 6
-wait 1000
-go 42 58 6
-go 45 58 6
-go 46 58 6
-go 49 58 6
-go 50 58 6
-wait 1000
-go 42 58 6
-go 45 58 6
-go 46 58 6
-go 49 58 6
-go 50 58 6
-wait 1000
-go 42 58 6
-go 45 58 6
-go 46 58 6
-go 49 58 6
-go 50 58 6
-wait 1000
-go 42 58 6
-go 45 58 6
-go 46 58 6
-go 49 58 6
-go 50 58 6
-wait 1000
-go 42 59 7
-go 45 59 7
-go 46 59 7
-go 49 59 7
-go 50 59 7
-wait 1000
-go 42 59 7
-go 45 59 7
-go 46 59 7
-go 49 59 7
-go 50 59 7
-wait 1000
-go 42 59 7
-go 45 59 7
-go 46 59 7
-go 49 59 7
-go 50 59 7
-wait 1000
-go 42 58 11
-go 45 58 11
-go 46 58 11
-go 49 58 11
-go 50 58 11
-wait 1000
-go 42 58 11
-go 45 58 11
-go 46 58 11
-go 49 58 11
-go 50 58 11
-wait 1000
-go 42 58 11
-go 45 58 11
-go 46 58 11
-go 49 58 11
-go 50 58 11
-wait 1000
-go 42 59 12
-go 45 59 12
-go 46 59 12
-go 49 59 12
-go 50 59 12
-wait 1000
-go 42 59 12
-go 45 59 12
-go 46 59 12
-go 49 59 12
-go 50 59 12
-wait 1000
-go 42 59 12
-go 45 59 12
-go 46 59 12
-go 49 59 12
-go 50 59 12
-wait 1000
-go 42 59 12
-go 45 59 12
-go 46 59 12
-go 49 59 12
-go 50 59 12
-wait 1000
-go 15 55 10
-go 42 65 8
-go 45 65 8
-go 49 65 8
-go 50 65 8
-go 46 65 8
-until gone 27
+storm 52 1 63 16 15 16 42
+storm 52 1 70 16 15 16
 go 15 67 9
 go 16 67 8
-go 46 65 2
 go 42 65 14
 go 50 77 2
 go 49 77 14
@@ -2806,6 +2643,7 @@ until at 15 67 9
 until at 16 67 8
 until at 50 77 2
 until at 49 77 14
+walk 52 65 2
 walk 15 68 9
 use 15 69 10
 walk 16 69 11
