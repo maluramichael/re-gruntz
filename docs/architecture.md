@@ -1,6 +1,6 @@
 # Architecture
 
-re-gruntz is a new engine for Gruntz (Monolith, 1999). It reads the original game files and runs the game with its own code. Nothing from the original executable is linked or hooked. The target is Windows XP (SP3), 32 bit, built with Visual Studio 2022 and the `v141_xp` toolset.
+re-gruntz is a new engine for Gruntz (Monolith, 1999). It reads the original game files and runs the game with its own code. Nothing from the original executable is linked or hooked. The target is Windows XP (SP3), 32 bit, built with Visual Studio 2022 and the `v141_xp` toolset; it also builds natively for macOS (clang and SDL2 through anvil, [docs/macos.md](macos.md)).
 
 ## Layers
 
@@ -19,7 +19,7 @@ engine/anim                animation tables (read the pose and item contracts of
 engine/game                game rules: no drawing, no Windows headers
         |
 engine/audio               mixer, XMI music, sound lookup
-engine/gfx, engine/platform  software surface; Win32 window and presentation
+engine/gfx, engine/platform  software surface; window and presentation (Win32 GDI, or SDL2 on macOS)
 engine/assets              REZ/VRZ/ZZZ archives, PID images, ANI, WWD levels, Smacker
 engine/core                files, bytes, inflate, logging, ini files, options
 ```

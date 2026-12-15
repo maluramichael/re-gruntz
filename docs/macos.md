@@ -40,7 +40,9 @@ Gemeinsamer Code kennt nur `platform/os.h` und `platform/window.h`. Aufruf von `
 ## Belegt
 
 - Dasselbe Bild wie Windows: `-level 1 -headless -shot a.bmp -shot-at 5` ergibt auf dem Mac und mit der Windows-Exe byte-gleiche Dateien (SHA-256 gleich).
-- `gruntz_test` gegen die Spieldaten: siehe Abschnitt "Tests" unten.
+- `gruntz_test` gegen die Spieldaten (15.12.2026, Apple Silicon): 324 Fälle, 0 Fehler, 0 übersprungen (323 plus `device_silent_audio_and_music`). Darin laufen alle 36 Level mit den Routen durch.
+- Ton und Musik öffnen ihre Geräte (SDL 22050 Hz, Apple-DLS-Synthesizer); Position und Stopp sind im Test `device_silent_audio_and_music` belegt, ohne etwas auszugeben.
+- Der Windows-Pfad baut mit demselben Stand unter MSVC v141_xp mit `/W4 /WX` und besteht dort die Testsuite (355 Fälle; die Setup- und Launcher-Fälle brauchen die Exes neben `gruntz_test.exe`, wie `tools/build.ps1` sie ablegt, und bestehen dann).
 
 ## Tests
 
@@ -50,6 +52,7 @@ Gemeinsamer Code kennt nur `platform/os.h` und `platform/window.h`. Aufruf von `
 
 - Kein App-Bundle, kein Icon, keine Signatur (eigene Folgekarte). Start über das Terminal.
 - Kein Launcher und kein Setup (beide Win32).
+- Nicht geprüft: das sichtbare Fenster, Maus, Option+Enter, die Klangfarbe der Musik. Das prüft Michael beim ersten Start.
 - Fehlende Plattformtests für Fenster (Fenstermodi, Mausfang) unter macOS.
 - Spielstände und Einstellungen liegen neben dem Programm statt in `~/Library/Application Support`.
 - Gamepad, VSync.

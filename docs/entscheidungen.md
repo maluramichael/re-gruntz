@@ -2,6 +2,18 @@
 
 Entscheidungen, die beim Bauen selbst getroffen wurden, mit Begründung. Neueste oben. Wer eine anders haben will, ändert sie; sie sind alle umkehrbar.
 
+## macOS-Build (15.12.2026, Karte 3327)
+
+Entschieden beim Bauen, ohne Rückfrage.
+
+| Entscheidung | Begründung |
+|---|---|
+| Fenster als Adapter `window_sdl.cpp` auf `re::sdl::Window` (anvil), Mausrad, Zeichentasten und Tempotasten über `SDL_AddEventWatch` | anvil liefert Bild, Vollbild und Maus, aber kein Rad und keine getippten Zeichen; ein eigener Beobachter braucht keinen neuen anvil-Tag. Der Ausbau von anvil (Rad, Zeichen) ist ein Vorschlag für den Playbook-Eingang |
+| Das Bild geht in Fenstergröße an anvil, `present` streckt selbst auf das Zielrechteck von `fit_view` | Das Spiel passt das Bild selbst ein (die Ansicht wächst mit dem Fenster), anvil würde sonst ein zweites Mal einpassen |
+| Musik über den DLS-Synthesizer von Apple (AudioToolbox) mit demselben Sequenzer, Taktgeber als `std::thread` | macOS hat kein `midiOut`; der DLS-Synthesizer mit der Klangbank des Systems braucht keine eigene Datei. Es klingt anders als der Microsoft-Synthesizer unter Windows (nicht verglichen) |
+| Ohne Setup, Launcher und die Win32-Testfälle | Beide Programme sind Win32; ein App-Bundle mit Icon ist eine eigene Karte |
+| Cmd zählt nicht als Strg im Spiel | Das Original kennt kein Cmd; Strg und Option bleiben, was sie sind (Option+Enter, Alt+Enter und Cmd+Enter schalten das Vollbild) |
+
 ## Funktionsliste und Laufvergleich (11.12.2026)
 
 Entschieden vom Projektinhaber am 11.12.2026.

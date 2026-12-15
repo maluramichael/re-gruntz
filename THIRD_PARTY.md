@@ -4,7 +4,7 @@ re-gruntz contains no code from the original game executable and ships no game d
 
 ## anvil
 
-The shared engine code (logging, timeline, background mode, settings menu, lobby server core) comes from [anvil](https://github.com/maluramichael/anvil) (Apache-2.0, same author), fetched by CMake on a fixed tag (`FetchContent_Declare(anvil ...)` in `CMakeLists.txt`).
+The shared engine code (logging, timeline, background mode, settings menu, lobby server core) comes from [anvil](https://github.com/maluramichael/anvil) (Apache-2.0, same author), fetched by CMake on a fixed tag (`FetchContent_Declare(anvil ...)` in `CMakeLists.txt`). The macOS build links [SDL2](https://www.libsdl.org/) (zlib license) through anvil::sdl and uses the Apple system frameworks AudioToolbox and CoreAudio; nothing of that is part of the Windows build.
 
 ## Dizgruntled
 

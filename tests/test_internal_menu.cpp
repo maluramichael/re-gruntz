@@ -8,13 +8,13 @@
 
 #include "assets/rez_archive.h"
 #include "check.h"
-#include "os_compat.h"
 #include "core/file.h"
 #include "core/game_options.h"
 #include "flow/internal_menu.h"
 #include "flow/keys.h"
 #include "flow/session.h"
 #include "gfx/surface.h"
+#include "os_compat.h"
 
 using namespace gruntz;
 using namespace gruntz::test;

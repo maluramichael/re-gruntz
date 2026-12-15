@@ -31,6 +31,10 @@ To play you need Windows XP SP3 (32 bit) or newer and your own copy of Gruntz. N
 
 Download `re-gruntz-setup.exe` from the [releases](https://github.com/maluramichael/re-gruntz/releases) (or the artifact of the latest build run), start it and pick your Gruntz folder (the one with `GRUNTZ.REZ` and `GRUNTZ.VRZ`). It checks the game version (CD 1.00 and patch 1.01 are known), installs re-gruntz for your user only to `%LOCALAPPDATA%\Programs\re-gruntz` without admin rights and adds a Start menu entry. The entry opens a small launcher where you pick the Gruntz folder and the game and display settings. Your Gruntz installation is not changed. The setup is not signed, so Windows SmartScreen warns on the first start.
 
+### macOS
+
+re-gruntz also builds natively for macOS on Apple Silicon (clang and SDL2 through [anvil](https://github.com/maluramichael/anvil), no Wine or other compatibility layer). There is no installer yet: build it with `sh tools/build-mac.sh` (needs `brew install cmake sdl2`), copy the data files of your installation (`GRUNTZ.REZ`, `GRUNTZ.VRZ`, `GRUNTZ.ZZZ`, `*.FNT`, `Gruntz.exe`, `MOVIEZ/`) next to the program and start `.local/bin-mac/gruntz -data <folder>`. Details: [docs/macos.md](docs/macos.md) (German).
+
 Plan, sources and findings (in German): see the [documentation index](docs/README.md).
 
 Bugs, questions, ideas: come to the [Discord](https://malura.de/go/discord?ref=re-gruntz).

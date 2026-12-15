@@ -1,7 +1,8 @@
 #pragma once
 // Tonausgabe über DirectSound 8 (dsound.dll, auf XP SP3 immer vorhanden; audio_device_dsound.cpp), unter macOS über
-// re::sdl::AudioOutput aus anvil (audio_device_sdl.cpp), ohne Miles (MSS32.DLL bleibt unbenutzt). Ein Ringpuffer von 500 ms, den ein eigener Faden alle 10 ms rund 100 ms vor dem
-// Abspielzeiger aus dem Mischer füllt. Aufbau wie AudioDevice in re-nfsu (engine/audio/device.cpp).
+// re::sdl::AudioOutput aus anvil (audio_device_sdl.cpp), ohne Miles (MSS32.DLL bleibt unbenutzt). Ein Ringpuffer von
+// 500 ms, den ein eigener Faden alle 10 ms rund 100 ms vor dem Abspielzeiger aus dem Mischer füllt. Aufbau wie
+// AudioDevice in re-nfsu (engine/audio/device.cpp).
 //
 // Ohne Soundkarte (oder wenn DirectSound fehlschlägt) bricht nichts ab: das Gerät läuft still weiter, der
 // Faden mischt dann in einen Wegwerfpuffer im Takt der Uhr, damit Töne trotzdem enden und playing()

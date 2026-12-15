@@ -20,13 +20,13 @@ namespace gruntz {
 namespace {
 
 re::WindowMode to_anvil(Window::Mode m) {
-    return m == Window::Mode::Windowed ? re::WindowMode::Windowed
+    return m == Window::Mode::Windowed     ? re::WindowMode::Windowed
            : m == Window::Mode::Borderless ? re::WindowMode::Borderless
                                            : re::WindowMode::Exclusive;
 }
 
 Window::Mode from_anvil(re::WindowMode m) {
-    return m == re::WindowMode::Windowed ? Window::Mode::Windowed
+    return m == re::WindowMode::Windowed     ? Window::Mode::Windowed
            : m == re::WindowMode::Borderless ? Window::Mode::Borderless
                                              : Window::Mode::Fullscreen;
 }

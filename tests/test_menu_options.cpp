@@ -8,11 +8,11 @@
 
 #include "assets/rez_archive.h"
 #include "check.h"
-#include "os_compat.h"
 #include "core/file.h"
 #include "core/game_options.h"
 #include "flow/save_game.h"
 #include "flow/session.h"
+#include "os_compat.h"
 
 using namespace gruntz;
 using gruntz::test::check;

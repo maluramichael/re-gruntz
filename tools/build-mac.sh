@@ -1,7 +1,8 @@
 #!/bin/sh
 # Baut re-gruntz nativ auf macOS (Apple Silicon) mit clang und SDL2 (docs/macos.md).
-#   tools/build-mac.sh [-t]          baut nach .local/build-mac, Ergebnis in .local/bin-mac; -t läuft danach gruntz_test
-# Spieldaten für den Test: Ordner aus der Umgebungsvariable GRUNTZ_GAME_DIR, sonst ~/Games/gruntz.
+#   tools/build-mac.sh [-t] [-i]     baut nach .local/build-mac, Ergebnis in .local/bin-mac; -t läuft danach gruntz_test,
+#                                    -i kopiert gruntz und routes nach ~/Games/gruntz (neben die Spieldaten)
+# Spieldaten für Test und Installation: Ordner aus der Umgebungsvariable GRUNTZ_GAME_DIR, sonst ~/Games/gruntz.
 # anvil (gemeinsamer Code) kommt per FetchContent auf dem Tag aus CMakeLists.txt; ANVIL_DIR=<pfad> nimmt stattdessen einen
 # lokalen Checkout (FETCHCONTENT_SOURCE_DIR_ANVIL).
 # Voraussetzung: brew install cmake sdl2 (cmake 3.20 oder neuer).
@@ -14,6 +15,14 @@ cmake -S "$root" -B "$build" -DCMAKE_BUILD_TYPE=Release -DCMAKE_RUNTIME_OUTPUT_D
 cmake --build "$build" --parallel --target gruntz gruntz_test
 # Routen des Schaufensters (-showcase) liegen neben dem Programm.
 rm -rf "$bin/routes" && cp -R "$root/routes" "$bin/routes"
-if [ "${1:-}" = "-t" ]; then
-  "$bin/gruntz_test" "${GRUNTZ_GAME_DIR:-$HOME/Games/gruntz}"
-fi
+game="${GRUNTZ_GAME_DIR:-$HOME/Games/gruntz}"
+for opt in "$@"; do
+  case "$opt" in
+    -t) "$bin/gruntz_test" "$game" ;;
+    -i)
+      mkdir -p "$game"
+      cp "$bin/gruntz" "$game/gruntz"
+      rm -rf "$game/routes" && cp -R "$bin/routes" "$game/routes"
+      echo "installiert: $game/gruntz (Start: $game/gruntz)" ;;
+  esac
+done

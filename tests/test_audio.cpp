@@ -21,9 +21,9 @@
 #include "audio/wave.h"
 #include "audio/xmi.h"
 #include "check.h"
-#include "os_compat.h"
 #include "core/file.h"
 #include "game/items.h"
+#include "os_compat.h"
 
 using namespace gruntz;
 using gruntz::test::check;
