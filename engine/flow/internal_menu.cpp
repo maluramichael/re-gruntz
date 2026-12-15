@@ -16,6 +16,9 @@ namespace gruntz {
 namespace {
 
 constexpr const char* kOpponents[] = {"none", "easy", "normal", "difficult"};
+constexpr const char* kModes[] = {"window", "borderless", "fullscreen"};
+constexpr const char* kScaling[] = {"fit", "integer"};
+constexpr const char* kBorders[] = {"blur", "black"};
 
 std::vector<re::menu::Entry> entries() {
     using re::menu::Kind;
@@ -33,6 +36,9 @@ std::vector<re::menu::Entry> entries() {
         {"max_gruntz", "Game", Kind::Number, nullptr, nullptr, 8, 1, 15, 1},
         {"save", "Saves", Kind::Action},
         {"load", "Saves", Kind::Action},
+        {"mode", "Graphics", Kind::Choice, nullptr, nullptr, 0, 0, 2, 1, kModes},
+        {"scaling", "Graphics", Kind::Choice, nullptr, nullptr, 1, 0, 1, 1, kScaling},
+        {"borders", "Graphics", Kind::Choice, nullptr, nullptr, 0, 0, 1, 1, kBorders},
     };
 }
 
@@ -45,6 +51,17 @@ constexpr Label kLabels[] = {
     {"Controls", "Controls"},
     {"Game", "Game"},
     {"Saves", "Saves"},
+    {"Graphics", "Graphics"},
+    {"mode", "Display mode"},
+    {"scaling", "Scaling"},
+    {"borders", "Borders"},
+    {"window", "Window"},
+    {"borderless", "Borderless"},
+    {"fullscreen", "Fullscreen"},
+    {"fit", "Fit window"},
+    {"integer", "Whole pixels"},
+    {"blur", "Blurred"},
+    {"black", "Black"},
     {"sound", "Sound effects"},
     {"voice", "Voices"},
     {"music", "Music"},
@@ -154,6 +171,17 @@ void InternalMenu::load_from(const GameOptions& o) {
     menu_.set("opponent2", o.battle_opponent[1]);
     menu_.set("opponent3", o.battle_opponent[2]);
     menu_.set("max_gruntz", o.battle_max_gruntz);
+    menu_.set("mode", display_.mode);
+    menu_.set("scaling", display_.integer_scale ? 1 : 0);
+    menu_.set("borders", display_.blur_borders ? 0 : 1);
+}
+
+DisplayChoice InternalMenu::display_from_menu() const {
+    DisplayChoice d;
+    d.mode = menu_.value("mode");
+    d.integer_scale = menu_.value("scaling") != 0;
+    d.blur_borders = menu_.value("borders") == 0;
+    return d;
 }
 
 GameOptions InternalMenu::store_into(GameOptions o) const {
@@ -169,6 +197,20 @@ GameOptions InternalMenu::store_into(GameOptions o) const {
     o.battle_opponent[2] = menu_.value("opponent3");
     o.battle_max_gruntz = menu_.value("max_gruntz");
     return o;
+}
+
+// Übernimmt, was das Menü an Einstellungen und Darstellung geändert hat, und meldet es in r.
+void InternalMenu::take_changes(GameOptions& options, Result& r) {
+    const GameOptions now = store_into(options);
+    if (!(now == options)) {
+        options = now;
+        r.options_changed = true;
+    }
+    const DisplayChoice shown = display_from_menu();
+    if (!(shown == display_)) {
+        display_ = shown;
+        r.display_changed = true;
+    }
 }
 
 InternalMenu::Result InternalMenu::update(const std::vector<int>& keys, GameOptions& options) {
@@ -192,11 +234,7 @@ InternalMenu::Result InternalMenu::update(const std::vector<int>& keys, const Po
         if (!menu_.is_open()) continue;
         if (const std::optional<re::menu::Nav> n = nav_for(k)) menu_.nav(*n);
         // Eine geänderte Menütaste gilt ab dem nächsten Tastendruck.
-        const GameOptions now = store_into(options);
-        if (!(now == options)) {
-            options = now;
-            r.options_changed = true;
-        }
+        take_changes(options, r);
     }
     // Maus: Klicks gelten bei einer frischen Flanke, die Maus über einer Zeile wählt sie.
     const bool press_left = pointer.left && !was_left_, press_right = pointer.right && !was_right_;
@@ -216,7 +254,8 @@ InternalMenu::Result InternalMenu::update(const std::vector<int>& keys, const Po
                 const re::menu::Layout l = layout(view_w, view_h);
                 const std::vector<const re::menu::Entry*> rows = menu_.rows();
                 if (menu_.select(menu_.tab(), hit.index)) {
-                    // Linke Fensterhälfte senkt, rechte hebt (Schalter und Aktionen wie Enter); rechte Taste senkt immer.
+                    // Linke Fensterhälfte senkt, rechte hebt (Schalter und Aktionen wie Enter); rechte Taste senkt
+                    // immer.
                     const bool action = rows[static_cast<size_t>(hit.index)]->kind == re::menu::Kind::Action;
                     const bool up = press_left && (action || pointer.x >= l.window.x + l.window.w / 2);
                     menu_.nav(up ? re::menu::Nav::Activate : re::menu::Nav::Left);
@@ -224,11 +263,7 @@ InternalMenu::Result InternalMenu::update(const std::vector<int>& keys, const Po
             } else if (hit.area == Area::Outside) {
                 menu_.close();
             }
-            const GameOptions now = store_into(options);
-            if (!(now == options)) {
-                options = now;
-                r.options_changed = true;
-            }
+            take_changes(options, r);
         }
     }
     r.open = menu_.is_open();

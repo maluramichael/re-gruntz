@@ -419,6 +419,7 @@ void Session::update(int ms, const SessionInput& in) {
         }
         if (menu_was_open_ && !m.open) input_armed_ = false;  // Esc oder Klick, der das Menü schloss, gilt nicht weiter
         menu_was_open_ = m.open;
+        if (m.display_changed) display_dirty_ = true;
         update_menu_actions(m);
         if (m.open) {
             if (level_) net_idle(ms);

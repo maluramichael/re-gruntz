@@ -20,12 +20,24 @@ namespace gruntz {
 class BitmapFont;
 class Surface;
 
+// Darstellung (gruntz.ini), Reiter Graphics: mode 0 Fenster, 1 randlos, 2 Vollbild. Das Fenster gehört der App, das
+// Menü zeigt und ändert nur den Wunsch (Session::set_display, take_display_change).
+struct DisplayChoice {
+    int mode = 0;
+    bool integer_scale = true;  // ganze Vielfache (Pixel bleiben scharf) statt stufenlos einpassen
+    bool blur_borders = true;   // Ränder unscharf statt schwarz
+    bool operator==(const DisplayChoice& o) const {
+        return mode == o.mode && integer_scale == o.integer_scale && blur_borders == o.blur_borders;
+    }
+};
+
 class InternalMenu {
 public:
     enum class Action { None, Save, Load };
     struct Result {
         bool open = false;             // das Menü ist offen: das Spiel steht
         bool options_changed = false;  // options wurde geändert (anwenden und speichern)
+        bool display_changed = false;  // der Reiter Graphics hat display() geändert (App anwenden und speichern)
         Action action = Action::None;  // Save Game oder Load Game gewählt (das Menü ist dann zu)
     };
 
@@ -39,16 +51,19 @@ public:
     // Schrift aus dem Spielordner; false, wenn TINY.FNT fehlt.
     bool load_font(const std::string& game_dir);
     void set_allowed(bool on) { menu_.set_allowed(on); }
+    // Stand der Darstellung: gilt beim nächsten Öffnen und als Vergleich für display_changed.
+    void set_display(const DisplayChoice& d) { display_ = d; }
+    const DisplayChoice& display() const { return display_; }
     bool is_open() const { return menu_.is_open(); }
     void close() { menu_.close(); }
 
     // keys: in diesem Bild neu gedrückte Tasten (flow/keys.h). Die Menütaste öffnet und schließt, offen gelten Pfeile,
     // Tab (nächster Reiter), Enter und Leertaste (wählen) und Esc (zu).
     Result update(const std::vector<int>& keys, GameOptions& options);
-    // Mit Maus (Bildpixel, view_w x view_h ist die Bildgröße): ein Linksklick auf eine Zeile wählt sie; in der
-    // rechten Fensterhälfte schaltet er weiter (wie Enter), in der linken zurück (wie Pfeil links), Aktionen (Save, Load)
-    // löst er immer aus. Ein Rechtsklick schaltet immer zurück. Ein Klick auf einen Reiter wechselt ihn, ein Klick neben
-    // das Fenster schließt das Menü. Die Maus über einer Zeile wählt sie. Ohne Maus ist pointer.x < 0.
+    // Mit Maus (Bildpixel, view_w x view_h ist die Bildgröße): ein Linksklick auf eine Zeile wählt sie; in
+    // der rechten Fensterhälfte schaltet er weiter (wie Enter), in der linken zurück (wie Pfeil links), Aktionen (Save,
+    // Load) löst er immer aus. Ein Rechtsklick schaltet immer zurück. Ein Klick auf einen Reiter wechselt ihn, ein Klick
+    // neben das Fenster schließt das Menü. Die Maus über einer Zeile wählt sie. Ohne Maus ist pointer.x < 0.
     Result update(const std::vector<int>& keys, const PointerInput& pointer, int view_w, int view_h,
                   GameOptions& options);
     void draw(Surface& target) const;
@@ -63,10 +78,13 @@ public:
 private:
     void load_from(const GameOptions& o);
     GameOptions store_into(GameOptions o) const;
+    DisplayChoice display_from_menu() const;
+    void take_changes(GameOptions& options, Result& r);
 
     re::menu::Menu menu_;
     std::unique_ptr<BitmapFont> font_;
     Action pending_ = Action::None;
+    DisplayChoice display_;
     int last_x_ = -1, last_y_ = -1;
     bool was_left_ = false, was_right_ = false;
 };

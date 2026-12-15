@@ -85,6 +85,11 @@ int run_session(const Options& opt, const GameData& data) {
     else
         throw std::runtime_error("unbekannte Darstellung: -mode " + opt.mode);
     Window::Mode saved_mode = window.mode();
+    // Darstellung, die das Menü (Reiter Graphics) ändern kann; die Kommandozeile gibt den Anfang vor.
+    bool integer_scale = opt.integer_scale, blur_borders = opt.blur_borders;
+    const auto mode_index = [](Window::Mode m) {
+        return m == Window::Mode::Borderless ? 1 : m == Window::Mode::Fullscreen ? 2 : 0;
+    };
     // Hintergrundmodus: kein Ton (core/background.h).
     std::unique_ptr<DeviceSink> sink;
     if (!background_mode() && opt.speed == 1)
@@ -167,7 +172,7 @@ int run_session(const Options& opt, const GameData& data) {
             fit.dest_w = window.width();
             fit.dest_h = window.height();
         } else {
-            fit = fit_view(window.width(), window.height(), opt.width, opt.height, opt.integer_scale);
+            fit = fit_view(window.width(), window.height(), opt.width, opt.height, integer_scale);
             if (fit.view_w != screen.width() || fit.view_h != screen.height()) {
                 screen = Surface(fit.view_w, fit.view_h);
                 session.set_size(fit.view_w, fit.view_h);
@@ -176,6 +181,8 @@ int run_session(const Options& opt, const GameData& data) {
             if (window.mode() != saved_mode) {
                 saved_mode = window.mode();
                 Options o = opt;
+                o.integer_scale = integer_scale;
+                o.blur_borders = blur_borders;
                 o.mode = saved_mode == Window::Mode::Borderless   ? "borderless"
                          : saved_mode == Window::Mode::Fullscreen ? "fullscreen"
                                                                   : "window";
@@ -186,6 +193,7 @@ int run_session(const Options& opt, const GameData& data) {
             window.set_mouse_capture(session.mode() == Session::Mode::Level);
             // Im Level zeichnet die Engine den Mauszeiger selbst (Seitenleiste, Karte 3263).
             window.set_system_cursor(!session.game_cursor());
+            session.set_display({mode_index(window.mode()), integer_scale, blur_borders});
         }
         SessionInput in;
         if (script) {
@@ -243,6 +251,27 @@ int run_session(const Options& opt, const GameData& data) {
                                      : "Skript: give nicht möglich (kein Grunt oder unbekanntes Werkzeug)");
             }
             session.update(ms, in);
+            // Reiter Graphics im Menü (F10): Darstellung anwenden und in gruntz.ini merken.
+            DisplayChoice choice;
+            if (session.take_display_change(choice)) {
+                integer_scale = choice.integer_scale;
+                blur_borders = choice.blur_borders;
+                session.set_blur_borders(blur_borders);
+                if (choice.mode != mode_index(window.mode())) {
+                    const Window::Mode target = choice.mode == 1   ? Window::Mode::Borderless
+                                                : choice.mode == 2 ? Window::Mode::Fullscreen
+                                                                   : Window::Mode::Windowed;
+                    window.set_fullscreen_mode(target);  // merkt sich nur Vollbildarten
+                    window.set_mode(target);
+                }
+                Options o = opt;
+                o.integer_scale = integer_scale;
+                o.blur_borders = blur_borders;
+                o.mode = choice.mode == 1 ? "borderless" : choice.mode == 2 ? "fullscreen" : "window";
+                o.fullscreen_mode = window.fullscreen_mode() == Window::Mode::Fullscreen ? "fullscreen" : "borderless";
+                saved_mode = window.mode();
+                save_display_settings(o);
+            }
             // Tastendrücke gelten einmal, Scrollen nicht N-fach.
             in.keys.clear();
             in.scroll_left = in.scroll_right = in.scroll_up = in.scroll_down = in.edge_scroll = false;

@@ -103,6 +103,33 @@ GRUNTZ_TEST(menu_key_option_roundtrip) {
     std::remove(file.c_str());
 }
 
+// Ohne Spieldaten: der Reiter Graphics ändert Darstellung (Fenster, Skalierung, Ränder) und meldet sie, ohne die
+// Spieloptionen anzufassen; der Stand der App gilt beim nächsten Öffnen.
+GRUNTZ_TEST(menu_graphics_tab) {
+    InternalMenu m;
+    GameOptions o;
+    check(m.display() == DisplayChoice{}, "Vorgabe: Fenster, ganze Pixel, unscharfe Ränder");
+    press(m, o, {kF10});
+    InternalMenu::Result r = press(m, o, {key::Tab, key::Tab, key::Tab, key::Tab});
+    check(!r.display_changed, "Reiterwechsel ändert nichts");
+    r = press(m, o, {key::kArrowRight});
+    check(r.display_changed && !r.options_changed && m.display().mode == 1, "rechts: Display mode randlos");
+    r = press(m, o, {key::kArrowRight});
+    check(r.display_changed && m.display().mode == 2, "noch einmal: Vollbild");
+    r = press(m, o, {key::kArrowRight});
+    check(m.display().mode == 0, "ringsum zurück auf Fenster");
+    r = press(m, o, {key::Down, key::Enter});
+    check(r.display_changed && !m.display().integer_scale, "Scaling: stufenlos einpassen");
+    r = press(m, o, {key::Down, key::Enter});
+    check(r.display_changed && !m.display().blur_borders, "Borders: schwarz");
+    check(!press(m, o, {kF10}).open, "F10 schließt");
+    m.set_display({2, true, true});  // die App meldet den Stand (z. B. nach Alt+Enter)
+    press(m, o, {kF10});
+    r = press(m, o, {key::Up, key::Up, key::kArrowLeft});  // das Menü öffnet dort, wo es geschlossen wurde
+    check(r.display_changed && m.display().mode == 1 && m.display().integer_scale && m.display().blur_borders,
+          "beim Öffnen gilt der Stand der App: Vollbild, links ergibt randlos");
+}
+
 // Mit Spieldaten (TINY.FNT): die Maus wählt Zeilen und Reiter, ändert Werte und schließt das Menü.
 GRUNTZ_TEST_DATA(menu_mouse) {
     InternalMenu m;
@@ -119,7 +146,7 @@ GRUNTZ_TEST_DATA(menu_mouse) {
     };
     check(press(m, o, {kF10}).open, "F10 öffnet");
     const re::menu::Layout l = m.layout(kW, kH);
-    check(l.rows.size() == 3 && l.tabs.size() == 4, "Audio-Reiter: drei Zeilen, vier Reiter");
+    check(l.rows.size() == 3 && l.tabs.size() == 5, "Audio-Reiter: drei Zeilen, fünf Reiter");
     auto center = [](const re::menu::Rect& r) { return std::pair<int, int>(r.x + r.w / 2, r.y + r.h / 2); };
     auto left_of = [](const re::menu::Rect& r) { return std::pair<int, int>(r.x + r.w / 4, r.y + r.h / 2); };
     auto at = [&](std::pair<int, int> p, bool left, bool right) { return mouse(p.first, p.second, left, right); };

@@ -50,7 +50,7 @@ Gemeinsamer Code kennt nur `platform/os.h` und `platform/window.h`. Aufruf von `
 
 ## Internes Menü (F10)
 
-Das Menü im Spiel (Einstellungen, Save und Load) lässt sich auch mit der Maus bedienen, auf dem Mac wie unter Windows: Die Maus über einer Zeile wählt sie, ein Linksklick in der rechten Fensterhälfte hebt den Wert (Schalter und Save/Load wie Enter), in der linken senkt er ihn, ein Rechtsklick senkt immer, ein Klick auf einen Reiter wechselt ihn, ein Klick neben das Fenster schließt es. Solange es offen ist, zeigt das Spiel den Zeiger des Systems statt des eigenen (`Session::game_cursor`). Test: `menu_mouse` in `tests/test_internal_menu.cpp`.
+Das Menü im Spiel (Einstellungen, Save und Load) lässt sich auch mit der Maus bedienen, auf dem Mac wie unter Windows: Die Maus über einer Zeile wählt sie, ein Linksklick in der rechten Fensterhälfte hebt den Wert (Schalter und Save/Load wie Enter), in der linken senkt er ihn, ein Rechtsklick senkt immer, ein Klick auf einen Reiter wechselt ihn, ein Klick neben das Fenster schließt es. Der Reiter Graphics stellt Fenster, randlos oder Vollbild, die Skalierung (ganze Pixel oder stufenlos) und die Ränder (unscharf oder schwarz) ein, sofort wirksam und in `gruntz.ini` gemerkt. Solange es offen ist, zeigt das Spiel den Zeiger des Systems statt des eigenen (`Session::game_cursor`). Test: `menu_mouse` in `tests/test_internal_menu.cpp`.
 
 ## Tests
 

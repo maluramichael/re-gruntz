@@ -5,9 +5,10 @@ Eine Taste öffnet im Level und auf den Menüseiten ein Fenster mit den Einstell
 ## Bedienung
 
 - **Taste:** F10, einstellbar. Die Nummer der F-Taste steht als `menu_key` in `options.ini` (1 bis 12), im Launcher auf dem Reiter Game ("In-game menu key") und im Menü selbst (Reiter Controls). Die neue Taste gilt ab dem nächsten Druck.
+- **Maus:** Der Zeiger des Systems ist sichtbar, solange das Menü offen ist. Die Maus über einer Zeile wählt sie, ein Linksklick in der rechten Fensterhälfte hebt den Wert (Schalter und Save/Load wie Enter), in der linken senkt er ihn, ein Rechtsklick senkt immer, ein Klick auf einen Reiter wechselt ihn, ein Klick neben das Fenster schließt das Menü (Karte 3327).
 - **Im offenen Menü:** Pfeil hoch und runter wählen die Zeile, links und rechts ändern den Wert, Tab wechselt den Reiter, Enter oder Leertaste wählt eine Aktion, Esc oder die Menütaste schließt. Das Menü merkt sich den Reiter.
 - **Das Spiel steht, solange es offen ist** (wie bei Optionz); im Netzspiel läuft es weiter. Esc, das das Menü schließt, öffnet nicht gleich die Rückfrage zum Verlassen.
-- **Reiter:** Audio (Geräusche, Stimmen, Musik), Controls (Scrollgeschwindigkeit, Menütaste), Game (Logo und Intro überspringen, Gegner 1 bis 3 und Gruntz je Team für Battlez), Saves (Save Game, Load Game, derselbe Spielstand wie die Knöpfe der Seitenleiste und F2 und F3).
+- **Reiter:** Audio (Geräusche, Stimmen, Musik), Controls (Scrollgeschwindigkeit, Menütaste), Game (Logo und Intro überspringen, Gegner 1 bis 3 und Gruntz je Team für Battlez), Saves (Save Game, Load Game, derselbe Spielstand wie die Knöpfe der Seitenleiste und F2 und F3), Graphics (Display mode Fenster, randlos oder Vollbild, Scaling ganze Pixel oder stufenlos einpassen, Borders unscharf oder schwarz; wirkt sofort und steht in `gruntz.ini`, wie bei Alt+Enter).
 - Jede Änderung geht sofort in die Engine und in `options.ini`, dieselbe Datei wie bei Launcher und Optionsseite (`engine/core/game_options.*`).
 
 ## Aufbau
@@ -19,7 +20,7 @@ Eine Taste öffnet im Level und auf den Menüseiten ein Fenster mit den Einstell
 
 ## Tests
 
-`tests/test_internal_menu.cpp`: `menu_keys_values_and_actions` (Taste, Pfeile, Reiter, Menütaste ändern, Aktionen, nicht erlaubt), `menu_key_option_roundtrip` (`menu_key` in der Datei, ungültige Werte), `menu_in_session` (mit Spieldaten: Spiel steht, Menü ist gezeichnet, Wert steht in der Datei, Save Game schreibt den Spielstand, Esc ohne Rückfrage, nicht erlaubt). Der Launcher-Test deckt `menu_key` über die Tabellen in `launcher/launcher_logic.cpp` ab.
+`tests/test_internal_menu.cpp`: `menu_keys_values_and_actions` (Taste, Pfeile, Reiter, Menütaste ändern, Aktionen, nicht erlaubt), `menu_graphics_tab` (Darstellung ändern und melden, Stand der App gilt beim Öffnen), `menu_mouse` (mit Spieldaten: Zeilen, Reiter, Klick daneben), `menu_key_option_roundtrip` (`menu_key` in der Datei, ungültige Werte), `menu_in_session` (mit Spieldaten: Spiel steht, Menü ist gezeichnet, Wert steht in der Datei, Save Game schreibt den Spielstand, Esc ohne Rückfrage, nicht erlaubt). Der Launcher-Test deckt `menu_key` über die Tabellen in `launcher/launcher_logic.cpp` ab.
 
 ## Offen
 

@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <memory>
 #include <string>
+#include <utility>
 
 #include "flow/internal_menu.h"
 #include "flow/level_play.h"
@@ -67,6 +68,13 @@ public:
     // Internes Menü (F-Taste, Karte 3797): im Hintergrundmodus und im Autopiloten false, es öffnet dann nie.
     void set_menu_allowed(bool on) { menu_.set_allowed(on); }
     bool menu_open() const { return menu_.is_open(); }
+    // Darstellung für den Reiter Graphics des internen Menüs: die App meldet den aktuellen Stand je Bild und holt mit
+    // take_display_change, was der Spieler im Menü geändert hat (dann Fenster und ini anpassen).
+    void set_display(const DisplayChoice& d) { menu_.set_display(d); }
+    bool take_display_change(DisplayChoice& out) {
+        out = menu_.display();
+        return std::exchange(display_dirty_, false);
+    }
 
     bool quit() const { return quit_; }
     Mode mode() const { return level_ ? Mode::Level : Mode::Frontend; }
@@ -152,6 +160,7 @@ private:
     const GameData& data_;
     InternalMenu menu_;
     bool menu_was_open_ = false;
+    bool display_dirty_ = false;
     int width_, height_;
     bool blur_borders_ = true;
     bool side_bar_ = true;
