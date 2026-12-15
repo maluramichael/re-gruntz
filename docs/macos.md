@@ -48,6 +48,10 @@ Gemeinsamer Code kennt nur `platform/os.h` und `platform/window.h`. Aufruf von `
 - Ton und Musik öffnen ihre Geräte (SDL 22050 Hz, Apple-DLS-Synthesizer); Position und Stopp sind im Test `device_silent_audio_and_music` belegt, ohne etwas auszugeben.
 - Der Windows-Pfad baut mit demselben Stand unter MSVC v141_xp mit `/W4 /WX` und besteht dort die Testsuite (355 Fälle; die Setup- und Launcher-Fälle brauchen die Exes neben `gruntz_test.exe`, wie `tools/build.ps1` sie ablegt, und bestehen dann).
 
+## Internes Menü (F10)
+
+Das Menü im Spiel (Einstellungen, Save und Load) lässt sich auch mit der Maus bedienen, auf dem Mac wie unter Windows: Die Maus über einer Zeile wählt sie, ein Linksklick in der rechten Fensterhälfte hebt den Wert (Schalter und Save/Load wie Enter), in der linken senkt er ihn, ein Rechtsklick senkt immer, ein Klick auf einen Reiter wechselt ihn, ein Klick neben das Fenster schließt es. Solange es offen ist, zeigt das Spiel den Zeiger des Systems statt des eigenen (`Session::game_cursor`). Test: `menu_mouse` in `tests/test_internal_menu.cpp`.
+
 ## Tests
 
 `gruntz_test` läuft auf dem Mac ohne die Fälle, die Win32 selbst prüfen: `test_display`, `test_hotkeys` (Fensternachrichten), `test_launcher`, `test_setup`, `test_showcase` und der Vergleich mit den Aufnahmen des Originals (`test_original*`, die Aufnahmen gibt es nur auf dem Windows-Rechner).
