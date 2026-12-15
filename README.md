@@ -33,7 +33,7 @@ Download `re-gruntz-setup.exe` from the [releases](https://github.com/maluramich
 
 ### macOS
 
-re-gruntz also builds natively for macOS on Apple Silicon (clang and SDL2 through [anvil](https://github.com/maluramichael/anvil), no Wine or other compatibility layer). There is no installer yet: build it with `sh tools/build-mac.sh` (needs `brew install cmake sdl2`), copy the data files of your installation (`GRUNTZ.REZ`, `GRUNTZ.VRZ`, `GRUNTZ.ZZZ`, `*.FNT`, `Gruntz.exe`, `MOVIEZ/`) next to the program and start `.local/bin-mac/gruntz -data <folder>`. Details: [docs/macos.md](docs/macos.md) (German).
+re-gruntz also builds natively for macOS on Apple Silicon (clang and SDL2 through [anvil](https://github.com/maluramichael/anvil), no Wine or other compatibility layer). There is no installer yet: build it with `sh tools/build-mac.sh` (needs `brew install cmake sdl2`), copy the data files of your installation (`GRUNTZ.REZ`, `GRUNTZ.VRZ`, `GRUNTZ.ZZZ`, `*.FNT`, `Gruntz.exe`, `MOVIEZ/`) next to the program (`sh tools/build-mac.sh -i` installs it to `~/Games/gruntz`) and start `gruntz`: without arguments it reads the game data from the folder of the program and starts level 1. `-data <folder>` and `-level <n>` override that, `-menu` opens the main menu. Details: [docs/macos.md](docs/macos.md) (German).
 
 Plan, sources and findings (in German): see the [documentation index](docs/README.md).
 

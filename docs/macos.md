@@ -7,9 +7,13 @@ Stand 15.12.2026 (Karte #3327). Die Engine baut auf macOS nativ mit clang (Apple
 ```
 brew install cmake sdl2
 sh tools/build-mac.sh -t        # baut nach .local/bin-mac und lässt gruntz_test gegen ~/Games/gruntz laufen
-.local/bin-mac/gruntz -data ~/Games/gruntz            # Menü, mit Filmen
-.local/bin-mac/gruntz -data ~/Games/gruntz -level 1   # gleich ins Level
+sh tools/build-mac.sh -i        # kopiert Programm und Routen nach ~/Games/gruntz, neben die Spieldaten
+~/Games/gruntz/gruntz           # ohne Argumente: Spieldaten aus dem Ordner des Programms, gleich Level 1
+~/Games/gruntz/gruntz -menu     # Hauptmenü (mit Logo und Intro, wenn in options.ini nicht übersprungen)
+gruntz -data <ordner> -level 5  # abweichen: andere Daten, anderes Level
 ```
+
+Der Standardstart (Level 1) gilt nur auf dem Mac und nur ohne Hintergrundmodus; jeder andere Modus (`-menu`, `-host`, `-join`, `-replay`, `-showcase`, Vorschauen, `-solve`, `-script`) bleibt, wie er ist. Festgelegt in `app/options.cpp`, geprüft in `tests/test_options_mac.cpp`.
 
 Das erste Konfigurieren lädt anvil (gemeinsamer Code, fester Tag in `CMakeLists.txt`) von GitHub und braucht Netz. Gegen einen lokalen anvil-Checkout: `ANVIL_DIR=<pfad> sh tools/build-mac.sh -t`.
 
