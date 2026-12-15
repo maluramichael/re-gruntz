@@ -410,7 +410,7 @@ void Session::update(int ms, const SessionInput& in) {
     if (!movie_ && pending_level_.empty()) {
         // Internes Menü: solange es offen ist, steht das Spiel (im Netzspiel läuft es weiter, wie bei Optionz).
         GameOptions o = frontend_.options();
-        const InternalMenu::Result m = menu_.update(in.keys, o);
+        const InternalMenu::Result m = menu_.update(in.keys, in.pointer, width_, height_, o);
         if (m.options_changed) {
             frontend_.set_options(o);
             apply_options();

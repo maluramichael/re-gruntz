@@ -172,6 +172,11 @@ GameOptions InternalMenu::store_into(GameOptions o) const {
 }
 
 InternalMenu::Result InternalMenu::update(const std::vector<int>& keys, GameOptions& options) {
+    return update(keys, PointerInput{}, 0, 0, options);
+}
+
+InternalMenu::Result InternalMenu::update(const std::vector<int>& keys, const PointerInput& pointer, int view_w,
+                                          int view_h, GameOptions& options) {
     Result r;
     pending_ = Action::None;
     for (const int k : keys) {
@@ -193,23 +198,74 @@ InternalMenu::Result InternalMenu::update(const std::vector<int>& keys, GameOpti
             r.options_changed = true;
         }
     }
+    // Maus: Klicks gelten bei einer frischen Flanke, die Maus über einer Zeile wählt sie.
+    const bool press_left = pointer.left && !was_left_, press_right = pointer.right && !was_right_;
+    const bool moved = pointer.x != last_x_ || pointer.y != last_y_;
+    was_left_ = pointer.left;
+    was_right_ = pointer.right;
+    last_x_ = pointer.x;
+    last_y_ = pointer.y;
+    if (menu_.is_open() && pointer.x >= 0 && view_w > 0 && view_h > 0) {
+        const re::menu::Hit hit = re::menu::hit(layout(view_w, view_h), pointer.x, pointer.y);
+        using Area = re::menu::Hit::Area;
+        if (moved && hit.area == Area::Row) menu_.select(menu_.tab(), hit.index);
+        if (press_left || press_right) {
+            if (hit.area == Area::Tab) {
+                menu_.select(hit.index, 0);
+            } else if (hit.area == Area::Row) {
+                const re::menu::Layout l = layout(view_w, view_h);
+                const std::vector<const re::menu::Entry*> rows = menu_.rows();
+                if (menu_.select(menu_.tab(), hit.index)) {
+                    // Linke Fensterhälfte senkt, rechte hebt (Schalter und Aktionen wie Enter); rechte Taste senkt immer.
+                    const bool action = rows[static_cast<size_t>(hit.index)]->kind == re::menu::Kind::Action;
+                    const bool up = press_left && (action || pointer.x >= l.window.x + l.window.w / 2);
+                    menu_.nav(up ? re::menu::Nav::Activate : re::menu::Nav::Left);
+                }
+            } else if (hit.area == Area::Outside) {
+                menu_.close();
+            }
+            const GameOptions now = store_into(options);
+            if (!(now == options)) {
+                options = now;
+                r.options_changed = true;
+            }
+        }
+    }
     r.open = menu_.is_open();
     r.action = pending_;
     return r;
 }
 
+namespace {
+constexpr int kScale = 3;
+}
+
+// Zeichenflächen für draw (mit target) und layout (ohne, braucht nur die Schriftbreite). Das Gerüst rechnet Zeilen und
+// Abstände mit scale mal (char_h + 2); die Schrift hat ihre feste Höhe.
+re::menu::Canvas InternalMenu::canvas(Surface* target) const {
+    re::menu::Canvas canvas;
+    if (target) {
+        canvas.fill = [target](int x, int y, int w, int h, std::uint32_t argb) {
+            fill_blend(*target, {x, y, w, h}, argb);
+        };
+        canvas.text = [target, this](int x, int y, const std::string& text, std::uint32_t argb) {
+            font_->draw(*target, x, y, text, argb & 0xFFFFFFu);
+        };
+    }
+    canvas.text_width = [this](const std::string& text) { return font_->text_width(text); };
+    canvas.char_h = std::max(1, font_->height() / kScale - 1);
+    return canvas;
+}
+
+re::menu::Layout InternalMenu::layout(int view_w, int view_h) const {
+    if (!font_) return {};
+    const re::menu::Canvas c = canvas(nullptr);
+    return menu_.layout(c, re::menu::Menu::style(c, view_w, view_h, kScale));
+}
+
 void InternalMenu::draw(Surface& target) const {
     if (!menu_.is_open() || !font_) return;
-    constexpr int kScale = 3;
-    re::menu::Canvas canvas;
-    canvas.fill = [&target](int x, int y, int w, int h, std::uint32_t argb) { fill_blend(target, {x, y, w, h}, argb); };
-    canvas.text = [&target, this](int x, int y, const std::string& text, std::uint32_t argb) {
-        font_->draw(target, x, y, text, argb & 0xFFFFFFu);
-    };
-    canvas.text_width = [this](const std::string& text) { return font_->text_width(text); };
-    // Das Gerüst rechnet Zeilen und Abstände mit scale mal (char_h + 2); die Schrift hat ihre feste Höhe.
-    canvas.char_h = std::max(1, font_->height() / kScale - 1);
-    menu_.draw(canvas, target.width(), target.height(), kScale);
+    menu_.draw(canvas(&target), target.width(), target.height(), kScale);
 }
 
 }  // namespace gruntz

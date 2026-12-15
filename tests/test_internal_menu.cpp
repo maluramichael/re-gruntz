@@ -4,6 +4,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "assets/rez_archive.h"
@@ -102,6 +103,44 @@ GRUNTZ_TEST(menu_key_option_roundtrip) {
     std::remove(file.c_str());
 }
 
+// Mit Spieldaten (TINY.FNT): die Maus wählt Zeilen und Reiter, ändert Werte und schließt das Menü.
+GRUNTZ_TEST_DATA(menu_mouse) {
+    InternalMenu m;
+    check(m.load_font(game_dir), "Schrift geladen");
+    GameOptions o;
+    constexpr int kW = 640, kH = 480;
+    auto mouse = [&](int x, int y, bool left, bool right) {
+        PointerInput p;
+        p.x = x, p.y = y, p.left = left, p.right = right;
+        const InternalMenu::Result r = m.update({}, p, kW, kH, o);
+        p.left = p.right = false;  // loslassen, damit der nächste Klick eine frische Flanke ist
+        m.update({}, p, kW, kH, o);
+        return r;
+    };
+    check(press(m, o, {kF10}).open, "F10 öffnet");
+    const re::menu::Layout l = m.layout(kW, kH);
+    check(l.rows.size() == 3 && l.tabs.size() == 4, "Audio-Reiter: drei Zeilen, vier Reiter");
+    auto center = [](const re::menu::Rect& r) { return std::pair<int, int>(r.x + r.w / 2, r.y + r.h / 2); };
+    auto left_of = [](const re::menu::Rect& r) { return std::pair<int, int>(r.x + r.w / 4, r.y + r.h / 2); };
+    auto at = [&](std::pair<int, int> p, bool left, bool right) { return mouse(p.first, p.second, left, right); };
+    InternalMenu::Result r = at(left_of(l.rows[0]), true, false);
+    check(r.options_changed && o.sound == 9, "Linksklick links in der Zeile senkt Sound auf 9");
+    r = at(center(l.rows[0]), true, false);
+    check(r.options_changed && o.sound == 10, "Linksklick rechts hebt wieder auf 10");
+    r = at(center(l.rows[1]), false, true);
+    check(r.options_changed && o.voice == 9 && o.sound == 10, "Rechtsklick senkt die gewählte Zeile (Voices)");
+    r = at(center(l.tabs[1]), true, false);
+    check(!r.options_changed && r.open, "Klick auf den Reiter Controls ändert nichts");
+    const re::menu::Layout controls = m.layout(kW, kH);
+    check(controls.rows.size() == 2, "Controls hat zwei Zeilen");
+    r = at(center(controls.rows[0]), true, false);
+    check(r.options_changed && o.scroll == 4, "Linksklick rechts in Scroll Speed hebt auf 4");
+    r = at({l.window.x - 5, l.window.y + 5}, true, false);
+    check(!r.open, "Klick neben das Fenster schließt");
+    r = at(center(l.rows[0]), true, false);
+    check(!r.open && !r.options_changed, "geschlossen reagiert die Maus nicht");
+}
+
 // Mit Spieldaten: das Menü hält das Spiel an, ändert Einstellungen mit Datei, speichert, schließt ohne Esc-Rückfrage,
 // ist im Hintergrundmodus zu und zeichnet über das Spiel.
 GRUNTZ_TEST_DATA(menu_in_session) {
@@ -128,6 +167,7 @@ GRUNTZ_TEST_DATA(menu_in_session) {
     s.draw(before);
     tap({kF10});
     check(s.menu_open(), "F10 öffnet im Level");
+    check(!s.game_cursor(), "offenes Menü: der Mauszeiger des Systems ist sichtbar");
     const uint32_t t0 = s.level()->game().time_ms();
     run(1000);
     check(s.level()->game().time_ms() == t0, "das Spiel steht, solange das Menü offen ist");

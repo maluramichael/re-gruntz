@@ -72,8 +72,8 @@ public:
     Mode mode() const { return level_ ? Mode::Level : Mode::Frontend; }
     // Kennung des gezeigten Menübildschirms für den punktweisen Übergang (gfx/dissolve.h), -1 im Level und im Film.
     int screen_id() const;
-    // true, wenn die Engine den Mauszeiger selbst zeichnet (Level ohne Menüseite darüber).
-    bool game_cursor() const { return level_ && !frontend_.over_level(); }
+    // true, wenn die Engine den Mauszeiger selbst zeichnet (Level ohne Menüseite und ohne internes Menü darüber).
+    bool game_cursor() const { return level_ && !frontend_.over_level() && !menu_.is_open(); }
     Frontend& frontend() { return frontend_; }
     LevelPlay* level() { return level_.get(); }
     // Letzte Ergebnisse (für Tests und Log).
