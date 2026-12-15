@@ -147,7 +147,8 @@ GRUNTZ_TEST_DATA(ai_hitandrun_occupancy) {
     int most = 0;
     for (int round = 0; round < 60; ++round) {
         const TilePos t = a.m.info(a.foe).tile;
-        if (round % 2) a.m.order(a.me, t.x, t.y, true);
+        const bool use_tool = true;
+        if (round % 2) a.m.order(a.me, t.x, t.y, use_tool);
         a.m.run_until(700, [&] {
             int tiles = 0;
             for (int y = 0; y < a.m.h; ++y)

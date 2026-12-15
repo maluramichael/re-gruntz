@@ -67,7 +67,8 @@ GRUNTZ_TEST_DATA(tool_wingz_toy_refill) {
 // Laufbefehl +0x218; ohne Werkzeug läuft er dem Ziel nicht nach).
 GRUNTZ_TEST_DATA(tool_boomerang_stays) {
     Duel d(game_dir, "BOOMERANG");
-    d.m.order(d.me, 5, 4, true);
+    const bool use_tool = true;
+    d.m.order(d.me, 5, 4, use_tool);
     d.m.run(5000);
     check(d.m.info(d.foe).health < 20 && d.m.info(d.me).tile == (TilePos{3, 4}) && d.m.info(d.me).tool == "BOOMERANG",
           "getroffen, stehen geblieben, wieder in der Hand (" + num(d.m.info(d.me).tile.x) + ", " +

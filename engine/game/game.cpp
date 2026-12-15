@@ -887,7 +887,7 @@ struct Game::Impl {
         if (!g.alive()) return true;  // Loslassen eines Schalters hat die eigene Kachel umgeschaltet (z. B. Brücke)
         // Erzwungener Schritt auf Pfeil oder Kreuzung: beide teilen sich die Kachel, gequetscht wird erst am Ende der
         // Kette (Gruntz.exe FUN_0044c040, Kachelmerkmal 0x80).
-        Facing f;
+        Facing f{};
         enter_tile(g, to,
                    forced && (TileRules::is_intersection(tile_at(to)) || TileRules::arrow_direction(tile_at(to), f)));
         const bool continuing = g.action == GruntAction::Walk;
@@ -1280,7 +1280,8 @@ struct Game::Impl {
             // Anders als ein Pfeil drückt die Kreuzung niemanden in eine Wand (vermutet).
             if (cross && (!valid(to) || has(to, kTraitSolid | kTraitNogo))) return false;
             g.walking = false;
-            if (valid(to)) return move(g, to, true);
+            const bool forced = true;
+            if (valid(to)) return move(g, to, forced);
         }
         return false;
     }
@@ -3474,9 +3475,11 @@ struct Game::Impl {
         if (g.walking && continue_walk(g)) return true;
         const Grunt* e = find_grunt(g.flee_id);
         const TilePos to{g.tile.x + int(random(4)) - 2, g.tile.y + int(random(4)) - 2};
-        if (valid(to) && !(e && e->alive() && chebyshev(e->occupied(), to) <= 2)) {
+        const bool near_foe = e && e->alive() && chebyshev(e->occupied(), to) <= 2;
+        if (valid(to) && !near_foe) {
             bool found = false;
-            const std::vector<TilePos> path = plan(g, g.tile, to, false, false, found);
+            const bool use_tool = false, block_grunts = false;
+            const std::vector<TilePos> path = plan(g, g.tile, to, use_tool, block_grunts, found);
             const bool safe = std::none_of(path.begin(), path.end(), [&](TilePos p) {
                 return has(p, kTraitHole | kTraitPain | kTraitDeath | kTraitArrow);
             });

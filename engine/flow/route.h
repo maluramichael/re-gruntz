@@ -15,8 +15,7 @@
 //   fire G X Y     dasselbe auf eine Kachel
 //   useon G E      Werkzeug auf den Grunt E, ebenso (Fernwaffe: Wurf auf seine jetzige Kachel)
 //   attack G E     auf den Grunt E losgehen, warten bis E oder G nicht mehr da ist
-//   storm X1 Y1 X2 Y2 [G...]  Schlacht: jeder untätige eigene Grunt (außer den genannten) klickt den nächsten Gegner
-//                  im Rechteck an, bis keiner mehr darin steht
+//   storm X1 Y1 X2 Y2 [G...]  Schlacht: jeder untätige eigene Grunt (außer G) klickt den nächsten Gegner im Feld an
 //   cast G         Zauberstab
 //   cast G nowait  dasselbe, ohne auf das Ende zu warten (gleich danach wegklicken)
 //   read G         Schriftrolle lesen (Klick auf ihr Symbol in den Action Optionz)
@@ -199,7 +198,6 @@ private:
         }
         return fail("der Gegner " + std::to_string(enemy) + " fällt nicht");
     }
-    // Eigene Grunts setzen nach dem ersten Schlag nicht nach (Karte 3976): wie ein Spieler immer wieder klicken.
     bool storm(TilePos from, TilePos to, const std::vector<int>& spare) {
         constexpr int kIds = 256, kClickMs = 400;
         int idle[kIds] = {};
