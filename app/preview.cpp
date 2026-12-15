@@ -66,7 +66,7 @@ int run_preview(const Options& opt, const GameData& data) {
         // Bei Bildaufnahmen (-shot) nie per Maus, damit das Bild nicht vom Mauszeiger abhängt.
         const double speed = 400.0 * dt;
         const int edge = 8 * opt.scale;
-        const bool mouse = opt.shot_path.empty() && window.mouse_seen() && GetForegroundWindow() == window.handle();
+        const bool mouse = opt.shot_path.empty() && window.mouse_seen() && window.has_focus();
         const int mx = window.mouse_x(), my = window.mouse_y();
         if (window.key_down(VK_LEFT) || window.key_down('A') || (mouse && mx < edge)) cam_x -= speed;
         if (window.key_down(VK_RIGHT) || window.key_down('D') || (mouse && mx >= window.width() - edge)) cam_x += speed;
@@ -89,7 +89,7 @@ int run_preview(const Options& opt, const GameData& data) {
             shot_done = true;
             if (opt.quit_after <= 0) break;
         }
-        Sleep(10);
+        sleep_ms(10);
     }
     return 0;
 }

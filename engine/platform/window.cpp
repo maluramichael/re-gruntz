@@ -99,6 +99,14 @@ void Window::show(const Tile* tile) {
     UpdateWindow(hwnd_);
 }
 
+void show_error_box(const char* title, const char* text) {
+    MessageBoxA(nullptr, text, title, MB_ICONERROR | MB_OK);
+}
+
+bool Window::has_focus() const {
+    return GetForegroundWindow() == hwnd_;
+}
+
 Window::~Window() {
     disarm();
     restore_display();

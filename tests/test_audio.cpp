@@ -1,8 +1,6 @@
 // Ton und Musik (engine/audio) gegen die echten Spieldaten, ohne Tongerät.
 // Sollzahlen aus der Zählung am Archiv beim Bau des Moduls (30.11.2026 auf dem Entwicklungsrechner).
 // Prüfdateien zum Anhören landen in .local/audio/ (neben .local/game, nie im Repo).
-#include <windows.h>
-
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -23,6 +21,7 @@
 #include "audio/wave.h"
 #include "audio/xmi.h"
 #include "check.h"
+#include "os_compat.h"
 #include "core/file.h"
 #include "game/items.h"
 
@@ -41,10 +40,15 @@ std::string num(size_t v) {
 }
 
 std::string out_dir(const std::string& game_dir) {
+#ifdef _WIN32
     char full[MAX_PATH] = {};
     const std::string rel = path_join(game_dir, "..\\audio");
     const std::string dir = GetFullPathNameA(rel.c_str(), MAX_PATH, full, nullptr) ? std::string(full) : rel;
     CreateDirectoryA(dir.c_str(), nullptr);
+#else
+    const std::string dir = path_join(game_dir, "../audio");
+    _mkdir(dir.c_str());
+#endif
     return dir;
 }
 

@@ -6,8 +6,18 @@
 // Systems (auf XP "Microsoft GS Wavetable SW Synth").
 //
 // Ohne MIDI-Gerät bricht nichts ab: der Spieler läuft still weiter (playing() und position() stimmen).
-#include <windows.h>
+//
+// macOS (music_player_mac.cpp): derselbe Sequenzer und Taktgeber (Faden mit std::thread), die Nachrichten gehen an den
+// Apple-DLS-Synthesizer (AudioToolbox, Klangbank gs_instruments.dls des Systems) hinter den Standardausgang.
+#include "platform/os.h"
+
+#ifdef _WIN32
 #include <mmsystem.h>
+#else
+#include <condition_variable>
+#include <mutex>
+#include <thread>
+#endif
 
 #include <map>
 #include <memory>
@@ -25,13 +35,22 @@ std::shared_ptr<const MidiSong> load_song(const GameData& data, const std::strin
 
 class MusicPlayer {
 public:
-    // device: Nummer für midiOutOpen, Grundwert MIDI_MAPPER (das in der Systemsteuerung gewählte Gerät).
+    // device: Nummer für midiOutOpen, Grundwert MIDI_MAPPER (das in der Systemsteuerung gewählte Gerät). Unter macOS
+    // ohne Wirkung.
+#ifdef _WIN32
     explicit MusicPlayer(const GameData& data, UINT device = MIDI_MAPPER);
+#else
+    explicit MusicPlayer(const GameData& data, UINT device = 0);
+#endif
     ~MusicPlayer();
     MusicPlayer(const MusicPlayer&) = delete;
     MusicPlayer& operator=(const MusicPlayer&) = delete;
 
+#ifdef _WIN32
     bool has_output() const { return out_ != nullptr; }
+#else
+    bool has_output() const;
+#endif
 
     // Spielt eine XMI (Archivpfad, mit oder ohne ".XMI", z. B. "AREA1/MIDIZ/AMBIENT1") oder eine MID-Datei
     // aus dem Archiv. loop = true: am Ende von vorn. false, wenn die Datei fehlt oder kaputt ist (Log).
@@ -47,18 +66,27 @@ public:
     std::shared_ptr<const MidiSong> song(const std::string& path);
 
 private:
-    static unsigned __stdcall thread_main(void* self);
     void run();
     void send(uint32_t message);
 
     const GameData& data_;
-    HMIDIOUT out_ = nullptr;
     CriticalSection lock_;
     MidiSequencer seq_;
     std::map<std::string, std::shared_ptr<const MidiSong>> cache_;
+#ifdef _WIN32
+    static unsigned __stdcall thread_main(void* self);
+    HMIDIOUT out_ = nullptr;
     HANDLE stop_event_ = nullptr;
     HANDLE thread_ = nullptr;
     bool period_set_ = false;
+#else
+    struct Synth;  // AudioToolbox, music_player_mac.cpp
+    std::unique_ptr<Synth> synth_;
+    std::thread thread_;
+    std::mutex stop_lock_;
+    std::condition_variable stop_cv_;
+    bool stop_ = false;
+#endif
 };
 
 }  // namespace gruntz

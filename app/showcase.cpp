@@ -6,8 +6,6 @@
 // dann endet das Spiel von selbst (-showcase-hold: erst beim Schließen).
 // -showcase-record <datei.mp4> (Abschnitt 42): derselbe Fahrer ohne Fenster und Tongerät, jedes Bild geht an ffmpeg,
 // die Ansicht ist die des Fensters in 1920x1080, oben rechts steht der Schritt der Route.
-#include <windows.h>
-
 #include <algorithm>
 #include <memory>
 #include <optional>
@@ -26,6 +24,7 @@
 #include "flow/showcase.h"
 #include "frontend/font.h"
 #include "gfx/surface.h"
+#include "platform/os.h"
 #include "platform/window.h"
 #include "re/video_recorder.h"
 #include "recorder.h"
@@ -86,7 +85,7 @@ public:
         if (seconds() - due_ > kMaxLagSeconds) due_ = seconds();
         while (seconds() < due_) {
             if (!window_.pump_messages() || window_.key_down(VK_ESCAPE)) return false;
-            Sleep(1);
+            sleep_ms(1);
         }
         return true;
     }
@@ -98,7 +97,7 @@ public:
         while (window_.pump_messages() && !window_.key_down(VK_ESCAPE) &&
                (opt_.showcase_hold || seconds() - end < kShowcaseLinger)) {
             draw();
-            Sleep(50);
+            sleep_ms(50);
         }
     }
 
@@ -233,7 +232,9 @@ Window::Tile tile_of(const Options& opt) {
         return Window::Tile{given->x, given->y, given->w, given->h};
     }
     RECT rc = {0, 0, opt.width, opt.height};
+#ifdef _WIN32
     AdjustWindowRect(&rc, WS_OVERLAPPEDWINDOW, FALSE);
+#endif
     t.x = t.y = 80;
     t.w = rc.right - rc.left;
     t.h = rc.bottom - rc.top;
@@ -348,7 +349,9 @@ int record_showcase(const Options& opt, const GameData& data) {
 
 int run_showcase(const Options& opt, const GameData& data) {
     if (!opt.record_path.empty()) return record_showcase(opt, data);
+#ifdef _WIN32
     timeBeginPeriod(1);  // schnelle Uhr für Sleep(1) und die Pausen zwischen den Bildern
+#endif
     Window window("Gruntz (re-gruntz) Autopilot", opt.width, opt.height, tile_of(opt));
     window.set_escape_closes(false);
     std::unique_ptr<DeviceSink> sink;
@@ -363,7 +366,9 @@ int run_showcase(const Options& opt, const GameData& data) {
     Campaign campaign(session, screen);
     if (!campaign.play()) log_line("Schaufenster: abgebrochen (Esc oder Fenster geschlossen)");
     log_line("Schaufenster: %d von %d Leveln, Hilfen: %d", campaign.won(), kLevels, campaign.helps());
+#ifdef _WIN32
     timeEndPeriod(1);
+#endif
     return 0;
 }
 

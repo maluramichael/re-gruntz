@@ -1,25 +1,31 @@
 #pragma once
-// Tonausgabe über DirectSound 8 (dsound.dll, auf XP SP3 immer vorhanden), ohne Miles (MSS32.DLL bleibt
-// unbenutzt). Ein Ringpuffer von 500 ms, den ein eigener Faden alle 10 ms rund 100 ms vor dem
+// Tonausgabe über DirectSound 8 (dsound.dll, auf XP SP3 immer vorhanden; audio_device_dsound.cpp), unter macOS über
+// re::sdl::AudioOutput aus anvil (audio_device_sdl.cpp), ohne Miles (MSS32.DLL bleibt unbenutzt). Ein Ringpuffer von 500 ms, den ein eigener Faden alle 10 ms rund 100 ms vor dem
 // Abspielzeiger aus dem Mischer füllt. Aufbau wie AudioDevice in re-nfsu (engine/audio/device.cpp).
 //
 // Ohne Soundkarte (oder wenn DirectSound fehlschlägt) bricht nichts ab: das Gerät läuft still weiter, der
 // Faden mischt dann in einen Wegwerfpuffer im Takt der Uhr, damit Töne trotzdem enden und playing()
 // dasselbe meldet wie mit Ausgabe.
-#include <windows.h>
-
 #include <atomic>
 #include <cstdint>
 #include <map>
 #include <memory>
 #include <string>
 
-#include "audio/com_ptr.h"
 #include "audio/lock.h"
 #include "audio/mixer.h"
+#include "platform/os.h"
+
+#ifdef _WIN32
+#include "audio/com_ptr.h"
 
 struct IDirectSound8;
 struct IDirectSoundBuffer;
+#else
+namespace re::sdl {
+class AudioOutput;
+}  // namespace re::sdl
+#endif
 
 namespace gruntz {
 
@@ -35,7 +41,11 @@ public:
     AudioDevice& operator=(const AudioDevice&) = delete;
 
     // false: keine Ausgabe (still), alles andere funktioniert weiter.
+#ifdef _WIN32
     bool has_output() const { return output_; }
+#else
+    bool has_output() const;
+#endif
 
     // Spielt eine WAV aus den Archiven. Pfad wie im Archiv, mit oder ohne ".WAV", Groß/klein und '\\' egal:
     // "GAME/SOUNDZ/FLAGRISE", "VOICES/ACKNOWLEDGE/SELECTGRUNT1A", "AREA1/SOUNDZ/AMBIENT/BIRDS".
@@ -56,10 +66,17 @@ public:
     Mixer& mixer() { return mixer_; }
 
     // Für Diagnose.
-    uint64_t frames_written() const { return frames_written_; }
+    uint64_t frames_written() const;
     uint32_t underruns() const { return underruns_; }
 
 private:
+    const GameData& data_;
+    Mixer mixer_;
+    CriticalSection cache_lock_;
+    std::map<std::string, std::shared_ptr<const SoundClip>> cache_;  // nullptr = fehlt (schon gemeldet)
+    std::atomic<uint32_t> underruns_{0};
+
+#ifdef _WIN32
     void open_direct_sound(HWND window);
     void start_thread();
     static unsigned __stdcall thread_main(void* self);
@@ -67,11 +84,6 @@ private:
     void service();
     void service_silent();
     void fill(uint32_t offset, uint32_t bytes);
-
-    const GameData& data_;
-    Mixer mixer_;
-    CriticalSection cache_lock_;
-    std::map<std::string, std::shared_ptr<const SoundClip>> cache_;  // nullptr = fehlt (schon gemeldet)
 
     ComPtr<IDirectSound8> ds_;
     ComPtr<IDirectSoundBuffer> primary_;
@@ -86,7 +98,9 @@ private:
     uint64_t silent_frames_ = 0;
     std::atomic<bool> output_{false};
     std::atomic<uint64_t> frames_written_{0};
-    std::atomic<uint32_t> underruns_{0};
+#else
+    std::unique_ptr<re::sdl::AudioOutput> out_;
+#endif
 };
 
 }  // namespace gruntz

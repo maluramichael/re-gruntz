@@ -1,12 +1,12 @@
 // Intro-Filme überspringen (Karte 3424): Einstellung in options.ini, Optionsseite, Startschalter und die Regel, wann
 // Logo und Intro beim Start laufen. Der Launcher setzt dieselbe Einstellung (Haken "Skip the logo and intro movies").
-#include <direct.h>
 #include <cstdio>
 #include <cstdlib>
 #include <string>
 
 #include "assets/rez_archive.h"
 #include "check.h"
+#include "os_compat.h"
 #include "core/file.h"
 #include "core/game_options.h"
 #include "flow/session.h"

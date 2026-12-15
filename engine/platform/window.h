@@ -1,13 +1,22 @@
 #pragma once
-#include <windows.h>
-
+#include <memory>
 #include <optional>
 #include <string>
 #include <vector>
 
+#include "platform/os.h"
+
+namespace re::sdl {
+class Window;
+}  // namespace re::sdl
+
 namespace gruntz {
 
 class Surface;
+
+// Fehlermeldung für den Nutzer (Windows: MessageBox, macOS: SDL-Meldungsfenster über anvil). Nur für Läufe mit
+// Aufsicht, nie im Hintergrundmodus.
+void show_error_box(const char* title, const char* text);
 
 // Hauptfenster mit Nachrichtenschleife, Tasten- und Mauszustand. Zeigt einen Surface per GDI
 // (StretchDIBits, auf jedem XP vorhanden), skaliert auf die Fenstergröße.
@@ -18,6 +27,9 @@ class Surface;
 // Mausfang (HANDBUCH.md Abschnitt 8): ein Klick in die Zeichenfläche macht ihn scharf, Alt+Tab, Fokusverlust,
 // Fenster ziehen und Minimieren lösen ihn. capture_target entscheidet, welches Rechteck gilt; ClipCursor ruft das
 // Fenster nur, wenn es vorne ist, damit Tests mit unsichtbaren Fenstern nie systemweit eingreifen (Abschnitt 22).
+// Unter macOS (window_sdl.cpp) steckt dahinter re::sdl::Window aus anvil: Fenster, Bild und Alt/Option/Cmd+Enter;
+// Mausrad, Zeichentasten und Tempotasten kommen über einen SDL-Ereignisbeobachter dazu. Der Bildschirm wird nie
+// umgestellt: Vollbild ist dort immer randlos.
 class Window {
 public:
     enum class Mode { Windowed, Borderless, Fullscreen };
@@ -68,7 +80,13 @@ public:
     // assume_foreground: so tun, als wäre das Fenster vorne (für Tests mit unsichtbarem Fenster).
     std::optional<RECT> capture_target(bool assume_foreground) const;
 
+    // true, wenn das Fenster vorne ist (Maus am Rand scrollt nur dann).
+    bool has_focus() const;
+#ifdef _WIN32
     HWND handle() const { return hwnd_; }
+#else
+    HWND handle() const;  // SDL_Window*
+#endif
     int width() const { return width_; }
     int height() const { return height_; }
     bool key_down(int virtual_key) const { return keys_[virtual_key & 0xff]; }
@@ -101,6 +119,7 @@ private:
         const Tile* tile;
     };
     Window(const std::string& title, int client_width, int client_height, const Placement& placement);
+#ifdef _WIN32
     void show(const Tile* tile);
     static LRESULT CALLBACK window_proc(HWND, UINT, WPARAM, LPARAM);
     LRESULT handle_message(UINT, WPARAM, LPARAM);
@@ -109,6 +128,13 @@ private:
     void apply_clip();  // ClipCursor nach capture_target(false), nur wenn vorne
 
     HWND hwnd_ = nullptr;
+#else
+    struct Events;  // Ereignisbeobachter (Mausrad, Zeichentasten, Tempotasten), window_sdl.cpp
+    void sync();    // Zustand aus dem anvil-Fenster übernehmen
+    std::unique_ptr<re::sdl::Window> sdl_;
+    std::unique_ptr<Events> events_;
+    std::vector<uint32_t> frame_;  // Bild in Fenstergröße für present
+#endif
     int width_ = 0;
     int height_ = 0;
     bool closed_ = false;
@@ -130,9 +156,11 @@ private:
     std::vector<int> speed_steps_;
     bool toggle_requested_ = false;
     int fullscreen_w_ = 640, fullscreen_h_ = 480;
+#ifdef _WIN32
     bool display_changed_ = false;
     char display_device_[32] = {};    // Bildschirm, dessen Auflösung umgestellt ist (MONITORINFOEX::szDevice)
     WINDOWPLACEMENT placement_ = {};  // Lage im Fenstermodus, für die Rückkehr aus randlos/Vollbild
+#endif
     bool capture_allowed_ = true;
     bool system_cursor_ = true;
     bool armed_ = false;    // Klick in die Zeichenfläche seit dem letzten Lösen

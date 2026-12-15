@@ -21,7 +21,11 @@ inline bool background_mode() {
 
 // Für diesen Prozess und seine Kinder einschalten.
 inline void set_background_mode() {
+#ifdef _WIN32
     _putenv_s("GRUNTZ_BACKGROUND", "1");
+#else
+    setenv("GRUNTZ_BACKGROUND", "1", 1);
+#endif
 }
 
 }  // namespace gruntz

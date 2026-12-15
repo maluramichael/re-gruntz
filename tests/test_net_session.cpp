@@ -1,8 +1,5 @@
 // Netzspiel von Menü bis Statistik (Karte 3440): zwei Sessions in einem Prozess, über Verbindungen im Speicher und über
 // TCP auf 127.0.0.1. Braucht die Spieldaten. Nie auf 0.0.0.0 lauschen.
-#include <windows.h>
-#include <mmsystem.h>
-
 #include <cstdlib>
 #include <memory>
 #include <string>
@@ -17,6 +14,7 @@
 #include "net/memory_link.h"
 #include "net/tcp.h"
 #include "net_bot.h"
+#include "os_compat.h"
 
 using namespace gruntz;
 using gruntz::test::check;

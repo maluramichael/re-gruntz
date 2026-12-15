@@ -1,6 +1,5 @@
 // Internes Menü (Karte 3797, Handbuch 37): Taste, Navigation, Einstellungen in options.ini, Speichern und Laden, kein
 // Öffnen im Hintergrund. Tasten kommen als Codes über SessionInput::keys, nie über echte Tasten.
-#include <direct.h>
 
 #include <cstdio>
 #include <cstdlib>
@@ -9,6 +8,7 @@
 
 #include "assets/rez_archive.h"
 #include "check.h"
+#include "os_compat.h"
 #include "core/file.h"
 #include "core/game_options.h"
 #include "flow/internal_menu.h"

@@ -1,9 +1,9 @@
 #include "core/log.h"
 
-#include <windows.h>
-
 #include <cstdarg>
 #include <cstdio>
+
+#include "platform/os.h"
 
 namespace gruntz {
 namespace {
@@ -21,8 +21,12 @@ void log_line(const char* fmt, ...) {
     va_start(ap, fmt);
     std::vsnprintf(buf, sizeof(buf), fmt, ap);
     va_end(ap);
+#ifdef _WIN32
     OutputDebugStringA(buf);
     OutputDebugStringA("\n");
+#else
+    std::fprintf(stderr, "%s\n", buf);
+#endif
     if (g_log) {
         std::fprintf(g_log, "%s\n", buf);
         std::fflush(g_log);

@@ -1,0 +1,111 @@
+// Musik unter macOS: der Sequenzer (midi.h) läuft im eigenen Takt, die MIDI-Nachrichten gehen an den DLS-Synthesizer
+// von Apple (AudioToolbox, Klangbank gs_instruments.dls im System) hinter den Standardausgang. Laden, Spielen und
+// Zwischenspeicher: music_player.cpp, Windows: music_player_win32.cpp. Im Hintergrundmodus (GRUNTZ_BACKGROUND) bleibt
+// der Synthesizer zu: der Sequenzer läuft still weiter, playing() und position() stimmen.
+#include <AudioToolbox/AudioToolbox.h>
+
+#include <chrono>
+
+#include "audio/music_player.h"
+#include "core/background.h"
+#include "core/log.h"
+
+namespace gruntz {
+namespace {
+
+constexpr auto kTick = std::chrono::milliseconds(2);
+
+}  // namespace
+
+// AUGraph ist seit macOS 10.? als veraltet markiert, funktioniert aber überall und braucht keine Zwischenschicht.
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wdeprecated-declarations"
+struct MusicPlayer::Synth {
+    AUGraph graph = nullptr;
+    AudioUnit unit = nullptr;
+
+    Synth() {
+        if (NewAUGraph(&graph) != noErr) throw std::runtime_error("NewAUGraph");
+        AudioComponentDescription synth = {kAudioUnitType_MusicDevice, kAudioUnitSubType_DLSSynth,
+                                           kAudioUnitManufacturer_Apple, 0, 0};
+        AudioComponentDescription out = {kAudioUnitType_Output, kAudioUnitSubType_DefaultOutput,
+                                         kAudioUnitManufacturer_Apple, 0, 0};
+        AUNode synth_node = 0, out_node = 0;
+        if (AUGraphAddNode(graph, &synth, &synth_node) != noErr || AUGraphAddNode(graph, &out, &out_node) != noErr ||
+            AUGraphOpen(graph) != noErr || AUGraphConnectNodeInput(graph, synth_node, 0, out_node, 0) != noErr ||
+            AUGraphNodeInfo(graph, synth_node, nullptr, &unit) != noErr || AUGraphInitialize(graph) != noErr ||
+            AUGraphStart(graph) != noErr) {
+            DisposeAUGraph(graph);
+            throw std::runtime_error("AudioToolbox-Synthesizer nicht startbar");
+        }
+    }
+    ~Synth() {
+        AUGraphStop(graph);
+        DisposeAUGraph(graph);
+    }
+    Synth(const Synth&) = delete;
+    Synth& operator=(const Synth&) = delete;
+
+    void send(uint32_t message) {
+        MusicDeviceMIDIEvent(unit, message & 0xFF, (message >> 8) & 0xFF, (message >> 16) & 0xFF, 0);
+    }
+};
+#pragma clang diagnostic pop
+
+MusicPlayer::MusicPlayer(const GameData& data, UINT) : data_(data) {
+    if (background_mode()) {
+        log_line("Musik aus (Hintergrundmodus, läuft still weiter)");
+    } else {
+        try {
+            synth_ = std::make_unique<Synth>();
+            log_line("Musik: Apple-DLS-Synthesizer geöffnet");
+        } catch (const std::exception& e) {
+            log_line("Musik aus (läuft still weiter): %s", e.what());
+        }
+    }
+    thread_ = std::thread([this] { run(); });
+}
+
+MusicPlayer::~MusicPlayer() {
+    {
+        std::lock_guard<std::mutex> guard(stop_lock_);
+        stop_ = true;
+    }
+    stop_cv_.notify_all();
+    thread_.join();
+    {
+        ScopedLock guard(lock_);
+        seq_.stop([this](uint32_t m) { send(m); });
+    }
+    synth_.reset();
+}
+
+bool MusicPlayer::has_output() const {
+    return synth_ != nullptr;
+}
+
+void MusicPlayer::send(uint32_t message) {
+    if (synth_) synth_->send(message);
+}
+
+void MusicPlayer::run() {
+    using Clock = std::chrono::steady_clock;
+    auto last = Clock::now();
+    const MidiSequencer::Sink sink = [this](uint32_t m) { send(m); };
+    std::unique_lock<std::mutex> wait(stop_lock_);
+    while (!stop_cv_.wait_for(wait, kTick, [this] { return stop_; })) {
+        const auto now = Clock::now();
+        double dt = std::chrono::duration<double>(now - last).count();
+        last = now;
+        // Nach langem Stillstand (Haltepunkt, Ruhezustand) nicht alle verpassten Noten auf einmal spielen.
+        if (dt > 0.25) dt = 0.25;
+        wait.unlock();
+        {
+            ScopedLock guard(lock_);
+            seq_.advance(dt, sink);
+        }
+        wait.lock();
+    }
+}
+
+}  // namespace gruntz

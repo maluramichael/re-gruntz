@@ -41,9 +41,25 @@ void save_display_settings(const Options& o) {
         log_line("Einstellungen nicht schreibbar: %s", o.ini_path.c_str());
 }
 
+#ifdef _WIN32
 Options parse_options() {
     return parse_options(__argc, __argv);
 }
+#else
+namespace {
+int g_argc = 0;
+char** g_argv = nullptr;
+}  // namespace
+
+void set_command_line(int argc, char** argv) {
+    g_argc = argc;
+    g_argv = argv;
+}
+
+Options parse_options() {
+    return parse_options(g_argc, g_argv);
+}
+#endif
 
 Options parse_options(int argc, char** argv) {
     Options o;

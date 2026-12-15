@@ -5,10 +5,6 @@
 // ein Fehler (anvil include/re/leak_check.h). Fälle müssen deshalb wiederholbar sein.
 // Ein Lauf ohne einen einzigen Fall ist ein Fehler (HANDBUCH.md Abschnitt 26).
 // Läuft ein Fall länger als GRUNTZ_TEST_TIMEOUT_S Sekunden (Vorgabe 1800, 0 aus), nennt der Lauf ihn und endet mit 124.
-#include <windows.h>
-
-#include <crtdbg.h>
-
 #include <cstdio>
 #include <cstdlib>
 #include <exception>
@@ -18,8 +14,25 @@
 #include <vector>
 
 #include "check.h"
-#include "mem_limit.h"
+#include "core/file.h"
+#include "platform/os.h"
 #include "re/leak_check.h"
+
+#ifdef _WIN32
+#include <crtdbg.h>
+
+#include "mem_limit.h"
+#else
+#include <sys/stat.h>
+#include <unistd.h>
+
+#include <chrono>
+#include <condition_variable>
+#include <mutex>
+#include <thread>
+
+#include "re/mem_limit.h"
+#endif
 
 namespace gruntz::test {
 namespace {
@@ -37,15 +50,11 @@ std::string json_escape(const std::string& s) {
 }
 
 std::string exe_dir() {
-    char buf[MAX_PATH] = {};
-    const DWORD n = GetModuleFileNameA(nullptr, buf, MAX_PATH);
-    const std::string p(buf, n);
-    const size_t cut = p.find_last_of("\\/");
-    return cut == std::string::npos ? std::string(".") : p.substr(0, cut);
+    return exe_directory();
 }
 
 std::string results_path() {
-    return exe_dir() + "\\test-results.json";
+    return path_join(exe_dir(), "test-results.json");
 }
 
 void write_results(const std::vector<std::pair<std::string, bool>>& cases, const std::vector<std::string>& skipped,
@@ -73,6 +82,7 @@ void write_results(const std::vector<std::pair<std::string, bool>>& cases, const
     std::printf("Ergebnisse: %s\n", path.c_str());
 }
 
+#ifdef _WIN32
 // CRT-Meldungen (assert, Iteratorprüfung, /RTC1, abort, Absturz) nach stderr statt in ein Fenster: ein Dialog hielte
 // den unbeaufsichtigten Lauf an (HANDBUCH.md Abschnitt 18; aus re-playbook anvil src/test_main.cpp).
 void quiet_crt() {
@@ -118,6 +128,70 @@ unsigned long timeout_ms() {
     const unsigned long seconds = n > 0 && n < sizeof(value) ? std::strtoul(value, nullptr, 10) : 1800;
     return seconds > 4000000 ? 4000000000UL : seconds * 1000;
 }
+#else
+// Zeitgrenze je Fall (wie unter Windows): läuft ein Fall länger, nennt der Wächterfaden ihn und beendet den Lauf mit
+// 124. write statt printf: hängt der Fall mit der Sperre von stdout, bliebe die Meldung sonst auch hängen.
+class CaseTimer {
+public:
+    CaseTimer(const char* name, unsigned long limit_ms) {
+        if (limit_ms == 0) return;
+        thread_ = std::thread([this, name, limit_ms] {
+            std::unique_lock<std::mutex> lock(lock_);
+            if (cv_.wait_for(lock, std::chrono::milliseconds(limit_ms), [this] { return done_; })) return;
+            char line[256];
+            const int length = std::snprintf(line, sizeof(line), "\nFAIL %s: Zeitgrenze überschritten\n", name);
+            if (length > 0 && length < int(sizeof(line))) {
+                const ssize_t ignored = write(STDOUT_FILENO, line, size_t(length));
+                (void)ignored;
+            }
+            _exit(124);
+        });
+    }
+    ~CaseTimer() {
+        if (!thread_.joinable()) return;
+        {
+            std::lock_guard<std::mutex> guard(lock_);
+            done_ = true;
+        }
+        cv_.notify_all();
+        thread_.join();
+    }
+    CaseTimer(const CaseTimer&) = delete;
+    CaseTimer& operator=(const CaseTimer&) = delete;
+
+private:
+    std::mutex lock_;
+    std::condition_variable cv_;
+    bool done_ = false;
+    std::thread thread_;
+};
+
+// Eigener Temp-Ordner neben dem Programm (wie unter Windows): zwei Testprogramme löschen sich sonst Dateien.
+void own_temp_dir() {
+    const std::string temp = gruntz::path_join(exe_dir(), "test-temp");
+    if (mkdir(temp.c_str(), 0755) != 0 && !gruntz::file_exists(temp)) {
+        struct stat st;
+        if (stat(temp.c_str(), &st) != 0 || !S_ISDIR(st.st_mode)) return;
+    }
+    for (const char* var : {"TMPDIR", "TMP", "TEMP"}) setenv(var, temp.c_str(), 1);
+}
+
+unsigned long timeout_ms() {
+    const char* value = std::getenv("GRUNTZ_TEST_TIMEOUT_S");
+    const unsigned long seconds = value && *value ? std::strtoul(value, nullptr, 10) : 1800;
+    return seconds > 4000000 ? 4000000000UL : seconds * 1000;
+}
+#endif
+
+bool dir_exists(const std::string& path) {
+#ifdef _WIN32
+    const DWORD attr = GetFileAttributesA(path.c_str());
+    return attr != INVALID_FILE_ATTRIBUTES && (attr & FILE_ATTRIBUTE_DIRECTORY);
+#else
+    struct stat st;
+    return stat(path.c_str(), &st) == 0 && S_ISDIR(st.st_mode);
+#endif
+}
 
 void run_case(const Registry::Entry& e, const std::string& game) {
     try {
@@ -143,18 +217,20 @@ void progress(const std::string& key, long long done, long long total) {
 
 int main(int argc, char** argv) {
     using namespace gruntz::test;
+#ifdef _WIN32
     quiet_crt();
     limit_test_memory();
+#else
+    re::limit_memory("GRUNTZ_TEST_MEM_MB");
+#endif
     own_temp_dir();
     const std::string game = argc > 1 ? argv[1] : ".local/game";
     const std::string filter = argc > 2 ? argv[2] : "";
     // Spieldaten vorhanden? Ohne sie laufen nur die Fälle, die keine brauchen (GRUNTZ_TEST_DATA, check.h).
-    const DWORD attr = GetFileAttributesA((game + "/GRUNTZ.REZ").c_str());
-    const bool have_data = attr != INVALID_FILE_ATTRIBUTES && !(attr & FILE_ATTRIBUTE_DIRECTORY);
+    const bool have_data = gruntz::file_exists(gruntz::path_join(game, "GRUNTZ.REZ"));
     if (!have_data) std::printf("Keine Spieldaten in %s: Fälle mit Spieldaten werden übersprungen\n", game.c_str());
     // Aufnahmen des Originals (GRUNTZ_TEST_ORIGINAL), nur lokal neben den Spieldaten.
-    const DWORD ref = GetFileAttributesA((game + "/../orig-ref/level").c_str());
-    const bool have_original = have_data && ref != INVALID_FILE_ATTRIBUTES && (ref & FILE_ATTRIBUTE_DIRECTORY);
+    const bool have_original = have_data && dir_exists(game + "/../orig-ref/level");
     // Vor einem vollen Lauf das alte Ergebnis löschen: nach einem Absturz darf kein alter Stand aufgezeichnet werden.
     if (filter.empty()) std::remove(results_path().c_str());
     std::vector<std::pair<std::string, bool>> cases;
@@ -174,13 +250,19 @@ int main(int argc, char** argv) {
         }
         std::printf("== %s\n", e.name);
         std::fflush(stdout);  // bricht die Zeitgrenze oder build.ps1 den Lauf ab, steht der Name schon in der Ausgabe
+#ifdef _WIN32
         HANDLE timer = nullptr;
         if (limit)
             CreateTimerQueueTimer(&timer, nullptr, time_up, const_cast<char*>(e.name), limit, 0, WT_EXECUTEONLYONCE);
+#else
+        const CaseTimer timer(e.name, limit);
+#endif
         const int before = g_failures;
         const long long leaked = re::leaked_bytes([&] { run_case(e, game); });
         if (leaked > 0) check(false, std::string(e.name) + ": Speicherleck, " + std::to_string(leaked) + " Byte");
+#ifdef _WIN32
         if (timer) DeleteTimerQueueTimer(nullptr, timer, nullptr);
+#endif
         cases.emplace_back(e.name, g_failures == before);
     }
     // Ein Lauf, in dem nichts lief, ist kein grüner Lauf (Tippfehler im Filter, Fälle nicht gelinkt).

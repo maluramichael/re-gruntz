@@ -1,6 +1,5 @@
 // Menüseiten Optionen und eigene Level (Karte 3264). Das Original hatte dafür Windows-Dialoge in der Exe; hier
 // Menüseiten mit Schrift, Knöpfen und Tönen des Menüs (06.12.2026). Aufbau: docs/module-frontend.md.
-#include <direct.h>
 
 #include <cstdio>
 #include <cstdlib>
@@ -9,6 +8,7 @@
 
 #include "assets/rez_archive.h"
 #include "check.h"
+#include "os_compat.h"
 #include "core/file.h"
 #include "core/game_options.h"
 #include "flow/save_game.h"

@@ -1,9 +1,7 @@
 // Netzmodul (Karte 3440, engine/net) ohne Spieldaten: Protokoll samt kaputten Paketen, Lobby und Lockstep mit einer
 // kleinen Ersatzsimulation, einmal über Verbindungen im Speicher und einmal über TCP auf 127.0.0.1. Nie auf 0.0.0.0
 // lauschen: sonst fragt die Windows-Firewall mit einem Dialog nach.
-#include <winsock2.h>
-#include <windows.h>
-#include <mmsystem.h>
+#include "os_compat.h"  // zuerst: unter Windows winsock2.h vor windows.h
 
 #include <algorithm>
 #include <memory>

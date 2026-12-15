@@ -35,8 +35,6 @@
 // Umschalt fügt hinzu, Rechtsklick läuft. Pfeiltasten oder Maus am Bildrand scrollen, Esc fragt nach und führt mit
 // "Yes" zurück ins Menü. Nach dem Laden wartet der Ladebildschirm auf Klick oder Taste; unbeaufsichtigt (-script,
 // -shot, -headless, Hintergrundmodus) geht er nach 2 s von selbst weiter.
-#include <windows.h>
-
 #include <algorithm>
 #include <exception>
 #include <memory>
@@ -56,6 +54,7 @@
 #include "flow/session.h"
 #include "gfx/dissolve.h"
 #include "gfx/surface.h"
+#include "platform/os.h"
 #include "platform/window.h"
 
 namespace gruntz {
@@ -202,7 +201,7 @@ int run_session(const Options& opt, const GameData& data) {
             window_to_surface(window.mouse_x(), window.mouse_y(), fit, in.pointer.x, in.pointer.y);
             in.pointer.left = window.mouse_left();
             in.pointer.right = window.mouse_right();
-            in.edge_scroll = GetForegroundWindow() == window.handle();
+            in.edge_scroll = window.has_focus();
         }
         if (!script) {
             in.pointer.shift = window.key_down(VK_SHIFT);
@@ -269,12 +268,12 @@ int run_session(const Options& opt, const GameData& data) {
         if (stop) break;
         // Mit Netz läuft auch ein unbeaufsichtigter Lauf nicht schneller als die Uhr: Fristen und Züge stimmen sonst
         // nicht mit dem Gegenüber überein.
-        if (automated && session.match()) Sleep(kAutomatedStepMs);
+        if (automated && session.match()) sleep_ms(kAutomatedStepMs);
         if (opt.headless) continue;
         session.draw(screen);
         if (!automated) dissolve.apply(screen, session.screen_id(), ms);
         window.present(screen, fit.dest_x, fit.dest_y, fit.dest_w, fit.dest_h);
-        Sleep(10);
+        sleep_ms(10);
     }
     return exit_code;
 }
@@ -294,14 +293,19 @@ int run() {
 }  // namespace
 }  // namespace gruntz
 
+#ifdef _WIN32
 int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
+#else
+int main(int argc, char** argv) {
+    gruntz::set_command_line(argc, argv);
+#endif
     try {
         return gruntz::run();
     } catch (const std::exception& ex) {
         gruntz::log_line("Abbruch: %s", ex.what());
         // Unbeaufsichtigte Läufe (-shot, -quit, -script auf dem XP-Testrechner) dürfen nicht an einem Dialog hängen
         // bleiben.
-        if (!gruntz::background_mode()) MessageBoxA(nullptr, ex.what(), "gruntz", MB_ICONERROR | MB_OK);
+        if (!gruntz::background_mode()) gruntz::show_error_box("gruntz", ex.what());
         return 1;
     }
 }

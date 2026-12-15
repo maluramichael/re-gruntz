@@ -25,6 +25,7 @@ Eine Zeile je Datei: was steht drin.
 - [internes-menue.md](internes-menue.md): Einstellungsmenü im Spiel (F10).
 - [launcher.md](launcher.md): Startfenster, Reiter, Testschalter.
 - [installer.md](installer.md): Setup, bekannte Spielfassungen, Bauen und Veröffentlichen.
+- [macos.md](macos.md): nativer macOS-Build (SDL2 über anvil, DLS-Musik), Aufbau der Plattformschicht, Stand.
 
 ## Stand und Belege
 

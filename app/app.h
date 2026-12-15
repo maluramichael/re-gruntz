@@ -1,8 +1,8 @@
 #pragma once
 // gruntz.exe, gemeinsame Teile: Optionen, Uhr, die beiden Abläufe (Spiel mit Menü, Vorschau der Pakete).
-#include <windows.h>
-
 #include <string>
+
+#include "platform/os.h"
 
 namespace gruntz {
 
@@ -60,6 +60,7 @@ Options parse_options(int argc, char** argv);
 // Anzeige-Einstellungen nach gruntz.ini schreiben (nach Alt+Enter). Fehler werden nur geloggt.
 void save_display_settings(const Options& o);
 
+#ifdef _WIN32
 class Clock {
 public:
     Clock() {
@@ -75,6 +76,19 @@ public:
 private:
     LARGE_INTEGER freq_, start_;
 };
+#else
+class Clock {
+public:
+    Clock() : start_(std::chrono::steady_clock::now()) {}
+    double seconds() const { return std::chrono::duration<double>(std::chrono::steady_clock::now() - start_).count(); }
+
+private:
+    std::chrono::steady_clock::time_point start_;
+};
+
+// Kommandozeile des Prozesses für parse_options() ohne Argumente (unter Windows kommt sie aus __argc, __argv).
+void set_command_line(int argc, char** argv);
+#endif
 
 // Spiel: Menü, Level, Bootybildschirm (engine/flow/session.h).
 int run_session(const Options& opt, const GameData& data);

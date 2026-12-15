@@ -1,7 +1,20 @@
 // winsock2.h vor allem anderen, sonst zöge windows.h das alte winsock.h herein. Nur Funktionen, die XP hat: kein
-// WSAPoll, kein inet_pton.
+// WSAPoll, kein inet_pton. Unter macOS BSD-Sockets, mit denselben Namen über die kleine Schicht unten.
+#ifdef _WIN32
 #include <winsock2.h>
 #include <ws2tcpip.h>
+#else
+#include <arpa/inet.h>
+#include <fcntl.h>
+#include <netdb.h>
+#include <netinet/in.h>
+#include <netinet/tcp.h>
+#include <sys/select.h>
+#include <sys/socket.h>
+#include <unistd.h>
+
+#include <cerrno>
+#endif
 
 #include "net/tcp.h"
 
@@ -11,8 +24,40 @@ namespace gruntz::net {
 
 namespace {
 
+#ifdef _WIN32
+using SocketLen = int;
+int nfds_of(SOCKET) {
+    return 0;  // Winsock ignoriert das Argument
+}
+bool would_block() {
+    return WSAGetLastError() == WSAEWOULDBLOCK;
+}
+bool connect_pending() {
+    return WSAGetLastError() == WSAEWOULDBLOCK;
+}
+#else
+using SOCKET = int;
+using SocketLen = socklen_t;
+constexpr SOCKET INVALID_SOCKET = -1;
+constexpr int SOCKET_ERROR = -1;
+constexpr int SD_SEND = SHUT_WR;
+int closesocket(SOCKET s) {
+    return close(s);
+}
+int nfds_of(SOCKET s) {
+    return s + 1;
+}
+bool would_block() {
+    return errno == EWOULDBLOCK || errno == EAGAIN;
+}
+bool connect_pending() {
+    return errno == EINPROGRESS;
+}
+#endif
+
 constexpr size_t kMaxPending = 256 * 1024;  // so viel darf auf Senden oder Auswerten warten, dann ist Schluss
 
+#ifdef _WIN32
 // WSAStartup zählt selbst mit: jedes Objekt hält Winsock für seine Lebenszeit offen.
 bool wsa_start() {
     WSADATA data;
@@ -24,14 +69,33 @@ bool set_nonblocking(SOCKET s) {
     return ioctlsocket(s, FIONBIO, &on) == 0;
 }
 
-void set_nodelay(SOCKET s) {
-    // Züge sind klein und eilig: nicht auf volle Pakete warten.
-    const BOOL on = TRUE;
-    setsockopt(s, IPPROTO_TCP, TCP_NODELAY, reinterpret_cast<const char*>(&on), sizeof(on));
+std::string socket_error(const char* what) {
+    return std::string(what) + " (Winsock " + std::to_string(WSAGetLastError()) + ")";
+}
+#else
+bool wsa_start() {
+    return true;
+}
+void WSACleanup() {}
+
+bool set_nonblocking(SOCKET s) {
+    const int flags = fcntl(s, F_GETFL, 0);
+    if (flags < 0 || fcntl(s, F_SETFL, flags | O_NONBLOCK) != 0) return false;
+    // Kein SIGPIPE, wenn das Gegenüber weg ist: send meldet dann nur einen Fehler.
+    const int on = 1;
+    setsockopt(s, SOL_SOCKET, SO_NOSIGPIPE, &on, sizeof(on));
+    return true;
 }
 
 std::string socket_error(const char* what) {
-    return std::string(what) + " (Winsock " + std::to_string(WSAGetLastError()) + ")";
+    return std::string(what) + " (errno " + std::to_string(errno) + ")";
+}
+#endif
+
+void set_nodelay(SOCKET s) {
+    // Züge sind klein und eilig: nicht auf volle Pakete warten.
+    const int on = 1;
+    setsockopt(s, IPPROTO_TCP, TCP_NODELAY, reinterpret_cast<const char*>(&on), sizeof(on));
 }
 
 class TcpLink : public Link {
@@ -111,7 +175,7 @@ private:
         FD_SET(socket_, &write);
         FD_SET(socket_, &failed);
         timeval now = {0, 0};
-        const int n = select(0, nullptr, &write, &failed, &now);
+        const int n = select(nfds_of(socket_), nullptr, &write, &failed, &now);
         if (n == SOCKET_ERROR || FD_ISSET(socket_, &failed)) {
             drop();
             return false;
@@ -124,13 +188,13 @@ private:
     void flush() {
         if (!connected()) return;
         while (!out_.empty()) {
-            const int n = ::send(socket_, reinterpret_cast<const char*>(out_.data()),
-                                 int((std::min)(out_.size(), size_t(8192))), 0);
+            const int n = int(::send(socket_, reinterpret_cast<const char*>(out_.data()),
+                                     int((std::min)(out_.size(), size_t(8192))), 0));
             if (n > 0) {
                 out_.erase(out_.begin(), out_.begin() + n);
                 continue;
             }
-            if (n == SOCKET_ERROR && WSAGetLastError() == WSAEWOULDBLOCK) return;
+            if (n == SOCKET_ERROR && would_block()) return;
             drop();
             return;
         }
@@ -141,12 +205,12 @@ private:
         flush();
         char buf[2048];
         while (socket_ != INVALID_SOCKET && in_.size() < kMaxPending) {
-            const int n = recv(socket_, buf, sizeof(buf), 0);
+            const int n = int(recv(socket_, buf, sizeof(buf), 0));
             if (n > 0) {
                 in_.insert(in_.end(), buf, buf + n);
                 continue;
             }
-            if (n == SOCKET_ERROR && WSAGetLastError() == WSAEWOULDBLOCK) return;
+            if (n == SOCKET_ERROR && would_block()) return;
             drop();  // Gegenüber hat geschlossen oder Fehler; Gelesenes bleibt
         }
     }
@@ -168,7 +232,7 @@ std::unique_ptr<TcpListener> TcpListener::open(uint16_t port, bool loopback_only
     addr.sin_family = AF_INET;
     addr.sin_port = htons(port);
     addr.sin_addr.s_addr = htonl(loopback_only ? INADDR_LOOPBACK : INADDR_ANY);
-    int len = sizeof(addr);
+    SocketLen len = sizeof(addr);
     if (s == INVALID_SOCKET || !set_nonblocking(s) ||
         bind(s, reinterpret_cast<const sockaddr*>(&addr), sizeof(addr)) != 0 || listen(s, 8) != 0 ||
         getsockname(s, reinterpret_cast<sockaddr*>(&addr), &len) != 0) {
@@ -213,7 +277,7 @@ std::unique_ptr<Link> tcp_connect(const std::string& host, uint16_t port, std::s
     }
     const SOCKET s = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
     bool ok = s != INVALID_SOCKET && set_nonblocking(s);
-    if (ok && connect(s, found->ai_addr, int(found->ai_addrlen)) != 0) ok = WSAGetLastError() == WSAEWOULDBLOCK;
+    if (ok && connect(s, found->ai_addr, int(found->ai_addrlen)) != 0) ok = connect_pending();
     freeaddrinfo(found);
     if (!ok) {
         error = socket_error("Verbindung nicht möglich");

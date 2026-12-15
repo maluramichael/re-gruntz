@@ -1,13 +1,12 @@
 #pragma once
 // SoundSink für gruntz.exe: Töne über AudioDevice (DirectSound), Musik als XMI über MusicPlayer (midiOut) oder als
 // WAV-Schleife über AudioDevice (Menü, Titel, Booty). Ohne Soundkarte oder MIDI-Gerät läuft alles still weiter.
-#include <windows.h>
-
 #include <string>
 
 #include "audio/audio_device.h"
 #include "audio/music_player.h"
 #include "flow/sound_sink.h"
+#include "platform/os.h"
 
 namespace gruntz {
 
