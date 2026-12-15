@@ -129,7 +129,6 @@ GRUNTZ_TEST(audio_synth_gm) {
     check(synth.voice_count() == 0, "nach dem Loslassen ist sie aus");
 }
 
-
 // Levelmusik der Videoaufnahme: die XMI klingt über Sequenzer und Synthesizer (app/recorder.cpp).
 GRUNTZ_TEST_DATA(audio_synth_level_music) {
     const GameData data(game_dir);

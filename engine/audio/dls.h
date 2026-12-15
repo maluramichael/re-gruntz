@@ -67,7 +67,7 @@ private:
         int channel, key, velocity;
         double pos = 0;
         float env_db = 0, attack_level = 0, last_left = 0, last_right = 0;
-        int stage = 0;  // 0 Anstieg, 1 Abfall und Halten, 2 Ausklang
+        int stage = 0;      // 0 Anstieg, 1 Abfall und Halten, 2 Ausklang
         bool held = false;  // losgelassen, aber das Haltepedal ist getreten
     };
     void note_on(int channel, int key, int velocity);

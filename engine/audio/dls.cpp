@@ -18,9 +18,15 @@ constexpr size_t kMaxSynthVoices = 48;
 constexpr size_t kBlock = 32;  // Hüllkurve und Lautstärke je Block, dazwischen geradlinig
 constexpr float kSilenceDb = -96.0f;
 
-uint16_t u16(const uint8_t* p) { return uint16_t(p[0] | p[1] << 8); }
-uint32_t u32(const uint8_t* p) { return uint32_t(u16(p)) | uint32_t(u16(p + 2)) << 16; }
-int32_t s32(const uint8_t* p) { return int32_t(u32(p)); }
+uint16_t u16(const uint8_t* p) {
+    return uint16_t(p[0] | p[1] << 8);
+}
+uint32_t u32(const uint8_t* p) {
+    return uint32_t(u16(p)) | uint32_t(u16(p + 2)) << 16;
+}
+int32_t s32(const uint8_t* p) {
+    return int32_t(u32(p));
+}
 
 // Ruft f(Kennung, Inhalt) für jeden RIFF-Teil in b; bei LIST ist die Kennung die der Liste.
 template <class F>
@@ -60,14 +66,25 @@ void read_articulation(ByteView c, DlsRegion& r) {
         const uint8_t* p = c.data + head + 12 * i;
         if (u16(p) != 0 || u16(p + 2) != 0) continue;
         const int32_t scale = s32(p + 8);
-        const float seconds =
-            scale == INT32_MIN ? 0.0f : float(std::pow(2.0, double(scale) / (1200.0 * 65536.0)));
+        const float seconds = scale == INT32_MIN ? 0.0f : float(std::pow(2.0, double(scale) / (1200.0 * 65536.0)));
         switch (u16(p + 4)) {
-            case 0x0004: r.pan = float(scale) / 65536.0f / 1000.0f; break;
-            case 0x0206: r.attack = seconds; break;
-            case 0x0207: r.decay = seconds; break;
-            case 0x0209: r.release = seconds; break;
-            case 0x020a: r.sustain = (std::min)(1.0f, float(scale) / 65536.0f / 1000.0f); break;
+            case 0x0004:
+                r.pan = float(scale) / 65536.0f / 1000.0f;
+                break;
+            case 0x0206:
+                r.attack = seconds;
+                break;
+            case 0x0207:
+                r.decay = seconds;
+                break;
+            case 0x0209:
+                r.release = seconds;
+                break;
+            case 0x020a:
+                r.sustain = (std::min)(1.0f, float(scale) / 65536.0f / 1000.0f);
+                break;
+            default:
+                break;
         }
     }
 }
@@ -108,7 +125,8 @@ std::shared_ptr<const DlsBank> DlsBank::parse(ByteView file) {
     chunks(ByteView(file.data + 12, body - 4), [&](const std::string& id, ByteView c) {
         if (id == "ptbl" && c.size >= 8) {
             const size_t head = u32(c.data), count = u32(c.data + 4);
-            for (size_t i = 0; i < count && head + 4 * (i + 1) <= c.size; ++i) cues.push_back(u32(c.data + head + 4 * i));
+            for (size_t i = 0; i < count && head + 4 * (i + 1) <= c.size; ++i)
+                cues.push_back(u32(c.data + head + 4 * i));
         } else if (id == "wvpl") {
             pool = c;
         } else if (id == "lins") {
@@ -212,13 +230,25 @@ void Synth::send(uint32_t message) {
     const int a = (message >> 8) & 127, b = (message >> 16) & 127;
     switch (status) {
         case 0x90:
-            if (b) note_on(channel, a, b);
-            else note_off(channel, a);
+            if (b)
+                note_on(channel, a, b);
+            else
+                note_off(channel, a);
             break;
-        case 0x80: note_off(channel, a); break;
-        case 0xB0: control(channel, a, b); break;
-        case 0xC0: channels_[channel].program = a; break;
-        case 0xE0: channels_[channel].bend = a | b << 7; break;
+        case 0x80:
+            note_off(channel, a);
+            break;
+        case 0xB0:
+            control(channel, a, b);
+            break;
+        case 0xC0:
+            channels_[channel].program = a;
+            break;
+        case 0xE0:
+            channels_[channel].bend = a | b << 7;
+            break;
+        default:
+            break;
     }
 }
 
@@ -243,8 +273,10 @@ void Synth::note_off(int channel, int key) {
     for (Voice& v : voices_) {
         if (v.channel != channel || v.key != key || v.stage == 2 || v.held) continue;
         if (channel == 9) continue;  // Schlagzeug klingt aus
-        if (channels_[channel].sustain) v.held = true;
-        else v.stage = 2;
+        if (channels_[channel].sustain)
+            v.held = true;
+        else
+            v.stage = 2;
     }
 }
 
@@ -254,23 +286,37 @@ void Synth::control(int channel, int number, int value) {
         case 6:
             if (c.rpn_msb == 0 && c.rpn_lsb == 0) c.bend_range = value;
             break;
-        case 7: c.volume = value; break;
-        case 10: c.pan = value; break;
-        case 11: c.expression = value; break;
+        case 7:
+            c.volume = value;
+            break;
+        case 10:
+            c.pan = value;
+            break;
+        case 11:
+            c.expression = value;
+            break;
         case 64:
             c.sustain = value >= 64;
             if (!c.sustain)
                 for (Voice& v : voices_)
                     if (v.channel == channel && v.held) v.held = false, v.stage = 2;
             break;
-        case 100: c.rpn_lsb = value; break;
-        case 101: c.rpn_msb = value; break;
+        case 100:
+            c.rpn_lsb = value;
+            break;
+        case 101:
+            c.rpn_msb = value;
+            break;
         case 120:
         case 123:
             for (Voice& v : voices_)
                 if (v.channel == channel) v.held = false, v.stage = 2;
             break;
-        case 121: c.expression = 127, c.sustain = false, c.bend = 8192; break;
+        case 121:
+            c.expression = 127, c.sustain = false, c.bend = 8192;
+            break;
+        default:
+            break;
     }
 }
 
@@ -297,8 +343,10 @@ bool Synth::mix(Voice& v, float* out, size_t frames) {
     const float pan = (std::max)(0.0f, (std::min)(1.0f, float(c.pan) / 127.0f + r.pan));
     const float left = gain * std::cos(pan * 1.5707963f), right = gain * std::sin(pan * 1.5707963f);
 
-    const double cents = 100.0 * (int(v.key) - r.unity) + r.fine_cents + (c.bend - 8192) * c.bend_range * 100.0 / 8192.0;
-    const double step = double(v.wave->rate) / double(rate_) * std::pow(2.0, (v.channel == 9 ? r.fine_cents : cents) / 1200.0);
+    const double cents =
+        100.0 * (int(v.key) - r.unity) + r.fine_cents + (c.bend - 8192) * c.bend_range * 100.0 / 8192.0;
+    const double step =
+        double(v.wave->rate) / double(rate_) * std::pow(2.0, (v.channel == 9 ? r.fine_cents : cents) / 1200.0);
     const bool loop = r.loop && r.loop_length > 0 && r.loop_start + r.loop_length <= s.size();
     const double loop_end = double(r.loop_start) + r.loop_length;
 
@@ -326,9 +374,9 @@ bool Synth::mix(Voice& v, float* out, size_t frames) {
 void Synth::render(float* out, size_t frames) {
     for (size_t done = 0; done < frames; done += kBlock) {
         const size_t n = (std::min)(kBlock, frames - done);
-        voices_.erase(std::remove_if(voices_.begin(), voices_.end(),
-                                     [&](Voice& v) { return !mix(v, out + 2 * done, n); }),
-                      voices_.end());
+        voices_.erase(
+            std::remove_if(voices_.begin(), voices_.end(), [&](Voice& v) { return !mix(v, out + 2 * done, n); }),
+            voices_.end());
     }
 }
 
