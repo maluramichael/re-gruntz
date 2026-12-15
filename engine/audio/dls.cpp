@@ -111,6 +111,120 @@ DlsWave read_wave(ByteView list, DlsRegion& info) {
     return w;
 }
 
+// Alle art1-Teile einer lart-Liste in r; true, wenn mindestens einer da war.
+bool read_articulations(ByteView lart, DlsRegion& r) {
+    bool found = false;
+    chunks(lart, [&](const std::string& id, ByteView art) {
+        if (id != "art1") return;
+        read_articulation(art, r);
+        found = true;
+    });
+    return found;
+}
+
+// rgnh: Tastenbereich, Anschlagbereich, Gruppe.
+void read_region_header(ByteView d, DlsRegion& r) {
+    r.key_low = u16(d.data), r.key_high = u16(d.data + 2);
+    r.vel_low = u16(d.data + 4), r.vel_high = u16(d.data + 6);
+    r.key_group = u16(d.data + 10);
+}
+
+// Eine Region; own_* sagen, ob sie Artikulation und wsmp selbst mitbringt (sonst erbt sie).
+struct ParsedRegion {
+    DlsRegion region;
+    bool own_art = false, own_info = false;
+};
+
+ParsedRegion read_region(ByteView rgn) {
+    ParsedRegion out;
+    chunks(rgn, [&](const std::string& id, ByteView d) {
+        if (id == "rgnh" && d.size >= 12) {
+            read_region_header(d, out.region);
+        } else if (id == "wsmp") {
+            read_sample_info(d, out.region);
+            out.own_info = true;
+        } else if (id == "wlnk" && d.size >= 12) {
+            out.region.wave = u32(d.data + 8);
+        } else if (id == "lart") {
+            if (read_articulations(d, out.region)) out.own_art = true;
+        }
+    });
+    return out;
+}
+
+struct ParsedInstrument {
+    DlsBank::Instrument instrument;
+    std::vector<bool> own_info;
+};
+
+// Ein Instrument; Regionen ohne eigene Artikulation erben die der ganzen Stimme.
+ParsedInstrument read_instrument(ByteView ins) {
+    ParsedInstrument out;
+    DlsRegion global;
+    std::vector<bool> own_art;
+    chunks(ins, [&](const std::string& id, ByteView data) {
+        if (id == "insh" && data.size >= 12) {
+            out.instrument.drum = (u32(data.data + 4) & 0x80000000u) != 0;
+            out.instrument.program = int(u32(data.data + 8) & 127);
+        } else if (id == "lart") {
+            read_articulations(data, global);
+        } else if (id == "lrgn") {
+            chunks(data, [&](const std::string&, ByteView rgn) {
+                const ParsedRegion region = read_region(rgn);
+                out.instrument.regions.push_back(region.region);
+                own_art.push_back(region.own_art);
+                out.own_info.push_back(region.own_info);
+            });
+        }
+    });
+    for (size_t i = 0; i < out.instrument.regions.size(); ++i) {
+        if (own_art[i]) continue;
+        DlsRegion& r = out.instrument.regions[i];
+        r.attack = global.attack, r.decay = global.decay, r.release = global.release;
+        r.sustain = global.sustain, r.pan = global.pan;
+    }
+    return out;
+}
+
+// (Instrument, Region) ohne eigenes wsmp: erbt das der Welle.
+using Inherit = std::vector<std::pair<size_t, size_t>>;
+
+void read_instruments(ByteView lins, DlsBank& bank, Inherit& inherit) {
+    chunks(lins, [&](const std::string& id, ByteView ins) {
+        if (id != "ins ") return;
+        ParsedInstrument parsed = read_instrument(ins);
+        for (size_t i = 0; i < parsed.own_info.size(); ++i)
+            if (!parsed.own_info[i]) inherit.emplace_back(bank.instruments.size(), i);
+        bank.instruments.push_back(std::move(parsed.instrument));
+    });
+}
+
+// ptbl: Anfänge der Wellen im wvpl-Teil, angehängt an cues.
+void read_cues(ByteView c, std::vector<uint32_t>& cues) {
+    const size_t head = u32(c.data), count = u32(c.data + 4);
+    for (size_t i = 0; i < count && head + 4 * (i + 1) <= c.size; ++i) cues.push_back(u32(c.data + head + 4 * i));
+}
+
+// Liest jede Welle des Pools; wave_info bekommt je Welle ihr wsmp.
+void read_waves(ByteView pool, const std::vector<uint32_t>& cues, DlsBank& bank, std::vector<DlsRegion>& wave_info) {
+    for (size_t i = 0; i < cues.size(); ++i) {
+        const size_t at = cues[i];
+        if (at + 12 > pool.size || u32(pool.data + at + 4) > pool.size - at - 8)
+            throw std::runtime_error("DLS: Welle außerhalb");
+        bank.waves.push_back(read_wave(ByteView(pool.data + at + 12, u32(pool.data + at + 4) - 4), wave_info[i]));
+    }
+}
+
+void inherit_wave_info(DlsBank& bank, const Inherit& inherit, const std::vector<DlsRegion>& wave_info) {
+    for (const auto& [n, i] : inherit) {
+        DlsRegion& r = bank.instruments[n].regions[i];
+        if (r.wave >= wave_info.size()) continue;
+        const DlsRegion& w = wave_info[r.wave];
+        r.unity = w.unity, r.fine_cents = w.fine_cents, r.gain = w.gain;
+        r.loop = w.loop, r.loop_start = w.loop_start, r.loop_length = w.loop_length;
+    }
+}
+
 }  // namespace
 
 std::shared_ptr<const DlsBank> DlsBank::parse(ByteView file) {
@@ -119,82 +233,19 @@ std::shared_ptr<const DlsBank> DlsBank::parse(ByteView file) {
     auto bank = std::make_shared<DlsBank>();
     std::vector<uint32_t> cues;
     ByteView pool;
-    // Regionen ohne eigenes wsmp erben das der Welle.
-    std::vector<std::pair<size_t, size_t>> inherit;
+    Inherit inherit;
     const size_t body = (std::min)(size_t(u32(file.data + 4)), file.size - 8);
     chunks(ByteView(file.data + 12, body - 4), [&](const std::string& id, ByteView c) {
-        if (id == "ptbl" && c.size >= 8) {
-            const size_t head = u32(c.data), count = u32(c.data + 4);
-            for (size_t i = 0; i < count && head + 4 * (i + 1) <= c.size; ++i)
-                cues.push_back(u32(c.data + head + 4 * i));
-        } else if (id == "wvpl") {
+        if (id == "ptbl" && c.size >= 8)
+            read_cues(c, cues);
+        else if (id == "wvpl")
             pool = c;
-        } else if (id == "lins") {
-            chunks(c, [&](const std::string& ins_id, ByteView ins) {
-                if (ins_id != "ins ") return;
-                Instrument instrument;
-                DlsRegion global;
-                std::vector<bool> own_art, own_info;
-                chunks(ins, [&](const std::string& part, ByteView data) {
-                    if (part == "insh" && data.size >= 12) {
-                        instrument.drum = (u32(data.data + 4) & 0x80000000u) != 0;
-                        instrument.program = int(u32(data.data + 8) & 127);
-                    } else if (part == "lart") {
-                        chunks(data, [&](const std::string& a, ByteView art) {
-                            if (a == "art1") read_articulation(art, global);
-                        });
-                    } else if (part == "lrgn") {
-                        chunks(data, [&](const std::string&, ByteView rgn) {
-                            DlsRegion r;
-                            bool art = false, info = false;
-                            chunks(rgn, [&](const std::string& f, ByteView d) {
-                                if (f == "rgnh" && d.size >= 12) {
-                                    r.key_low = u16(d.data), r.key_high = u16(d.data + 2);
-                                    r.vel_low = u16(d.data + 4), r.vel_high = u16(d.data + 6);
-                                    r.key_group = u16(d.data + 10);
-                                } else if (f == "wsmp") {
-                                    read_sample_info(d, r);
-                                    info = true;
-                                } else if (f == "wlnk" && d.size >= 12) {
-                                    r.wave = u32(d.data + 8);
-                                } else if (f == "lart") {
-                                    chunks(d, [&](const std::string& a, ByteView block) {
-                                        if (a == "art1") read_articulation(block, r), art = true;
-                                    });
-                                }
-                            });
-                            instrument.regions.push_back(r);
-                            own_art.push_back(art);
-                            own_info.push_back(info);
-                        });
-                    }
-                });
-                for (size_t i = 0; i < instrument.regions.size(); ++i) {
-                    DlsRegion& r = instrument.regions[i];
-                    if (!own_art[i]) {
-                        r.attack = global.attack, r.decay = global.decay, r.release = global.release;
-                        r.sustain = global.sustain, r.pan = global.pan;
-                    }
-                    if (!own_info[i]) inherit.emplace_back(bank->instruments.size(), i);
-                }
-                bank->instruments.push_back(std::move(instrument));
-            });
-        }
+        else if (id == "lins")
+            read_instruments(c, *bank, inherit);
     });
     std::vector<DlsRegion> wave_info(cues.size());
-    for (size_t i = 0; i < cues.size(); ++i) {
-        const size_t at = cues[i];
-        if (at + 12 > pool.size || u32(pool.data + at + 4) > pool.size - at - 8)
-            throw std::runtime_error("DLS: Welle außerhalb");
-        bank->waves.push_back(read_wave(ByteView(pool.data + at + 12, u32(pool.data + at + 4) - 4), wave_info[i]));
-    }
-    for (const auto& [n, i] : inherit) {
-        DlsRegion& r = bank->instruments[n].regions[i];
-        if (r.wave >= wave_info.size()) continue;
-        const DlsRegion& w = wave_info[r.wave];
-        r.unity = w.unity, r.fine_cents = w.fine_cents, r.gain = w.gain;
-        r.loop = w.loop, r.loop_start = w.loop_start, r.loop_length = w.loop_length;
-    }
+    read_waves(pool, cues, *bank, wave_info);
+    inherit_wave_info(*bank, inherit, wave_info);
     return bank;
 }
 
@@ -343,8 +394,7 @@ bool Synth::mix(Voice& v, float* out, size_t frames) {
     const float pan = (std::max)(0.0f, (std::min)(1.0f, float(c.pan) / 127.0f + r.pan));
     const float left = gain * std::cos(pan * 1.5707963f), right = gain * std::sin(pan * 1.5707963f);
 
-    const double cents =
-        100.0 * (int(v.key) - r.unity) + r.fine_cents + (c.bend - 8192) * c.bend_range * 100.0 / 8192.0;
+    const double cents = 100.0 * (v.key - r.unity) + r.fine_cents + (c.bend - 8192) * c.bend_range * 100.0 / 8192.0;
     const double step =
         double(v.wave->rate) / double(rate_) * std::pow(2.0, (v.channel == 9 ? r.fine_cents : cents) / 1200.0);
     const bool loop = r.loop && r.loop_length > 0 && r.loop_start + r.loop_length <= s.size();
