@@ -158,13 +158,6 @@ Options parse_options(int argc, char** argv) {
             if (has1 && argv[i + 1][0] != '-') o.menu_target = argv[++i];
         }
     }
-#ifndef _WIN32
-    // Mac ohne Launcher: ein Start ohne Argumente spielt gleich Level 1, die Daten liegen neben dem Programm (data_dir
-    // ist schon exe_directory()). Jeder andere Modus und der Hintergrundmodus bleiben, wie sie sind.
-    if (o.level.empty() && !o.menu && !o.host && o.join.empty() && o.replay.empty() && !o.showcase &&
-        o.record_path.empty() && !o.preview() && o.script.empty() && !o.solve && !background_mode())
-        o.level = "1";
-#endif
     o.width = (std::max)(320, o.width);
     o.height = (std::max)(240, o.height);
     return o;
