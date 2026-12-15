@@ -1,6 +1,8 @@
 #include "audio/dls.h"
 
+#ifdef _WIN32
 #include <windows.h>
+#endif
 
 #include <algorithm>
 #include <cmath>
@@ -250,9 +252,14 @@ std::shared_ptr<const DlsBank> DlsBank::parse(ByteView file) {
 }
 
 std::shared_ptr<const DlsBank> DlsBank::system_gm() {
+#ifdef _WIN32
     char dir[MAX_PATH] = {};
     GetSystemDirectoryA(dir, MAX_PATH);
     const std::string path = std::string(dir) + "\\drivers\\gm.dls";
+#else
+    // macOS: die Klangbank des Systems, mit der auch der DLS-Synthesizer von Apple spielt (music_player_mac.cpp).
+    const std::string path = "/System/Library/Components/CoreAudio.component/Contents/Resources/gs_instruments.dls";
+#endif
     try {
         std::ifstream in(path, std::ios::binary);
         if (!in) throw std::runtime_error("fehlt");
