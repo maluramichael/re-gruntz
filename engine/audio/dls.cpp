@@ -66,19 +66,19 @@ void read_articulation(ByteView c, DlsRegion& r) {
         const uint8_t* p = c.data + head + 12 * i;
         if (u16(p) != 0 || u16(p + 2) != 0) continue;
         const int32_t scale = s32(p + 8);
-        const float seconds = scale == INT32_MIN ? 0.0f : float(std::pow(2.0, double(scale) / (1200.0 * 65536.0)));
+        const double seconds = scale == INT32_MIN ? 0.0 : std::pow(2.0, double(scale) / (1200.0 * 65536.0));
         switch (u16(p + 4)) {
             case 0x0004:
                 r.pan = float(scale) / 65536.0f / 1000.0f;
                 break;
             case 0x0206:
-                r.attack = seconds;
+                r.attack = float(seconds);
                 break;
             case 0x0207:
-                r.decay = seconds;
+                r.decay = float(seconds);
                 break;
             case 0x0209:
-                r.release = seconds;
+                r.release = float(seconds);
                 break;
             case 0x020a:
                 r.sustain = (std::min)(1.0f, float(scale) / 65536.0f / 1000.0f);

@@ -77,12 +77,13 @@ void RecordSink::music(const std::string& intro, const std::string& theme) {
         return;
     }
     const auto song = load_song(data_, theme);
+    const bool once = false, loop = true;
     const auto first = intro.empty() ? nullptr : load_song(data_, intro);
     if (first) {
-        sequencer_.start(first, false, synth_sink_);
-        if (song) sequencer_.queue(song, true);
+        sequencer_.start(first, once, synth_sink_);
+        if (song) sequencer_.queue(song, loop);
     } else if (song) {
-        sequencer_.start(song, true, synth_sink_);
+        sequencer_.start(song, loop, synth_sink_);
     }
 }
 

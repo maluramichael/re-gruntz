@@ -263,14 +263,14 @@ public:
         });
     }
 
-    bool intro = true;  // Logo und Vorspann zeigen
+    void show_intro(bool on) { intro_ = on; }  // Video ohne Vorspann, außer mit -intro (HANDBUCH.md Abschnitt 42)
 
     // Lief bis zum Schlussbild, false bei Esc oder Schließen.
     bool play() {
         try {
             // Titelbilder und Vorspann laufen im Zeitraffer durch (kShowcaseFilmSpeed), erst dann beginnt das Spielen.
             screen_.set_caption("Intro");
-            if (intro) session_.play_movies({"LOGO", "INTRO"});
+            if (intro_) session_.play_movies({"LOGO", "INTRO"});
             while (session_.movie()) player_.frames(kStepMs);
             for (int i = 0; i < kLevels; ++i) play_level(i);
             // Abspann nach Level 32.
@@ -285,6 +285,7 @@ public:
     int helps() const { return helps_; }
 
 private:
+    bool intro_ = true;  // Logo und Vorspann zeigen
     static std::string label_of(int i) {
         const std::string name = i < 4 ? "Training " + std::to_string(i + 1) : "Level " + std::to_string(i - 3);
         return name + " (" + std::to_string(i + 1) + "/" + std::to_string(kLevels) + ")";
@@ -337,7 +338,7 @@ int record_showcase(const Options& opt, const GameData& data) {
     const std::unique_ptr<BitmapFont> font = load_caption_font(opt);
     Film film(opt, session, sink, font.get());
     Campaign campaign(session, film);
-    campaign.intro = opt.skip_intro == 0;  // Video ohne Vorspann, außer mit -intro (HANDBUCH.md Abschnitt 42)
+    campaign.show_intro(opt.skip_intro == 0);
     campaign.play();
     log_line("Aufnahme: %d von %d Leveln, Hilfen: %d", campaign.won(), kLevels, campaign.helps());
     return 0;

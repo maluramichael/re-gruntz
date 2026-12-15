@@ -122,7 +122,7 @@ GRUNTZ_TEST(audio_synth_gm) {
     synth.send(0x00643C90);  // Note 60, Anschlag 100
     synth.render(out.data(), out.size() / 2);
     float peak = 0;
-    for (float x : out) peak = (std::max)(peak, x < 0 ? -x : x);
+    for (const float x : out) peak = (std::max)(peak, x < 0 ? -x : x);
     check(peak > 1000 && peak < 32767, "Note klingt (Spitze " + num(int(peak)) + ")");
     synth.send(0x00003C80);
     for (int i = 0; i < 20; ++i) synth.render(out.data(), out.size() / 2);
@@ -139,7 +139,8 @@ GRUNTZ_TEST_DATA(audio_synth_level_music) {
     Synth synth(bank, 22050);
     MidiSequencer seq;
     const MidiSequencer::Sink out = [&](uint32_t m) { synth.send(m); };
-    seq.start(song, true, out);
+    const bool loop = true;
+    seq.start(song, loop, out);
     std::vector<float> slice(2 * 441);
     double sum = 0;
     float peak = 0;
@@ -147,7 +148,7 @@ GRUNTZ_TEST_DATA(audio_synth_level_music) {
         std::fill(slice.begin(), slice.end(), 0.0f);
         seq.advance(0.02, out);
         synth.render(slice.data(), slice.size() / 2);
-        for (float x : slice) sum += double(x) * x, peak = (std::max)(peak, x < 0 ? -x : x);
+        for (const float x : slice) sum += double(x) * x, peak = (std::max)(peak, x < 0 ? -x : x);
     }
     const double rms = std::sqrt(sum / (3000.0 * slice.size()));
     std::printf("     Musik: RMS %.0f, Spitze %.0f\n", rms, peak);

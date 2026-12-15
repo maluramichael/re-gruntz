@@ -1,9 +1,6 @@
 #pragma once
-// Routen des Durchlaufs (Karte 3544, docs/durchspielen.md): Zeilenbefehle eines Spielers und das Warten auf ihre
-// Wirkung. Benutzt vom Fahrer (flow/campaign_player.h) und vom Wegsucher (tools/route). Hier steht nur, was ein
-// Spieler mit Maus und Tastatur auch kann: wählen, hinschicken, Werkzeug und Spielzeug benutzen, Zauberstab, Chip aus
-// der Grunt-Maschine geben, Grunt aus dem Ofen absetzen. Gelesen wird der Zustand, geändert nur über diese Befehle
-// (tests/test_playthrough_rules.cpp prüft das am Quelltext).
+// Routen (Karte 3544, docs/durchspielen.md): Zeilenbefehle eines Spielers und das Warten auf ihre Wirkung, benutzt von
+// flow/campaign_player.h und tools/route. Nur, was ein Spieler auch kann (tests/test_playthrough_rules.cpp prüft das).
 //
 // Befehle, je Zeile einer, '#' beginnt einen Kommentar. G = Nummer des eigenen Grunts, X Y = Kachel.
 //   walk G X Y     hinschicken, warten bis er steht
@@ -28,7 +25,6 @@
 #include <algorithm>
 #include <cstdint>
 #include <cstdlib>
-#include <functional>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -198,28 +194,32 @@ private:
         }
         return fail("der Gegner " + std::to_string(enemy) + " fällt nicht");
     }
+    struct Battle {
+        std::vector<std::pair<int, GruntInfo>> own, foes;
+    };
+    Battle sides(TilePos from, TilePos to, const std::vector<int>& spare) {
+        Battle b;
+        for (int id = 1; id < 256; ++id) {
+            GruntInfo i;
+            if (!info(id, i)) continue;
+            const bool in_field = i.tile.x >= from.x && i.tile.x <= to.x && i.tile.y >= from.y && i.tile.y <= to.y;
+            if (i.team != 0 && in_field) b.foes.emplace_back(id, i);
+            if (i.team == 0 && std::find(spare.begin(), spare.end(), id) == spare.end()) b.own.emplace_back(id, i);
+        }
+        return b;
+    }
     bool storm(TilePos from, TilePos to, const std::vector<int>& spare) {
-        constexpr int kIds = 256, kClickMs = 400;
-        int idle[kIds] = {};
+        int idle[256] = {};
         for (int t = 0; t <= 2 * kAttackCapMs; t += kStepMs) {
-            std::vector<std::pair<int, GruntInfo>> own, foes;
-            for (int id = 1; id < kIds; ++id) {
-                GruntInfo i;
-                if (!info(id, i)) continue;
-                if (i.team != 0) {
-                    if (i.tile.x >= from.x && i.tile.x <= to.x && i.tile.y >= from.y && i.tile.y <= to.y)
-                        foes.emplace_back(id, i);
-                } else if (std::find(spare.begin(), spare.end(), id) == spare.end()) {
-                    own.emplace_back(id, i);
-                }
-            }
+            const Battle b = sides(from, to, spare);
+            const auto &own = b.own, &foes = b.foes;
             if (foes.empty()) return true;
             if (own.empty()) return fail("kein eigener Grunt mehr für die Schlacht");
             for (const auto& mine : own) {
                 const int id = mine.first;
                 const GruntInfo& me = mine.second;
                 idle[id] = me.busy ? 0 : idle[id] + kStepMs;
-                if (idle[id] < kClickMs) continue;
+                if (idle[id] < 400) continue;  // wie ein Spieler: alle 400 ms klicken
                 const auto distance = [&](const std::pair<int, GruntInfo>& f) {
                     return std::max(std::abs(f.second.tile.x - me.tile.x), std::abs(f.second.tile.y - me.tile.y));
                 };
