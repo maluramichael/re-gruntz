@@ -162,8 +162,8 @@ std::string death_of(Mini& m, int32_t g, uint32_t max_ms, long long& at) {
 }
 }  // namespace
 
-// Objects | Rain clouds (RainCloudController): fährt mit speed ms je Kachel von Punkt zu Punkt, wer bis 42 Pixel je Achse unter
-// ihr steht, stirbt mit ELECTROCUTE.
+// Objects | Rain clouds (RainCloudController): fährt mit speed ms je Kachel von Punkt zu Punkt, wer bis 42 Pixel je
+// Achse unter ihr steht, stirbt mit ELECTROCUTE.
 GRUNTZ_TEST_DATA(feature_rain_cloud) {
     Mini m(game_dir, 18, 10);
     m.grunt(2, 2);

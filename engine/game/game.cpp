@@ -888,7 +888,8 @@ struct Game::Impl {
         // Erzwungener Schritt auf Pfeil oder Kreuzung: beide teilen sich die Kachel, gequetscht wird erst am Ende der
         // Kette (Gruntz.exe FUN_0044c040, Kachelmerkmal 0x80).
         Facing f;
-        enter_tile(g, to, forced && (TileRules::is_intersection(tile_at(to)) || TileRules::arrow_direction(tile_at(to), f)));
+        enter_tile(g, to,
+                   forced && (TileRules::is_intersection(tile_at(to)) || TileRules::arrow_direction(tile_at(to), f)));
         const bool continuing = g.action == GruntAction::Walk;
         g.moving = true;
         g.sliding = false;
@@ -3341,8 +3342,7 @@ struct Game::Impl {
         if (untouchable(e)) return false;  // IGNORE_ACTIONS und Schutz nach dem Abwurf
         // Gruntz.exe FUN_004679d0 (statisch): DumbChaser, Bomber, Brick, Gauntletz und HitAndRun sehen im Kreis
         // dx² + dy² < (Alarmweite + 1 + ToolAA)². ToolAA aus ATTRIBUTEZ: Fernwaffe = Reichweite, sonst 1.
-        if (g.ai == "DumbChaser" || g.ai == "Bomber" || g.ai == "Brick" || g.ai == "Gauntletz" ||
-            g.ai == "HitAndRun") {
+        if (g.ai == "DumbChaser" || g.ai == "Bomber" || g.ai == "Brick" || g.ai == "Gauntletz" || g.ai == "HitAndRun") {
             const RangedInfo* r = ranged_info(combat_tool(g));
             const int reach = g.alert_distance + 1 + (r ? r->range : 1);
             const int dx = e.occupied().x - g.tile.x, dy = e.occupied().y - g.tile.y;

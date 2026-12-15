@@ -46,7 +46,9 @@ struct PowerupLevel {
 // Powerups | Ghost: Gegner-KI sieht den Grunt nicht (posesThreat), nach 20000 ms wieder sichtbar.
 GRUNTZ_TEST_DATA(powerup_ghost) {
     PowerupLevel p(game_dir, "GHOST");
-    p.enemy(8, 4, 1, 4);  // DumbChaser, sieht unter 4 + 1 + 1 = 6 (Gruntz.exe FUN_004679d0): vom Start (2,4) 6 weit, vom Powerup 5
+    p.enemy(
+        8, 4, 1,
+        4);  // DumbChaser, sieht unter 4 + 1 + 1 = 6 (Gruntz.exe FUN_004679d0): vom Start (2,4) 6 weit, vom Powerup 5
     p.start();
     const int32_t chaser = p.foe;
     check(p.m.info(p.me).powerup == "GHOST", "Geist aufgehoben");

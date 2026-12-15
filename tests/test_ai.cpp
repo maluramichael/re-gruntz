@@ -138,7 +138,8 @@ GRUNTZ_TEST_DATA(ai_hitandrun_arrows) {
 }
 
 // AI | Hit and run beginnt mitten im Schritt keinen neuen: sonst bleibt die erste Zielkachel belegt (Level 13 hatte
-// denselben Gegner auf fünf Kacheln). Der Spieler greift jede zweite Runde an, damit Schlag und Flucht sich überschneiden.
+// denselben Gegner auf fünf Kacheln). Der Spieler greift jede zweite Runde an, damit Schlag und Flucht sich
+// überschneiden.
 GRUNTZ_TEST_DATA(ai_hitandrun_occupancy) {
     AiLevel a(game_dir, HitAndRun, 2);
     a.start();
