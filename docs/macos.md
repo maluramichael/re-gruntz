@@ -13,7 +13,7 @@ gruntz -level 5                 # gleich ins Level
 gruntz -data <ordner>           # andere Spieldaten
 ```
 
-Ohne Argumente startet das Menü (Michael, 15.12.2026: nicht Level 1). Geprüft in `tests/test_options_mac.cpp`.
+Ohne Argumente startet das Menü (Entscheidung 15.12.2026: nicht Level 1). Geprüft in `tests/test_options_mac.cpp`.
 
 Das erste Konfigurieren lädt anvil (gemeinsamer Code, fester Tag in `CMakeLists.txt`) von GitHub und braucht Netz. Gegen einen lokalen anvil-Checkout: `ANVIL_DIR=<pfad> sh tools/build-mac.sh -t`.
 
@@ -60,7 +60,7 @@ Das Menü im Spiel (Einstellungen, Save und Load) lässt sich auch mit der Maus 
 
 - Kein App-Bundle, kein Icon, keine Signatur (eigene Folgekarte). Start über das Terminal.
 - Kein Launcher und kein Setup (beide Win32).
-- Nicht geprüft: das sichtbare Fenster, Maus, Option+Enter, die Klangfarbe der Musik. Das prüft Michael beim ersten Start.
+- Nicht geprüft: das sichtbare Fenster, Maus, Option+Enter, die Klangfarbe der Musik. Das ist beim ersten Start von Hand zu prüfen.
 - Fehlende Plattformtests für Fenster (Fenstermodi, Mausfang) unter macOS.
 - Spielstände und Einstellungen liegen neben dem Programm statt in `~/Library/Application Support`.
 - Gamepad, VSync.
