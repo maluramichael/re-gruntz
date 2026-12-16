@@ -236,7 +236,7 @@ GRUNTZ_TEST_DATA(rules_battlez_curse_timer) {
 // Display | Curses: die Darstellung der Flüche auf dem Spielfeld (Schwarzbild, Minikamera, Wackeln, Zufallsfarben).
 GRUNTZ_TEST_DATA(display_battlez_curses) {
     const GameData data(game_dir);
-    LevelPlay lp(data, kRumble, 640, 480, nullptr, true);
+    LevelPlay lp(data, kRumble, 640, 480, nullptr, kWithBar);
     const LevelInput idle;
     lp.update(16, idle);
     Surface base(640, 480);
@@ -388,7 +388,7 @@ GRUNTZ_TEST_DATA(display_battlez_conquer_recolor) {
 // nach 5 s.
 GRUNTZ_TEST_DATA(display_battlez_conquer_notice) {
     const GameData data(game_dir);
-    LevelPlay lp(data, kRumble, 640, 480, nullptr, true);
+    LevelPlay lp(data, kRumble, 640, 480, nullptr, kWithBar);
     const LevelInput idle;
     lp.update(16, idle);
     auto yellow_top = [&] {

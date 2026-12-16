@@ -25,7 +25,7 @@ GRUNTZ_TEST_DATA(flow_load_all_levels) {
     std::string failed;
     for (const std::string& path : levels) {
         try {
-            LevelPlay lp(data, path, 640, 480, nullptr, true);
+            LevelPlay lp(data, path, 640, 480, nullptr, kWithBar);
             const SolveResult r = solve_level(lp);
             if (r.won)
                 ++won;

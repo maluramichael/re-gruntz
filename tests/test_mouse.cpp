@@ -446,7 +446,7 @@ GRUNTZ_TEST_DATA(mouse_oven_and_shredder) {
     const GameData data(game_dir);
     Game::BattleSetup setup;
     for (int i = 1; i < 4; ++i) setup.difficulty[i] = 0;
-    LevelPlay lp(data, "GAME/BATTLEZ/TRAINING.WWD", 640, 480, nullptr, true, &setup);
+    LevelPlay lp(data, "GAME/BATTLEZ/TRAINING.WWD", 640, 480, nullptr, kWithBar, &setup);
     PointerInput p;
     // Ein Bild wie in der Session: erst die Leiste, dann das Level.
     auto frame = [&](int x, int y, bool left) {

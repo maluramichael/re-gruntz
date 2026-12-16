@@ -172,7 +172,7 @@ GRUNTZ_TEST_DATA(ui_side_bar_machine_icons) {
 // kann, sonst die Hand (mehr dazu in test_mouse.cpp).
 GRUNTZ_TEST_DATA(ui_tool_cursor) {
     const GameData data(game_dir);
-    LevelPlay lp(data, "AREA1/WORLDZ/LEVEL1.WWD", 640, 480, nullptr, true);
+    LevelPlay lp(data, "AREA1/WORLDZ/LEVEL1.WWD", 640, 480, nullptr, kWithBar);
     check(lp.cursor_set() == "GAME/IMAGEZ/CURSORZ/POINTER", "ohne Auswahl: Zeiger");
     int32_t id = 0;
     for (const GruntInfo& g : lp.game().grunts())
@@ -253,7 +253,7 @@ GRUNTZ_TEST_DATA(ui_help_book) {
           "unbekannt oder kein PE: leer");
 
     const GameData data(game_dir);
-    LevelPlay lp(data, "AREA1/WORLDZ/LEVEL1.WWD", 640, 480, nullptr, true);
+    LevelPlay lp(data, "AREA1/WORLDZ/LEVEL1.WWD", 640, 480, nullptr, kWithBar);
     const WwdObject* book = nullptr;
     for (const WwdObject& o : lp.level().main_plane().objects)
         if (o.logic == "InGameText" && !book) book = &o;
@@ -293,7 +293,7 @@ GRUNTZ_TEST_DATA(ui_help_book) {
 // (Level 1: 3 Pixel je Kachel ab (512, 17)), Klick setzt den Ausschnitt.
 GRUNTZ_TEST_DATA(ui_minimap) {
     const GameData data(game_dir);
-    LevelPlay lp(data, "AREA1/WORLDZ/LEVEL1.WWD", 640, 480, nullptr, true);
+    LevelPlay lp(data, "AREA1/WORLDZ/LEVEL1.WWD", 640, 480, nullptr, kWithBar);
     PointerInput p;
     p.x = 600;
     p.y = 105;
@@ -377,7 +377,7 @@ void level_click(LevelPlay& lp, int x, int y, bool right) {
 // Linksklick gibt den Spielzeugbefehl. T merkt das Werkzeug vor und hebt es wieder auf.
 GRUNTZ_TEST_DATA(ui_action_optionz) {
     const GameData data(game_dir);
-    LevelPlay lp(data, "AREA1/WORLDZ/LEVEL1.WWD", 640, 480, nullptr, true);
+    LevelPlay lp(data, "AREA1/WORLDZ/LEVEL1.WWD", 640, 480, nullptr, kWithBar);
     const LevelInput idle;
     for (int t = 0; t < 4000; t += 20) lp.update(20, idle);
     int32_t id = 0;

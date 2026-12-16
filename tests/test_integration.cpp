@@ -112,36 +112,36 @@ GRUNTZ_TEST(integration_backdrop) {
 GRUNTZ_TEST(integration_pointer) {
     int x = 0, y = 0;
     // Gebrochen (-integer 0): eine Achse genau 640x480, die andere zeigt mehr.
-    ViewFit f = fit_view(1280, 960, 640, 480, false);
+    ViewFit f = fit_view(1280, 960, 640, 480, kFractionalScale);
     check(f.view_w == 640 && f.view_h == 480 && f.dest_w == 1280 && f.scale == 0, "gebrochen: 1280x960 zeigt 640x480");
-    f = fit_view(1920, 1080, 640, 480, false);
+    f = fit_view(1920, 1080, 640, 480, kFractionalScale);
     check(f.view_w == 853 && f.view_h == 480, "gebrochen: 1920x1080 zeigt 853x480 (mehr links und rechts)");
-    f = fit_view(1124, 1310, 640, 480, false);
+    f = fit_view(1124, 1310, 640, 480, kFractionalScale);
     check(f.view_w == 640 && f.view_h == 745, "gebrochen: hohes Fenster 1124x1310 zeigt 640x745 (mehr oben und unten)");
     // Ganzzahlig: Faktor nach der 10-%-Regel, Bild = Fenster / Faktor aufgerundet, füllt das Fenster.
-    f = fit_view(1280, 960, 640, 480, true);
+    f = fit_view(1280, 960, 640, 480, kIntegerScale);
     check(f.scale == 2 && f.view_w == 640 && f.view_h == 480 && f.dest_x == 0 && f.dest_w == 1280,
           "ganzzahlig: 1280x960 ist Faktor 2, 640x480");
-    f = fit_view(1920, 1080, 640, 480, true);
+    f = fit_view(1920, 1080, 640, 480, kIntegerScale);
     check(f.scale == 2 && f.view_w == 960 && f.view_h == 540,
           "ganzzahlig: 1920x1080 ist Faktor 2 (2,25 abgerundet), 960x540");
-    f = fit_view(3840, 2160, 640, 480, true);
+    f = fit_view(3840, 2160, 640, 480, kIntegerScale);
     check(f.scale == 4 && f.view_w == 960 && f.view_h == 540,
           "ganzzahlig: 3840x2160 (4,5) bleibt Faktor 4, weil 5 die Höhe um mehr als 10 % überschreitet");
-    f = fit_view(1200, 900, 640, 480, true);
+    f = fit_view(1200, 900, 640, 480, kIntegerScale);
     check(f.scale == 2 && f.view_w == 600 && f.view_h == 450,
           "ganzzahlig: 1200x900 (1,875) rundet auf 2, 640x480 nur um 6 % beschnitten (600x450)");
-    f = fit_view(1201, 901, 640, 480, true);
+    f = fit_view(1201, 901, 640, 480, kIntegerScale);
     check(f.view_w == 601 && f.dest_w == 1202 && f.dest_x == 0,
           "ganzzahlig: ungerades Fenster, überstehende Pixel am Rand");
-    f = fit_view(2000, 855, 640, 480, true);
+    f = fit_view(2000, 855, 640, 480, kIntegerScale);
     check(f.scale == 0 && f.view_h == 480,
           "ganzzahlig: 2000x855 (1,78) wäre Faktor 1 und viel zu klein, darum gebrochen (Höhe genau 480)");
-    f = fit_view(500, 400, 640, 480, true);
+    f = fit_view(500, 400, 640, 480, kIntegerScale);
     check(f.scale == 0 && f.view_w == 640 && f.view_h == 512,
           "Fenster kleiner als 640x480: gebrochen, trotzdem 640 breit");
     // Maus: Fensterpixel über dest auf Bildpixel.
-    f = fit_view(1280, 960, 640, 480, true);
+    f = fit_view(1280, 960, 640, 480, kIntegerScale);
     window_to_surface(641, 481, f, x, y);
     check(x == 320 && y == 240, "Maus: Fenster (641, 481) bei Faktor 2 ist Bildpunkt (320, 240)");
     window_to_surface(1279, 959, f, x, y);

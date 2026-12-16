@@ -46,7 +46,7 @@ GRUNTZ_TEST(display_scale_table) {
         {3840, 2160, 4, "roh 4,5: abrunden auf 4 (5 ragte 11 % über)"},
     };
     for (const Case& c : cases) {
-        const ViewFit f = fit_view(c.w, c.h, 640, 480, true);
+        const ViewFit f = fit_view(c.w, c.h, 640, 480, kIntegerScale);
         check(f.scale == c.scale, n(c.w) + "x" + n(c.h) + ": Faktor " + n(f.scale) + ", " + c.why);
     }
 }
@@ -55,7 +55,7 @@ GRUNTZ_TEST(display_scale_table) {
 GRUNTZ_TEST(display_mouse_roundtrip) {
     const int sizes[][2] = {{1600, 900}, {1280, 720}, {3840, 2160}};
     for (const auto& wh : sizes) {
-        const ViewFit f = fit_view(wh[0], wh[1], 640, 480, true);
+        const ViewFit f = fit_view(wh[0], wh[1], 640, 480, kIntegerScale);
         bool ok = true;
         for (int sx : {0, 100, f.view_w - 1})
             for (int sy : {0, 50, f.view_h - 1}) {
@@ -149,7 +149,7 @@ GRUNTZ_TEST(display_mouse_capture) {
 // 6. Ränder als Pixelproben (Abschnitt 6): 640x480-Menü in einem 1280x720-Fenster. Das Bild ist 853x480 (gebrochen,
 //    Faktor 1,5), das Menü steht ab x = 106. Rand unscharf: getönt und dunkler als der Inhalt; schwarz: 0.
 GRUNTZ_TEST(display_borders) {
-    const ViewFit f = fit_view(1280, 720, 640, 480, true);
+    const ViewFit f = fit_view(1280, 720, 640, 480, kIntegerScale);
     check(f.view_w == 853 && f.view_h == 480 && f.dest_w == 1280 && f.dest_h == 720,
           "1280x720: Bild 853x480 auf das ganze Fenster");
     const int x0 = (f.view_w - 640) / 2;

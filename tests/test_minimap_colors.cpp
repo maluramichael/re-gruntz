@@ -60,7 +60,7 @@ GRUNTZ_TEST_DATA(ui_minimap_exe_colors) {
     check(no_area_has_colors(Bytes(exe.begin(), exe.begin() + 0xA31B0)), "vor den Farbfunktionen abgeschnitten");
 
     const GameData data(game_dir);
-    LevelPlay lp(data, "AREA1/WORLDZ/LEVEL1.WWD", 640, 480, nullptr, true);
+    LevelPlay lp(data, "AREA1/WORLDZ/LEVEL1.WWD", 640, 480, nullptr, kWithBar);
     const int32_t ground = lp.view().tile(0, 0), water = lp.view().tile(31, 0);
     const std::vector<uint32_t>& one = colors[0];
     const bool in_range = ground >= 0 && water >= 0 && size_t(ground) < one.size() && size_t(water) < one.size();

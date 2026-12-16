@@ -11,8 +11,11 @@
 
 namespace gruntz {
 // Benannte Wahrheitswerte für Aufrufe in Tests (sauber: kein bool-Literal am Aufruf).
-constexpr bool kUse = true;     // walk/order: Werkzeug benutzen statt nur hinlaufen
-constexpr bool kArrive = true;  // place_grunt: wie angekommen behandeln
+constexpr bool kUse = true;               // walk/order: Werkzeug benutzen statt nur hinlaufen
+constexpr bool kArrive = true;            // place_grunt: wie angekommen behandeln
+constexpr bool kIntegerScale = true;      // fit_view: ganzzahlige Skalierung
+constexpr bool kFractionalScale = false;  // fit_view: stufenlose Skalierung
+constexpr bool kWithBar = true;           // LevelPlay: mit Seitenleiste
 }  // namespace gruntz
 
 namespace gruntz::test {

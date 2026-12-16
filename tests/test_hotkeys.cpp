@@ -77,7 +77,7 @@ void ctrl_click(LevelPlay& lp, int32_t grunt) {
 // Interface | Hot Keyz: Seiten, Gruppen, Zentrieren, Anhalten, Strg+Klick.
 GRUNTZ_TEST_DATA(ui_hotkeys_groups_and_pages) {
     const GameData data(game_dir);
-    LevelPlay lp(data, "AREA1/WORLDZ/LEVEL1.WWD", 640, 480, nullptr, true);
+    LevelPlay lp(data, "AREA1/WORLDZ/LEVEL1.WWD", 640, 480, nullptr, kWithBar);
     run(lp, 3000);
     const std::vector<GruntInfo> g = own(lp);
     check(g.size() >= 2, "mindestens zwei eigene Gruntz (" + n(static_cast<long long>(g.size())) + ")");
@@ -153,7 +153,7 @@ GRUNTZ_TEST_DATA(ui_hotkeys_groups_and_pages) {
 // Interface | Hot Keyz: Forts (H, Tab) und Kartenpunkte (Strg+Leertaste, Leertaste, Rückschritt).
 GRUNTZ_TEST_DATA(ui_hotkeys_forts_and_map_points) {
     const GameData data(game_dir);
-    LevelPlay lp(data, "GAME/BATTLEZ/RUMBLE IN THE ROCKZ.WWD", 640, 480, nullptr, true);
+    LevelPlay lp(data, "GAME/BATTLEZ/RUMBLE IN THE ROCKZ.WWD", 640, 480, nullptr, kWithBar);
     run(lp, 100);
     TilePos home;
     for (const WwdObject& o : lp.level().main_plane().objects)
@@ -187,7 +187,7 @@ GRUNTZ_TEST_DATA(ui_hotkeys_forts_and_map_points) {
 // Interface | Hot Keyz: Ziffernblock greift aus der Grunt-Maschine, Punkt schreddert, ein Klick gibt den Gegenstand.
 GRUNTZ_TEST_DATA(ui_hotkeys_numpad_grab) {
     const GameData data(game_dir);
-    LevelPlay lp(data, "GAME/BATTLEZ/RUMBLE IN THE ROCKZ.WWD", 640, 480, nullptr, true);
+    LevelPlay lp(data, "GAME/BATTLEZ/RUMBLE IN THE ROCKZ.WWD", 640, 480, nullptr, kWithBar);
     run(lp, 32000);  // zwei Lieferungen (alle 15 s) und Fallzeit
     const int keys[12] = {key::Num1, key::Num4,      key::Num7, key::NumLock, key::Num2, key::Num5,
                           key::Num8, key::NumDivide, key::Num3, key::Num6,    key::Num9, key::NumMultiply};
@@ -255,7 +255,7 @@ GRUNTZ_TEST_DATA(ui_hotkeys_save_and_sound) {
 // Nachrichten gehen an ein unsichtbares Fenster und von dort wie in gruntz.exe ins Level.
 GRUNTZ_TEST_DATA(ui_hotkeys_altgr_brackets) {
     const GameData data(game_dir);
-    LevelPlay lp(data, "AREA1/WORLDZ/LEVEL1.WWD", 640, 480, nullptr, true);
+    LevelPlay lp(data, "AREA1/WORLDZ/LEVEL1.WWD", 640, 480, nullptr, kWithBar);
     run(lp, 3000);
     const std::vector<GruntInfo> g = own(lp);
     check(!g.empty(), "ein eigener Grunt");
