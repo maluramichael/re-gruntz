@@ -35,7 +35,7 @@ bool press_id(Session& s, const std::string& id) {
 // Flow | Cutscenes: Vorgabe an (Filme übersprungen); aus = Original-Modus, Filme laufen; die Startschalter -skipintro
 // und -intro gehen vor der Einstellung.
 GRUNTZ_TEST(rules_skip_intro_decision) {
-    GameOptions on;  // Vorgabe
+    const GameOptions on;  // Vorgabe
     check(on.skip_intro, "Vorgabe: Intro-Filme überspringen an");
     GameOptions off;
     off.skip_intro = false;
@@ -77,7 +77,7 @@ GRUNTZ_TEST_DATA(feature_menu_skip_intro) {
     const GameData data(game_dir);
     Session s(data, 640, 480, nullptr);
     s.jump_to("options");
-    SessionInput idle;
+    const SessionInput idle;
     s.update(16, idle);
     check(s.frontend().options().skip_intro, "Vorgabe: ON");
     check(press_id(s, "SKIPINTRO") && !s.frontend().options().skip_intro, "Klick schaltet auf OFF");

@@ -24,7 +24,7 @@ namespace {
 const char kLevel1[] = "AREA1/WORLDZ/LEVEL1.WWD";
 
 void run(Session& s, int ms) {
-    SessionInput idle;
+    const SessionInput idle;
     for (int t = 0; t < ms; t += 20) s.update(20, idle);
 }
 void press_at(Session& s, int x, int y, bool right = false) {

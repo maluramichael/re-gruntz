@@ -53,7 +53,7 @@ int run_preview(const Options& opt, const GameData& data) {
 
     double cam_x = opt.cam_set ? opt.cam_x : level.start_x - opt.width / 2;
     double cam_y = opt.cam_set ? opt.cam_y : level.start_y - opt.height / 2;
-    Clock clock;
+    const Clock clock;
     double last = clock.seconds();
     bool shot_done = false;
     while (window.pump_messages()) {

@@ -207,9 +207,9 @@ ScriptFrame ScriptPlayer::frame(int32_t now_ms, const Locator& locate) {
 
     ScriptFrame f;
     // Mauslage aus dem vorigen Teilschritt (Taste losgelassen bleibt losgelassen).
-    PointerInput keep = pointer_;
+    const PointerInput keep = pointer_;
     while (!queue_.empty()) {
-        Micro m = queue_.front();
+        const Micro m = queue_.front();
         queue_.pop_front();
         if (m.op == Micro::Op::Locate) {
             // Ziel erst jetzt suchen (Knopf der aktuellen Seite, Grunt an seiner aktuellen Stelle), dann klicken.

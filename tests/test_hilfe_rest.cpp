@@ -136,7 +136,7 @@ GRUNTZ_TEST_DATA(hilfe_secretz_all_levels) {
     const GameData data(game_dir);
     std::string bad;
     for (int n = 1; n <= 32; ++n) {
-        LevelPlay play(data, find_level_path(data, std::to_string(n)), 640, 480, nullptr);
+        const LevelPlay play(data, find_level_path(data, std::to_string(n)), 640, 480, nullptr);
         const BootyStats b = play.booty();
         if (b.secrets_total != 2 || b.letters_total != 1)
             bad += " " + std::to_string(n) + "(" + num(b.secrets_total) + "," + num(b.letters_total) + ")";

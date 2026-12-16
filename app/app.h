@@ -76,7 +76,7 @@ public:
     }
 
 private:
-    LARGE_INTEGER freq_, start_;
+    LARGE_INTEGER freq_ = {}, start_ = {};
 };
 #else
 class Clock {

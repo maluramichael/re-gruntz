@@ -22,7 +22,7 @@ SoundHandle AudioDevice::play(const std::string& rez_path, float volume, bool lo
 
 std::shared_ptr<const SoundClip> AudioDevice::clip(const std::string& rez_path) {
     const std::string path = wav_path(rez_path);
-    ScopedLock guard(cache_lock_);
+    const ScopedLock guard(cache_lock_);
     auto it = cache_.find(path);
     if (it != cache_.end()) return it->second;
     std::shared_ptr<const SoundClip> c;

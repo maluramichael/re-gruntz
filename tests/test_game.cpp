@@ -111,7 +111,7 @@ GRUNTZ_TEST(tile_rules_tables) {
     check(a1.toggled(225) == 226 && a1.toggled(226) == 225, "Schalter 225 <-> 226");
     check(a1.toggled(1) == 1 && !a1.can_toggle(1), "DEF schaltet nicht");
     check(a1.first_tile_of("METAL_TILE") == 301 && a1.first_tile_of("BRICKZ_N") == 303, "METAL_TILE 301, BRICKZ_N 303");
-    Facing f;
+    Facing f = Facing::South;
     check(TileRules::arrow_direction(207, f) && f == Facing::West && TileRules::arrow_direction(208, f) &&
               f == Facing::East && !TileRules::arrow_direction(209, f),
           "Pfeile 207 West, 208 Ost, 209 schiebt nicht");
@@ -167,7 +167,7 @@ GRUNTZ_TEST_DATA(tile_rules_match_levels) {
                 // erlaubt (schalten um oder brechen). Gegenprobe: Richtung nach den Typnamen aus TileTypes.ts
                 // (205 ARROW_T, 206 ARROW_R, 207 ARROW_B, 208 ARROW_L) müsste viel öfter in Wände schieben.
                 static const int d[8][2] = {{0, -1}, {1, -1}, {1, 0}, {1, 1}, {0, 1}, {-1, 1}, {-1, 0}, {-1, -1}};
-                Facing f;
+                Facing f = Facing::South;
                 if (TileRules::arrow_direction(t, f)) {
                     ++arrows;
                     const int32_t n = at(x + d[int(f)][0], y + d[int(f)][1]);
@@ -386,7 +386,7 @@ GRUNTZ_TEST_DATA(game_switch_bridge_pickup) {
     for (const ObjectChange& c : g.take_object_changes())
         if (c.kind == ObjectChange::Kind::Removed && c.item == "GAUNTLETZ" && c.wwd_index >= 0) removed = true;
     check(pickup_event && removed, "Ereignis Pickup mit Animation und Objektwechsel Removed");
-    std::vector<GruntPose> ps = g.poses();
+    const std::vector<GruntPose> ps = g.poses();
     bool tool_pose = false;
     for (const GruntPose& p : ps)
         if (p.id == id) tool_pose = p.tool == "GAUNTLETZ";
@@ -405,7 +405,7 @@ GRUNTZ_TEST_DATA(game_tool_break_rock) {
     g.take_events();
     g.select(id);
     check(g.command_use(px(4), px(17)), "Befehl: Gauntletz auf (4,17)");
-    long long t = run_until(g, 5000, [&] { return g.tile(TilePos{4, 17}) == 1; });
+    const long long t = run_until(g, 5000, [&] { return g.tile(TilePos{4, 17}) == 1; });
     check(t >= 1100 && t <= 1400, "Fels bricht nach 1200 ms (" + num(t) + " ms)");
     bool rock_anim = false, added = false;
     for (const GameEvent& e : g.take_events())

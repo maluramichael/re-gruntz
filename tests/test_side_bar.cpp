@@ -58,7 +58,7 @@ GRUNTZ_TEST_DATA(ui_side_bar_game_tab) {
     const GameData data(game_dir);
     Session s(data, 640, 480, nullptr);
     s.start_level("AREA1/WORLDZ/LEVEL1.WWD");
-    SessionInput idle;
+    const SessionInput idle;
     for (int t = 0; t < 1000; t += 20) s.update(20, idle);
     LevelPlay& lp = *s.level();
     check(lp.play_w() == 480 && lp.side_bar() != nullptr, "Spielfeld 480 Pixel breit, Leiste rechts");
@@ -265,7 +265,7 @@ GRUNTZ_TEST_DATA(ui_help_book) {
     int32_t id = 0;
     for (const GruntInfo& g : lp.game().grunts())
         if (g.team == 0 && !id) id = g.id;
-    LevelInput idle;
+    const LevelInput idle;
     for (int t = 0; t < 3000; t += 20) lp.update(20, idle);  // Eintritt abwarten
     check(lp.game().place_grunt(id, tile_at(book->x, book->y), true), "Grunt aufs Hilfebuch gesetzt");
     int waited = 0;
@@ -378,7 +378,7 @@ void level_click(LevelPlay& lp, int x, int y, bool right) {
 GRUNTZ_TEST_DATA(ui_action_optionz) {
     const GameData data(game_dir);
     LevelPlay lp(data, "AREA1/WORLDZ/LEVEL1.WWD", 640, 480, nullptr, true);
-    LevelInput idle;
+    const LevelInput idle;
     for (int t = 0; t < 4000; t += 20) lp.update(20, idle);
     int32_t id = 0;
     for (const GruntInfo& g : lp.game().grunts())
@@ -424,7 +424,7 @@ GRUNTZ_TEST_DATA(ui_side_bar_statz_page) {
     const GameData data(game_dir);
     Session s(data, 640, 480, nullptr);
     s.start_level("AREA1/WORLDZ/LEVEL1.WWD");
-    SessionInput idle;
+    const SessionInput idle;
     for (int t = 0; t < 3000; t += 20) s.update(20, idle);  // die Gruntz kommen an
     LevelPlay& lp = *s.level();
     std::vector<GruntInfo> own;

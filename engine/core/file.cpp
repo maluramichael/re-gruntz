@@ -10,7 +10,7 @@ std::vector<uint8_t> read_file(const std::string& path) {
     std::unique_ptr<FILE, int (*)(FILE*)> f(std::fopen(path.c_str(), "rb"), &std::fclose);
     if (!f) throw std::runtime_error("Datei nicht lesbar: " + path);
     std::fseek(f.get(), 0, SEEK_END);
-    long size = std::ftell(f.get());
+    const long size = std::ftell(f.get());
     std::fseek(f.get(), 0, SEEK_SET);
     if (size < 0) throw std::runtime_error("Dateigröße unbekannt: " + path);
     std::vector<uint8_t> data(static_cast<size_t>(size));

@@ -8,7 +8,7 @@ namespace gruntz {
 
 namespace {
 void run(LevelPlay& lp, uint32_t ms) {
-    LevelInput idle;
+    const LevelInput idle;
     for (uint32_t t = 0; t < ms && lp.state() == GameState::Running; t += 100) {
         lp.close_overlay();  // ein Hilfebuch hält sonst das Spiel an
         lp.update(100, idle);

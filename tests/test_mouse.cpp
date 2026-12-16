@@ -46,7 +46,7 @@ struct Field {
         return g;
     }
     void wait(int ms) {
-        LevelInput idle;
+        const LevelInput idle;
         for (int t = 0; t < ms; t += 20) {
             lp.close_overlay();
             lp.update(20, idle);
@@ -70,7 +70,7 @@ struct Field {
         wait(40);
     }
     TilePos right(int dx, int dy = 0) const { return TilePos{at.x + dx, at.y + dy}; }
-    LevelInput over(TilePos t) {
+    LevelInput over(TilePos t) const {
         LevelInput in;
         lp.tile_screen(t.x, t.y, in.pointer.x, in.pointer.y);
         return in;
@@ -459,7 +459,7 @@ GRUNTZ_TEST_DATA(mouse_oven_and_shredder) {
         lp.update(20, in);
     };
     auto wait_for = [&](bool oven, bool chip) {
-        LevelInput idle;
+        const LevelInput idle;
         for (int t = 0; t < 200000; t += 100) {
             bool slot = false;
             for (const std::string& s : lp.game().machine_slots()) slot |= !s.empty();
@@ -485,7 +485,7 @@ GRUNTZ_TEST_DATA(mouse_oven_and_shredder) {
     // Den Grunt, der darauf steht, auf die nächste freie Kachel daneben setzen.
     auto free_pad = [&] {
         const int32_t id = lp.game().grunt_at(pad);
-        LevelInput idle;
+        const LevelInput idle;
         for (int t = 0; t < 5000 && id && lp.game().grunt_at(pad) == id; t += 100) {
             for (int dy = -6; dy <= 6 && lp.game().grunt_at(pad) == id; ++dy)
                 for (int dx = -6; dx <= 6 && lp.game().grunt_at(pad) == id; ++dx) {

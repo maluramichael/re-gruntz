@@ -402,7 +402,7 @@ GRUNTZ_TEST_DATA(integration_session_flow) {
     for (const GruntPose& p : lp.poses())
         if (p.id == id) start = p;
     s.draw(screen);
-    Surface before = screen;
+    const Surface before = screen;
     check(lit_pixels(screen) > 200000, "Level 1 gezeichnet (" + num(lit_pixels(screen)) + " Pixel nicht schwarz)");
     // ANI-Ereignistöne: im Leerlauf blinzeln die Grunts (GRUNTZ_NORMALGRUNT_EYEBLINK in IDLE-ANIs, belegt am Archiv).
     check(lp.animation_sounds() > 0 && sink.played("GRUNTZ/SOUNDZ/NORMALGRUNT/"),
@@ -644,7 +644,7 @@ GRUNTZ_TEST_DATA(flow_restart_from_checkpoint) {
     const GameData data(game_dir);
     Session s(data, 640, 480, nullptr);
     s.start_level("AREA1/WORLDZ/LEVEL1.WWD");
-    SessionInput in;
+    const SessionInput in;
     for (int t = 0; t < 7000; t += 20) s.update(20, in);
     Game& g = s.level()->game();
     int32_t id = 0;

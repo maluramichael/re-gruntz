@@ -82,7 +82,7 @@ GRUNTZ_TEST_DATA(sync_tick_rates) {
             return;
         }
         re::Timeline sixty(1000.0, 100);
-        SessionInput in;
+        const SessionInput in;
         for (int t = 0, i = 0; t < 3000; ++i) {
             const int ms = steps[run] ? (std::min)(steps[run], 3000 - t) : (std::min)(sixty.due(1.0 / 60), 3000 - t);
             s.update(ms, in);
@@ -105,7 +105,7 @@ GRUNTZ_TEST_DATA(sync_jumps) {
     for (int n = 1; n <= 32 && sink.loops.empty(); ++n) s.start_level(find_level_path(data, std::to_string(n)));
     const size_t loops = sink.loops.size();
     check(loops > 0, "ein Level mit Dauergeräusch gefunden");
-    SessionInput in;
+    const SessionInput in;
     for (int i = 0; i < 500; ++i) s.update(20, in);
     // (b) Laden: Kontrollpunkt und Spielstand.
     s.level()->save_checkpoint();

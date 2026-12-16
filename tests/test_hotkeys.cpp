@@ -36,7 +36,7 @@ void press(LevelPlay& lp, int k, bool ctrl = false, bool shift = false) {
     lp.update(16, in);
 }
 void run(LevelPlay& lp, int ms) {
-    LevelInput idle;
+    const LevelInput idle;
     for (int t = 0; t < ms; t += 20) lp.update(20, idle);
 }
 std::vector<GruntInfo> own(LevelPlay& lp) {
@@ -220,7 +220,7 @@ GRUNTZ_TEST_DATA(ui_hotkeys_save_and_sound) {
     Session s(data, 640, 480, nullptr);
     s.set_save_file(save);
     s.start_level("AREA1/WORLDZ/LEVEL1.WWD");
-    SessionInput idle;
+    const SessionInput idle;
     for (int ms = 0; ms < 1000; ms += 20) s.update(20, idle);
     SessionInput f2;
     f2.keys = {key::F2};

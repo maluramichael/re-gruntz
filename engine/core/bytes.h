@@ -38,7 +38,7 @@ struct ByteView {
 
     // Nullterminierte Zeichenkette in einem Feld fester Länge.
     std::string read_string(size_t offset, size_t max_len) const {
-        ByteView f = sub(offset, max_len);
+        const ByteView f = sub(offset, max_len);
         size_t n = 0;
         while (n < f.size && f.data[n] != 0) ++n;
         return std::string(reinterpret_cast<const char*>(f.data), n);
@@ -63,7 +63,7 @@ public:
 
     // Zeichenkette mit bekannter Länge ohne Nullbyte.
     std::string chars(size_t n) {
-        ByteView f = v_.sub(pos_, n);
+        const ByteView f = v_.sub(pos_, n);
         pos_ += n;
         return std::string(reinterpret_cast<const char*>(f.data), n);
     }

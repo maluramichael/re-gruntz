@@ -334,7 +334,7 @@ GRUNTZ_TEST_DATA(flow_secret_level) {
     auto run = [&](bool yoyo) {
         Session s(data, 640, 480, nullptr);
         s.start_level("AREA1/WORLDZ/LEVEL1.WWD");
-        SessionInput idle;
+        const SessionInput idle;
         for (int t = 0; t < 4000; t += 20) s.update(20, idle);
         Game& g = s.level()->game();
         int32_t id = 0;

@@ -83,7 +83,7 @@ GRUNTZ_TEST_DATA(feature_menu_moviez) {
     const GameData data(game_dir);
     Session s(data, 640, 480, nullptr);
     s.jump_to("moviez");
-    SessionInput idle;
+    const SessionInput idle;
     s.update(16, idle);
     bool intro = false;
     for (const Frontend::ButtonInfo& b : s.frontend().buttons()) intro |= b.id == "INTRO" && b.enabled;

@@ -10,11 +10,6 @@ namespace {
 constexpr size_t kHeaderTextSize = 127;
 constexpr uint32_t kRezVersion = 1;
 
-std::string parent_of(const std::string& path) {
-    const size_t cut = path.rfind('/');
-    return cut == std::string::npos ? std::string() : path.substr(0, cut);
-}
-
 // Endung als u32, Zeichen vom höchsten zum niedrigsten Byte ("DIP\0" im Speicher ist 0x00504944 = "PID").
 std::string decode_extension(uint32_t v) {
     std::string ext;

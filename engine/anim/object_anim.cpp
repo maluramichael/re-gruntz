@@ -8,8 +8,6 @@ namespace {
 
 // Dizgruntled client/src/data/data.ts (TEAMS, COLORS) und logic/Pickup.ts (POWERUPS, CURSES).
 const char* const kTeams[] = {"KING", "NAPOLEAN", "PATTON", "VIKING"};
-const char* const kColors[] = {"ORANGE", "GREEN", "DKGREEN", "YELLOW", "PURPLE", "PINK",  "HOTPINK", "RED",
-                               "DKBLUE", "BLUE",  "CYAN",    "TURQ",   "DKRED",  "BLACK", "WHITE"};
 const char* const kPowerups[] = {"GHOST",      "SUPERSPEED", "INVULNERABILITY", "CONVERSION",
                                  "DEATHTOUCH", "ROIDZ",      "REACTIVEARMOR"};
 const char* const kCurses[] = {"BLACKSCREEN", "MINICAM", "RANDOMCOLORZ", "SCREENSHAKE"};

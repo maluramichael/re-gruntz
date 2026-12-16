@@ -36,12 +36,12 @@ std::shared_ptr<const MidiSong> load_song(const GameData& data, const std::strin
 std::shared_ptr<const MidiSong> MusicPlayer::song(const std::string& path) {
     const std::string p = normalize_rez_path(path);
     {
-        ScopedLock guard(lock_);
+        const ScopedLock guard(lock_);
         auto it = cache_.find(p);
         if (it != cache_.end()) return it->second;
     }
     std::shared_ptr<const MidiSong> s = load_song(data_, p);
-    ScopedLock guard(lock_);
+    const ScopedLock guard(lock_);
     cache_[p] = s;
     return s;
 }
@@ -49,7 +49,7 @@ std::shared_ptr<const MidiSong> MusicPlayer::song(const std::string& path) {
 bool MusicPlayer::play(const std::string& path, bool loop) {
     std::shared_ptr<const MidiSong> s = song(path);
     if (!s) return false;
-    ScopedLock guard(lock_);
+    const ScopedLock guard(lock_);
     seq_.start(std::move(s), loop, [this](uint32_t m) { send(m); });
     return true;
 }
@@ -57,7 +57,7 @@ bool MusicPlayer::play(const std::string& path, bool loop) {
 bool MusicPlayer::play_intro_then(const std::string& intro, const std::string& theme) {
     std::shared_ptr<const MidiSong> a = song(intro), b = song(theme);
     if (!a && !b) return false;
-    ScopedLock guard(lock_);
+    const ScopedLock guard(lock_);
     const MidiSequencer::Sink sink = [this](uint32_t m) { send(m); };
     if (!a) {
         seq_.start(std::move(b), true, sink);
@@ -69,22 +69,22 @@ bool MusicPlayer::play_intro_then(const std::string& intro, const std::string& t
 }
 
 void MusicPlayer::stop() {
-    ScopedLock guard(lock_);
+    const ScopedLock guard(lock_);
     seq_.stop([this](uint32_t m) { send(m); });
 }
 
 bool MusicPlayer::playing() {
-    ScopedLock guard(lock_);
+    const ScopedLock guard(lock_);
     return seq_.active();
 }
 
 double MusicPlayer::position() {
-    ScopedLock guard(lock_);
+    const ScopedLock guard(lock_);
     return seq_.position();
 }
 
 void MusicPlayer::set_volume(float v) {
-    ScopedLock guard(lock_);
+    const ScopedLock guard(lock_);
     seq_.set_volume(v, [this](uint32_t m) { send(m); });
 }
 

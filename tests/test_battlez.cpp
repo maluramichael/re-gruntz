@@ -37,7 +37,7 @@ GRUNTZ_TEST_DATA(feature_menu_battlez) {
     const GameData data(game_dir);
     Session s(data, 640, 480, nullptr);
     s.jump_to("single");
-    SessionInput idle;
+    const SessionInput idle;
     s.update(16, idle);
     check(press_button(s, "BATTLEZ") && s.frontend().page() == Frontend::Page::Battlez,
           "Einzelspieler BATTLEZ öffnet die Seite");
@@ -122,7 +122,7 @@ void run_ms(Game& g, uint32_t ms) {
 // Team), Brunnen leer, Öfen leer; der Mensch ist Team 0 (Belege docs/module-battlez.md, FUN_004d2b50).
 GRUNTZ_TEST_DATA(rules_battlez_start) {
     const GameData data(game_dir);
-    Battle b(data);
+    const Battle b(data);
     check(b.game.is_battle(), "Karte gilt als Battlez");
     for (int t = 0; t < 4; ++t) {
         const Game::BattleTeamInfo i = b.game.battle_team(t);
@@ -132,7 +132,7 @@ GRUNTZ_TEST_DATA(rules_battlez_start) {
     check(b.game.battle_team(0).difficulty == -1 && b.game.battle_team(1).difficulty == 1,
           "Platz 0 Mensch, die anderen Computer (normal)");
     check(b.game.goo(0) == 0 && !b.game.oven(0, 0) && b.game.battle_team(0).well == 0, "Brunnen und Öfen leer");
-    Battle none(data, kRumble, false);
+    const Battle none(data, kRumble, false);
     check(none.game.battle_team(0).grunts == 0, "ohne start_battle bleibt die Karte leer");
     // Platz 3 nicht im Spiel, MaxGruntz 3 für Platz 1.
     Battle two(data, kRumble, false);
@@ -237,7 +237,7 @@ GRUNTZ_TEST_DATA(rules_battlez_curse_timer) {
 GRUNTZ_TEST_DATA(display_battlez_curses) {
     const GameData data(game_dir);
     LevelPlay lp(data, kRumble, 640, 480, nullptr, true);
-    LevelInput idle;
+    const LevelInput idle;
     lp.update(16, idle);
     Surface base(640, 480);
     lp.draw(base);
@@ -325,7 +325,7 @@ GRUNTZ_TEST_DATA(flow_battlez_booty) {
     const GameData data(game_dir);
     Session s(data, 640, 480, nullptr);
     s.frontend().jump_to("single");
-    SessionInput idle;
+    const SessionInput idle;
     s.update(16, idle);
     check(press_button(s, "BATTLEZ"), "Battlez-Seite");
     s.frontend().set_loading_auto_ms(0);
@@ -389,7 +389,7 @@ GRUNTZ_TEST_DATA(display_battlez_conquer_recolor) {
 GRUNTZ_TEST_DATA(display_battlez_conquer_notice) {
     const GameData data(game_dir);
     LevelPlay lp(data, kRumble, 640, 480, nullptr, true);
-    LevelInput idle;
+    const LevelInput idle;
     lp.update(16, idle);
     auto yellow_top = [&] {
         Surface s(640, 480);
@@ -423,7 +423,7 @@ GRUNTZ_TEST_DATA(ui_battlez_page) {
     const GameData data(game_dir);
     Session s(data, 640, 480, nullptr);
     s.start_level(kRumble);
-    SessionInput idle;
+    const SessionInput idle;
     for (int t = 0; t < 2000; t += 20) s.update(20, idle);
     LevelPlay& lp = *s.level();
     check(press_button(s, "TAB:MULTIPLAYERTAB") && lp.side_bar()->tab() == SideBar::Tab::Multiplayer,

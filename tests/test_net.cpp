@@ -339,15 +339,15 @@ GRUNTZ_TEST(net_lobby_and_hostile_peers) {
         }
         return !l.open();
     };
-    std::unique_ptr<Link> junk = door->connect();
+    const std::unique_ptr<Link> junk = door->connect();
     junk->send(Bytes{250, 1, 2, 3});
     check(raw_closed(*junk), "Müll: getrennt");
-    std::unique_ptr<Link> early = door->connect();
+    const std::unique_ptr<Link> early = door->connect();
     Message input;
     input.type = MessageType::Input;
     early->send(encode(input));
     check(raw_closed(*early), "Befehle vor der Anmeldung: getrennt");
-    std::unique_ptr<Link> old = door->connect();
+    const std::unique_ptr<Link> old = door->connect();
     Message hello;
     hello.type = MessageType::Hello;
     hello.version = kProtocolVersion + 1;
@@ -357,14 +357,14 @@ GRUNTZ_TEST(net_lobby_and_hostile_peers) {
     Message reply;
     check(old->receive(in) && decode(in, reply) && reply.type == MessageType::Bye && reply.reason == Reason::Version,
           "falsche Version: Abschied mit Grund");
-    std::unique_ptr<Link> silent = door->connect();
+    const std::unique_ptr<Link> silent = door->connect();
     for (int i = 0; i < kHandshakeMs / 100 + 5; ++i) t.step(100);
     check(raw_closed(*silent), "wer sich nicht meldet, fliegt nach der Frist");
 
     // Ein angemeldeter Gegner schickt im Spiel Unmögliches: er wird getrennt, die Partie läuft weiter.
     hello.version = kProtocolVersion;
     hello.name = "Eve";
-    std::unique_ptr<Link> eve = door->connect();
+    const std::unique_ptr<Link> eve = door->connect();
     eve->send(encode(hello));
     t.step(20);
     check(host->start(1, 2), "Start mit Eve");

@@ -92,7 +92,7 @@ GRUNTZ_TEST_DATA(feature_menu_options) {
     s.set_options_file(ini);  // fehlt: Vorgaben
     check(sink.got_sound == 1.0f && sink.got_music == 1.0f, "Vorgabe: volle Lautstärke an den Ton");
     s.jump_to("main");
-    SessionInput idle;
+    const SessionInput idle;
     s.update(16, idle);
     check(press(s, "OPTIONZ") && s.frontend().page() == Frontend::Page::Options, "Hauptmenü OPTIONZ öffnet die Seite");
     s.update(16, idle);
@@ -137,7 +137,7 @@ GRUNTZ_TEST_DATA(feature_menu_custom_levels) {
     s.frontend().set_unlocked(1);
     s.frontend().set_custom_dir(dir);
     s.jump_to("single");
-    SessionInput idle;
+    const SessionInput idle;
     s.update(16, idle);
     check(press(s, "CUSTOMLEVELZ") && s.frontend().page() == Frontend::Page::Custom,
           "Einzelspieler CUSTOMLEVELZ öffnet die Seite");
@@ -180,7 +180,7 @@ GRUNTZ_TEST_DATA(flow_save_load_game) {
     Session s(data, 640, 480, nullptr);
     s.set_save_file(path);
     s.start_level("AREA1/WORLDZ/LEVEL1.WWD");
-    SessionInput idle;
+    const SessionInput idle;
     for (int t = 0; t < 7000; t += 20) s.update(20, idle);
     LevelPlay* lp = s.level();
     int gx = 0, gy = 0;

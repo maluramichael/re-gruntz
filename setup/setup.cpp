@@ -100,7 +100,7 @@ std::wstring trimmed(std::wstring s) {
 }
 
 std::wstring reg_get(const wchar_t* name) {
-    HKEY key;
+    HKEY key = nullptr;
     if (RegOpenKeyExW(HKEY_CURRENT_USER, kUninstallKey, 0, KEY_READ, &key) != ERROR_SUCCESS) return L"";
     wchar_t buf[MAX_PATH] = {};
     DWORD size = sizeof(buf) - sizeof(wchar_t), type = 0;
@@ -118,7 +118,7 @@ bool write_payload(int id, const std::wstring& path) {
     HANDLE f = CreateFileW(path.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
     if (f == INVALID_HANDLE_VALUE) return false;
     DWORD written = 0;
-    bool ok = WriteFile(f, data, size, &written, nullptr) && written == size;
+    const bool ok = WriteFile(f, data, size, &written, nullptr) && written == size;
     CloseHandle(f);
     return ok;
 }
@@ -135,8 +135,8 @@ bool make_link(const std::wstring& lnk, const std::wstring& target, const std::w
     sl->SetIconLocation(target.c_str(), 0);  // eigenes Icon (app/gruntz.ico, Ressource 1 der Engine)
     sl->SetDescription(L"Gruntz with the re-gruntz engine");
     IPersistFile* pf = nullptr;
-    bool ok = SUCCEEDED(sl->QueryInterface(IID_IPersistFile, reinterpret_cast<void**>(&pf))) &&
-              SUCCEEDED(pf->Save(lnk.c_str(), TRUE));
+    const bool ok = SUCCEEDED(sl->QueryInterface(IID_IPersistFile, reinterpret_cast<void**>(&pf))) &&
+                    SUCCEEDED(pf->Save(lnk.c_str(), TRUE));
     if (pf) pf->Release();
     sl->Release();
     return ok;
@@ -220,7 +220,7 @@ bool install(const std::wstring& game, bool desktop, std::wstring& err) {
         err = L"Could not create the desktop shortcut.";
         return false;
     }
-    HKEY key;
+    HKEY key = nullptr;
     if (RegCreateKeyExW(HKEY_CURRENT_USER, kUninstallKey, 0, nullptr, 0, KEY_WRITE, nullptr, &key, nullptr) ==
         ERROR_SUCCESS) {
         reg_set(key, L"DisplayName", L"re-gruntz");

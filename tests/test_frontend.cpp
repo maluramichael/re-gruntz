@@ -102,7 +102,7 @@ GRUNTZ_TEST_DATA(frontend_menu_flow) {
     check(f.state() == Frontend::State::Attract, "Start mit Titelbildern");
     f.draw(screen);
 
-    FrontendInput idle;
+    const FrontendInput idle;
     f.update(16, idle);
     FrontendInput press;
     press.mouse_x = 320;

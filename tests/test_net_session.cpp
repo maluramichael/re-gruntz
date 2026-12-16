@@ -54,7 +54,7 @@ struct Two {
     bool sockets = false;
 
     void step(int ms = 20) {
-        SessionInput idle;
+        const SessionInput idle;
         host.update(ms, idle);
         guest.update(ms, idle);
         if (sockets) Sleep(0);
@@ -79,7 +79,7 @@ struct Two {
     }
     // Beide auf dieselbe Spielzeit bringen und die Prüfsummen vergleichen.
     bool same_state() {
-        SessionInput idle;
+        const SessionInput idle;
         for (int i = 0; i < 2000; ++i) {
             if (!host.level() || !guest.level()) return false;
             const uint32_t a = host.level()->game().time_ms(), b = guest.level()->game().time_ms();

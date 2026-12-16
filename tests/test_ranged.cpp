@@ -33,7 +33,7 @@ struct Range {
         m.order(me, foe_at.x, foe_at.y, true);
         return m.run_until(5000, [&] { return m.info(foe).health < 20 || !m.info(foe).alive; });
     }
-    std::string death_kind(int32_t id) {
+    std::string death_kind(int32_t id) const {
         for (const GruntPose& p : m.game.poses())
             if (p.id == id && p.action == GruntAction::Death) return p.death_kind;
         return "";

@@ -262,7 +262,7 @@ GameOptions dialog_options(HWND dlg) {
 }
 
 std::wstring registry_game_dir() {
-    HKEY key;
+    HKEY key = nullptr;
     if (RegOpenKeyExW(HKEY_CURRENT_USER, kUninstallKey, 0, KEY_READ, &key) != ERROR_SUCCESS) return L"";
     wchar_t buf[MAX_PATH] = {};
     DWORD size = sizeof(buf) - sizeof(wchar_t), type = 0;

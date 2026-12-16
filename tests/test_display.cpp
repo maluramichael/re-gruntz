@@ -269,7 +269,8 @@ GRUNTZ_TEST(display_background_reveal) {
         check(true, "nur im Hintergrundmodus geprüft (tools/build.ps1 setzt GRUNTZ_BACKGROUND)");
         return;
     }
-    Window window("display_background_reveal", 320, 240, true);
+    constexpr bool kVisible = true;
+    Window window("display_background_reveal", 320, 240, kVisible);
     window.pump_messages();
     check(!MonitorFromWindow(window.handle(), MONITOR_DEFAULTTONULL), "vorher auf keinem Bildschirm");
     SendMessageA(window.handle(), WM_ACTIVATE, WA_ACTIVE, 0);

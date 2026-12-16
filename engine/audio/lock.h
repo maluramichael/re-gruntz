@@ -21,7 +21,7 @@ public:
     void unlock() { LeaveCriticalSection(&cs_); }
 
 private:
-    CRITICAL_SECTION cs_;
+    CRITICAL_SECTION cs_ = {};
 };
 #else
 class CriticalSection {

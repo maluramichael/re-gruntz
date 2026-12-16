@@ -339,7 +339,7 @@ void LevelView::draw(Surface& target, int cam_x, int cam_y, int32_t time_ms, con
             if (o.hidden || (o.end_ms >= 0 && time_ms >= o.end_ms)) continue;
             const Sprite* s = o.clip ? o.clip->at(time_ms - o.start_ms, o.mode) : o.still;
             if (!s) continue;
-            DrawItem d{s, o.x, o.y, o.mirror, o.layer, o.order, o.sort_y, o.seq};
+            const DrawItem d{s, o.x, o.y, o.mirror, o.layer, o.order, o.sort_y, o.seq};
             if (draw_item_visible(d, target, cam_x, cam_y)) items_.push_back(d);
         }
     }

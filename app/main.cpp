@@ -147,7 +147,7 @@ int run_session(const Options& opt, const GameData& data) {
     const bool automated = script || !opt.shot_path.empty() || opt.headless;
     // Niemand klickt: der Ladebildschirm darf nicht stehen bleiben.
     if (automated || background_mode()) session.frontend().set_loading_auto_ms(2000);
-    Clock clock;
+    const Clock clock;
     double last = clock.seconds();
     // Die eine Zeitquelle (HANDBUCH.md Abschnitt 28): ganze Millisekunden mit Rest, höchstens 100 je Bild nachholen.
     re::Timeline timeline(1000.0, 100);

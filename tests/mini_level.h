@@ -87,7 +87,7 @@ struct Mini {
         return cond() ? static_cast<long long>(max_ms) : -1;  // ohne Cast wird -1 zu 4294967295
     }
     void run(uint32_t ms) { game.tick(ms); }
-    bool idle(int32_t id) {
+    bool idle(int32_t id) const {
         GruntInfo i;
         return game.grunt(id, i) && !i.busy;
     }
@@ -109,7 +109,7 @@ struct Mini {
                    return !game.grunt(id, i) || !i.busy;
                }) >= 0;
     }
-    GruntInfo info(int32_t id) {
+    GruntInfo info(int32_t id) const {
         GruntInfo i;
         game.grunt(id, i);
         return i;

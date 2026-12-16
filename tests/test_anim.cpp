@@ -238,7 +238,7 @@ GRUNTZ_TEST_DATA(anim_team_colors) {
     check(base->opaque == orange->opaque, "Deckmaske bleibt gleich");
 
     // Palettentausch direkt: GREENTOOL gegen ORANGETOOL an 46 Indizes (belegt).
-    TeamColorMap map(data, "ORANGE");
+    const TeamColorMap map(data, "ORANGE");
     Palette green = Palette::decode(data.load("GRUNTZ/PALETTEZ/GREENTOOL.PAL"));
     const Palette orange_pal = Palette::decode(data.load("GRUNTZ/PALETTEZ/ORANGETOOL.PAL"));
     const int swapped = map.apply(green);
@@ -284,7 +284,7 @@ GRUNTZ_TEST_DATA(anim_level_objects_all_levels) {
                 }
             }
         }
-        LevelView view(sprites, w);
+        const LevelView view(sprites, w);
         animated += view.animated_objects();
         fallbacks += view.animation_fallbacks();
     }

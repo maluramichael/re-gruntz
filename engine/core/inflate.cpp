@@ -136,7 +136,7 @@ void dynamic_tables(BitReader& br, Huffman& lit, Huffman& dist) {
 
     int index = 0;
     while (index < nlen + ndist) {
-        int sym = lencode.decode(br);
+        const int sym = lencode.decode(br);
         if (sym < 16) {
             lengths[index++] = uint8_t(sym);
             continue;
