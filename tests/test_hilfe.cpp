@@ -56,7 +56,7 @@ GRUNTZ_TEST_DATA(hilfe_toy_ends_on_hit) {
     m.game.select(me);
     m.game.command_toy(tile_center(6), tile_center(4));
     m.run_until(10000, [&] { return pose(m, foe).action == GruntAction::Play; });
-    m.order(me, 6, 4, true);
+    m.order(me, 6, 4, kUse);
     const long long hit = m.run_until(5000, [&] { return m.info(foe).health < 20; });
     check(hit >= 0 && pose(m, foe).action != GruntAction::Play, "Schlag beendet das Spielen (" + num(hit) + ")");
 }
@@ -101,7 +101,7 @@ GRUNTZ_TEST_DATA(hilfe_conversion_drops_ai) {
     m.start();
     const int32_t foe = m.game.grunt_at(TilePos{6, 4}), mate = m.game.grunt_at(TilePos{8, 4});
     const int32_t me = with_powerup(m);
-    m.order(me, 6, 4, true);
+    m.order(me, 6, 4, kUse);
     m.run_until(5000, [&] { return m.info(foe).team == 0; });
     check(m.info(foe).team == 0 && m.info(foe).ai.empty(), "eigenes Team, keine KI (" + m.info(foe).ai + ")");
     m.run(3000);
@@ -139,7 +139,7 @@ GRUNTZ_TEST_DATA(hilfe_wingz_tornado) {
     enemy(m, 6, 4);
     m.start();
     const int32_t me = m.ready(2, 4), foe = m.game.grunt_at(TilePos{6, 4});
-    m.order(me, 6, 4, true);
+    m.order(me, 6, 4, kUse);
     const long long hit = m.run_until(5000, [&] { return m.info(foe).health < 20; });
     check(hit >= 2150 && hit <= 2260 && m.info(foe).health == 18 && m.info(me).tile == (TilePos{2, 4}),
           "Tornado trifft aus 4 Kacheln, 2 Schaden (" + num(hit) + ", " + num(m.info(foe).health) + ")");
@@ -149,7 +149,7 @@ GRUNTZ_TEST_DATA(hilfe_wingz_tornado) {
     g.grunt(2, 4, "WINGZ");
     g.start();
     const int32_t f = g.ready(2, 4);
-    g.walk(f, 5, 4, 20000, true);
+    g.walk(f, 5, 4, 20000, kUse);
     check(g.info(f).tile == (TilePos{5, 4}), "Klick auf Boden: hingehen statt schießen");
 }
 
@@ -180,7 +180,7 @@ GRUNTZ_TEST_DATA(hilfe_gloves_off_bridge) {
     m.set(6, 4, "WATER");
     m.start();
     const int32_t me = m.ready(4, 4), foe = m.game.grunt_at(TilePos{5, 4});
-    m.order(me, 5, 4, true);
+    m.order(me, 5, 4, kUse);
     std::string kind;
     m.run_until(4000, [&] {
         if (kind.empty()) kind = died_of(m, foe);
@@ -230,10 +230,10 @@ GRUNTZ_TEST_DATA(hilfe_spy_claims_toybox) {
     box.score = 1;  // Kiste des Gegners
     m.start();
     const int32_t smash = m.ready(5, 4), spy = m.ready(7, 4), walker = m.ready(6, 8);
-    m.walk(smash, 6, 4, 20000, true);
+    m.walk(smash, 6, 4, 20000, kUse);
     m.walk(smash, 2, 4);
     m.game.take_object_changes();
-    m.walk(spy, 6, 4, 20000, true);
+    m.walk(spy, 6, 4, 20000, kUse);
     bool recolored = false;
     for (const ObjectChange& c : m.game.take_object_changes())
         recolored |= c.kind == ObjectChange::Kind::Added && c.item == "TOYBOX" && c.color == "ORANGE";
@@ -304,7 +304,7 @@ GRUNTZ_TEST_DATA(hilfe_smartchaser_fights_back) {
     m.game.place_grunt(me, TilePos{9, 4});
     m.run(3000);
     check(m.info(me).health == 20, "von sich aus kein Angriff");
-    m.order(me, 10, 4, true);
+    m.order(me, 10, 4, kUse);
     const long long twice = m.run_until(7000, [&] { return m.info(me).health <= 18; });
     check(twice >= 0 && m.info(foe).alive, "angegriffen: schlägt wiederholt zurück (" + num(twice) + ")");
     m.order(me, 3, 8);
@@ -320,7 +320,7 @@ GRUNTZ_TEST_DATA(hilfe_postguard_stays) {
     m.start();
     const int32_t foe = m.game.grunt_at(TilePos{10, 4}), me = m.ready(2, 8);
     m.game.place_grunt(me, TilePos{9, 4});
-    m.order(me, 10, 4, true);
+    m.order(me, 10, 4, kUse);
     m.run_until(5000, [&] { return m.info(me).health < 20; });
     check(m.info(me).health < 20, "schlägt zurück");
     m.order(me, 3, 8);
@@ -338,7 +338,7 @@ GRUNTZ_TEST_DATA(hilfe_bomb_stops_at_target) {
     m.set(4, 4, "ROCK");  // im Weg: er läuft herum
     m.start();
     const int32_t me = m.ready(2, 4), foe = m.game.grunt_at(TilePos{9, 4});
-    m.order(me, 6, 4, true);
+    m.order(me, 6, 4, kUse);
     const long long t = m.run_until(6000, [&] { return !m.info(me).alive; });
     check(t >= 0 && m.info(me).tile == (TilePos{6, 4}),
           "explodiert auf (6,4) (" + num(m.info(me).tile.x) + "," + num(m.info(me).tile.y) + ")");

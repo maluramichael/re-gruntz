@@ -96,7 +96,7 @@ GRUNTZ_TEST_DATA(hilfe_quest_stats) {
     check(q.tools == 1 && q.toys == 1 && q.powerups == 1,
           "je eins gefunden (" + num(q.tools) + ", " + num(q.toys) + ", " + num(q.powerups) + ")");
     m.game.give_tool(me, "WARPSTONEZ1");
-    m.game.place_grunt(me, TilePos{12, 5}, true);
+    m.game.place_grunt(me, TilePos{12, 5}, kArrive);
     m.run_until(20000, [&] { return m.game.state() == GameState::Won; });
     check(m.game.state() == GameState::Won && m.game.quest_stats().survivors == 2,
           "beide überleben (" + num(m.game.quest_stats().survivors) + ")");
@@ -161,7 +161,8 @@ GRUNTZ_TEST_DATA(hilfe_warp_letters_saved) {
         for (int dx = -2; dx <= 2 && !got; ++dx)
             for (int dy = -2; dy <= 2 && !got; ++dy) {
                 const TilePos p{info.tile.x + dx, info.tile.y + dy};
-                if ((dx || dy) && !game.grunt_at(p) && game.drop_item(p, letter)) got = game.place_grunt(id, p, true);
+                if ((dx || dy) && !game.grunt_at(p) && game.drop_item(p, letter))
+                    got = game.place_grunt(id, p, kArrive);
             }
         for (int i = 0; i < 100; ++i) s.update(20, SessionInput());
         const bool won = solve_level(*s.level()).won;
@@ -199,7 +200,7 @@ GRUNTZ_TEST_DATA(hilfe_statz_skull) {
     while (row < SideBar::kStatzRows && bar.statz_grunt(row) != a) ++row;
     Surface before(640, 480), after(640, 480);
     bar.draw(before, 480, m.game, 0);
-    m.game.place_grunt(a, TilePos{4, 2}, true);
+    m.game.place_grunt(a, TilePos{4, 2}, kArrive);
     m.run(5000);
     bar.draw(after, 480, m.game, 0);
     GruntInfo gone;
@@ -244,7 +245,7 @@ GRUNTZ_TEST_DATA(hilfe_spell_colors) {
     m.start();
     const int32_t g = m.ready(2, 2);
     m.game.take_object_changes();
-    m.walk(g, 4, 2, 20000, true);
+    m.walk(g, 4, 2, 20000, kUse);
     std::string color;
     for (const ObjectChange& c : m.game.take_object_changes())
         if (c.kind == ObjectChange::Kind::Added && c.item == "SCROLL") color = c.color;
@@ -456,7 +457,7 @@ GRUNTZ_TEST_DATA(hilfe_tornado_drawn) {
     m.start();
     const int32_t me = m.ready(2, 4);
     m.game.take_object_changes();
-    m.order(me, 6, 4, true);
+    m.order(me, 6, 4, kUse);
     int32_t tornado = 0, moved_to = 0;
     bool gone = false, impact = false;
     SpriteCache sprites(m.data);
@@ -492,10 +493,10 @@ GRUNTZ_TEST_DATA(hilfe_spied_toybox_shows_toy) {
     box.score = 1;  // Kiste des Gegners
     m.start();
     const int32_t smash = m.ready(5, 4), spy = m.ready(7, 4);
-    m.walk(smash, 6, 4, 20000, true);
+    m.walk(smash, 6, 4, 20000, kUse);
     m.walk(smash, 2, 4);
     m.game.take_object_changes();
-    m.walk(spy, 6, 4, 20000, true);
+    m.walk(spy, 6, 4, 20000, kUse);
     const std::string icon = "GAME/IMAGEZ/STATUSBAR/TABZ/STATZTAB/SMALLICONZ/FRAME";
     int32_t label = 0;
     std::string image;
@@ -522,7 +523,7 @@ GRUNTZ_TEST_DATA(hilfe_five_ovens) {
     const int32_t me = m.ready(1, 4);
     for (int i = 0; i < 20; ++i) {
         m.run_until(10000, [&] { return m.info(me).stamina == 20 && m.idle(me); });
-        m.walk(me, 3 + i, 4, 20000, true);
+        m.walk(me, 3 + i, 4, 20000, kUse);
     }
     m.run(8000);
     check(m.game.cooked_grunts() == 5 && m.game.oven(4),
@@ -540,7 +541,7 @@ GRUNTZ_TEST_DATA(hilfe_full_well) {
     const int32_t me = m.ready(1, 4);
     for (int i = 0; i < kPuddles; ++i) {
         m.run_until(10000, [&] { return m.info(me).stamina == 20 && m.idle(me); });
-        m.walk(me, 3 + i, 4, 20000, true);
+        m.walk(me, 3 + i, 4, 20000, kUse);
     }
     m.run(8000);
     check(m.game.cooked_grunts() == 5 && m.game.goo() == 4,
@@ -562,7 +563,7 @@ GRUNTZ_TEST_DATA(hilfe_destruct_blocks_ovens) {
     const int32_t me = m.ready(1, 4);
     for (int i = 0; i < 4; ++i) {
         m.run_until(10000, [&] { return m.info(me).stamina == 20 && m.idle(me); });
-        m.walk(me, 3 + i, 4, 20000, true);
+        m.walk(me, 3 + i, 4, 20000, kUse);
     }
     m.run(8000);
     check(m.game.cooked_grunts() == 1, "ein Grunt im Ofen");

@@ -32,7 +32,7 @@ long long suck_four(Mini& m, int32_t g) {
     m.walk(g, 3, 4);
     for (const TilePos& p : ring) {
         m.run_until(5000, [&] { return m.info(g).stamina == 20 && !m.info(g).busy; });
-        m.order(g, p.x, p.y, true);
+        m.order(g, p.x, p.y, kUse);
         const long long t = m.run_until(8000, [&] { return !has_puddle(m.game, p); });
         if (first < 0) first = t;
     }
@@ -58,7 +58,7 @@ GRUNTZ_TEST_DATA(feature_grunt_puddles) {
     const int32_t foe = m.game.grunt_at(TilePos{5, 4});
     const int32_t me = m.ready(2, 4);
     m.walk(me, 3, 4);
-    m.order(me, 5, 4, true);
+    m.order(me, 5, 4, kUse);
     const long long t = m.run_until(10000, [&] { return has_puddle(m.game, TilePos{5, 4}); });
     GruntInfo dead;
     check(t >= 0 && (!m.game.grunt(foe, dead) || !dead.alive),
@@ -242,7 +242,6 @@ GRUNTZ_TEST_DATA(feature_enemy_leaves_items) {
     m.icon(5, 4, "GAME_INGAMEICONZ_TOOLZ_GAUNTLETZ");
     m.start();
     const int32_t id = m.ready(4, 4);
-    constexpr bool kArrive = true;  // wie nach einem Teleporter auf der Kachel angekommen
     check(m.game.place_grunt(id, {5, 4}, kArrive), "Gegner auf den Gegenstand gestellt");
     m.run(2000);
     check(m.info(id).tool.empty() && m.info(id).alive, "der Gegner steht darauf, ohne aufzuheben");

@@ -181,7 +181,7 @@ GRUNTZ_TEST_DATA(ai_postguard) {
     a.put_me(9, 4);
     a.m.run(4000);
     check(a.m.info(a.me).health == 20 && a.m.info(a.foe).tile == (TilePos{10, 4}), "Nachbar wird nicht angegriffen");
-    a.m.order(a.me, 10, 4, true);
+    a.m.order(a.me, 10, 4, kUse);
     a.m.run_until(3000, [&] { return a.m.info(a.foe).health < 20; });
     const long long back = a.m.run_until(5000, [&] { return a.m.info(a.me).health < 20; });
     check(back >= 0 && a.m.info(a.foe).tile == (TilePos{10, 4}), "getroffen: schlägt zurück und bleibt auf der Stelle");

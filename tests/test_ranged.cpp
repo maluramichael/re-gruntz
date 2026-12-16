@@ -30,7 +30,7 @@ struct Range {
     }
     // Angriffsbefehl auf den Gegner, Zeit bis zum ersten Treffer (Lebenspunkte oder Tod).
     long long first_hit() {
-        m.order(me, foe_at.x, foe_at.y, true);
+        m.order(me, foe_at.x, foe_at.y, kUse);
         return m.run_until(5000, [&] { return m.info(foe).health < 20 || !m.info(foe).alive; });
     }
     std::string death_kind(int32_t id) const {
@@ -95,7 +95,7 @@ GRUNTZ_TEST_DATA(tool_boomerang) {
     check(r.m.info(r.foe).health == 14, "Bumerang: 6 Schaden (" + num(r.m.info(r.foe).health) + ")");
     // Wurf auf eine leere Kachel: der Werfer bleibt stehen und fängt ihn wieder.
     Range e(game_dir, "BOOMERANG", 8);
-    e.m.order(e.me, 5, 4, true);
+    e.m.order(e.me, 5, 4, kUse);
     e.m.run(1000);
     check(e.m.info(e.me).tool.empty() && e.m.info(e.me).tile == (TilePos{2, 4}), "Bumerang unterwegs, Hand leer");
     const long long back = e.m.run_until(2000, [&] { return e.m.info(e.me).tool == "BOOMERANG"; });
@@ -110,7 +110,7 @@ GRUNTZ_TEST_DATA(tool_projectiles_drawn) {
         SpriteCache sprites(r.m.data);
         r.m.game.take_object_changes();
         r.m.game.take_events();
-        r.m.order(r.me, r.foe_at.x, r.foe_at.y, true);
+        r.m.order(r.me, r.foe_at.x, r.foe_at.y, kUse);
 
         const std::string dir = "GRUNTZ/IMAGEZ/" + tool + "GRUNT/PROJECTILE/";
         std::set<int32_t> objects, shadows, shown;
@@ -169,7 +169,7 @@ GRUNTZ_TEST_DATA(tool_projectiles_drawn) {
     const int32_t me = m.ready(2, 4);
     m.game.set_tile(TilePos{6, 4}, m.tile_id("HOLE"));
     m.game.take_events();
-    m.order(me, 6, 4, true);
+    m.order(me, 6, 4, kUse);
     m.run(2000);
     bool fell = false;
     for (const GameEvent& e : m.game.take_events()) fell |= e.animation == "GRUNTZ/ANIZ/ROCKGRUNT/PROJECTILEFALL";
@@ -194,7 +194,7 @@ GRUNTZ_TEST_DATA(combat_ranged) {
     check(m.info(foe).tile == (TilePos{9, 4}), "KI bleibt stehen und wirft");
 
     Range d(game_dir, "ROCK", 4);
-    d.m.order(d.me, 6, 4, true);
+    d.m.order(d.me, 6, 4, kUse);
     d.m.run(400);  // Stein fliegt seit 100 ms
     d.m.game.place_grunt(d.foe, TilePos{6, 7});
     d.m.run(1500);
@@ -216,7 +216,7 @@ GRUNTZ_TEST_DATA(tool_nerfgun_knocks_moving_grunt) {
         m.grunt(7, 3, "");
         m.start();
         const int32_t me = m.ready(2, 4), walker = m.ready(7, 3);
-        check(m.order(me, 7, 4, true), "Schuss auf die leere Kachel angenommen");
+        check(m.order(me, 7, 4, kUse), "Schuss auf die leere Kachel angenommen");
         // Einschlag 1850 ms nach dem Befehl, der Läufer ist dann zu drei Vierteln auf (7,4).
         m.run(uint32_t(1850 - tool_info("").rate * 3 / 4));
         check(m.order(walker, 7, 4), "Läufer geht in die Bahn");

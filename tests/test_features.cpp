@@ -106,7 +106,7 @@ GRUNTZ_TEST_DATA(feature_hold_switch_death) {
     m.start();
     const int32_t own = m.ready(2, 2), guard = m.ready(4, 2);
     check(m.game.set_health(guard, 1), "Wache auf dem gedrückten Schalter");
-    m.order(own, 4, 2, true);
+    m.order(own, 4, 2, kUse);
     GruntInfo i;
     check(m.run_until(20000, [&] { return !m.game.grunt(guard, i); }) >= 0, "die Wache fällt");
     check(m.type(4, 2) == "SWITCH_GHOLD" && m.type(8, 6) == "BRIDGE_LO",
@@ -340,7 +340,7 @@ GRUNTZ_TEST_DATA(feature_giant_rock) {
     for (WwdRect* rc : {&r.move_rect, &r.hit_rect, &r.attack_rect}) rc->left = rc->top = rc->right = floor;
     m.start();
     const int32_t g = m.ready(2, 5);
-    m.walk(g, 6, 5, 30000, true);
+    m.walk(g, 6, 5, 30000, kUse);
     int broken = 0;
     for (int y = 4; y <= 6; ++y)
         for (int x = 6; x <= 8; ++x) broken += m.tile(x, y) == floor;
@@ -356,7 +356,7 @@ GRUNTZ_TEST_DATA(feature_brickz_break) {
     m.add("Brickz", 5, 2);
     m.start();
     const int32_t g = m.ready(2, 2);
-    m.walk(g, 5, 2, 20000, true);
+    m.walk(g, 5, 2, 20000, kUse);
     check(m.rules.type_name(m.tile(5, 2)).compare(0, 7, "BRICKZ_") != 0, "Ziegel gebrochen (" + m.type(5, 2) + ")");
 }
 
@@ -369,7 +369,7 @@ GRUNTZ_TEST_DATA(feature_covered_item) {
     m.start();
     const int32_t g = m.ready(2, 2);
     check(m.game.hidden_items() == 1, "Münze liegt verdeckt unter dem Fels");
-    m.walk(g, 5, 2, 20000, true);
+    m.walk(g, 5, 2, 20000, kUse);
     bool shown = false;
     for (const Game::Item& it : m.game.items())
         if (it.item == "COIN" && it.tile == (TilePos{5, 2})) shown = true;
@@ -383,7 +383,7 @@ GRUNTZ_TEST_DATA(feature_stamina) {
     m.set(4, 2, "ROCK");
     m.start();
     const int32_t g = m.ready(2, 2);
-    m.walk(g, 4, 2, 20000, true);
+    m.walk(g, 4, 2, 20000, kUse);
     const int after = m.info(g).stamina;
     const ToolInfo& ti = tool_info("GAUNTLETZ");
     const int recharge = ti.item_recharge ? ti.item_recharge : ti.recharge;
@@ -405,9 +405,9 @@ GRUNTZ_TEST_DATA(feature_stamina_blocks_tool) {
     m.set(3, 3, "ROCK");
     m.start();
     const int32_t g = m.ready(2, 2);
-    m.walk(g, 4, 2, 20000, true);
+    m.walk(g, 4, 2, 20000, kUse);
     const int32_t rock = m.tile(3, 3);
-    m.order(g, 3, 3, true);
+    m.order(g, 3, 3, kUse);
     m.run(1000);
     int pose_stamina = 20;
     for (const GruntPose& p : m.game.poses())
@@ -419,7 +419,7 @@ GRUNTZ_TEST_DATA(feature_stamina_blocks_tool) {
     for (int s = 0; s <= 20; ++s) frames = frames && sprites.image(grunt_stamina_image(s)) != nullptr;
     check(frames, "GRUNTSTAMINASPRITE hat alle 21 Bilder");
     m.run_until(4000, [&] { return m.info(g).stamina == 20; });
-    m.order(g, 3, 3, true);
+    m.order(g, 3, 3, kUse);
     m.run_until(4000, [&] { return m.tile(3, 3) != rock; });
     check(m.tile(3, 3) != rock, "nach dem Nachladen bricht derselbe Klick den Fels");
 }
@@ -521,7 +521,7 @@ GRUNTZ_TEST_DATA(feature_coins) {
     check(totals.coins == 2, "Münzen im Level: sichtbar und verdeckt zusammen 2 (" + num(totals.coins) + ")");
     m.walk(g, 4, 2);
     check(m.game.coins() == 1, "erste Münze aufgehoben: 1");
-    m.walk(g, 7, 2, 20000, true);
+    m.walk(g, 7, 2, 20000, kUse);
     m.walk(g, 7, 2);
     check(m.game.coins() == 2, "verdeckte Münze freigelegt und aufgehoben: 2 (" + num(m.game.coins()) + ")");
 }

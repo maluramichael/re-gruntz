@@ -106,7 +106,7 @@ GRUNTZ_TEST_DATA(powerup_conversion) {
     p.m.run(500 * 6);
     const int after = p.m.info(p.me).health;
     check(before - after == 6, "sechs mal 500 ms: 6 Lebenspunkte weniger (" + num(before) + " -> " + num(after) + ")");
-    p.m.order(p.me, 5, 4, true);
+    p.m.order(p.me, 5, 4, kUse);
     p.m.run_until(5000, [&] { return p.m.info(other).team == 0; });
     check(p.m.info(other).team == 0 && p.m.info(other).alive, "Gegner ist jetzt im eigenen Team");
 }
@@ -117,7 +117,7 @@ GRUNTZ_TEST_DATA(powerup_deathtouch) {
     p.enemy(5, 4, 0, 0);
     p.start();
     const int32_t other = p.foe;
-    p.m.order(p.me, 5, 4, true);
+    p.m.order(p.me, 5, 4, kUse);
     const long long dead = p.m.run_until(5000, [&] { return !p.m.info(other).alive || p.m.info(other).health == 0; });
     check(dead >= 0, "ein Schlag tötet");
     p.m.run(5000);
@@ -132,9 +132,9 @@ GRUNTZ_TEST_DATA(powerup_roidz) {
     p.m.set(5, 4, "ROCK");
     p.m.set(5, 5, "ROCK");
     p.start();
-    p.m.walk(p.me, 5, 4, 20000, true);
+    p.m.walk(p.me, 5, 4, 20000, kUse);
     check(p.m.info(p.me).stamina == 20, "nach dem Felsbruch Ausdauer 20 (" + num(p.m.info(p.me).stamina) + ")");
-    p.m.walk(p.me, 5, 5, 20000, true);
+    p.m.walk(p.me, 5, 5, 20000, kUse);
     check(p.m.tile(5, 5) != p.m.tile_id("ROCK"), "gleich der nächste Fels, ohne Pause");
 }
 

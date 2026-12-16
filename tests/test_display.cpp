@@ -20,6 +20,8 @@ using namespace gruntz;
 using gruntz::test::check;
 
 namespace {
+constexpr bool kVisible = true;  // Window: sichtbar angefordert (im Hintergrundmodus außerhalb der Bildschirme)
+constexpr bool kHidden = false;  // Window: nie sichtbar, nur für Tests am Fenster
 std::string n(long long v) {
     return std::to_string(v);
 }
@@ -69,7 +71,7 @@ GRUNTZ_TEST(display_mouse_roundtrip) {
 
 // 3. Fenster und randlos am unsichtbaren Fenster: Stil und Lage, zurück mit alter Zeichenfläche. Nie exklusiv.
 GRUNTZ_TEST(display_window_modes) {
-    Window window("display_window_modes", 320, 240, false);
+    Window window("display_window_modes", 320, 240, kHidden);
     HWND h = window.handle();
     RECT before = {};
     GetClientRect(h, &before);
@@ -94,7 +96,7 @@ GRUNTZ_TEST(display_window_modes) {
 // 4. Alt+Enter (Abschnitt 7): einmal umschalten, gehalten nicht nochmal, hin und her statt im Kreis, Enter keine
 //    Taste, WM_SYSCHAR verschluckt, Enter allein bleibt Taste.
 GRUNTZ_TEST(display_alt_enter) {
-    Window window("display_alt_enter", 160, 120, false);
+    Window window("display_alt_enter", 160, 120, kHidden);
     HWND h = window.handle();
     const LPARAM alt = LPARAM(1) << 29, repeat = LPARAM(1) << 30;
     SendMessageA(h, WM_SYSKEYDOWN, VK_RETURN, alt);
@@ -115,7 +117,7 @@ GRUNTZ_TEST(display_alt_enter) {
 // 5. Mausfang als Entscheidung (Abschnitt 8): erst nach Klick scharf, frei bei Alt+Tab, Fokusverlust, Fenster ziehen,
 //    im Menü kein Rechteck, Rechteck in der Zeichenfläche. Das unsichtbare Fenster ist nie vorne, ClipCursor fällt aus.
 GRUNTZ_TEST(display_mouse_capture) {
-    Window window("display_mouse_capture", 320, 240, false);
+    Window window("display_mouse_capture", 320, 240, kHidden);
     HWND h = window.handle();
     window.set_mouse_capture(true);  // Level: fangen erlaubt
     check(!window.capture_armed(), "vor dem ersten Klick nicht gefangen (Titelleiste bleibt greifbar)");
@@ -173,7 +175,7 @@ GRUNTZ_TEST(display_borders) {
 
 // 7. Eingaben: Taste, Mausrad, Fokusverlust löscht alle Tasten (auch Alt).
 GRUNTZ_TEST(display_input) {
-    Window window("display_input", 320, 240, false);
+    Window window("display_input", 320, 240, kHidden);
     HWND h = window.handle();
     SendMessageA(h, WM_KEYDOWN, 'W', 0);
     check(window.key_down('W'), "W gedrückt");
@@ -188,7 +190,7 @@ GRUNTZ_TEST(display_input) {
 // Karte 3515: '[' ']' '-' '+' kommen als getipptes Zeichen (WM_CHAR), egal auf welcher Taste es liegt. Die
 // Nachrichtenfolgen sind die, die Windows auf US- bzw. deutscher Tastatur schickt.
 GRUNTZ_TEST(display_typed_bar_keys) {
-    Window window("display_typed_bar_keys", 160, 120, false);
+    Window window("display_typed_bar_keys", 160, 120, kHidden);
     HWND h = window.handle();
     using Keys = std::vector<int>;
     const LPARAM repeat = LPARAM(1) << 30;
@@ -247,7 +249,7 @@ GRUNTZ_TEST(display_background_never_foreground) {
         return;
     }
     HWND before = GetForegroundWindow();
-    Window window("display_background", 320, 240, true);
+    Window window("display_background", 320, 240, kVisible);
     for (int i = 0; i < 10; ++i) {
         window.pump_messages();
         Sleep(20);
@@ -269,7 +271,6 @@ GRUNTZ_TEST(display_background_reveal) {
         check(true, "nur im Hintergrundmodus geprüft (tools/build.ps1 setzt GRUNTZ_BACKGROUND)");
         return;
     }
-    constexpr bool kVisible = true;
     Window window("display_background_reveal", 320, 240, kVisible);
     window.pump_messages();
     check(!MonitorFromWindow(window.handle(), MONITOR_DEFAULTTONULL), "vorher auf keinem Bildschirm");

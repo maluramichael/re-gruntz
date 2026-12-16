@@ -343,7 +343,7 @@ GRUNTZ_TEST_DATA(flow_secret_level) {
         TilePos trig{-1, -1};
         for (const WwdObject& o : s.level()->level().main_plane().objects)
             if (o.logic == "SecretLevelTrigger") trig = tile_at(o.x, o.y);
-        const bool placed = trig.x >= 0 && (!yoyo || g.give_toy(id, "YOYO")) && g.place_grunt(id, trig, true);
+        const bool placed = trig.x >= 0 && (!yoyo || g.give_toy(id, "YOYO")) && g.place_grunt(id, trig, kArrive);
         for (int t = 0; t < 400 && s.level() && s.level()->path() == "AREA1/WORLDZ/LEVEL1.WWD"; t += 20)
             s.update(20, idle);
         return placed ? (s.level() ? s.level()->path() : std::string("kein Level")) : std::string("nicht gesetzt");

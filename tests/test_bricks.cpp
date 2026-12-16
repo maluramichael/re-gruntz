@@ -26,15 +26,15 @@ GRUNTZ_TEST_DATA(tool_brick) {
     m.set(3, 4, "METAL_TILE");
     m.start();
     const int32_t g = m.ready(2, 4);
-    m.order(g, 3, 4, true);
+    m.order(g, 3, 4, kUse);
     const long long t = m.run_until(5000, [&] { return m.type(3, 4) == "BRICKZ_N"; });
     check(t >= 2390 && t <= 2420, "erster Ziegel nach 2400 ms (" + num(t) + ")");
     m.run(1000);
-    m.order(g, 3, 4, true);
+    m.order(g, 3, 4, kUse);
     m.run(3000);
     check(m.type(3, 4) == "BRICKZ_N", "ohne Ausdauer kein zweiter Ziegel");
     m.run_until(15000, [&] { return m.info(g).stamina == 20; });
-    m.walk(g, 3, 4, 10000, true);
+    m.walk(g, 3, 4, 10000, kUse);
     check(m.type(3, 4) == "BRICKZ_NN", "mit voller Ausdauer der zweite (" + m.type(3, 4) + ")");
 }
 
@@ -56,19 +56,19 @@ GRUNTZ_TEST_DATA(objects_brickz) {
     for (int r : rows) g.push_back(m.game.grunt_at(TilePos{2, r}));
     for (int r : rows) m.ready(2, r);
 
-    m.walk(g[0], 3, 1, 10000, true);
+    m.walk(g[0], 3, 1, 10000, kUse);
     check(m.type(3, 1) == "BRICKZ_N", "NN -> N (" + m.type(3, 1) + ")");
     m.run_until(5000, [&] { return m.info(g[0]).stamina == 20; });
-    m.walk(g[0], 3, 1, 10000, true);
+    m.walk(g[0], 3, 1, 10000, kUse);
     check(m.type(3, 1) == "METAL_TILE", "N -> Ziegelboden (" + m.type(3, 1) + ")");
 
-    m.walk(g[1], 3, 3, 10000, true);
+    m.walk(g[1], 3, 3, 10000, kUse);
     check(m.type(3, 3) == "METAL_TILE" && m.info(g[1]).tool.empty(), "roter Ziegel bricht und kostet den Handschuh");
 
-    m.walk(g[2], 3, 5, 10000, true);
+    m.walk(g[2], 3, 5, 10000, kUse);
     check(m.type(3, 5) == "BRICKZ_Y" && m.info(g[2]).tool == "GAUNTLETZ", "Gold hält dem Handschuh stand");
 
-    m.order(g[3], 3, 8, true);
+    m.order(g[3], 3, 8, kUse);
     std::string me_kind, foe_kind;
     m.run_until(3000, [&] {
         if (me_kind.empty()) me_kind = pose_death(m, g[3]);
@@ -91,7 +91,7 @@ GRUNTZ_TEST_DATA(tool_spy) {
     m.start();
     const int32_t g = m.ready(5, 4);
     m.game.take_events();
-    m.order(g, 6, 4, true);
+    m.order(g, 6, 4, kUse);
     bool near = false, far = false;
     const long long t = m.run_until(4000, [&] {
         for (const GameEvent& e : m.game.take_events())
@@ -120,7 +120,7 @@ GRUNTZ_TEST_DATA(tool_wand) {
     const int32_t g = m.ready(2, 4);
     m.walk(g, 3, 4);
     check(m.info(g).tool == "WAND", "Zauberstab aufgehoben");
-    m.order(g, 4, 4, true);
+    m.order(g, 4, 4, kUse);
     const long long t = m.run_until(3000, [&] { return pose_death(m, near) == "FREEZE"; });
     check(t >= 1110 && t <= 1130, "Frost nach 1120 ms (" + num(t) + ")");
     check(pose_death(m, far).empty(), "9 Kacheln weg: nicht eingefroren");

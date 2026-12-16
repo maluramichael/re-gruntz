@@ -553,11 +553,11 @@ GRUNTZ_TEST_DATA(game_win_level1) {
     for (const GameEvent& e : g.take_events())
         if (e.kind == GameEventKind::Checkpoint) flag = true;
     check(flag, "   Ereignis Checkpoint (Fahne bei (20,1))");
-    l.walk(id, TilePos{3, 16}, 60000, true);
+    l.walk(id, TilePos{3, 16}, 60000, kUse);
     check(at(TilePos{10, 2}), "4. Pfeile (11..15,2) schieben den Grunt nach Westen bis (10,2), Auftrag endet dort");
-    check(l.walk(id, TilePos{3, 16}, 60000, true) && g.tile(TilePos{3, 16}) == 1, "5. Fels (3,16) gebrochen");
+    check(l.walk(id, TilePos{3, 16}, 60000, kUse) && g.tile(TilePos{3, 16}) == 1, "5. Fels (3,16) gebrochen");
     check(l.walk(id, TilePos{9, 25}) && at(TilePos{9, 25}), "6. unter den Riesenfelsen (9,25), am Gegner vorbei");
-    check(l.walk(id, TilePos{9, 24}, 60000, true) && g.tile(TilePos{9, 23}) == 1 && g.tile(TilePos{8, 22}) == 1,
+    check(l.walk(id, TilePos{9, 24}, 60000, kUse) && g.tile(TilePos{9, 23}) == 1 && g.tile(TilePos{8, 22}) == 1,
           "7. Riesenfelsen (8..10, 22..24) gebrochen");
     check(l.walk(id, TilePos{9, 21}) && g.grunt(id, i) && starts_with_warp(i.tool), "8. Warpstein (9,21) aufgehoben");
     l.walk(id, TilePos{29, 27}, 120000);

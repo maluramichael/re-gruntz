@@ -9,6 +9,12 @@
 #include <string>
 #include <vector>
 
+namespace gruntz {
+// Benannte Wahrheitswerte für Aufrufe in Tests (sauber: kein bool-Literal am Aufruf).
+constexpr bool kUse = true;     // walk/order: Werkzeug benutzen statt nur hinlaufen
+constexpr bool kArrive = true;  // place_grunt: wie angekommen behandeln
+}  // namespace gruntz
+
 namespace gruntz::test {
 
 using TestFn = void (*)(const std::string& game_dir);

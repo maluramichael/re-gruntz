@@ -168,7 +168,7 @@ GRUNTZ_TEST_DATA(rules_battlez_conquer_fort) {
     Battle b(data);
     const TilePos f = b.fort(0);
     const int32_t raider = b.any_grunt(1);
-    check(raider != 0 && b.game.place_grunt(raider, TilePos{f.x + 1, f.y + 1}, true),
+    check(raider != 0 && b.game.place_grunt(raider, TilePos{f.x + 1, f.y + 1}, kArrive),
           "Grunt von Team 1 neben Fort 0 gesetzt");
     check(b.game.battle_team(0).defeated, "Team 0 ausgeschieden");
     check(b.game.fort_owner(0) == 1 && b.game.battle_team(1).forts == 1, "Fort 0 gehört Team 1 (Fortz 1)");
@@ -190,7 +190,7 @@ GRUNTZ_TEST_DATA(rules_battlez_win) {
     for (int t = 1; t <= 3; ++t) {
         const TilePos f = b.fort(t);
         const int32_t raider = b.any_grunt(0);
-        check(raider != 0 && b.game.place_grunt(raider, TilePos{f.x - 1, f.y - 1}, true),
+        check(raider != 0 && b.game.place_grunt(raider, TilePos{f.x - 1, f.y - 1}, kArrive),
               "Grunt von Team 0 neben Fort " + std::to_string(t));
         run_ms(b.game, 2500);  // der Eroberer geht ab, bevor der nächste kommt
     }
@@ -305,14 +305,14 @@ GRUNTZ_TEST_DATA(rules_stopwatch) {
     GruntInfo gi;
     check(b.game.grunt(id, gi), "Grunt da");
     b.game.drop_item(TilePos{gi.tile.x + 1, gi.tile.y}, "STOPWATCH");
-    b.game.place_grunt(id, TilePos{gi.tile.x + 1, gi.tile.y}, true);
+    b.game.place_grunt(id, TilePos{gi.tile.x + 1, gi.tile.y}, kArrive);
     check(b.game.time_left_ms() == 0, "ohne Limit ändert die Stoppuhr nichts");
     b.game.set_time_limit(10000);
     run_ms(b.game, 3000);
     check(b.game.time_left_ms() > 6900 && b.game.time_left_ms() <= 7000,
           "Zeitlimit läuft (" + std::to_string(b.game.time_left_ms()) + " ms)");
     b.game.drop_item(TilePos{gi.tile.x + 2, gi.tile.y}, "STOPWATCH");
-    b.game.place_grunt(id, TilePos{gi.tile.x + 2, gi.tile.y}, true);
+    b.game.place_grunt(id, TilePos{gi.tile.x + 2, gi.tile.y}, kArrive);
     check(b.game.time_left_ms() > 66900, "Stoppuhr addiert 60 s (" + std::to_string(b.game.time_left_ms()) + " ms)");
     run_ms(b.game, 68000);
     check(b.game.time_left_ms() == 0 && b.game.battle_team(0).grunts == 0,
@@ -341,7 +341,7 @@ GRUNTZ_TEST_DATA(flow_battlez_booty) {
         int32_t raider = 0;
         for (const GruntInfo& gi : g.grunts())
             if (gi.team == 0 && gi.alive) raider = gi.id;
-        g.place_grunt(raider, TilePos{f.x - 1, f.y - 1}, true);
+        g.place_grunt(raider, TilePos{f.x - 1, f.y - 1}, kArrive);
         for (int ms = 0; ms < 2500; ms += 100) g.tick(100);
     }
     for (int t = 0; t < 8000 && s.frontend().state() != Frontend::State::Booty; t += 100) s.update(100, idle);
@@ -409,7 +409,7 @@ GRUNTZ_TEST_DATA(display_battlez_conquer_notice) {
     int32_t raider = 0;
     for (const GruntInfo& g : lp.game().grunts())
         if (g.team == 1) raider = g.id;
-    lp.game().place_grunt(raider, TilePos{f.x + 1, f.y + 1}, true);
+    lp.game().place_grunt(raider, TilePos{f.x + 1, f.y + 1}, kArrive);
     lp.update(16, idle);
     check(yellow_top() > before + 80, "Meldung zeichnet gelbe Schrift oben (" + std::to_string(before) + " -> " +
                                           std::to_string(yellow_top()) + ")");

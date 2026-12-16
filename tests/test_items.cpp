@@ -104,7 +104,7 @@ GRUNTZ_TEST_DATA(item_toybox) {
     m.run_until(10000, [&] { return m.idle(me) && m.info(me).toy.empty(); });
     m.game.give_tool(foe, "");
     // Gegner kommt auf der Kiste an (ohne KI kein Laufbefehl für ihn, darum gesetzt wie nach einem Teleporter).
-    m.game.place_grunt(foe, TilePos{9, 2}, true);
+    m.game.place_grunt(foe, TilePos{9, 2}, kArrive);
     m.run(20);
     const GruntPose p = pose_of(m.game, foe);
     check(p.action == GruntAction::Play && p.tool == "YOYO", "Gegner tritt auf die Kiste und spielt sofort Jo-Jo");

@@ -23,7 +23,7 @@ struct Duel {
         me = m.ready(3, 4);
     }
     long long first_hit() {
-        m.order(me, 5, 4, true);
+        m.order(me, 5, 4, kUse);
         return m.run_until(8000, [&] { return m.info(foe).health < 20 || m.info(foe).tile != (TilePos{5, 4}); });
     }
 };
@@ -221,7 +221,7 @@ GRUNTZ_TEST_DATA(tool_bomb) {
     const int32_t near = m.game.grunt_at(TilePos{7, 5});
     const int32_t far = m.game.grunt_at(TilePos{7, 7});
     const int32_t g = m.ready(2, 4);
-    m.order(g, 7, 4, true);
+    m.order(g, 7, 4, kUse);
     const long long t = m.run_until(5000, [&] { return !m.info(g).alive; });
     check(t >= 1790 && t <= 1820, "Explosion nach 400 + 400 + 5 x 200 ms (" + num(t) + ")");
     check(death_of(m, g) == "EXPLODE" && death_of(m, near) == "EXPLODE", "Bomber und Nachbar explodieren");
@@ -238,7 +238,7 @@ GRUNTZ_TEST_DATA(tool_timebomb) {
     const int32_t foe = m.game.grunt_at(TilePos{4, 5});
     const int32_t g = m.ready(2, 4);
     m.game.take_events();
-    m.order(g, 3, 4, true);
+    m.order(g, 3, 4, kUse);
     int ticks = 0;
     bool moved = false;
     const long long t = m.run_until(8000, [&] {
