@@ -31,6 +31,12 @@ std::string short_name(int index) {
     return index < 4 ? "T" + std::to_string(index + 1) : std::to_string(index - 3);
 }
 
+int level_index(const std::string& name) {
+    for (int i = 0; i < kLevels; ++i)
+        if (short_name(i) == name) return i;
+    return -1;
+}
+
 std::string level_file(int index) {
     if (index < 4) return "AREA1/WORLDZ/TRAINING" + std::to_string(index + 1) + ".WWD";
     return "AREA" + std::to_string((index - 4) / 4 + 1) + "/WORLDZ/LEVEL" + std::to_string(index - 3) + ".WWD";

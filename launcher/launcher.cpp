@@ -139,6 +139,10 @@ const PageItem kPages[] = {
     {IDC_L_SHOWCASE_RECORD, 4},
     {IDC_SHOWCASE_RECORD, 4},
     {IDC_L_SHOWCASE_HINT, 4},
+    {IDC_L_AUTOPILOT_FROM, 4},
+    {IDC_AUTOPILOT_FROM, 4},
+    {IDC_L_AUTOPILOT_TO, 4},
+    {IDC_AUTOPILOT_TO, 4},
 };
 
 struct LauncherState {

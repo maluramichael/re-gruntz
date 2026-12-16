@@ -132,10 +132,11 @@ GRUNTZ_TEST(launcher_covers_every_switch_and_ini_key) {
           "Gegenprobe: neuer ini-Schlüssel macht den Lauf rot");
 
     // Jede Lesestelle ist bekannt. Ausnahmen: savegame.txt (save_game.cpp) ist ein Spielstand, progress.ini
-    // (session.cpp) der Stand der freigeschalteten Level; beides stellt niemand ein.
+    // (session.cpp) der Stand der freigeschalteten Level; beides stellt niemand ein. launcher.ini liest nur
+    // app/options.cpp, und nur den Spielordner, den der Launcher dort gemerkt hat (Start ohne -data).
     const std::set<std::string> known_readers = {"engine/core/display_ini.cpp", "engine/core/game_options.cpp",
                                                  "engine/flow/save_game.cpp", "engine/flow/session.cpp"};
-    const std::set<std::string> known_files = {"gruntz", "options", "progress"};
+    const std::set<std::string> known_files = {"gruntz", "launcher", "options", "progress"};
     std::vector<std::string> files;
     source_files(root + "/engine", files);
     source_files(root + "/app", files);
@@ -179,6 +180,8 @@ GRUNTZ_TEST(launcher_command_line_reaches_the_engine) {
         {"showcase-sound", L"1"},
         {"showcase-hold", L"1"},
         {"showcase-record", L"video.mp4"},
+        {"autopilot-from", L"T3"},
+        {"autopilot-to", L"12"},
         {"menu", L"main:SINGLEPLAYER"},
         {"cam", L"120, -40"},
         {"quit", L"12,5"},
@@ -217,6 +220,7 @@ GRUNTZ_TEST(launcher_command_line_reaches_the_engine) {
               o.showcase_sound && o.showcase_hold,
           "-showcase, -showcase-window, -showcase-speed, -showcase-sound, -showcase-hold");
     check(o.record_path == "video.mp4" && o.record_speed == 1.0, "-showcase-record, -showcase-speed max");
+    check(o.autopilot_from == "T3" && o.autopilot_to == "12", "-autopilot-from, -autopilot-to");
     check(parse_command_line(L"gruntz.exe -showcase-record v.mp4 -showcase-speed 6,5").record_speed == 6.5,
           "-showcase-speed 6,5 für das Video");
     check(o.menu && o.menu_target == "main:SINGLEPLAYER", "-menu");

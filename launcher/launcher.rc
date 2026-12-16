@@ -99,11 +99,15 @@ BEGIN
     EDITTEXT        IDC_SHOWCASE_WINDOW, 20, 120, 150, 13, ES_AUTOHSCROLL
     LTEXT           "Speed 1-128 or max, video 1 or more (-showcase-speed):", IDC_L_SHOWCASE_SPEED, 20, 142, 164, 9
     EDITTEXT        IDC_SHOWCASE_SPEED, 20, 152, 150, 13, ES_AUTOHSCROLL
+    LTEXT           "From (-autopilot-from):", IDC_L_AUTOPILOT_FROM, 186, 142, 76, 9
+    EDITTEXT        IDC_AUTOPILOT_FROM, 186, 152, 70, 13, ES_AUTOHSCROLL
+    LTEXT           "To (-autopilot-to):", IDC_L_AUTOPILOT_TO, 266, 142, 70, 9
+    EDITTEXT        IDC_AUTOPILOT_TO, 266, 152, 70, 13, ES_AUTOHSCROLL
     LTEXT           "Save as video (-showcase-record):", IDC_L_SHOWCASE_RECORD, 186, 110, 156, 9
     EDITTEXT        IDC_SHOWCASE_RECORD, 186, 120, 150, 13, ES_AUTOHSCROLL
     AUTOCHECKBOX    "Sound on, original speed only (-showcase-sound)", IDC_SHOWCASE_SOUND, 20, 174, 316, 10
     AUTOCHECKBOX    "Keep the window open at the end (-showcase-hold)", IDC_SHOWCASE_HOLD, 20, 188, 316, 10
-    LTEXT           "The window never takes the focus, never goes full screen and leaves your settings alone. Click into it to use Esc, + and - (speed). Levels without a route are skipped.", IDC_L_SHOWCASE_HINT, 20, 208, 316, 24
+    LTEXT           "The window never takes the focus, never goes full screen and leaves your settings alone. Click into it to use Esc, + and - (speed). Levels without a route are skipped. From/To take T1-T4 or 1-32 and play only that stretch.", IDC_L_SHOWCASE_HINT, 20, 208, 316, 24
 
     DEFPUSHBUTTON   "Play", IDOK, 172, 244, 56, 16
     PUSHBUTTON      "Save", IDC_SAVE, 232, 244, 56, 16

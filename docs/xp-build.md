@@ -4,7 +4,7 @@ Ziel: für Gruntz (Monolith Productions, 1999) eine eigenständige Engine in C++
 
 ## Ziel
 
-`gruntz.exe` startet auf dem XP-Testrechner (XP SP3) aus dem Spielverzeichnis oder mit `-data <pfad>`, lädt `GRUNTZ.REZ` (dazu `GRUNTZ.ZZZ` und `GRUNTZ.VRZ`, wenn vorhanden) und spielt am Ende ein Level vom Menü bis zum Ausgang. Anspruch wie bei re-nfsu: klare Module mit festen Grenzen, RAII, Fehler als Ausnahmen mit lesbarer Meldung, jede Formatannahme mit Herkunft im Kommentar, belegt und vermutet getrennt.
+`gruntz.exe` startet auf dem XP-Testrechner (XP SP3) aus dem Spielverzeichnis oder mit `-data <pfad>` (ohne beides, wenn dort keine `GRUNTZ.REZ` liegt, nimmt er den Ordner aus `launcher.ini` neben der Exe, sonst `GruntzDir` aus dem Apps-Eintrag des Setups), lädt `GRUNTZ.REZ` (dazu `GRUNTZ.ZZZ` und `GRUNTZ.VRZ`, wenn vorhanden) und spielt am Ende ein Level vom Menü bis zum Ausgang. Anspruch wie bei re-nfsu: klare Module mit festen Grenzen, RAII, Fehler als Ausnahmen mit lesbarer Meldung, jede Formatannahme mit Herkunft im Kommentar, belegt und vermutet getrennt.
 
 ## Wissensquellen
 

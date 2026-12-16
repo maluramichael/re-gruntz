@@ -265,28 +265,35 @@ public:
     }
 
     void show_intro(bool on) { intro_ = on; }  // Video ohne Vorspann, außer mit -intro (HANDBUCH.md Abschnitt 42)
+    // Teilstrecke (-autopilot-from/-to): erstes und letztes Level; der Abspann läuft nur bis Level 32.
+    void set_range(int from, int to) {
+        from_ = from;
+        to_ = to;
+    }
 
     // Lief bis zum Schlussbild, false bei Esc oder Schließen.
     bool play() {
         try {
             // Titelbilder und Vorspann laufen im Zeitraffer durch (kShowcaseFilmSpeed), erst dann beginnt das Spielen.
             screen_.set_caption("Intro");
-            if (intro_) session_.play_movies({"LOGO", "INTRO"});
+            if (intro_ && from_ == 0) session_.play_movies({"LOGO", "INTRO"});
             while (session_.movie()) player_.frames(kStepMs);
-            for (int i = 0; i < kLevels; ++i) play_level(i);
+            for (int i = from_; i <= to_; ++i) play_level(i);
             // Abspann nach Level 32.
             for (int t = 0; session_.movie() && t < 20 * 60 * 1000; t += kStepMs) player_.frames(kStepMs);
-            screen_.finish(showcase_end_caption(won_, kLevels, helps_));
+            screen_.finish(showcase_end_caption(won_, total(), helps_));
             return true;
         } catch (const playthrough::Aborted&) {
             return false;
         }
     }
     int won() const { return won_; }
+    int total() const { return to_ - from_ + 1; }
     int helps() const { return helps_; }
 
 private:
     bool intro_ = true;  // Logo und Vorspann zeigen
+    int from_ = 0, to_ = kLevels - 1;
     static std::string label_of(int i) {
         const std::string name = i < 4 ? "Training " + std::to_string(i + 1) : "Level " + std::to_string(i - 3);
         return name + " (" + std::to_string(i + 1) + "/" + std::to_string(kLevels) + ")";
@@ -329,6 +336,20 @@ private:
     int won_ = 0, helps_ = 0;
 };
 
+// -autopilot-from und -autopilot-to: leer heißt Anfang bzw. Ende der Kampagne.
+void apply_range(Campaign& campaign, const Options& opt) {
+    const auto index = [](const std::string& name, int fallback, const char* option) {
+        if (name.empty()) return fallback;
+        const int i = playthrough::level_index(name);
+        if (i < 0) throw std::runtime_error(std::string(option) + ": T1 bis T4 oder 1 bis 32 erwartet, nicht " + name);
+        return i;
+    };
+    const int from = index(opt.autopilot_from, 0, "-autopilot-from"),
+              to = index(opt.autopilot_to, kLevels - 1, "-autopilot-to");
+    if (from > to) throw std::runtime_error("-autopilot-from liegt hinter -autopilot-to");
+    campaign.set_range(from, to);
+}
+
 int record_showcase(const Options& opt, const GameData& data) {
     const ViewFit fit = record_view(opt);
     RecordSink sink(data);
@@ -340,8 +361,9 @@ int record_showcase(const Options& opt, const GameData& data) {
     Film film(opt, session, sink, font.get());
     Campaign campaign(session, film);
     campaign.show_intro(opt.skip_intro == 0);
+    apply_range(campaign, opt);
     campaign.play();
-    log_line("Aufnahme: %d von %d Leveln, Hilfen: %d", campaign.won(), kLevels, campaign.helps());
+    log_line("Aufnahme: %d von %d Leveln, Hilfen: %d", campaign.won(), campaign.total(), campaign.helps());
     return 0;
 }
 
@@ -364,8 +386,9 @@ int run_showcase(const Options& opt, const GameData& data) {
     const std::unique_ptr<BitmapFont> font = load_caption_font(opt);
     Screen screen(opt, window, session, font.get());
     Campaign campaign(session, screen);
+    apply_range(campaign, opt);
     if (!campaign.play()) log_line("Schaufenster: abgebrochen (Esc oder Fenster geschlossen)");
-    log_line("Schaufenster: %d von %d Leveln, Hilfen: %d", campaign.won(), kLevels, campaign.helps());
+    log_line("Schaufenster: %d von %d Leveln, Hilfen: %d", campaign.won(), campaign.total(), campaign.helps());
 #ifdef _WIN32
     timeEndPeriod(1);
 #endif

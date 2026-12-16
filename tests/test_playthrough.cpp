@@ -35,10 +35,9 @@ std::string route_dir() {
 int range_end(const char* variable, int fallback) {
     const char* v = std::getenv(variable);
     if (!v || !*v) return fallback;
-    for (int i = 0; i < kLevels; ++i)
-        if (short_name(i) == v) return i;
-    check(false, std::string(variable) + ": unbekanntes Level " + v);
-    return fallback;
+    const int i = level_index(v);
+    check(i >= 0, std::string(variable) + ": unbekanntes Level " + v);
+    return i >= 0 ? i : fallback;
 }
 
 // Bei einem Hänger: was liegt wo, wer kann was.

@@ -4,6 +4,8 @@
 #include <fstream>
 #include <string>
 
+#include <windows.h>
+
 #include "app.h"
 #include "core/background.h"
 #include "core/display_ini.h"
@@ -31,6 +33,23 @@ void load_ini(Options& o) {
     o.fullscreen_mode = d.fullscreen_mode;
     o.integer_scale = d.integer_scale;
     o.blur_borders = d.blur_borders;
+}
+
+// Ohne -data und ohne Spieldaten neben der Exe (installierte Fassung): der Ordner, den der Launcher in launcher.ini
+// gemerkt hat, sonst der Eintrag GruntzDir, den das Setup in den Apps-Eintrag schreibt (wie der Launcher,
+// launcher.cpp).
+std::string remembered_game_dir() {
+    char buf[MAX_PATH] = {};
+    GetPrivateProfileStringA("launcher", "game", "", buf, MAX_PATH, path_join(exe_directory(), "launcher.ini").c_str());
+    if (buf[0] && file_exists(path_join(buf, "GRUNTZ.REZ"))) return buf;
+    HKEY key;
+    const char* const uninstall = "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\re-gruntz";
+    if (RegOpenKeyExA(HKEY_CURRENT_USER, uninstall, 0, KEY_READ, &key) != ERROR_SUCCESS) return "";
+    char dir[MAX_PATH] = {};
+    DWORD size = sizeof(dir) - 1, type = 0;
+    const LONG r = RegQueryValueExA(key, "GruntzDir", nullptr, &type, reinterpret_cast<BYTE*>(dir), &size);
+    RegCloseKey(key);
+    return r == ERROR_SUCCESS && type == REG_SZ && file_exists(path_join(dir, "GRUNTZ.REZ")) ? dir : "";
 }
 
 }  // namespace
@@ -77,12 +96,14 @@ Options parse_options(int argc, char** argv) {
     for (int i = 1; i < argc; ++i)
         showcase = showcase || std::string(argv[i]) == "-showcase" || std::string(argv[i]) == "-showcase-record";
     if (!background_mode() && !showcase) load_ini(o);
+    bool data_given = false;
     for (int i = 1; i < argc; ++i) {
         const std::string a = argv[i];
         const bool has1 = i + 1 < argc, has2 = i + 2 < argc;
-        if (a == "-data" && has1)
+        if (a == "-data" && has1) {
             o.data_dir = argv[++i];
-        else if (a == "-level" && has1)
+            data_given = true;
+        } else if (a == "-level" && has1)
             o.level = argv[++i];
         else if (a == "-res" && has1)
             std::sscanf(argv[++i], "%dx%d", &o.width, &o.height);
@@ -141,7 +162,11 @@ Options parse_options(int argc, char** argv) {
         else if (a == "-showcase-record" && has1) {
             o.showcase = true;
             o.record_path = argv[++i];
-        } else if (a == "-skipintro")
+        } else if (a == "-autopilot-from" && has1)
+            o.autopilot_from = argv[++i];
+        else if (a == "-autopilot-to" && has1)
+            o.autopilot_to = argv[++i];
+        else if (a == "-skipintro")
             o.skip_intro = 1;
         else if (a == "-intro")
             o.skip_intro = 0;
@@ -157,6 +182,10 @@ Options parse_options(int argc, char** argv) {
             o.menu = true;
             if (has1 && argv[i + 1][0] != '-') o.menu_target = argv[++i];
         }
+    }
+    if (!data_given && !file_exists(path_join(o.data_dir, "GRUNTZ.REZ"))) {
+        const std::string remembered = remembered_game_dir();
+        if (!remembered.empty()) o.data_dir = remembered;
     }
     o.width = (std::max)(320, o.width);
     o.height = (std::max)(240, o.height);
