@@ -534,7 +534,7 @@ void SideBar::draw(Surface& s, int left, const Game& game, int warpstones) {
                 const uint32_t age = game.time_ms() - game.machine_slot_time(i);
                 const int dy = age >= kChipFallMs
                                    ? slot_dy(i)
-                                   : kChipStartY + int((slot_dy(i) - kChipStartY) * int(age) / int(kChipFallMs));
+                                   : kChipStartY + (slot_dy(i) - kChipStartY) * int(age) / int(kChipFallMs);
                 put(s, chip("NORMCHIPZ", slots[size_t(i)]), 1, slot_dx(i), dy);
             }
             put(s, "TABZ/RESOURCETAB/BOTTOMSHREDDER", 1, 0, kBottomShredderY);

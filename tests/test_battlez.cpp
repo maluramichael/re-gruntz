@@ -94,7 +94,7 @@ namespace {
 const char* const kRumble = "GAME/BATTLEZ/RUMBLE IN THE ROCKZ.WWD";
 
 struct Battle {
-    Battle(const GameData& data, const char* path = kRumble, bool start = true) {
+    explicit Battle(const GameData& data, const char* path = kRumble, bool start = true) {
         const ByteView bytes = data.load(path);
         level = WwdLevel::decode(bytes);
         game.load(data, level);

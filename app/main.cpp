@@ -113,7 +113,7 @@ int run_session(const Options& opt, const GameData& data) {
     // -skipintro überspringt sie immer. Esc oder Klick überspringt einen laufenden Film.
     const bool net_start = opt.host || !opt.join.empty();
     if (!background_mode() && !net_start && opt.level.empty() && opt.replay.empty() &&
-        !(opt.menu && !opt.menu_target.empty()) && play_startup_movies(session.frontend().options(), opt.skip_intro))
+        (!opt.menu || opt.menu_target.empty()) && play_startup_movies(session.frontend().options(), opt.skip_intro))
         session.play_movies({"LOGO", "INTRO"});
     session.set_record_file(opt.record);
     // Scheitert der Netzstart (Port belegt, Adresse unbekannt), zeigt das Menü den Grund.

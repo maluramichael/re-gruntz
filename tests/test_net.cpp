@@ -125,7 +125,7 @@ void play(Table& t, size_t turns) {
         [&] {
             if (++n % 3 == 0)
                 for (size_t i = 0; i < t.match.size(); ++i)
-                    if (t.match[i]) t.match[i]->command(command(1 + int((n + int(i)) % 8), n * 7 + int(i)));
+                    if (t.match[i]) t.match[i]->command(command(1 + (n + int(i)) % 8, n * 7 + int(i)));
             for (size_t i = 0; i < t.match.size(); ++i)
                 if (t.match[i] && t.sim[i]->turns.size() < turns) return false;
             return true;

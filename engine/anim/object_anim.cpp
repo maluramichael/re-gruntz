@@ -86,8 +86,8 @@ std::string resolve_animation_ref(const WwdLevel& level, const std::string& ref)
 }
 
 std::string level_area(const WwdLevel& level) {
-    for (int i = 0; i < 4; ++i) {
-        if (level.prefixes[i] != "LEVEL") continue;
+    for (const std::string& prefix : level.prefixes) {
+        if (prefix != "LEVEL") continue;
         const std::string p = level.resolve_image_set("LEVEL_X");
         const size_t slash = p.find('/');
         return slash == std::string::npos ? std::string() : p.substr(0, slash);

@@ -83,7 +83,7 @@ GRUNTZ_TEST_DATA(sync_tick_rates) {
         }
         re::Timeline sixty(1000.0, 100);
         const SessionInput in;
-        for (int t = 0, i = 0; t < 3000; ++i) {
+        for (int t = 0; t < 3000;) {
             const int ms = steps[run] ? (std::min)(steps[run], 3000 - t) : (std::min)(sixty.due(1.0 / 60), 3000 - t);
             s.update(ms, in);
             t += ms;

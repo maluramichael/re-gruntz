@@ -70,7 +70,7 @@ void sound_position(int x, int y, int cam_x, int cam_y, int view_w, int view_h, 
 }
 
 float ambient_rect_volume(float base, const WwdRect& rect, int mid_x, int mid_y) {
-    if (!(rect.right > rect.left && rect.bottom > rect.top)) return (std::min)(1.0f, base);
+    if (rect.right <= rect.left || rect.bottom <= rect.top) return (std::min)(1.0f, base);
     const float x = float(mid_x - rect.left) / float(rect.right - rect.left);
     const float y = float(mid_y - rect.top) / float(rect.bottom - rect.top);
     const float dx = (std::max)(0.0f, x > 0.5f ? 1.0f - x : x) * 2.0f;
@@ -243,7 +243,7 @@ void LevelPlay::set_bar_pos(SideBar::Pos pos) {
 }
 
 bool LevelPlay::in_play(int x, int y) const {
-    return x >= play_x() && x < play_x() + play_w() && y >= 0 && y < view_h_ && !(bar_ && bar_->side_tab_at(x, y) >= 0);
+    return x >= play_x() && x < play_x() + play_w() && y >= 0 && y < view_h_ && (!bar_ || bar_->side_tab_at(x, y) < 0);
 }
 
 int32_t LevelPlay::own_grunt_at(int wx, int wy) const {

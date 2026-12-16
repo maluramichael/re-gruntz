@@ -131,7 +131,6 @@ GRUNTZ_TEST(tile_rules_tables) {
 // Pfeile schieben nicht in Wände, Schalter liegen auf Schalterkacheln, Startpunkte auf begehbaren Kacheln.
 GRUNTZ_TEST_DATA(tile_rules_match_levels) {
     const GameData data(game_dir);
-    size_t death_numbers = 0;
     std::map<int, size_t> death_by_area;
     size_t levels = 0, area_ok = 0, unknown = 0, total = 0, arrows = 0, bad_arrows = 0, name_arrows_bad = 0;
     size_t switches = 0, bad_switches = 0, covered_switches = 0, starts = 0, bad_starts = 0, triggers = 0,
@@ -154,10 +153,7 @@ GRUNTZ_TEST_DATA(tile_rules_match_levels) {
             for (int x = 0; x < plane.tiles_x; ++x) {
                 const int32_t t = plane.tile(x, y);
                 ++total;
-                if (t < 0 || t > 100000) {
-                    ++death_numbers;
-                    ++death_by_area[area];
-                }
+                if (t < 0 || t > 100000) ++death_by_area[area];
                 const std::string& name = rules.type_name(t);
                 if (name.empty() || name == "INVALID") {
                     ++unknown;

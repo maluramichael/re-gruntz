@@ -881,7 +881,7 @@ struct Game::Impl {
     // Dizgruntled MoveController.move: nur Nachbarkacheln, keine Prüfung der Kachel (Pfeile schieben auch in Wände).
     bool move(Grunt& g, TilePos to, bool forced = false) {
         const int dist = chebyshev(g.tile, to);
-        if (g.exiting || !valid(to) || !(dist == 1 || (dist == 2 && g.tool == "SPRING"))) return false;
+        if (g.exiting || !valid(to) || (dist != 1 && (dist != 2 || g.tool != "SPRING"))) return false;
         face(g, to);
         exit_tile(g);
         if (!g.alive()) return true;  // Loslassen eines Schalters hat die eigene Kachel umgeschaltet (z. B. Brücke)
@@ -1047,7 +1047,7 @@ struct Game::Impl {
     // ---- Ablauf eines Grunts (GruntController.checkIdle) ----
     bool busy(const Grunt& g) const {
         return g.moving || g.dying || g.exiting ||
-               !(g.action == GruntAction::Idle || g.action == GruntAction::AttackIdle);
+               (g.action != GruntAction::Idle && g.action != GruntAction::AttackIdle);
     }
     void set_idle(Grunt& g) {
         if (g.action != GruntAction::Idle) set_action(g, GruntAction::Idle);
@@ -1117,7 +1117,7 @@ struct Game::Impl {
             // strike_back: nach dem ersten Angriff (engaged) oder nach einem Treffer läuft ein eigener Grunt nicht mehr
             // nach, er greift nur an, was in Reichweite steht (Gruntz.exe FUN_0045b5c0).
             if ((chaser && !poses_threat(g, *e)) || (!reach && (g.ai == "PostGuard" || g.strike_back)) ||
-                (g.ai == "SmartChaser" && is_weaker(g, *e) && !(g.provoked_id == e->id && reach))) {
+                (g.ai == "SmartChaser" && is_weaker(g, *e) && (g.provoked_id != e->id || !reach))) {
                 g.walking = false;
                 g.enemy_id = 0;
                 g.provoked_id = 0;
@@ -1346,7 +1346,8 @@ struct Game::Impl {
                 set_action(g, GruntAction::UseItem);
                 schedule_grunt(g, kStartSwimming, TaskKind::EnterWater);
                 return true;
-            } else if (!is_water_tool(g.tool)) {
+            }
+            if (!is_water_tool(g.tool)) {
                 set_death(g, "SINK");
                 sound("GRUNTZ/SOUNDZ/DEATHZ/DEATHZSINK1", x, y, {"A", "B", "C"});
                 return true;
@@ -3492,8 +3493,8 @@ struct Game::Impl {
     // AIController.think (TimeBomb): weg von der Zeitbombe, am liebsten genau in die Gegenrichtung. Liegt sie unter ihm
     // oder ist dort zu, die nächstgelegene Kachel mit zwei Feldern Abstand.
     bool flee_time_bomb(Grunt& g) {
-        for (size_t i = 0; i < timebombs.size(); ++i) {
-            const TilePos b = timebombs[i].tile;
+        for (const auto& bomb : timebombs) {
+            const TilePos b = bomb.tile;
             if (chebyshev(b, g.tile) > 1) continue;
             int32_t extra = 0;
             const TilePos away{2 * g.tile.x - b.x, 2 * g.tile.y - b.y};
@@ -4665,7 +4666,8 @@ bool issue(Game::Impl& m, int32_t x, int32_t y, bool use_tool, bool use_toy = fa
         const bool tool = use_tool && !no_swing;
         bool found = false;
         m.plan(*g, g->moving ? g->move_to : g->tile, target, tool, false, found);
-        if (!found && !(tool && !use_toy && (victim || g->tool != "WINGZ") && m.can_use_ranged(*g, target))) continue;
+        const bool ranged = tool && !use_toy && (victim || g->tool != "WINGZ");
+        if (!found && (!ranged || !m.can_use_ranged(*g, target))) continue;
         g->walking = true;
         g->strike_back = false;
         g->walk_target = target;
