@@ -62,8 +62,8 @@ public:
     Result update(const std::vector<int>& keys, GameOptions& options);
     // Mit Maus (Bildpixel, view_w x view_h ist die Bildgröße): ein Linksklick auf eine Zeile wählt sie; in
     // der rechten Fensterhälfte schaltet er weiter (wie Enter), in der linken zurück (wie Pfeil links), Aktionen (Save,
-    // Load) löst er immer aus. Ein Rechtsklick schaltet immer zurück. Ein Klick auf einen Reiter wechselt ihn, ein Klick
-    // neben das Fenster schließt das Menü. Die Maus über einer Zeile wählt sie. Ohne Maus ist pointer.x < 0.
+    // Load) löst er immer aus. Ein Rechtsklick schaltet immer zurück. Ein Klick auf einen Reiter wechselt ihn, ein
+    // Klick neben das Fenster schließt das Menü. Die Maus über einer Zeile wählt sie. Ohne Maus ist pointer.x < 0.
     Result update(const std::vector<int>& keys, const PointerInput& pointer, int view_w, int view_h,
                   GameOptions& options);
     void draw(Surface& target) const;
@@ -71,6 +71,7 @@ public:
 private:
     re::menu::Hooks hooks();
     re::menu::Canvas canvas(Surface* target) const;
+
 public:
     // Rechtecke des Fensters, der Reiter und der Zeilen im Bild (leer, solange das Menü zu ist oder die Schrift fehlt).
     re::menu::Layout layout(int view_w, int view_h) const;

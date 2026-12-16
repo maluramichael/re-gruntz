@@ -1,4 +1,5 @@
-// Start auf dem Mac ohne Launcher: ohne Argumente das Menü mit den Daten neben dem Programm, -data und -level weichen ab.
+// Start auf dem Mac ohne Launcher: ohne Argumente das Menü mit den Daten neben dem Programm, -data und -level weichen
+// ab.
 #ifndef _WIN32
 #include <string>
 #include <vector>
