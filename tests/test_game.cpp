@@ -608,6 +608,37 @@ GRUNTZ_TEST_DATA(game_snapshot_keeps_sounds) {
     check(heard && l.game.missing_assets() == 0, "Schalterton nach dem Wiederherstellen eines Schnappschusses");
 }
 
+// Karte 3903: Ein Schnappschuss hält den ganzen Takt fest (Rollkugeln, Zufall, Aufgaben): Wiederherstellen und
+// Weiterlaufen ergibt dasselbe wie der erste Lauf. Das Routenwerkzeug (try ... endtry) verlässt sich darauf.
+GRUNTZ_TEST_DATA(game_snapshot_replays_identically) {
+    const GameData data(game_dir);
+    const WwdLevel level = WwdLevel::decode(data.load("AREA4/WORLDZ/LEVEL13.WWD"));  // viele Rollkugeln
+    Game game;
+    game.load(data, level);
+    run_until(game, 30000, [] { return false; });
+    const auto saved = game.snapshot();
+    const auto signature = [&] {
+        std::string out = std::to_string(game.time_ms()) + ";";
+        for (const Game::BallInfo& b : game.rolling_balls())
+            out += std::to_string(b.tile.x) + "," + std::to_string(b.tile.y) + "," + std::to_string(b.dx) + "," +
+                   std::to_string(b.dy) + "," + std::to_string(b.rate) + ";";
+        for (const GruntInfo& i : game.grunts())
+            out += std::to_string(i.id) + ":" + std::to_string(i.tile.x) + "," + std::to_string(i.tile.y) + "," +
+                   std::to_string(i.health) + ";";
+        for (const GruntPose& p : game.poses()) out += std::to_string(p.x) + "," + std::to_string(p.y) + ";";
+        return out;
+    };
+    std::string runs[2];
+    for (std::string& out : runs) {
+        game.restore(saved);
+        run_until(game, 60000, [] { return false; });
+        out = signature();
+    }
+    check(!game.rolling_balls().empty() && runs[0] == runs[1],
+          "nach dem Wiederherstellen laufen Kugeln und Gruntz wie beim ersten Mal (" +
+              num(game.rolling_balls().size()) + " Kugeln)");
+}
+
 GRUNTZ_TEST_DATA(game_selection_and_determinism) {
     std::string runs[2];
     for (std::string& out : runs) {
