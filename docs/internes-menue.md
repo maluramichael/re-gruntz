@@ -25,6 +25,6 @@ Eine Taste öffnet im Level und auf den Menüseiten ein Fenster mit den Einstell
 ## Offen
 
 - Cheats, Teleporter und Entwicklerschalter als Reiter (sichtbar nur nach Freischaltung im Launcher, nie im Original-Modus): Das Spiel hat sie heute nur als Startschalter (`-script`, `-grunts`), keine im Spiel. Der Reiter kommt, wenn es welche gibt (`Entry::developer`, `set_developer`).
-- Grafik (Fenstermodus, Skalierung, Ränder) und Sprache fehlen: Die Anzeige wechselt die App (Alt+Enter, `gruntz.ini`), nicht die Session; das Spiel ist nur englisch.
+- Die Sprache fehlt (das Spiel ist nur englisch). Grafik (Fenstermodus, Skalierung, Ränder) gibt es als Reiter Graphics, die App wechselt die Anzeige (`Session::take_display_change`).
 - Das Fenster liegt mittig über dem ganzen Bild, auch über der Seitenleiste.
 - Das fertige Aussehen kommt mit dem Neuentwurf in evermore (#3769); `Menu::draw` ist dort noch eine einfache Fassung.

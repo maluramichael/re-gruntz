@@ -104,13 +104,10 @@ LEVEL1 (Gebiet 1): 3 Grunts (Startgrunt bei (15,14), gefangener Keulen-Grunt bei
 
 ## Offene Punkte
 
-- Werkzeuge außer Gauntletz und Schaufel (Bombe, Ziegel legen, Zauberstab, Spion, Zeitbombe, Feder, Flügel, Toobz-Animation) und alle Spielzeuge: Gegenstände werden aufgehoben und getragen, aber nicht angewendet.
-- Kampf und KI stark vereinfacht: Nahkampf mit Schaden und Ausdauer aus `GruntInfo.ts`, Gegner greifen Nachbarn an, Jäger-KI (DumbChaser, SmartChaser, HitAndRun) verfolgt innerhalb der Alarmweite. Keine Fernwaffen, kein Ausweichen, keine Wachposten, keine Teleporter, Rollkugeln, Statische Gefahren, UFOs, Schleim, Regenwolken.
-- Schwarze Ziegel als Sprengsatz und goldene Ziegel mit Gauntletz fehlen.
+- Die ersten Listen dieses Abschnitts (Werkzeuge und Spielzeuge anwenden, Kampf und KI, Fernwaffen, Wachposten, Teleporter, Rollkugeln, Fallen, UFOs, Schleim, Regenwolken, schwarze und goldene Ziegel, Toob mit Ein- und Aussteigezeit) sind umgesetzt (Stand 16.12.2026: Autopilot gewinnt alle 36 Level, siehe `docs/durchspielen.md`); was davon vom Original abweicht, steht in `docs/original-vergleich.md` und in den Karten.
 - Grunt-Maschine (Megaphon): wie Dizgruntled `TeamController.megaphone` geht ein Gegenstand verloren, wenn seine Spalte voll ist, und Ziegel (`BRICK`) landen in der Spalte Toolz, weil `item_type("BRICK")` ein Werkzeug ist; die Spalte Brickz bekommt nur, was weder Werkzeug noch Spielzeug ist. Ein Hilfetext in `Gruntz.exe` sagt: "Brickz can only be given to a Grunt with BRICK LAYING TOOLZ". Das Werkzeug `BRICK` gehört also zu Toolz, die Spalte Brickz ist für die farbigen Ziegel. Welche Pickup-Nummern farbige Ziegel aus einem Megaphon tragen und ob sie dort einsortiert werden, ist offen: Die Chips 33 bis 38 sind Ziegelbilder, `pickup_item` kennt für 33 bis 49 aber nichts (wie Dizgruntled). Am Original nicht geprüft, der XP-Testrechner war am 06.12.2026 nicht erreichbar.
 - Goo: eine Pfütze füllt ein Viertel des Brunnens (GLE-Doku: Standardwert 25 %), bei vier kocht der erste freie Ofen; es gibt fünf Öfen (Karte 3456, `Gruntz.exe` 1.01: der volle Brunnen nimmt in Questz und Battlez den ersten freien von fünf, `FUN_005055b0`, `FUN_00505840`); sind alle voll, bleibt der Brunnen voll und der nächste Grunt kocht, sobald ein Ofen frei wird (Karte 3506, Prüfung `hilfe_full_well`). Vermutet: weiteres Goo in den vollen Brunnen verfällt, und das Kochen nach dem Freiwerden dauert wieder 5000 ms mit demselben Ton.
 - Warpstein-Teil: in Questz 1 bis 32 aus der Levelnummer (ATTRIBUTEZ `[WarpStone]`), auch bei sichtbaren Steinen. Ohne Nummer (Training, Geheimlevel, eigene Level) gilt das Bild des Levels, ein verdeckter Stein wird `WARPSTONEZ1` (vermutet).
-- Toob im Wasser schaltet sofort auf `TOOBWATER` ohne die Ein- und Aussteigezeit (1400/1520 ms).
 - Teamfarbe des Spielers (ORANGE) ist Dizgruntled-Deutung.
 
 ## Integration
