@@ -42,7 +42,7 @@ std::string remembered_game_dir() {
     char buf[MAX_PATH] = {};
     GetPrivateProfileStringA("launcher", "game", "", buf, MAX_PATH, path_join(exe_directory(), "launcher.ini").c_str());
     if (buf[0] && file_exists(path_join(buf, "GRUNTZ.REZ"))) return buf;
-    HKEY key;
+    HKEY key = nullptr;
     const char* const uninstall = "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\re-gruntz";
     if (RegOpenKeyExA(HKEY_CURRENT_USER, uninstall, 0, KEY_READ, &key) != ERROR_SUCCESS) return "";
     char dir[MAX_PATH] = {};
