@@ -51,7 +51,7 @@ cmake --build .local/build-route --config Release
 .local/build-route/Release/route_search.exe .local/game 7 -play .local/work/7.txt -out .local/work/7.route
 ```
 
-Mit `-play` schreibt man eine Route nach einer Komplettlösung von Hand: Zeile für Zeile fahren, dazwischen `show` (Gruntz, Gegenstände, Maschine), `map X0 Y0 X1 Y1` (Kacheln im jetzigen Zustand), `path G X Y` und `trace 1`. `cross G X Y` führt über taktgesteuerte Brücken, `reach G X Y` sucht Kachel für Kachel mit Warten einen Weg (Pyramiden im Takt, Pfeile, Löcher); beide stehen in der Ausgabedatei als gewöhnliche Befehle. Ein Lauf dauert unter einer Sekunde.
+Mit `-play` schreibt man eine Route nach einer Komplettlösung von Hand: Zeile für Zeile fahren, dazwischen `show` (Gruntz, Gegenstände, Maschine), `map X0 Y0 X1 Y1` (Kacheln im jetzigen Zustand), `path G X Y` und `trace 1`. `cross G X Y` führt über taktgesteuerte Brücken (Wartezeiten in 500-ms-Schritten, feiner mit `crossstep MS`), `reach G X Y` sucht Kachel für Kachel mit Warten einen Weg (Pyramiden im Takt, Pfeile, Löcher); beide stehen in der Ausgabedatei als gewöhnliche Befehle. Ein Lauf dauert unter einer Sekunde.
 
 Das belegt "gewinnbar", nicht "so spielt man es": Die Wege enthalten Umwege und unnötige Befehle. Nach Änderungen an Regeln, KI oder Zeiten kann eine Route brechen, dann neu suchen.
 

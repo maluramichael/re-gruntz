@@ -603,6 +603,8 @@ bool careful_walk(GameHost& host, Runner& runner, int id, TilePos to, std::vecto
     return false;
 }
 
+int cross_wait_step = 500;  // Schritt der Wartezeiten von cross in ms ("crossstep MS" im Skript)
+
 // Kachel für Kachel über den Takt: je Schritt die Wartezeit probieren, bei der der Grunt überlebt, sonst zurück.
 bool cross_from(GameHost& host, Runner& runner, int id, const std::vector<TilePos>& path, size_t at,
                 std::vector<std::string>& lines, int& budget) {
@@ -610,7 +612,7 @@ bool cross_from(GameHost& host, Runner& runner, int id, const std::vector<TilePo
     const std::shared_ptr<const Game::Impl> here = host.g.snapshot();
     const size_t size = lines.size();
     // Nur bis zur nächsten sicheren Kachel zählt der Schritt, danach wird neu gewartet.
-    for (int wait = 0; wait <= 8000 && budget > 0; wait += 500) {
+    for (int wait = 0; wait <= 8000 && budget > 0; wait += cross_wait_step) {
         --budget;
         host.g.restore(here);
         lines.resize(size);
@@ -888,6 +890,10 @@ int play_script(GameHost& host, Runner& runner, Level lv, std::istream& in, cons
         }
         if (verb == "trace") {
             trace = a != 0;
+            continue;
+        }
+        if (verb == "crossstep") {  // feinere Wartezeiten für cross, etwa 100 statt 500 ms
+            cross_wait_step = std::max(a, 50);
             continue;
         }
         if (verb == "clock") {  // Pyramiden im Rechteck schaltet etwas anderes im Takt (Rollkugel): cross wartet
