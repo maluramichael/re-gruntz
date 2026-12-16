@@ -70,6 +70,7 @@ int main(int argc, char** argv) {
 
     const std::vector<uint8_t> exe = read_game_exe(argv[1]);
     std::printf("Objekte:\n");
+    std::map<std::pair<int, int>, std::vector<std::string>> fired_by;  // Schalter -> Auslöser, die er schaltet
     for (const WwdObject& o : lv.main_plane().objects) {
         const TilePos p = tile_at(o.x, o.y);
         const auto links = [&] {
@@ -82,12 +83,17 @@ int main(int argc, char** argv) {
         if (o.logic == "CoveredPowerup")
             std::printf("  verdeckt (%d,%d) %s danach %s\n", p.x, p.y, pickup_item(o.powerup).c_str(),
                         o.smarts ? g.rules().type_name(o.smarts).c_str() : "-");
-        else if (o.logic == "TileTrigger" || o.logic == "TileSecretTrigger")
+        else if (o.logic == "TileTrigger" || o.logic == "TileSecretTrigger") {
+            for (const WwdRect* rc : {&o.move_rect, &o.hit_rect, &o.attack_rect})
+                for (int32_t v : {rc->left, rc->top, rc->right, rc->bottom})
+                    if (v)
+                        fired_by[{v / 256, v % 256}].push_back("(" + std::to_string(p.x) + "," + std::to_string(p.y) + ") " +
+                                                               g.rules().type_name(g.tile(p)));
             std::printf("  %s (%d,%d) %s delay %d dauer %d rück %d%s <- Schalter%s\n", o.logic.c_str(), p.x, p.y,
                         g.rules().type_name(g.tile(p)).c_str(), o.points, o.damage, o.health,
                         o.logic == "TileSecretTrigger" ? (" setzt " + g.rules().type_name(o.smarts)).c_str() : "",
                         links().c_str());
-        else if (o.logic == "TileTriggerSwitch") {
+        } else if (o.logic == "TileTriggerSwitch") {
             if (o.smarts || !links().empty())
                 std::printf("  Schalter (%d,%d) %s verlangt '%s' links%s\n", p.x, p.y,
                             g.rules().type_name(g.tile(p)).c_str(), o.smarts ? pickup_item(o.smarts).c_str() : "",
@@ -105,6 +111,13 @@ int main(int argc, char** argv) {
         else
             std::printf("  %s (%d,%d) powerup %d points %d damage %d smarts %d speed %d,%d,%d\n", o.logic.c_str(), p.x,
                         p.y, o.powerup, o.points, o.damage, o.smarts, o.speed_x, o.speed_y, o.speed);
+    }
+    // Umgekehrt gelesen: was schaltet welcher Schalter? (Auch die ohne Werkzeugwunsch, die oben nicht stehen.)
+    std::printf("Schalter schalten:\n");
+    for (const auto& [sw, triggers] : fired_by) {
+        std::printf("  Schalter (%d,%d):", sw.first, sw.second);
+        for (const std::string& t : triggers) std::printf(" %s;", t.c_str());
+        std::printf("\n");
     }
     return 0;
 }

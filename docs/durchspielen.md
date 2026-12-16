@@ -40,7 +40,7 @@ Die Routen bis Level 6 hat `tools/route/search.cpp` gefunden, die von Level 5 un
 cmake -S tools/route -B .local/build-route -A x64
 cmake --build .local/build-route --config Release
 .local/build-route/Release/route_search.exe .local/game 5 -out .local/routes/5.route -seconds 150
-.local/build-route/Release/route_dump.exe .local/game 5 -text          # Karte, Schalter, Hilfetexte
+.local/build-route/Release/route_dump.exe .local/game 5 -text          # Karte, Schalter und was jeder schaltet, Hilfetexte
 .local/build-route/Release/route_search.exe .local/game 5 -explain routes/09_level05.route
 .local/build-route/Release/route_search.exe .local/game 7 -play .local/work/7.txt -out .local/work/7.route
 ```
