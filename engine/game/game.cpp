@@ -23,6 +23,28 @@
 namespace gruntz {
 namespace {
 
+// Benannte Wahrheitswerte für Aufrufe (sauber: kein bool-Literal am Aufruf).
+constexpr bool kAttackCost = true;     // charge_stamina: Kosten eines Angriffs
+constexpr bool kBlockGrunts = true;    // Wegsuche: andere Gruntz versperren den Weg
+constexpr bool kByExplosion = true;    // break_tile: durch eine Explosion
+constexpr bool kEdgeBlast = false;     // Explosion: Rand
+constexpr bool kEphemeral = true;      // Wurmloch: verschwindet nach der Dauer
+constexpr bool kFastBomb = true;       // Zeitbombe: kurze Zündschnur
+constexpr bool kForeignToy = false;    // play_toy: Spielzeug eines anderen
+constexpr bool kIgnoreGrunts = false;  // Wegsuche: andere Gruntz stehen nicht im Weg
+constexpr bool kMiddleBlast = true;    // Explosion: Mitte
+constexpr bool kNoTool = false;        // Wegsuche, Befehl: ohne Werkzeug
+constexpr bool kOwnToy = true;         // play_toy: eigenes Spielzeug
+constexpr bool kPermanent = false;     // Wurmloch: bleibt bestehen
+constexpr bool kPressed = true;        // Schalter: gedrückt
+constexpr bool kReleased = false;      // Schalter: losgelassen
+constexpr bool kSlowBomb = false;      // Zeitbombe: normale Zündschnur
+constexpr bool kStepCost = false;      // charge_stamina: Kosten eines Schritts
+constexpr bool kThrough = true;        // Wegsuche: durch Gruntz hindurch
+constexpr bool kUntimed = false;       // Schalter: ohne Zeitschaltung
+constexpr bool kUseTool = true;        // Wegsuche, Befehl: mit Werkzeug
+constexpr bool kUseToy = true;         // Befehl: Spielzeug benutzen
+
 // Zeiten in Millisekunden, Herkunft Dizgruntled (Datei in Klammern).
 constexpr uint32_t kTeleportTime = 4600 + 1770;  // TELEPORT_SQUASH_TIME + TELEPORT_CLEANUP_TIME (GruntController)
 constexpr uint32_t kPickupDelay = 1240;          // PICKUP_DELAY (PickupController)
@@ -954,7 +976,7 @@ struct Game::Impl {
     }
     bool goal_adjacent(const Grunt& g, TilePos target, bool use_tool) const {
         int32_t extra = 0;
-        return use_tool || !passable(g, target, false, extra);
+        return use_tool || !passable(g, target, kIgnoreGrunts, extra);
     }
     // Weg ab der nächsten Kachel. found = false, wenn es keinen gibt. Ist from schon Ziel, ist der Weg leer.
     std::vector<TilePos> plan(const Grunt& g, TilePos from, TilePos target, bool use_tool, bool block_grunts,
@@ -1176,7 +1198,7 @@ struct Game::Impl {
             }
         }
         bool found = false;
-        std::vector<TilePos> path = plan(g, g.tile, target, use_tool, false, found);
+        std::vector<TilePos> path = plan(g, g.tile, target, use_tool, kIgnoreGrunts, found);
         if (!found && g.enemy_id && breaker(g)) return break_through(g, target);
         if (!found || path.empty()) {
             g.walking = false;
@@ -1187,7 +1209,7 @@ struct Game::Impl {
             g.walk_retries = 0;
             return move(g, path[0]);
         }
-        path = plan(g, g.tile, target, use_tool, true, found);
+        path = plan(g, g.tile, target, use_tool, kBlockGrunts, found);
         if (found && !path.empty() && can_move_to(g, g.tile, path[0])) {
             g.walk_retries = 0;
             return move(g, path[0]);
@@ -1207,7 +1229,7 @@ struct Game::Impl {
     // der Zeitbomber legt die Bombe zu seinen Füßen und geht zurück (wo er sie legt, ist vermutet).
     bool break_through(Grunt& g, TilePos target) {
         bool found = false;
-        const std::vector<TilePos> path = plan(g, g.tile, target, true, false, found, true);
+        const std::vector<TilePos> path = plan(g, g.tile, target, kUseTool, kIgnoreGrunts, found, kThrough);
         if (found && !path.empty()) {
             const TilePos next = path[0];
             if (!has(next, kTraitBreak)) {
@@ -1417,7 +1439,7 @@ struct Game::Impl {
         target.walking = false;
         target.enemy_id = 0;
         interrupt(target);
-        play_toy(target, toy, spell, false);
+        play_toy(target, toy, spell, kForeignToy);
         check_idle(giver);
         return true;
     }
@@ -1426,7 +1448,8 @@ struct Game::Impl {
     // Freie Kachel für eine Kiste. Verdeckte Gegenstände zählen hier nicht, sonst verriete sie der Mauszeiger.
     bool box_fits(const Grunt& g, TilePos p) const {
         int32_t extra = 0;
-        if (!passable(g, p, true, extra) || (traits_at(p) & (kTraitDeath | kTraitHole | kTraitWater))) return false;
+        if (!passable(g, p, kBlockGrunts, extra) || (traits_at(p) & (kTraitDeath | kTraitHole | kTraitWater)))
+            return false;
         for (const ItemObj& it : items)
             if (it.present && !it.hidden && it.tile == p) return false;
         return true;
@@ -1768,7 +1791,7 @@ struct Game::Impl {
         if (it.item == "TOYBOX" && it.team != g.team && !it.toy.empty()) {
             // PickupController: Kiste eines anderen Teams -> der Grunt spielt sofort damit.
             g.walking = false;
-            play_toy(g, it.toy, it.spell, false);
+            play_toy(g, it.toy, it.spell, kForeignToy);
             return;
         }
         const ItemType type = item_type(it.item);
@@ -1946,7 +1969,7 @@ struct Game::Impl {
         const std::string item =
             it.item == "WARPSTONE" ? "WARPSTONEZ1" : it.item;  // ohne Levelnummer: Stufe 1 (vermutet)
         const int32_t next = it.reveal_tile;
-        if (item == "TIMEBOMB") spawn_time_bomb(p, true);
+        if (item == "TIMEBOMB") spawn_time_bomb(p, kFastBomb);
         if (!item.empty() && item != "TIMEBOMB") {
             const std::string toy = it.toy;
             const int team = it.team, spell = it.spell;
@@ -2027,7 +2050,7 @@ struct Game::Impl {
                 return true;  // Spion überall: er leuchtet ringsum (vermutet)
             if (g.tool == "SPRING") {
                 int32_t extra = 0;
-                return passable(g, p, false, extra);
+                return passable(g, p, kIgnoreGrunts, extra);
             }
             return tool_fits(g, p);
         }
@@ -2186,8 +2209,8 @@ struct Game::Impl {
         if (!wh) return;
         const WormholeObj copy = *wh;
         close_wormhole(id);
-        spawn_wormhole(copy.target, copy.target, copy.type, true, kWormholeEphemeral);
-        if (copy.has_exit) spawn_wormhole(copy.exit, copy.tile, copy.type, false, 0);
+        spawn_wormhole(copy.target, copy.target, copy.type, kEphemeral, kWormholeEphemeral);
+        if (copy.has_exit) spawn_wormhole(copy.exit, copy.tile, copy.type, kPermanent, 0);
         if (copy.type == "Green")
             schedule(kWormholeGreenDelay, Task{TaskKind::WormholeReopen, 0, 0, copy.tile, index(copy.target)});
     }
@@ -2232,7 +2255,7 @@ struct Game::Impl {
                 const WormholeTriggerObj t = wormhole_triggers[i];
                 wormhole_triggers.erase(wormhole_triggers.begin() + std::ptrdiff_t(i));
                 if (g.team == 0) found_secret_teleporter = true;  // gefunden = ausgelöst (vermutet)
-                spawn_wormhole(t.enter, t.target, "Red", false, t.duration, &t.exit);
+                spawn_wormhole(t.enter, t.target, "Red", kPermanent, t.duration, &t.exit);
                 voice(g, "VOICES/SECRETSPOT/SECRETSPOT", {"A", "B", "C", "D", "E", "F", "G"});
                 break;
             }
@@ -2669,7 +2692,7 @@ struct Game::Impl {
         for (size_t i = 0; i < puddles.size(); ++i)
             if (puddles[i].id == puddle_id) {
                 remove_puddle(i);
-                charge_stamina(g, false);
+                charge_stamina(g, kStepCost);
                 const int team = g.team & 3;
                 // Voller Brunnen ohne freien Ofen: er bleibt voll, mehr passt nicht hinein (Überlauf verfällt,
                 // vermutet). Während des Kochens zählt neues Goo für den nächsten Grunt.
@@ -2716,7 +2739,7 @@ struct Game::Impl {
     // alle Kisten im Feld sind, ist vermutet). Welches Spielzeug drin ist, zeigt die Engine noch nicht.
     // ponytail: ohne die Lichtfarbe (rot für Zeitbomben, sonst grün), GameEvent trägt keine Farbe.
     void finish_spy(Grunt& g) {
-        charge_stamina(g, false);
+        charge_stamina(g, kStepCost);
         for (int dx = -2; dx <= 2; ++dx)
             for (int dy = -2; dy <= 2; ++dy) {
                 const TilePos p{g.tile.x + dx, g.tile.y + dy};
@@ -2756,14 +2779,14 @@ struct Game::Impl {
     // ToolController.finishWand: Zauber des Stabs, kostet 5 Lebenspunkte.
     void finish_wand(Grunt& g) {
         if (g.spell || battle) cast_spell(g, g.spell);
-        charge_stamina(g, false);
+        charge_stamina(g, kStepCost);
         g.health = std::max(0, g.health - 5);
         set_idle(g);
         check_idle(g);
     }
     // ToolController.finishBrick, BrickzController.addBrick: ein normaler Ziegel (N) oben drauf.
     void finish_brick(Grunt& g, TilePos target) {
-        charge_stamina(g, false);
+        charge_stamina(g, kStepCost);
         BrickzObj* b = brickz_at(target);
         if (!b) {
             brickz.push_back(BrickzObj{target, ""});
@@ -2794,7 +2817,7 @@ struct Game::Impl {
         } else if (g.tile != g.run_to) {
             for (const bool block : {false, true}) {  // zweiter Versuch um stehende Grunts herum
                 bool found = false;
-                const std::vector<TilePos> path = plan(g, g.tile, g.run_to, false, block, found);
+                const std::vector<TilePos> path = plan(g, g.tile, g.run_to, kNoTool, block, found);
                 if (!path.empty() && can_move_to(g, g.tile, path[0]) && move(g, path[0])) return;
             }
         }
@@ -2806,7 +2829,7 @@ struct Game::Impl {
         position(g, x, y);
         g.running = false;
         sound("GRUNTZ/SOUNDZ/BOMBGRUNT/BOMBZGRUNTD1", x, y);
-        explode_tile(g.tile, true);
+        explode_tile(g.tile, kMiddleBlast);
     }
     // TileController.explodeTile: 3 x 3 Kacheln, Brechbares bricht, Grunts explodieren (außer unverwundbar).
     void explode_tile(TilePos p, bool middle) {
@@ -2815,7 +2838,7 @@ struct Game::Impl {
                 if (!middle && !dx && !dy) continue;
                 const TilePos t{p.x + dx, p.y + dy};
                 if (!valid(t)) continue;
-                if (has(t, kTraitBreak)) break_tile(t, nullptr, true);
+                if (has(t, kTraitBreak)) break_tile(t, nullptr, kByExplosion);
                 if (Grunt* o = find_grunt(occ[size_t(index(t))]))
                     if (o->powerup != "INVULNERABILITY") explode(*o);
             }
@@ -2851,13 +2874,13 @@ struct Game::Impl {
             if (timebombs[i].id == id) {
                 const TilePos p = timebombs[i].tile;
                 timebombs.erase(timebombs.begin() + std::ptrdiff_t(i));
-                explode_tile(p, true);
+                explode_tile(p, kMiddleBlast);
                 return;
             }
     }
     void tool_break(Grunt& g, TilePos target) {
         break_tile(target, &g);
-        if (!g.tool.empty()) charge_stamina(g, false);
+        if (!g.tool.empty()) charge_stamina(g, kStepCost);
         schedule_grunt(g, kFinishDelay, TaskKind::FinishTool);
     }
     void tool_dig(Grunt& g, TilePos target, int step) {
@@ -2873,7 +2896,7 @@ struct Game::Impl {
             toggle_tile(target);
             update_tile(target);
         }
-        charge_stamina(g, false);
+        charge_stamina(g, kStepCost);
         set_idle(g);
         check_idle(g);
     }
@@ -2916,7 +2939,7 @@ struct Game::Impl {
         static const std::map<char, std::string> colors = {
             {'N', ""}, {'Y', "GOLD"}, {'R', "RED"}, {'B', "BLUE"}, {'K', "BLACK"}};
         const char c = b.value.back();
-        if (!explosion && c == 'K') explode_tile(b.tile, false);  // schwarzer Ziegel: Sprengsatz
+        if (!explosion && c == 'K') explode_tile(b.tile, kEdgeBlast);  // schwarzer Ziegel: Sprengsatz
         if (by && by->tool == "GAUNTLETZ") {
             if (c == 'Y') {  // Gold hält dem Handschuh stand (BrickzController.break: reveal statt brechen)
                 sound("GRUNTZ/SOUNDZ/NORMALGRUNT/IMPACTMM1", tile_center(b.tile.x), tile_center(b.tile.y));
@@ -2994,7 +3017,7 @@ struct Game::Impl {
         projectiles.push_back(p);  // gezeichnet wird in step (draw_projectile)
         schedule(p.duration, Task{TaskKind::ProjectileImpact, p.id, 0, {}, 0});
         if (tool == "BOOMERANG" || tool == "WINGZ") schedule(kHitTick, Task{TaskKind::ProjectileTick, p.id, 0, {}, 0});
-        charge_stamina(g, true);
+        charge_stamina(g, kAttackCost);
         schedule_grunt(g, uint32_t(info.attack_delay), TaskKind::FinishRanged, {}, enemy);
     }
     void finish_ranged(Grunt& g, int32_t enemy) {
@@ -3177,7 +3200,7 @@ struct Game::Impl {
     void attack_hit(Grunt& g, int32_t enemy_id) {
         const ToolInfo& info = tool_info(combat_tool(g));
         Grunt* e = find_grunt(enemy_id);
-        charge_stamina(g, true);
+        charge_stamina(g, kAttackCost);
         if (e && e->alive() && chebyshev(g.tile, e->occupied()) == 1) {
             sound("GAME/SOUNDZ/STRIKE", tile_center(e->tile.x), tile_center(e->tile.y));
             struck_by_grunt(*e, g, info.damage);
@@ -3282,7 +3305,7 @@ struct Game::Impl {
     // eingefrorener Grunt zerspringt (DeathController.shatter).
     void struck_for_damage(Grunt& e, int damage, TilePos from, int32_t by_id) {
         if (e.tool == "BOMB" && e.powerup != "INVULNERABILITY") {  // AttackController.struckForDamage
-            explode_tile(e.tile, true);
+            explode_tile(e.tile, kMiddleBlast);
             return;
         }
         const bool stopped = stop_hit_toy(e);
@@ -3362,10 +3385,10 @@ struct Game::Impl {
         // inklusive)
         if (g.ai == "PostGuard" && chebyshev(g.tile, target) > 1 && !can_use_ranged(g, target)) return false;
         bool found = false;
-        plan(g, g.tile, target, true, false, found);
+        plan(g, g.tile, target, kUseTool, kIgnoreGrunts, found);
         if (!found && !can_use_ranged(g, target)) {
             bool through = false;
-            if (breaker(g)) plan(g, g.tile, target, true, false, through, true);
+            if (breaker(g)) plan(g, g.tile, target, kUseTool, kIgnoreGrunts, through, kThrough);
             if (!through) return false;
         }
         if (!g.ai.empty() && g.action == GruntAction::Idle && found)
@@ -3404,7 +3427,7 @@ struct Game::Impl {
     bool walk_to(Grunt& g, TilePos target, bool use_tool = false) {
         if (g.tile == target) return false;
         bool found = false;
-        plan(g, g.tile, target, use_tool, false, found);
+        plan(g, g.tile, target, use_tool, kIgnoreGrunts, found);
         if (!found) return false;
         g.walking = true;
         g.strike_back = false;
@@ -3428,7 +3451,7 @@ struct Game::Impl {
             }
         for (size_t i = 0; i < cand.size(); ++i) {
             std::swap(cand[i], cand[i + random(uint32_t(cand.size() - i))]);
-            if (walk_to(g, cand[i], true)) return true;
+            if (walk_to(g, cand[i], kUseTool)) return true;
         }
         return false;
     }
@@ -3441,7 +3464,7 @@ struct Game::Impl {
             if (!d.sucking && chebyshev(d.tile, g.tile) <= r) cand.push_back(d.tile);
         for (size_t i = 0; i < cand.size(); ++i) {
             std::swap(cand[i], cand[i + random(uint32_t(cand.size() - i))]);
-            if (walk_to(g, cand[i], true)) return true;
+            if (walk_to(g, cand[i], kUseTool)) return true;
         }
         return false;
     }
@@ -3498,15 +3521,15 @@ struct Game::Impl {
             if (chebyshev(b, g.tile) > 1) continue;
             int32_t extra = 0;
             const TilePos away{2 * g.tile.x - b.x, 2 * g.tile.y - b.y};
-            if (passable(g, away, false, extra) && walk_to(g, away)) return true;
+            if (passable(g, away, kIgnoreGrunts, extra) && walk_to(g, away)) return true;
             TilePos best;
             size_t steps = SIZE_MAX;
             for (int dx = -2; dx <= 2; ++dx)
                 for (int dy = -2; dy <= 2; ++dy) {
                     const TilePos p{b.x + dx, b.y + dy};
-                    if (chebyshev(p, b) != 2 || !passable(g, p, false, extra)) continue;
+                    if (chebyshev(p, b) != 2 || !passable(g, p, kIgnoreGrunts, extra)) continue;
                     bool found = false;
-                    const size_t n = plan(g, g.tile, p, false, false, found).size();
+                    const size_t n = plan(g, g.tile, p, kNoTool, kIgnoreGrunts, found).size();
                     if (found && n && n < steps) {
                         steps = n;
                         best = p;
@@ -3624,7 +3647,7 @@ struct Game::Impl {
         }
         const int32_t sx = tile_center(s.tile.x), sy = tile_center(s.tile.y);
         if (!(tr & kTraitCheckpointSwitch)) sound("GAME/SOUNDZ/SWITCHDOWN", sx, sy);
-        set_pressed(s, true);
+        set_pressed(s, kPressed);
         std::vector<LinkRef> refs;
         if (std::vector<LinkRef>* l = links_of(s.tile)) refs = *l;
         const bool timed = (tr & (kTraitTimeSwitch | kTraitSecretSwitch)) != 0;
@@ -3686,7 +3709,7 @@ struct Game::Impl {
         return true;
     }
     void enable_switch(SwitchObj& s) {
-        set_pressed(s, false);
+        set_pressed(s, kReleased);
         s.disabled = false;
     }
     void release_switch(SwitchObj& s) {
@@ -3694,20 +3717,20 @@ struct Game::Impl {
         const uint64_t tr = traits_at(s.tile);
         if (!(tr & kTraitLowSwitch)) return;
         if (!(tr & kTraitCheckpointSwitch)) sound("GAME/SOUNDZ/SWITCHUP", tile_center(s.tile.x), tile_center(s.tile.y));
-        set_pressed(s, false);
+        set_pressed(s, kReleased);
         std::vector<LinkRef> refs;
         if (std::vector<LinkRef>* l = links_of(s.tile)) refs = *l;
         if (tr & kTraitPurpleSwitch) {
             // Spielhilfe "Switchez": zurück nur, wenn vorher alle Schalter der Gruppe gedrückt waren.
             if (others_pressed(refs, s.tile))
                 for (const LinkRef& r : refs)
-                    if (!r.checkpoint) trigger_toggle(r.index, false);
+                    if (!r.checkpoint) trigger_toggle(r.index, kUntimed);
         } else if (tr & kTraitHoldSwitch) {
             if (tr & kTraitRedSwitch)
                 toggle_red_pyramids();
             else
                 for (const LinkRef& r : refs)
-                    if (!r.checkpoint) trigger_toggle(r.index, false);
+                    if (!r.checkpoint) trigger_toggle(r.index, kUntimed);
         }
     }
 
@@ -3818,7 +3841,7 @@ struct Game::Impl {
                 wormhole_gone(t.owner);
                 return;
             case TaskKind::WormholeReopen:
-                spawn_wormhole(t.pos, TilePos{t.value % w, t.value / w}, "Green", false, 0);
+                spawn_wormhole(t.pos, TilePos{t.value % w, t.value / w}, "Green", kPermanent, 0);
                 return;
             case TaskKind::TriggerDown:
                 if (triggers[size_t(t.owner)].gen_down == t.gen) trigger_down(triggers[size_t(t.owner)]);
@@ -4068,8 +4091,8 @@ struct Game::Impl {
                 finish_brick(*g, t.pos);
                 break;
             case TaskKind::PlaceTimeBomb:
-                charge_stamina(*g, false);
-                spawn_time_bomb(t.pos, false);
+                charge_stamina(*g, kStepCost);
+                spawn_time_bomb(t.pos, kSlowBomb);
                 set_idle(*g);
                 check_idle(*g);
                 break;
@@ -4665,7 +4688,7 @@ bool issue(Game::Impl& m, int32_t x, int32_t y, bool use_tool, bool use_toy = fa
         const Grunt* victim = no_swing ? nullptr : enemy;
         const bool tool = use_tool && !no_swing;
         bool found = false;
-        m.plan(*g, g->moving ? g->move_to : g->tile, target, tool, false, found);
+        m.plan(*g, g->moving ? g->move_to : g->tile, target, tool, kIgnoreGrunts, found);
         const bool ranged = tool && !use_toy && (victim || g->tool != "WINGZ");
         if (!found && (!ranged || !m.can_use_ranged(*g, target))) continue;
         g->walking = true;
@@ -4690,11 +4713,11 @@ bool issue(Game::Impl& m, int32_t x, int32_t y, bool use_tool, bool use_toy = fa
 
 bool Game::command_move(int32_t x, int32_t y) {
     if (!begin_command(GameCommand::Kind::Move, x, y)) return !impl_->selection[local_team_].empty();
-    return issue(*impl_, x, y, false);
+    return issue(*impl_, x, y, kNoTool);
 }
 bool Game::command_use(int32_t x, int32_t y) {
     if (!begin_command(GameCommand::Kind::Use, x, y)) return !impl_->selection[local_team_].empty();
-    return issue(*impl_, x, y, true);
+    return issue(*impl_, x, y, kUseTool);
 }
 
 const std::vector<GameCommand>& Game::commands() const {
@@ -4917,11 +4940,11 @@ bool Game::command_toy(int32_t x, int32_t y) {
         const std::string toy = g->toy;
         if (toy != "SCROLL") g->toy.clear();
         m.interrupt(*g);
-        m.play_toy(*g, toy, g->spell, true);
+        m.play_toy(*g, toy, g->spell, kOwnToy);
         return true;
     }
     if (g->toy == "SCROLL") return false;  // Spielhilfe "Scrollz": nur selbst lesen
-    return issue(m, x, y, false, true);
+    return issue(m, x, y, kNoTool, kUseToy);
 }
 
 bool Game::command_cast() {
@@ -5200,7 +5223,7 @@ std::vector<TilePos> Game::find_path(int32_t grunt_id, TilePos to, bool use_tool
     const Grunt* g = m.find_grunt(grunt_id);
     if (!g) return {};
     bool found = false;
-    return m.plan(*g, g->moving ? g->move_to : g->tile, to, use_tool, false, found);
+    return m.plan(*g, g->moving ? g->move_to : g->tile, to, use_tool, kIgnoreGrunts, found);
 }
 
 void Game::set_tile(TilePos p, int32_t t) {

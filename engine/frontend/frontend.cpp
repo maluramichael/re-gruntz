@@ -33,6 +33,8 @@ struct Frontend::Button {
 };
 
 namespace {
+constexpr bool kEnabled = true;  // add_button, add_text_button: Eintrag wählbar
+
 constexpr int kScreenW = 640;
 constexpr int kScreenH = 480;
 constexpr int kTitleMs = 5000;  // Wechsel der Titelbilder (vermutet)
@@ -603,53 +605,53 @@ void Frontend::layout_page() {
     // Reihenfolge der Einträge vermutet; gesperrt ist, was die Engine noch nicht kann.
     switch (page_) {
         case Page::Main:
-            add_button("SINGLEPLAYER", true);
-            add_button("MULTIPLAYER", true);
-            add_button("OPTIONZ", true);
-            add_button("MOVIEZ", true);
-            add_button("HELP", true);
-            add_button("QUIT", true);
+            add_button("SINGLEPLAYER", kEnabled);
+            add_button("MULTIPLAYER", kEnabled);
+            add_button("OPTIONZ", kEnabled);
+            add_button("MOVIEZ", kEnabled);
+            add_button("HELP", kEnabled);
+            add_button("QUIT", kEnabled);
             break;
         case Page::SinglePlayer:
-            add_button("QUICKSTART", true);
-            add_button("QUESTZ", true);
+            add_button("QUICKSTART", kEnabled);
+            add_button("QUESTZ", kEnabled);
             scan_battlez_levels();
             add_button("BATTLEZ", !battlez_paths_.empty());
             add_button("LOADGAME", can_load_);
-            add_button("CUSTOMLEVELZ", true);
-            add_button("BACK", true);
+            add_button("CUSTOMLEVELZ", kEnabled);
+            add_button("BACK", kEnabled);
             break;
         case Page::Questz:
-            add_button("TRAINING", true);
+            add_button("TRAINING", kEnabled);
             for (int a = 1; a <= 8; ++a) add_button("AREA" + std::to_string(a), (a - 1) * 4 + 1 <= unlocked_);
-            add_button("BACK", true);
+            add_button("BACK", kEnabled);
             break;
         case Page::Area:
             for (int s = 1; s <= 4; ++s)
                 add_button("STAGE" + std::to_string(s), data_.find(level_path(area_, s)) != nullptr &&
                                                             (area_ == 0 || (area_ - 1) * 4 + s <= unlocked_));
-            add_button("BACK", true);
+            add_button("BACK", kEnabled);
             break;
         case Page::Multiplayer:
             add_button("HOST", !net_maps().empty());
             add_button("JOIN", !net_maps().empty());
-            add_button("BACK", true);
+            add_button("BACK", kEnabled);
             break;
         case Page::NetHost: {
-            add_text_button("NAME", "NAME: " + net_name_, true);
+            add_text_button("NAME", "NAME: " + net_name_, kEnabled);
             for (size_t i = 0; i < net_maps().size(); ++i) {
                 std::string name = net_maps_[i].substr(net_maps_[i].find_last_of('/') + 1);
                 if (name.size() > 4) name.resize(name.size() - 4);
                 add_text_button("HOSTMAP" + std::to_string(i + 1), name, true);
             }
-            add_button("BACK", true);
+            add_button("BACK", kEnabled);
             break;
         }
         case Page::NetJoin:
-            add_text_button("NAME", "NAME: " + net_name_, true);
-            add_text_button("ADDRESS", "ADDRESS: " + net_address_, true);
+            add_text_button("NAME", "NAME: " + net_name_, kEnabled);
+            add_text_button("ADDRESS", "ADDRESS: " + net_address_, kEnabled);
             add_text_button("CONNECT", "CONNECT", !net_address_.empty());
-            add_button("BACK", true);
+            add_button("BACK", kEnabled);
             break;
         case Page::NetLobby:
             if (!lobby_.connecting) {
@@ -660,14 +662,14 @@ void Frontend::layout_page() {
                 add_text_button("MAXGRUNTZ", "MAX GRUNTZ: " + std::to_string(lobby_.max_gruntz), lobby_.host);
                 if (lobby_.host) add_text_button("START", "START", lobby_.can_start);
             }
-            add_button("BACK", true);
+            add_button("BACK", kEnabled);
             break;
         case Page::Moviez:
             add_button("INTRO", movies_);
             add_button("FINAL", movies_ && final_unlocked_);
             add_button("LOGO", movies_);
-            add_button("CREDITZ", true);
-            add_button("BACK", true);
+            add_button("CREDITZ", kEnabled);
+            add_button("BACK", kEnabled);
             break;
         case Page::Options:
             layout_options();
@@ -760,9 +762,9 @@ void Frontend::layout_options() {
     title_rect_ = t ? Rect{(kScreenW - t->width) / 2, 40, t->width, t->height} : Rect{};
     for (int i = 0; i < 4; ++i) {
         const int y = kOptionTop + i * kOptionStep;
-        add_text_button(std::string(kOptionIds[i]) + "-", "-", true);
+        add_text_button(std::string(kOptionIds[i]) + "-", "-", kEnabled);
         if (!buttons_.empty()) buttons_.back().r.x = kOptionMinusX, buttons_.back().r.y = y;
-        add_text_button(std::string(kOptionIds[i]) + "+", "+", true);
+        add_text_button(std::string(kOptionIds[i]) + "+", "+", kEnabled);
         if (!buttons_.empty()) buttons_.back().r.x = kOptionPlusX, buttons_.back().r.y = y;
     }
     // Fünfte und sechste Zeile: Logo und Intro überspringen (Karte 3424) und Easy Mode (Karte 3553), je ein Knopf mit
@@ -770,7 +772,7 @@ void Frontend::layout_options() {
     const std::pair<const char*, bool> toggles[] = {{"SKIPINTRO", options_.skip_intro}, {"EASY", options_.easy_mode}};
     int row = 4;
     for (const auto& [id, on] : toggles) {
-        add_text_button(id, on ? "ON" : "OFF", true);
+        add_text_button(id, on ? "ON" : "OFF", kEnabled);
         if (!buttons_.empty()) {
             Button& b = buttons_.back();
             b.r.x = kOptionValueX - b.r.w / 2;
