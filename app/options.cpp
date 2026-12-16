@@ -4,7 +4,9 @@
 #include <fstream>
 #include <string>
 
+#ifdef _WIN32
 #include <windows.h>
+#endif
 
 #include "app.h"
 #include "core/background.h"
@@ -39,6 +41,7 @@ void load_ini(Options& o) {
 // gemerkt hat, sonst der Eintrag GruntzDir, den das Setup in den Apps-Eintrag schreibt (wie der Launcher,
 // launcher.cpp).
 std::string remembered_game_dir() {
+#ifdef _WIN32
     char buf[MAX_PATH] = {};
     GetPrivateProfileStringA("launcher", "game", "", buf, MAX_PATH, path_join(exe_directory(), "launcher.ini").c_str());
     if (buf[0] && file_exists(path_join(buf, "GRUNTZ.REZ"))) return buf;
@@ -50,6 +53,9 @@ std::string remembered_game_dir() {
     const LONG r = RegQueryValueExA(key, "GruntzDir", nullptr, &type, reinterpret_cast<BYTE*>(dir), &size);
     RegCloseKey(key);
     return r == ERROR_SUCCESS && type == REG_SZ && file_exists(path_join(dir, "GRUNTZ.REZ")) ? dir : "";
+#else
+    return "";  // Mac: die Daten liegen im Programmordner (build-mac.sh)
+#endif
 }
 
 }  // namespace
