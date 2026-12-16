@@ -104,6 +104,7 @@ Zuordnung nach Dizgruntled `logic/buildLogic.ts` und `views/*View.ts`:
 |---|---|---|
 | EyeCandyAni, BehindCandyAni | ANI aus dem 4. Feld (`LEVEL_X` -> `AREAn/ANIZ/X.ANI`, `GAME_X` -> `GAME/ANIZ/X.ANI`), ohne Feld alle Bilder je 100 ms | BehindCandyAni Boden 10 |
 | BehindCandy, DoNothing | Standbild | Boden 10 |
+| TileTriggerSwitch auf Druckplatte (`SWITCH_CHECK*`) mit `smarts` | Symbol des verlangten Werkzeugs oder Spielzeugs: `STATUSBAR/TABZ/STATZTAB/SMALLICONZ`, Bild = Pickup-Nummer (`Gruntz.exe` `FUN_00512b80`, Spielhilfe "Pressure Platez") | Boden 10 |
 | EyeCandy, CheckpointTrigger, übrige | Standbild (wie Meilenstein 2) | sortiert |
 | InGameIcon | alle Bilder; Glitzern GLITTERRED (Powerup), GLITTERGREEN (Fluch), GLITTERGOLD (SECRET), Münze ohne | Boden 150 |
 | ExitTrigger | Fort mit allen Bildern, darüber `GRUNTZ/ANIZ/WARLORDZ/<TEAM>/IDLE1` (Team aus smarts, Team 0 in ORANGE), beides auf der Kachelmitte (am Original gemessen, [original-vergleich.md](original-vergleich.md)) | sortiert |

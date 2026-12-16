@@ -2,6 +2,7 @@
 
 #include "assets/world.h"
 #include "game/items.h"
+#include "game/tile_rules.h"
 
 namespace gruntz {
 namespace {
@@ -107,6 +108,24 @@ bool on_tile_center(const std::string& logic) {
            logic == "Teleporter";
 }
 
+// Druckplatten, die ein Werkzeug oder Spielzeug verlangen, tragen dessen kleines Statz-Symbol ("Item Specific Pressure
+// Platez have an icon of a Tool or a Toy on them", Spielhilfe). Gruntz.exe FUN_00512b80: Bild Nummer = Pickup-Nummer
+// aus GAME_STATUSBAR_TABZ_STATZTAB_SMALLICONZ, hinter allem anderen. smarts an anderen Schaltern zählt nicht.
+void add_plate_icon(const WwdLevel& level, const WwdObject& o, std::vector<ObjectVisual>& out) {
+    const WwdPlane& plane = level.main_plane();
+    const int tx = o.x / plane.tile_width, ty = o.y / plane.tile_height;
+    const std::string area = level_area(level);
+    if (!o.smarts || tx < 0 || ty < 0 || tx >= plane.tiles_x || ty >= plane.tiles_y || area.size() < 5) return;
+    const std::string type =
+        TileRules(std::atoi(area.c_str() + 4)).type_name(plane.tiles[size_t(ty * plane.tiles_x + tx)]);
+    if (type.rfind("SWITCH_CHECK", 0) != 0) return;
+    ObjectVisual v = still(level.resolve_image_set("GAME_STATUSBAR_TABZ_STATZTAB_SMALLICONZ"), o);
+    v.layer = DrawLayer::Floor;
+    v.floor_order = floor_order::kBehindCandy;
+    v.still_frame = o.smarts;
+    out.push_back(v);
+}
+
 std::vector<ObjectVisual> visuals_at_anchor(const WwdLevel& level, const WwdObject& o) {
     std::vector<ObjectVisual> out;
     if (o.draw_flags & WwdObject::kNoDraw) return out;
@@ -120,6 +139,11 @@ std::vector<ObjectVisual> visuals_at_anchor(const WwdLevel& level, const WwdObje
         v.floor_order = floor_order::kPuddle;
         v.color = palette_color_name(o.score);  // Dizgruntled nimmt COLORS[points], das Original nicht (Karte 3521)
         out.push_back(v);
+        return out;
+    }
+
+    if (logic == "TileTriggerSwitch") {  // Bild im Level nur Editor-Marke
+        add_plate_icon(level, o, out);
         return out;
     }
 

@@ -406,3 +406,17 @@ GRUNTZ_TEST_DATA(anim_light_objects_all_levels) {
           "alle vier Arten kommen in den Leveln vor");
     check(bad == 0, "Lichtbilder lösen auf, mit Deckkraft je Pixel (" + n(bad) + " falsch:" + bad_list + ")");
 }
+
+// Druckplatten mit Gegenstand zeigen dessen Symbol (Level 2: oben Schaufel = 13, unten Warpstein = 20).
+GRUNTZ_TEST_DATA(anim_plate_item_icons) {
+    const GameData data(game_dir);
+    const WwdLevel w = WwdLevel::decode(data.load("AREA1/WORLDZ/LEVEL2.WWD"));
+    SpriteCache sprites(data);
+    std::map<std::pair<int, int>, int> icons;
+    for (const WwdObject& o : w.main_plane().objects)
+        if (o.logic == "TileTriggerSwitch")
+            for (const ObjectVisual& v : describe_object(w, o))
+                if (sprites.frame(v.images, v.still_frame)) icons[{o.x / 32, o.y / 32}] = v.still_frame;
+    const std::map<std::pair<int, int>, int> want{{{8, 28}, 13}, {{20, 3}, 13}, {{20, 4}, 20}};
+    check(icons == want, "genau die drei Platten mit Gegenstand tragen ein Symbol: " + std::to_string(icons.size()));
+}
