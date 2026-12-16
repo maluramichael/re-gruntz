@@ -1,5 +1,7 @@
 #include "anim/object_anim.h"
 
+#include <cstdlib>
+
 #include "assets/world.h"
 #include "game/items.h"
 #include "game/tile_rules.h"
