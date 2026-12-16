@@ -433,7 +433,7 @@ std::string Frontend::page_dir() const {
     return std::string(kMenuImages) + "/" + name;
 }
 
-std::string Frontend::level_path(int area, int stage) const {
+std::string Frontend::level_path(int area, int stage) {
     // Belegt an den Verzeichnissen: AREA1/WORLDZ/TRAINING1..4, AREAn/WORLDZ/LEVEL(4n-3)..LEVEL(4n).
     if (area == 0) return "AREA1/WORLDZ/TRAINING" + std::to_string(stage) + ".WWD";
     return "AREA" + std::to_string(area) + "/WORLDZ/LEVEL" + std::to_string((area - 1) * 4 + stage) + ".WWD";

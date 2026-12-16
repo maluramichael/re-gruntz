@@ -260,7 +260,7 @@ bool SideBar::shredder_at(int x, int y) {
                                      hit("TABZ/RESOURCETAB/BOTTOMSHREDDER", 0, kBottomShredderY, x, y));
 }
 
-int SideBar::bar_row_y(int i, bool statz) const {
+int SideBar::bar_row_y(int i, bool statz) {
     return kMidY + (statz ? kStatzFirstY + i * kStatzRowStep : kBattleFirstY + i * kBattleRowStep);
 }
 

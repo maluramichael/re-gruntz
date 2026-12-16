@@ -117,7 +117,7 @@ std::vector<ScriptStep> parse_script(const std::string& text) {
 
 ScriptPlayer::ScriptPlayer(std::vector<ScriptStep> steps) : steps_(std::move(steps)) {}
 
-void ScriptPlayer::click_states(int x, int y, bool right, bool shift, std::deque<Micro>& out) const {
+void ScriptPlayer::click_states(int x, int y, bool right, bool shift, std::deque<Micro>& out) {
     Micro m;
     m.op = Micro::Op::State;
     m.pointer.x = x;

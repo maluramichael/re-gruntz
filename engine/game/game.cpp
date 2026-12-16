@@ -881,7 +881,7 @@ struct Game::Impl {
             }
         }
     }
-    void face(Grunt& g, TilePos to) {
+    static void face(Grunt& g, TilePos to) {
         const int dx = to.x - g.tile.x, dy = to.y - g.tile.y;
         if (dx || dy) g.facing = facing_of(dx > 0 ? 1 : dx < 0 ? -1 : 0, dy > 0 ? 1 : dy < 0 ? -1 : 0);
     }
@@ -1067,7 +1067,7 @@ struct Game::Impl {
     bool untouchable(const Grunt& g) const { return g.action == GruntAction::Entrance || now < g.safe_until; }
 
     // ---- Ablauf eines Grunts (GruntController.checkIdle) ----
-    bool busy(const Grunt& g) const {
+    static bool busy(const Grunt& g) {
         return g.moving || g.dying || g.exiting ||
                (g.action != GruntAction::Idle && g.action != GruntAction::AttackIdle);
     }
@@ -1406,7 +1406,7 @@ struct Game::Impl {
         g.flying = true;
         schedule(kFlyRate, Task{TaskKind::Fly, g.id, ++g.fly_gen, {}, 0});
     }
-    void stop_flying(Grunt& g) {
+    static void stop_flying(Grunt& g) {
         if (!g.flying) return;
         g.flying = false;
         ++g.fly_gen;
@@ -2374,7 +2374,7 @@ struct Game::Impl {
     // ---- Scheinwerfer (SpotLightController): kreist um die Mitte, wer im Licht steht, muss singen ----
     // Beim Levelstart steht das Licht links der Mitte, nicht rechts wie in Dizgruntled: an Aufnahmen des Originals
     // gemessen (LEVEL17, beide Drehrichtungen, 8 s je Umlauf; Karte 3530).
-    void spot_position(const SpotObj& s, uint32_t t, int32_t& x, int32_t& y) const {
+    static void spot_position(const SpotObj& s, uint32_t t, int32_t& x, int32_t& y) {
         constexpr double kPi = 3.14159265358979;
         const double turn = double(t - s.action_time) / double(s.rate * 2);
         const double angle = kPi + turn * 2 * kPi * (s.clockwise ? 1 : -1);
@@ -2412,7 +2412,7 @@ struct Game::Impl {
 
     // ---- Regenwolke und UFO ----
     // Lage auf dem Weg zur Zeit t: von points[at] zum nächsten Punkt mit rate ms je Kachel (getLinearPosition).
-    void mover_position(const MoverObj& m, uint32_t t, double& x, double& y) const {
+    static void mover_position(const MoverObj& m, uint32_t t, double& x, double& y) {
         const TilePos a = m.points[m.at], b = m.points[(m.at + 1) % m.points.size()];
         const double ax = tile_center(a.x), ay = tile_center(a.y), bx = tile_center(b.x), by = tile_center(b.y);
         const double seg = m.rate * std::hypot(bx - ax, by - ay) / kTileSize;
@@ -2960,7 +2960,7 @@ struct Game::Impl {
     }
 
     // ---- Fernkampf (AttackController.canUseRangedTool, useRangedTool, spawnProjectile, finishRangedAttack) ----
-    bool can_use_ranged(const Grunt& g, TilePos target) const {
+    static bool can_use_ranged(const Grunt& g, TilePos target) {
         const RangedInfo* r = ranged_info(combat_tool(g));
         const int d = chebyshev(g.tile, target);
         return r && d >= 1 && d <= r->range;
@@ -3040,7 +3040,7 @@ struct Game::Impl {
             projectiles.end());
     }
     // Bumerang: Kreis durch Start und Ziel, gegen den Uhrzeigersinn (getBoomerangPosition, getRadialPosition).
-    void boomerang_position(const Projectile& p, double t, int32_t& x, int32_t& y) const {
+    static void boomerang_position(const Projectile& p, double t, int32_t& x, int32_t& y) {
         const double sx = tile_center(p.from.x), sy = tile_center(p.from.y);
         const double cx = (sx + tile_center(p.target.x)) / 2, cy = (sy + tile_center(p.target.y)) / 2;
         const double a = std::atan2(sy - cy, sx - cx) - t * 2 * 3.14159265358979;
@@ -3061,7 +3061,7 @@ struct Game::Impl {
     }
     // Spielhilfe "Reactive Armor": 75 % des Schadens trägt der Angreifer, 25 % der Träger, im Nahkampf und bei
     // Geschossen. Ein unverwundbarer Angreifer bleibt heil (vermutet). Liefert den Rest für den Träger.
-    int reflect_damage(const Grunt& e, Grunt* by, int damage) {
+    static int reflect_damage(const Grunt& e, Grunt* by, int damage) {
         if (e.powerup != "REACTIVEARMOR") return damage;
         const int own = int(std::lround(damage * 0.75));
         if (by && by->alive() && by->powerup != "INVULNERABILITY") by->health = std::max(0, by->health - own);
@@ -3355,7 +3355,7 @@ struct Game::Impl {
     // ---- KI (stark vereinfacht: stehen, Nachbarn angreifen, Jäger verfolgen) ----
     // ---- KI (Dizgruntled AIController, AttackController.chase, posesThreat, getAlertDistance) ----
     // Dizgruntled reagiert auf Ereignisse (checkAlert beim Betreten einer Kachel), hier denkt die KI alle 500 ms.
-    int alert_distance(const Grunt& g) const {
+    static int alert_distance(const Grunt& g) {
         int d = g.alert_distance;
         if (const RangedInfo* r = ranged_info(combat_tool(g))) d += r->range - 2;
         return d;
@@ -3375,7 +3375,7 @@ struct Game::Impl {
         }
         return chebyshev(e.occupied(), g.tile) <= alert_distance(g) + 2;
     }
-    bool is_weaker(const Grunt& g, const Grunt& e) const {
+    static bool is_weaker(const Grunt& g, const Grunt& e) {
         return tool_info(combat_tool(e)).damage > tool_info(combat_tool(g)).damage;
     }
     bool chase(Grunt& g, Grunt& e) {
@@ -3484,7 +3484,7 @@ struct Game::Impl {
         return false;
     }
     // HitAndRun (AIController.onAttack, onRangedAttack, onStruck): weg vom Gegner, bis die Ausdauer voll ist.
-    void flee(Grunt& g, int32_t enemy_id) {
+    static void flee(Grunt& g, int32_t enemy_id) {
         if (g.ai != "HitAndRun" || !enemy_id) return;
         g.walking = false;
         g.enemy_id = 0;

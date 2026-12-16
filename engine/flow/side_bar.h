@@ -186,7 +186,7 @@ private:
     void draw_battle_bars(Surface& s, const Game& game, int team);
     void put_grunt(Surface& s, int32_t head_x, int y, int tool_x, int health, bool alive, const std::string& tool,
                    const std::string& toy);
-    int bar_row_y(int i, bool statz) const;
+    static int bar_row_y(int i, bool statz);
 };
 
 }  // namespace gruntz

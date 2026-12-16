@@ -262,7 +262,7 @@ private:
     const Sprite* dimmed(const std::string& key, const Sprite* src, int percent);
     const Sprite* button_frame(const Button& b, int frame);
     std::string page_dir() const;
-    std::string level_path(int area, int stage) const;
+    static std::string level_path(int area, int stage);
     std::string level_name(const std::string& path);
     void draw_menu(Surface& s, int ox, int oy);
     void draw_loading(Surface& s, int ox, int oy);

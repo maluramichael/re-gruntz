@@ -99,7 +99,7 @@ private:
         ScriptStep step;  // Locate, Camera, Shot
     };
     void expand(const ScriptStep& s, std::deque<Micro>& out) const;
-    void click_states(int x, int y, bool right, bool shift, std::deque<Micro>& out) const;
+    static void click_states(int x, int y, bool right, bool shift, std::deque<Micro>& out);
 
     std::vector<ScriptStep> steps_;
     size_t next_ = 0;
