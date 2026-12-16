@@ -2,7 +2,10 @@
 // audio_device.cpp). Unter macOS: audio_device_sdl.cpp.
 #include "audio/audio_device.h"
 
-#define DIRECTSOUND_VERSION 0x0800  // Schnittstellen von DirectX 8: auf XP SP3 immer da
+// Schnittstellen von DirectX 8: auf XP SP3 immer da
+// NOLINTBEGIN(cppcoreguidelines-macro-usage): dsound.h liest nur ein Makro
+#define DIRECTSOUND_VERSION 0x0800
+// NOLINTEND(cppcoreguidelines-macro-usage)
 #include <mmsystem.h>
 #include <dsound.h>
 #include <process.h>

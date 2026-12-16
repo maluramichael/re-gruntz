@@ -20,6 +20,12 @@ namespace gruntz {
 class BitmapFont;
 class Surface;
 
+// Maus über dem Menü: Zustand in Bildpixeln und die Größe des Bildes (view_w x view_h).
+struct MenuPointer {
+    PointerInput pointer;
+    int view_w = 0, view_h = 0;
+};
+
 // Darstellung (gruntz.ini), Reiter Graphics: mode 0 Fenster, 1 randlos, 2 Vollbild. Das Fenster gehört der App, das
 // Menü zeigt und ändert nur den Wunsch (Session::set_display, take_display_change).
 struct DisplayChoice {
@@ -60,12 +66,11 @@ public:
     // keys: in diesem Bild neu gedrückte Tasten (flow/keys.h). Die Menütaste öffnet und schließt, offen gelten Pfeile,
     // Tab (nächster Reiter), Enter und Leertaste (wählen) und Esc (zu).
     Result update(const std::vector<int>& keys, GameOptions& options);
-    // Mit Maus (Bildpixel, view_w x view_h ist die Bildgröße): ein Linksklick auf eine Zeile wählt sie; in
+    // Mit Maus (Bildpixel, view_w x view_h in mouse ist die Bildgröße): ein Linksklick auf eine Zeile wählt sie; in
     // der rechten Fensterhälfte schaltet er weiter (wie Enter), in der linken zurück (wie Pfeil links), Aktionen (Save,
     // Load) löst er immer aus. Ein Rechtsklick schaltet immer zurück. Ein Klick auf einen Reiter wechselt ihn, ein
     // Klick neben das Fenster schließt das Menü. Die Maus über einer Zeile wählt sie. Ohne Maus ist pointer.x < 0.
-    Result update(const std::vector<int>& keys, const PointerInput& pointer, int view_w, int view_h,
-                  GameOptions& options);
+    Result update(const std::vector<int>& keys, const MenuPointer& mouse, GameOptions& options);
     void draw(Surface& target) const;
 
 private:
@@ -81,6 +86,8 @@ private:
     GameOptions store_into(GameOptions o) const;
     DisplayChoice display_from_menu() const;
     void take_changes(GameOptions& options, Result& r);
+    void update_pointer(const MenuPointer& mouse, GameOptions& options, Result& r);
+    void click(const re::menu::Hit& hit, const re::menu::Layout& l, bool left_button, int x);
 
     re::menu::Menu menu_;
     std::unique_ptr<BitmapFont> font_;

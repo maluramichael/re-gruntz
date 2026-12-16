@@ -214,11 +214,11 @@ void InternalMenu::take_changes(GameOptions& options, Result& r) {
 }
 
 InternalMenu::Result InternalMenu::update(const std::vector<int>& keys, GameOptions& options) {
-    return update(keys, PointerInput{}, 0, 0, options);
+    return update(keys, MenuPointer{}, options);
 }
 
-InternalMenu::Result InternalMenu::update(const std::vector<int>& keys, const PointerInput& pointer, int view_w,
-                                          int view_h, GameOptions& options) {
+InternalMenu::Result InternalMenu::update(const std::vector<int>& keys, const MenuPointer& mouse,
+                                          GameOptions& options) {
     Result r;
     pending_ = Action::None;
     for (const int k : keys) {
@@ -236,39 +236,46 @@ InternalMenu::Result InternalMenu::update(const std::vector<int>& keys, const Po
         // Eine geänderte Menütaste gilt ab dem nächsten Tastendruck.
         take_changes(options, r);
     }
-    // Maus: Klicks gelten bei einer frischen Flanke, die Maus über einer Zeile wählt sie.
+    update_pointer(mouse, options, r);
+    r.open = menu_.is_open();
+    r.action = pending_;
+    return r;
+}
+
+// Maus: Klicks gelten bei einer frischen Flanke, die Maus über einer Zeile wählt sie.
+void InternalMenu::update_pointer(const MenuPointer& mouse, GameOptions& options, Result& r) {
+    const PointerInput& pointer = mouse.pointer;
+    const int view_w = mouse.view_w, view_h = mouse.view_h;
     const bool press_left = pointer.left && !was_left_, press_right = pointer.right && !was_right_;
     const bool moved = pointer.x != last_x_ || pointer.y != last_y_;
     was_left_ = pointer.left;
     was_right_ = pointer.right;
     last_x_ = pointer.x;
     last_y_ = pointer.y;
-    if (menu_.is_open() && pointer.x >= 0 && view_w > 0 && view_h > 0) {
-        const re::menu::Hit hit = re::menu::hit(layout(view_w, view_h), pointer.x, pointer.y);
-        using Area = re::menu::Hit::Area;
-        if (moved && hit.area == Area::Row) menu_.select(menu_.tab(), hit.index);
-        if (press_left || press_right) {
-            if (hit.area == Area::Tab) {
-                menu_.select(hit.index, 0);
-            } else if (hit.area == Area::Row) {
-                const re::menu::Layout l = layout(view_w, view_h);
-                const std::vector<const re::menu::Entry*> rows = menu_.rows();
-                if (menu_.select(menu_.tab(), hit.index)) {
-                    // Linke Fensterhälfte senkt, rechte hebt (Schalter und Aktionen wie Enter); rechte Taste senkt
-                    // immer.
-                    const bool action = rows[static_cast<size_t>(hit.index)]->kind == re::menu::Kind::Action;
-                    const bool up = press_left && (action || pointer.x >= l.window.x + l.window.w / 2);
-                    menu_.nav(up ? re::menu::Nav::Activate : re::menu::Nav::Left);
-                }
-            } else if (hit.area == Area::Outside) {
-                menu_.close();
-            }
-            take_changes(options, r);
-        }
+    if (!menu_.is_open() || pointer.x < 0 || view_w <= 0 || view_h <= 0) return;
+    const re::menu::Layout l = layout(view_w, view_h);
+    const re::menu::Hit hit = re::menu::hit(l, pointer.x, pointer.y);
+    if (moved && hit.area == re::menu::Hit::Area::Row) menu_.select(menu_.tab(), hit.index);
+    if (!press_left && !press_right) return;
+    click(hit, l, press_left, pointer.x);
+    take_changes(options, r);
+}
+
+// Ein Klick auf Reiter, Zeile oder daneben. Linke Fensterhälfte senkt, rechte hebt (Schalter und Aktionen wie Enter);
+// die rechte Taste senkt immer.
+void InternalMenu::click(const re::menu::Hit& hit, const re::menu::Layout& l, bool left_button, int x) {
+    using Area = re::menu::Hit::Area;
+    if (hit.area == Area::Tab) {
+        menu_.select(hit.index, 0);
+    } else if (hit.area == Area::Row) {
+        const std::vector<const re::menu::Entry*> rows = menu_.rows();
+        if (!menu_.select(menu_.tab(), hit.index)) return;
+        const bool action = rows[static_cast<size_t>(hit.index)]->kind == re::menu::Kind::Action;
+        const bool up = left_button && (action || x >= l.window.x + l.window.w / 2);
+        menu_.nav(up ? re::menu::Nav::Activate : re::menu::Nav::Left);
+    } else if (hit.area == Area::Outside) {
+        menu_.close();
     }
-    r.open = menu_.is_open();
-    r.action = pending_;
-    return r;
 }
 
 namespace {

@@ -3,7 +3,9 @@
 #include <cstdarg>
 #include <cstdio>
 
-#include "platform/os.h"
+#ifdef _WIN32
+#include <windows.h>
+#endif
 
 namespace gruntz {
 namespace {

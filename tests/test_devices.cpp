@@ -18,6 +18,8 @@ using gruntz::test::check;
 
 namespace {
 
+constexpr bool kLoop = true, kOnce = false;
+
 void wait_ms(int ms) {
     std::this_thread::sleep_for(std::chrono::milliseconds(ms));
 }
@@ -54,7 +56,7 @@ GRUNTZ_TEST_DATA(device_silent_audio_and_music) {
     {
         AudioDevice audio(nullptr, data);
         check(!audio.has_output(), "Hintergrundmodus: Tongerät ohne Ausgabe");
-        const SoundHandle h = audio.play("GAME/SOUNDZ/FLAGRISE", 1.0f, true);
+        const SoundHandle h = audio.play("GAME/SOUNDZ/FLAGRISE", 1.0f, kLoop);
         check(h != 0, "Ton startet");
         wait_ms(300);
         check(audio.playing(h), "Schleife läuft");
@@ -65,13 +67,13 @@ GRUNTZ_TEST_DATA(device_silent_audio_and_music) {
     {
         MusicPlayer music(data);
         check(!music.has_output(), "Hintergrundmodus: Musik ohne Synthesizer");
-        check(music.play("AREA1/MIDIZ/AMBIENT1", true), "XMI geladen");
+        check(music.play("AREA1/MIDIZ/AMBIENT1", kLoop), "XMI geladen");
         wait_ms(400);
         check(music.playing(), "Musik läuft still weiter");
         check(music.position() > 0.2, "Musikposition rückt vor");
         music.stop();
         check(!music.playing(), "Musik gestoppt");
-        check(!music.play("AREA1/MIDIZ/GIBTES_NICHT", false), "fehlende Musik meldet false");
+        check(!music.play("AREA1/MIDIZ/GIBTES_NICHT", kOnce), "fehlende Musik meldet false");
     }
 }
 #endif

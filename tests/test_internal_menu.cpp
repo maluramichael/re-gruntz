@@ -123,7 +123,9 @@ GRUNTZ_TEST(menu_graphics_tab) {
     r = press(m, o, {key::Down, key::Enter});
     check(r.display_changed && !m.display().blur_borders, "Borders: schwarz");
     check(!press(m, o, {kF10}).open, "F10 schließt");
-    m.set_display({2, true, true});  // die App meldet den Stand (z. B. nach Alt+Enter)
+    DisplayChoice shown;
+    shown.mode = 2;
+    m.set_display(shown);  // die App meldet den Stand (z. B. nach Alt+Enter)
     press(m, o, {kF10});
     r = press(m, o, {key::Up, key::Up, key::kArrowLeft});  // das Menü öffnet dort, wo es geschlossen wurde
     check(r.display_changed && m.display().mode == 1 && m.display().integer_scale && m.display().blur_borders,
@@ -139,9 +141,9 @@ GRUNTZ_TEST_DATA(menu_mouse) {
     auto mouse = [&](int x, int y, bool left, bool right) {
         PointerInput p;
         p.x = x, p.y = y, p.left = left, p.right = right;
-        const InternalMenu::Result r = m.update({}, p, kW, kH, o);
+        const InternalMenu::Result r = m.update({}, {p, kW, kH}, o);
         p.left = p.right = false;  // loslassen, damit der nächste Klick eine frische Flanke ist
-        m.update({}, p, kW, kH, o);
+        m.update({}, {p, kW, kH}, o);
         return r;
     };
     check(press(m, o, {kF10}).open, "F10 öffnet");
@@ -162,7 +164,8 @@ GRUNTZ_TEST_DATA(menu_mouse) {
     check(controls.rows.size() == 2, "Controls hat zwei Zeilen");
     r = at(center(controls.rows[0]), true, false);
     check(r.options_changed && o.scroll == 4, "Linksklick rechts in Scroll Speed hebt auf 4");
-    r = at({l.window.x - 5, l.window.y + 5}, true, false);
+    const bool left_button = true, right_button = false;
+    r = at({l.window.x - 5, l.window.y + 5}, left_button, right_button);
     check(!r.open, "Klick neben das Fenster schließt");
     r = at(center(l.rows[0]), true, false);
     check(!r.open && !r.options_changed, "geschlossen reagiert die Maus nicht");

@@ -73,7 +73,9 @@ public:
     void set_display(const DisplayChoice& d) { menu_.set_display(d); }
     bool take_display_change(DisplayChoice& out) {
         out = menu_.display();
-        return std::exchange(display_dirty_, false);
+        const bool dirty = display_dirty_;
+        display_dirty_ = false;
+        return dirty;
     }
 
     bool quit() const { return quit_; }

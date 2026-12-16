@@ -9,7 +9,7 @@
 namespace gruntz {
 
 bool file_exists(const std::string& path) {
-    DWORD a = GetFileAttributesA(path.c_str());
+    const DWORD a = GetFileAttributesA(path.c_str());
     return a != INVALID_FILE_ATTRIBUTES && !(a & FILE_ATTRIBUTE_DIRECTORY);
 }
 
@@ -28,16 +28,16 @@ std::vector<std::string> list_files(const std::string& dir, const std::string& p
 
 std::string path_join(const std::string& a, const std::string& b) {
     if (a.empty()) return b;
-    char last = a.back();
+    const char last = a.back();
     if (last == '\\' || last == '/') return a + b;
     return a + "\\" + b;
 }
 
 std::string exe_directory() {
     char buf[MAX_PATH] = {};
-    DWORD n = GetModuleFileNameA(nullptr, buf, MAX_PATH);
-    std::string p(buf, n);
-    size_t cut = p.find_last_of("\\/");
+    const DWORD n = GetModuleFileNameA(nullptr, buf, MAX_PATH);
+    const std::string p(buf, n);
+    const size_t cut = p.find_last_of("\\/");
     return cut == std::string::npos ? std::string(".") : p.substr(0, cut);
 }
 

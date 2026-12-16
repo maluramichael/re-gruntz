@@ -86,7 +86,8 @@ Window::Window(const std::string& title, int client_width, int client_height, co
     sdl_ = std::make_unique<re::sdl::Window>(title, client_width, client_height, placement.tile ? &rect : nullptr,
                                              "GRUNTZ_BACKGROUND");
     // Das Bild kommt in Fenstergröße an: nichts strecken, gebrochen einpassen ist dann 1:1.
-    sdl_->set_presentation(false, false);
+    const bool integer = false, blur_borders = false;
+    sdl_->set_presentation(integer, blur_borders);
     // Testfenster (visible = false) bleibt unsichtbar.
     if (!visible_ && sdl_->native_handle()) SDL_HideWindow(static_cast<SDL_Window*>(sdl_->native_handle()));
     events_ = std::make_unique<Events>();
@@ -182,13 +183,14 @@ std::optional<RECT> Window::capture_target(bool) const {
 }
 
 std::vector<int> Window::take_keys() {
-    const bool alt_gr = keys_[VK_CONTROL] && keys_[VK_MENU];
     std::vector<int> out;
+    const bool alt_gr = keys_[VK_CONTROL] && keys_[VK_MENU];
     for (int k = VK_BACK; k < 256; ++k) {
-        const bool pressed = keys_[k] && !was_down_[k];
+        const bool was_held = was_down_[k];
         was_down_[k] = keys_[k];
-        if (!pressed || alt_gr || k == VK_SHIFT || k == VK_CONTROL || k == VK_MENU) continue;
-        if (k == VK_RETURN && keys_[VK_MENU]) continue;
+        const bool modifier = k == VK_SHIFT || k == VK_CONTROL || k == VK_MENU;
+        const bool alt_enter = k == VK_RETURN && keys_[VK_MENU];  // schaltet um und ist kein Enter fürs Menü
+        if (!keys_[k] || was_held || alt_gr || modifier || alt_enter) continue;
         const bool by_char = k == VK_OEM_4 || k == VK_OEM_6 || k == VK_OEM_MINUS || k == VK_OEM_PLUS;
         out.push_back(by_char ? VK_NONAME : k);
     }

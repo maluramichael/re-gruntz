@@ -174,7 +174,7 @@ private:
         FD_ZERO(&failed);
         FD_SET(socket_, &write);
         FD_SET(socket_, &failed);
-        timeval now = {0, 0};
+        const timeval now = {0, 0};
         const int n = select(nfds_of(socket_), nullptr, &write, &failed, &now);
         if (n == SOCKET_ERROR || FD_ISSET(socket_, &failed)) {
             drop();
@@ -188,6 +188,8 @@ private:
     void flush() {
         if (!connected()) return;
         while (!out_.empty()) {
+            // send und recv liefern unter POSIX ssize_t: der Schnitt ist dort nötig, unter Windows nur gleicher Typ.
+            // NOLINTNEXTLINE(readability-redundant-casting)
             const int n = int(::send(socket_, reinterpret_cast<const char*>(out_.data()),
                                      int((std::min)(out_.size(), size_t(8192))), 0));
             if (n > 0) {
@@ -205,6 +207,8 @@ private:
         flush();
         char buf[2048];
         while (socket_ != INVALID_SOCKET && in_.size() < kMaxPending) {
+            // send und recv liefern unter POSIX ssize_t: der Schnitt ist dort nötig, unter Windows nur gleicher Typ.
+            // NOLINTNEXTLINE(readability-redundant-casting)
             const int n = int(recv(socket_, buf, sizeof(buf), 0));
             if (n > 0) {
                 in_.insert(in_.end(), buf, buf + n);

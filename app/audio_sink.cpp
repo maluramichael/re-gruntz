@@ -3,9 +3,9 @@
 #include "core/log.h"
 
 #ifdef _WIN32
-#define AUDIO_API "DirectSound"
+constexpr const char* kAudioApi = "DirectSound";
 #else
-#define AUDIO_API "SDL"
+constexpr const char* kAudioApi = "SDL";
 #endif
 
 namespace gruntz {
@@ -23,7 +23,7 @@ bool is_xmi(const std::string& path) {
 }  // namespace
 
 DeviceSink::DeviceSink(HWND window, const GameData& data) : audio_(window, data), player_(data) {
-    log_line("Ton: %s, Musik: %s", audio_.has_output() ? AUDIO_API : "ohne Ausgabe (still)",
+    log_line("Ton: %s, Musik: %s", audio_.has_output() ? kAudioApi : "ohne Ausgabe (still)",
              player_.has_output() ? "MIDI" : "ohne MIDI-Gerät (still)");
 }
 
