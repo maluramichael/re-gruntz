@@ -160,6 +160,7 @@ private:
     int fullscreen_w_ = 640, fullscreen_h_ = 480;
 #ifdef _WIN32
     bool display_changed_ = false;
+    bool revealed_ = false;           // Hintergrundfenster, das per Taskleiste auf den Hauptbildschirm geholt wurde
     char display_device_[32] = {};    // Bildschirm, dessen Auflösung umgestellt ist (MONITORINFOEX::szDevice)
     WINDOWPLACEMENT placement_ = {};  // Lage im Fenstermodus, für die Rückkehr aus randlos/Vollbild
 #endif

@@ -12,7 +12,8 @@ namespace gruntz {
 namespace {
 const char kClassName[] = "GruntzEngineWindow";
 const UINT kReapplyMode =
-    WM_APP + 1;  // Vollbild nach Alt+Tab zurück wiederherstellen (nachgereicht, nicht verschachtelt)
+    WM_APP + 1;                 // Vollbild nach Alt+Tab zurück wiederherstellen (nachgereicht, nicht verschachtelt)
+constexpr int kRevealPos = 80;  // linke obere Ecke eines per Taskleiste aufgeholten Hintergrundfensters
 }  // namespace
 
 namespace {
@@ -272,6 +273,12 @@ LRESULT CALLBACK Window::window_proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) 
 LRESULT Window::handle_message(UINT msg, WPARAM wp, LPARAM lp) {
     switch (msg) {
         case WM_CLOSE:
+            if (revealed_) {  // aufgeholtes Hintergrundfenster: wieder wegschicken, der Lauf geht weiter
+                revealed_ = false;
+                SetWindowPos(hwnd_, HWND_BOTTOM, re::kBackgroundPos, re::kBackgroundPos, 0, 0,
+                             SWP_NOSIZE | SWP_NOACTIVATE);
+                return 0;
+            }
             closed_ = true;
             return 0;
         case WM_SETCURSOR:
@@ -298,7 +305,14 @@ LRESULT Window::handle_message(UINT msg, WPARAM wp, LPARAM lp) {
             disarm();
             break;
         case WM_ACTIVATE:
-            if (LOWORD(wp) == WA_INACTIVE) disarm();
+            if (LOWORD(wp) == WA_INACTIVE) {
+                disarm();
+            } else if (background_ && visible_ && !spectator_ && !revealed_) {
+                // Klick auf das Taskleistensymbol: Fenster auf den Hauptbildschirm holen (HANDBUCH.md Abschnitt 18),
+                // von selbst kommt es nie hervor.
+                revealed_ = true;
+                SetWindowPos(hwnd_, HWND_NOTOPMOST, kRevealPos, kRevealPos, 0, 0, SWP_NOSIZE | SWP_NOACTIVATE);
+            }
             break;
         case WM_ACTIVATEAPP:
             // Vollbild und Alt+Tab: Auflösung zurück und klein machen, beim Zurückkommen wieder umstellen.

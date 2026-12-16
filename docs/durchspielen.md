@@ -6,6 +6,12 @@ Niemand schummelt: Der Läufer liest den Spielzustand und ändert ihn nur über 
 
 Der Routen-Autopilot ist `flow_autopilot_campaign`. Der Test `flow_load_all_levels` zählt nicht: Er schenkt einem Grunt den Warpstein und setzt ihn ans Fort. Er ist eine Ladeprüfung.
 
+## Gezielt anspielen
+
+`pwsh -File tools/try.ps1 [name]` startet gruntz.exe direkt an einer Stelle (Level, Autopilot-Etappe), ohne Menü und Intro; die Stellen stehen in `tools/try.txt`, neues Merkmal gebaut heißt eine Zeile dazu. Mit `-Shot` läuft es unsichtbar und legt ein Bild nach `.local/shots` (mit `-Card <Nr>` zusätzlich unter `~/.claude/screenshots/re-gruntz/<Nr>/`), `alle` startet alle Stellen nacheinander.
+
+Hintergrund- und Testläufe liegen außerhalb aller Bildschirme. Ein Klick auf ihr Taskleistensymbol holt das Fenster auf den Hauptbildschirm (Test `display_background_reveal`), Schließen schickt es wieder weg und der Lauf geht weiter. Von selbst kommt es nie hervor.
+
 ## Aufruf
 
 ```

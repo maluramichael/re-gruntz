@@ -1,0 +1,8 @@
+# Stellen zum gezielten Anspielen, je Zeile: name|Beschreibung|Argumente von gruntz.exe
+# Neues Merkmal gebaut: eine Zeile dazu, dann pwsh -File tools/try.ps1 <name>
+menu|Hauptmenü||
+training1|Training 1, ganz am Anfang|-level T1 -skipintro
+level1|Level 1, Schalter und Brücke|-level 1 -skipintro
+level13|Level 13, viele Rollkugeln|-level 13 -skipintro
+level25|Level 25, Takt, Schalter und Kontrollpunkte|-level 25 -skipintro
+fahrt|Autopilot von Training 2 bis Level 1 im Fenster, vierfache Geschwindigkeit|-showcase -showcase-window 80,80,640,480 -showcase-speed 4 -skipintro -autopilot-from T2 -autopilot-to 1

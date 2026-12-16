@@ -262,6 +262,25 @@ GRUNTZ_TEST(display_background_never_foreground) {
     check(!window.capture_target(true).has_value(), "Maus nie fangen");
 }
 
+// 10b. Klick auf das Taskleistensymbol (WM_ACTIVATE) holt das Hintergrundfenster auf den Hauptbildschirm, Schließen
+//      schickt es wieder weg und beendet den Lauf nicht (HANDBUCH.md Abschnitt 18).
+GRUNTZ_TEST(display_background_reveal) {
+    if (!background_mode()) {
+        check(true, "nur im Hintergrundmodus geprüft (tools/build.ps1 setzt GRUNTZ_BACKGROUND)");
+        return;
+    }
+    Window window("display_background_reveal", 320, 240, true);
+    window.pump_messages();
+    check(!MonitorFromWindow(window.handle(), MONITOR_DEFAULTTONULL), "vorher auf keinem Bildschirm");
+    SendMessageA(window.handle(), WM_ACTIVATE, WA_ACTIVE, 0);
+    check(MonitorFromWindow(window.handle(), MONITOR_DEFAULTTONULL) != nullptr, "nach dem Klick auf dem Bildschirm");
+    SendMessageA(window.handle(), WM_CLOSE, 0, 0);
+    check(window.pump_messages() && !MonitorFromWindow(window.handle(), MONITOR_DEFAULTTONULL),
+          "Schließen schickt es weg, der Lauf geht weiter");
+    SendMessageA(window.handle(), WM_CLOSE, 0, 0);
+    check(!window.pump_messages(), "Schließen eines nicht aufgeholten Fensters beendet wie vorher");
+}
+
 // Harte Speichergrenze (HANDBUCH.md Abschnitt 18, Karte 3419): main() steckt das Testprogramm in ein Job Object mit
 // JOB_OBJECT_LIMIT_PROCESS_MEMORY (Vorgabe 4096 MB, im 32-Bit-Build auf den Höchstwert von SIZE_T gekappt).
 GRUNTZ_TEST(test_memory_limit_active) {
