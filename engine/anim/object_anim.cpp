@@ -105,7 +105,7 @@ namespace {
 // nachweislich Candy und Fortfahnen.
 bool on_tile_center(const std::string& logic) {
     return logic == "ExitTrigger" || logic == "GruntPuddle" || logic == "InGameIcon" || logic == "InGameText" ||
-           logic == "Teleporter";
+           logic == "Teleporter" || logic == "TileTriggerSwitch";  // Plattensymbol, FUN_00512b80
 }
 
 // Druckplatten, die ein Werkzeug oder Spielzeug verlangen, tragen dessen kleines Statz-Symbol ("Item Specific Pressure
