@@ -150,7 +150,7 @@ std::string battle_random_item(bool human) {
     if (r < (human ? 60u : 65u)) {
         if (!human) return kTools[random(21)];
         int total = 0;
-        for (int weight : kWeights) total += weight;
+        for (const int weight : kWeights) total += weight;
         int roll = int(random(uint32_t(total)));
         size_t i = 0;
         while (roll >= kWeights[i]) roll -= kWeights[i++];

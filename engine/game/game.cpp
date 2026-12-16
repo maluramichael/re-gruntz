@@ -199,7 +199,7 @@ bool starts_with(const std::string& s, const char* p) {
 std::vector<TilePos> read_links(const WwdObject& o) {
     std::vector<TilePos> r;
     for (const WwdRect* rc : {&o.move_rect, &o.hit_rect, &o.attack_rect})
-        for (int32_t v : {rc->left, rc->top, rc->right, rc->bottom})
+        for (const int32_t v : {rc->left, rc->top, rc->right, rc->bottom})
             if (v) r.push_back(TilePos{v / 256, v % 256});
     return r;
 }
@@ -2590,7 +2590,7 @@ struct Game::Impl {
         schedule(uint32_t(b.rate), Task{TaskKind::BallMove, int32_t(i), 0, {}, 0});
     }
     void ball_tick(size_t i) {
-        BallObj& b = balls[i];
+        const BallObj& b = balls[i];
         if (b.dead) return;
         schedule(100, Task{TaskKind::BallTick, int32_t(i), 0, {}, 0});  // SQUASH_TICK
         const double f = std::min(1.0, double(now - b.start) / b.rate);
@@ -2617,12 +2617,12 @@ struct Game::Impl {
         const double f = double(now - d.start) / d.duration;
         const double x = d.x0 + (d.x1 - d.x0) * f, y = d.y0 + (d.y1 - d.y0) * f;
         move_visual(d.visual, x, y);
-        for (PoopObj& p : poops)
+        for (const PoopObj& p : poops)
             if (!p.hit)
                 move_visual(p.visual, p.x,
                             p.y - kDropHeight * (1.0 - std::min(1.0, double(now - p.start) / kDropFall)));
         if (d.cooldown > now || easy) return;  // Easy Mode: die Flieger werfen nichts ab (FUN_004C6310)
-        for (Grunt& g : grunts) {
+        for (const Grunt& g : grunts) {
             if (!g.alive() || !human(g.team)) continue;
             int32_t gx = 0, gy = 0;
             position(g, gx, gy);
@@ -4633,7 +4633,7 @@ bool Game::discard_slot(int slot) {
 }
 
 bool Game::select_at(int32_t x, int32_t y, bool add) {
-    Impl& m = *impl_;
+    const Impl& m = *impl_;
     const TilePos p = tile_at(x, y);
     for (const Grunt& g : m.grunts) {
         if (g.team != local_team_ || !g.alive() || g.exiting) continue;
@@ -4680,7 +4680,7 @@ bool issue(Game::Impl& m, int32_t x, int32_t y, bool use_tool, bool use_toy = fa
     if (enemy) use_tool = true;
     if (use_toy) use_tool = true;  // Spielzeug: neben das Ziel (Gegner oder Kachel für die Kiste)
     Grunt* first = nullptr;
-    for (int32_t id : m.sel()) {
+    for (const int32_t id : m.sel()) {
         if (!m.commandable(id, m.actor)) continue;
         Grunt* g = m.find_grunt(id);
         // Zauberstab und Warpstein greifen nicht an: der Grunt geht nur neben den Gegner.
@@ -5312,7 +5312,7 @@ std::vector<TilePos> Game::puddles() const {
 
 int Game::cooked_grunts(int team) const {
     int n = 0;
-    for (bool oven : impl_->ovens[(team < 0 ? local_team_ : team) & 3]) n += oven;
+    for (const bool oven : impl_->ovens[(team < 0 ? local_team_ : team) & 3]) n += oven;
     return n;
 }
 
