@@ -6,9 +6,11 @@
 
 #include "platform/os.h"
 
+#ifndef _WIN32
 namespace re::sdl {
 class Window;
 }  // namespace re::sdl
+#endif
 
 namespace gruntz {
 
