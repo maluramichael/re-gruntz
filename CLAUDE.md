@@ -6,11 +6,11 @@ Eigene Engine für Gruntz (Monolith Productions, 1999) in C++, für Windows XP u
 
 - Basisbranch `master`, direkt darauf arbeiten, nur eigene Dateien per Pfad committen (`git add <pfade>`). Pushen erst am Ende einer Karte oder Welle (Playbook HANDBUCH.md Abschnitt 15). Keine Merge-Commits, kein Force-Push.
 - Alles Eingecheckte ist öffentlich, auch diese Datei: nie Zugangsdaten, Tokens oder Seriennummern, keine Rechnernamen, internen Adressen oder Benutzerpfade (HANDBUCH.md Abschnitt 33). Was nicht raus soll, liegt unter `.local/` oder in `CLAUDE.local.md` (beide gitignored).
-- README, LICENSE (Apache-2.0, dazu NOTICE) und THIRD_PARTY.md sind englisch und öffentlich, `docs/` bleibt deutsch.
+- README, LICENSE (Apache-2.0, dazu NOTICE) und THIRD_PARTY.md sind englisch und öffentlich, `docs/` ist ebenfalls englisch.
 - Nie einchecken: Spieldateien, Exes, DLLs, Speicherabbilder, Zugangsdaten. Vor jedem Commit `git status` prüfen.
 - Fremde Quellen (Formatbeschreibungen, offene Nachbauten) lesen und sauber nachbauen, Herkunft im Code-Kommentar oder in `docs/` nennen. Nichts aus fremden Klonen ausführen, ohne es gelesen zu haben.
 - Belegt und vermutet trennen.
-- Docs in `docs/` auf Deutsch, echte Umlaute, keine Em-Dashes.
+- Docs in `docs/` auf Englisch, keine Em-Dashes.
 - Python nur über `uv run --no-project python -I`.
 
 ## Pfade
