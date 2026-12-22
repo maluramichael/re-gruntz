@@ -38,6 +38,7 @@ wait 3000
 go 2 54 6
 until idle 2
 until ready 2
+walk 2 48 3
 walk 2 52 10
 use 2 52 11
 wait 900
@@ -80,7 +81,7 @@ use 2 55 13
 wait 900
 go 2 53 10
 wait 5000
-walk 2 47 13
+go 2 47 13
 walk 2 58 13
 go 2 50 14
 until idle 2
@@ -88,7 +89,7 @@ wait 9000
 walk 2 49 16
 use 2 48 16
 walk 2 50 15
-wait 300
+wait 2000
 go 2 50 13
 wait 5000
 until ready 2
@@ -226,6 +227,7 @@ wait 1500
 go 2 39 8
 until idle 2
 wait 400
+walk 2 33 8
 walk 2 39 11
 wait 600
 expect alive 2
@@ -308,6 +310,7 @@ walk 1 56 32
 walk 2 53 26
 walk 2 55 29
 walk 2 57 31
+walk 2 51 25
 walk 2 57 32
 wait 2000
 walk 1 56 34
@@ -415,6 +418,7 @@ walk 2 20 44
 walk 2 24 46
 walk 2 27 49
 useon 2 24
+attack 1 24
 expect gone 24
 walk 1 22 33
 walk 1 19 26

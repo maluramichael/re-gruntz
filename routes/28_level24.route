@@ -2,6 +2,7 @@
 walk 1 42 54
 walk 1 43 54
 walk 1 44 55
+wait 4000
 walk 1 45 55
 walk 1 46 54
 walk 1 47 54
@@ -219,6 +220,7 @@ walk 1 17 17
 walk 1 18 16
 walk 1 19 15
 walk 1 20 15
+walk 1 22 14
 walk 1 21 14
 walk 1 22 15
 walk 1 23 15
@@ -305,6 +307,7 @@ walk 1 7 30
 wait 500
 walk 1 13 24
 walk 1 8 31
+walk 1 6 29
 walk 1 9 31
 walk 1 10 31
 walk 1 11 31
@@ -323,7 +326,9 @@ walk 1 21 27
 walk 1 22 28
 give 4 1
 walk 1 43 46
+wait 1500
 walk 1 44 46
+expect at 1 44 46
 wait 500
 walk 1 45 46
 wait 500
@@ -398,6 +403,7 @@ walk 20 11 42
 walk 20 12 41
 walk 20 12 40
 walk 20 11 38
+walk 22 5 51
 walk 20 10 37
 walk 20 9 37
 walk 20 8 38
@@ -485,6 +491,7 @@ walk 20 27 47
 walk 20 26 46
 walk 20 25 45
 walk 20 25 44
+walk 20 27 46
 walk 20 26 43
 walk 20 26 42
 walk 20 26 41
@@ -528,6 +535,7 @@ walk 23 26 39
 walk 23 25 38
 walk 23 26 37
 walk 21 4 54
+walk 21 1 48
 walk 21 5 54
 walk 21 6 54
 walk 21 7 54
@@ -558,6 +566,7 @@ walk 21 30 43
 walk 21 29 42
 walk 21 29 41
 walk 21 29 40
+walk 21 30 42
 walk 21 28 39
 walk 21 27 38
 walk 21 27 37
@@ -671,6 +680,7 @@ attack 22 9
 attack 22 10
 walk 21 38 20
 walk 21 44 23
+walk 21 46 23
 walk 21 33 28
 wait 2000
 attack 22 19
@@ -805,6 +815,7 @@ walk 21 40 14
 walk 21 39 15
 wait 1000
 walk 22 40 14
+walk 22 34 14
 walk 22 39 14
 walk 22 39 12
 walk 22 36 12
@@ -849,9 +860,9 @@ walk 22 33 13
 walk 22 34 13
 walk 22 35 18
 walk 22 35 25
-use 22 35 27
+use 22 40 22
 use 22 34 27
-use 22 47 26
+use 22 35 22
 use 22 36 22
 wait 760
 drop 57 25
@@ -889,7 +900,9 @@ walk 22 39 18
 walk 22 43 17
 walk 22 43 13
 walk 22 43 12
+wait 500
 walk 22 42 11
+expect at 22 42 11
 walk 22 42 10
 walk 22 43 9
 walk 22 43 8

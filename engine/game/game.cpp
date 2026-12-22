@@ -2382,23 +2382,24 @@ struct Game::Impl {
         x = tile_center(s.tile.x) + int32_t(std::lround(std::cos(angle) * s.radius * kTileSize));
         y = tile_center(s.tile.y) + int32_t(std::lround(std::sin(angle) * s.radius * kTileSize));
     }
-    // Hit rule of the spot lights and the UFO lights (Gruntz.exe SpotLight::Update 0x004b1ae0 with FindHitGrunt
-    // 0x00475b30). Light and grunt are squares of 7 pixels to each side, so 14 pixels per axis. The search takes the
-    // first grunt column by column and skips dying, arriving and leaving ones. Only that first grunt counts: if it is
-    // invulnerable, or not of team 0 in game mode 1 (assumed: single player), nobody is hit.
-    Grunt* light_target(int32_t lx, int32_t ly) {
+    // Hit rule of the lights, the rain cloud and the kitchen slime (Gruntz.exe FindHitGrunt 0x00475b30, called by
+    // SpotLight::Update 0x004b1ae0, RainCloud::Strike 0x004b43e0, KitchenSlime::Update 0x004b2c90). Light, slime and
+    // grunt are squares of 7 pixels to each side, so a reach of 14 pixels per axis. The search takes the first grunt
+    // column by column and skips dying, arriving and leaving ones. Only that first grunt counts: if it is
+    // invulnerable, or not of team 0 in game mode 1 (assumed: single player), nobody is hit. The slime takes all teams.
+    Grunt* hazard_target(int32_t lx, int32_t ly, int reach = 14, bool all_teams = false) {
         if (easy) return nullptr;
         Grunt* first = nullptr;
         for (Grunt& g : grunts) {
             if (!g.alive() || g.exiting || g.action == GruntAction::Entrance) continue;
             int32_t x = 0, y = 0;
             position(g, x, y);
-            if (std::abs(x - lx) > 14 || std::abs(y - ly) > 14) continue;
+            if (std::abs(x - lx) > reach || std::abs(y - ly) > reach) continue;
             const TilePos p = g.occupied(), q = first ? first->occupied() : p;
             if (!first || p.x < q.x || (p.x == q.x && p.y < q.y)) first = &g;
         }
-        if (!first || first->powerup == "INVULNERABILITY" || (!battle && first->team != 0)) return nullptr;
-        return first;
+        if (!first || first->powerup == "INVULNERABILITY") return nullptr;
+        return all_teams || battle || first->team == 0 ? first : nullptr;
     }
     void spot_check(size_t i) {
         SpotObj& s = spots[i];
@@ -2406,7 +2407,7 @@ struct Game::Impl {
         if (s.paused) return;
         int32_t sx = 0, sy = 0;
         spot_position(s, now, sx, sy);
-        Grunt* g = light_target(sx, sy);
+        Grunt* g = hazard_target(sx, sy);
         if (!g) {
             move_visual(s.visual, sx, sy);
             return;
@@ -2457,21 +2458,13 @@ struct Game::Impl {
         sound("GRUNTZ/SOUNDZ/DEATHZ/DEATHZMELT1A", x, y);
         spawn_puddle(g.tile, g.color);
     }
-    // Wer unter der Wolke steht, stirbt.
-    void cloud_hit(double x, double y) {
-        for (Grunt& g : grunts) {
-            if (!g.alive()) continue;
-            int32_t gx = 0, gy = 0;
-            position(g, gx, gy);
-            if (std::abs(gx - x) <= 42 && std::abs(gy - y) <= 42) {
-                // Kasten statt Kreis: Gruntz.exe FUN_004b43e0 sucht im Rechteck der halben Bildgröße (84x84, Deutung
-                // der Bildfelder vermutet, am Original in Level 25 bestätigt).
-                // Gruntz.exe (FUN_004b4010, FUN_004b43e0, Karte 3844): im Einzelspieler (Spielmodus 1, vermutet) trifft
-                // der Blitz nur Gruntz von Team 0, Computer-Gruntz überspringt die Wolke.
-                if (!battle && g.team != 0) continue;
-                set_death(g, "ELECTROCUTE");
-            }
-        }
+    // Lightning of the rain cloud (Gruntz.exe RainCloud::Strike 0x004b43e0, on the way PathHazard::Update 0x004b4010):
+    // the area is half the picture (84x84, meaning of the picture fields assumed, seen on the original in level 25).
+    void cloud_hit(int32_t x, int32_t y) {
+        Grunt* g = hazard_target(x, y, 42);
+        if (!g) return;
+        set_death(*g, "ELECTROCUTE");
+        sound(area_dir() + "/SOUNDZ/CLOUDHAZARDKILL", x, y);  // 0x004b4630
     }
 
     void mover_tick(size_t i) {
@@ -2492,13 +2485,13 @@ struct Game::Impl {
         mover_position(m, now, x, y);
         move_visual(m.visual, x, y);
         if (!m.ufo) {
-            if (!easy) cloud_hit(x, y);  // Easy Mode: harmlos (FUN_004B43E0)
+            cloud_hit(int32_t(std::lround(x)), int32_t(std::lround(y)));
             return;
         }
         for (int k = 0; k < 2; ++k) {
             double lx = 0, ly = 0;
             ufo_light(m, k == 0 ? 1 : -1, lx, ly);
-            Grunt* g = light_target(int32_t(std::lround(lx)), int32_t(std::lround(ly)));
+            Grunt* g = hazard_target(int32_t(std::lround(lx)), int32_t(std::lround(ly)));
             if (g) {
                 // The light jumps onto the grunt too, but a melting grunt is gone at once (0x00460020) and the circle
                 // runs on meanwhile (FUN_004b1ed0): the next tick shows the light back on its way.
@@ -2506,6 +2499,8 @@ struct Game::Impl {
                 position(*g, gx, gy);
                 lx = gx, ly = gy;
                 melt(*g);
+                // The original draws 1 or 2 from a generator of its own. Not random() here: that would shift the rules.
+                sound(area_dir() + "/SOUNDZ/UFOHAZARDLASER" + ((now / 50 + uint32_t(k)) % 2 ? "2" : "1"), gx, gy);
             }
             move_visual(m.light[k], lx, ly);
         }
@@ -2552,12 +2547,8 @@ struct Game::Impl {
         const double x = tile_center(s.at.x) + (tile_center(s.next.x) - tile_center(s.at.x)) * f;
         const double y = tile_center(s.at.y) + (tile_center(s.next.y) - tile_center(s.at.y)) * f;
         move_visual(s.visual, x, y);
-        for (Grunt& g : grunts) {
-            if (!g.alive() || chebyshev(g.occupied(), s.at) > 1) continue;
-            int32_t gx = 0, gy = 0;
-            position(g, gx, gy);
-            if (!easy && std::hypot(gx - x, gy - y) <= 10) melt(g);  // KILL_DISTANCE
-        }
+        Grunt* g = hazard_target(int32_t(std::lround(x)), int32_t(std::lround(y)), 14, true);
+        if (g) melt(*g);
     }
 
     // ---- Rollkugel ----

@@ -384,6 +384,127 @@ GRUNTZ_TEST_DATA(feature_ufo_light_moves_on) {
     check(same && !lights.on(p), "100 ms later both lights are where they would be without the hit");
 }
 
+// Card 5740: rain cloud and kitchen slime use the same search as the lights (Gruntz.exe RainCloud::Strike 0x004b43e0,
+// PathHazard::Update 0x004b4010, KitchenSlime::Update 0x004b2c90).
+namespace {
+// Cloud: stands at (7,6). Slime: walks around (4,3) to (8,6), clockwise, starting at (4,3).
+enum class Foul { Cloud, Slime };
+void add_foul(Mini& m, Foul kind, int slime_rate = 300) {
+    WwdObject& o = kind == Foul::Cloud ? m.add("RainCloud", 7, 6) : m.add("KitchenSlime", 4, 3);
+    if (kind == Foul::Cloud) return;
+    o.speed_x = 8;
+    o.speed_y = 6;
+    o.speed = slime_rate;
+}
+// Runs until every grunt of the list has died, answers with the times (-1: alive).
+std::vector<long long> deaths(Mini& m, const std::vector<int32_t>& ids, uint32_t max_ms) {
+    std::vector<long long> at(ids.size(), -1);
+    m.game.take_events();
+    for (uint32_t t = 0; t <= max_ms; t += Game::kStepMs) {
+        for (const GameEvent& e : m.game.take_events())
+            for (size_t i = 0; i < ids.size(); ++i)
+                if (e.kind == GameEventKind::Death && e.grunt_id == ids[i]) at[i] = t;
+        m.run(Game::kStepMs);
+    }
+    return at;
+}
+}  // namespace
+
+// Objects | Rain clouds, Kitchen slime: nobody invulnerable is hit.
+GRUNTZ_TEST_DATA(feature_cloud_and_slime_spare_invulnerable) {
+    for (const Foul foul : {Foul::Cloud, Foul::Slime}) {
+        const std::string what = foul == Foul::Cloud ? "cloud" : "slime";
+        Mini m(game_dir, 16, 12);
+        m.grunt(2, 2);
+        m.icon(3, 2, "GAME_INGAMEICONZ_POWERUPZ_INVULNERABILITY");
+        add_foul(m, foul);
+        m.start();
+        const int32_t g = m.ready(2, 2);
+        m.walk(g, 3, 2);
+        check(m.info(g).powerup == "INVULNERABILITY", "invulnerable");
+        m.game.place_grunt(g, TilePos{7, 6});
+        long long at = 0;
+        check(death_of(m, g, 9000, at).empty(), what + ": invulnerable grunt lives");
+        const std::string kind = death_of(m, g, 25000, at);
+        check(kind == (foul == Foul::Cloud ? "ELECTROCUTE" : "MELT"),
+              what + ": and dies once it has worn off: " + kind);
+    }
+}
+
+// Objects | Rain clouds: only the first grunt of the search counts, column by column. Two under the cloud die one after
+// the other, and one that is spared (invulnerable, computer grunt) also covers the one behind it.
+GRUNTZ_TEST_DATA(feature_cloud_hits_first_grunt_only) {
+    Mini m(game_dir, 16, 12);
+    m.grunt(2, 2);
+    m.grunt(2, 4);
+    add_foul(m, Foul::Cloud);
+    m.start();
+    const int32_t right = m.ready(2, 2), left = m.ready(2, 4);
+    m.game.place_grunt(right, TilePos{8, 5});
+    m.game.place_grunt(left, TilePos{7, 7});
+    const std::vector<long long> at = deaths(m, {left, right}, 2000);
+    check(at[0] >= 0 && at[1] == at[0] + 100, "left column first (" + num(at[0]) + ", " + num(at[1]) + " ms)");
+
+    Mini n(game_dir, 16, 12);
+    n.grunt(2, 2);
+    n.grunt(7, 6, "", 1);
+    add_foul(n, Foul::Cloud);
+    n.start();
+    const int32_t foe = n.game.grunt_at(TilePos{7, 6}), own = n.ready(2, 2);
+    n.game.place_grunt(own, TilePos{8, 6});
+    const std::vector<long long> covered = deaths(n, {foe, own}, 1000);
+    check(foe != 0 && covered[0] < 0 && covered[1] < 0, "computer grunt in front: both live");
+    n.game.place_grunt(own, TilePos{6, 6});
+    const std::vector<long long> open = deaths(n, {foe, own}, 1000);
+    check(open[0] < 0 && open[1] >= 0, "own grunt in front: only it dies");
+}
+
+// Objects | Kitchen slime: 14 pixels per axis like every search without an area of its own, and all teams, in single
+// player too. At 100 ms per pixel the grunt four tiles ahead is reached after 114 pixels, long after its arrival.
+GRUNTZ_TEST_DATA(feature_kitchen_slime_reach_and_teams) {
+    for (const int team : {0, 1}) {
+        Mini m(game_dir, 16, 12);
+        m.grunt(2, 9);
+        m.grunt(8, 3, "", team);
+        add_foul(m, Foul::Slime, 3200);
+        m.start();
+        const int32_t g = m.game.grunt_at(TilePos{8, 3});
+        long long at = 0;
+        const std::string kind = death_of(m, g, 14000, at);
+        check(g != 0 && kind == "MELT" && at >= 11350 && at <= 11460,
+              "team " + num(team) + ": '" + kind + "' after " + num(at) + " ms");
+    }
+}
+
+// Objects | UFOs, Rain clouds: the hit has its sound, UFOHAZARDLASER1 or 2 and CLOUDHAZARDKILL.
+GRUNTZ_TEST_DATA(feature_ufo_and_cloud_hit_sound) {
+    for (const bool ufo : {true, false}) {
+        Mini m(game_dir, 16, 12);
+        m.level.tile_directory = ufo ? "\\AREA8\\TILEZ" : "\\AREA7\\TILEZ";
+        m.grunt(2, 2);
+        if (ufo)
+            add_light(m, Light::Ufo);
+        else
+            add_foul(m, Foul::Cloud);
+        m.start();
+        const int32_t g = m.ready(2, 2);
+        m.game.take_events();
+        m.game.place_grunt(g, ufo ? TilePos{9, 6} : TilePos{7, 6});
+        int sounds = 0, died = 0;
+        for (int t = 0; t < 9000 && !died; t += int(Game::kStepMs)) {
+            m.run(Game::kStepMs);
+            for (const GameEvent& e : m.game.take_events()) {
+                died += e.kind == GameEventKind::Death && e.grunt_id == g;
+                sounds += e.kind == GameEventKind::Sound && (ufo ? e.sound == "AREA8/SOUNDZ/UFOHAZARDLASER1.WAV" ||
+                                                                       e.sound == "AREA8/SOUNDZ/UFOHAZARDLASER2.WAV"
+                                                                 : e.sound == "AREA7/SOUNDZ/CLOUDHAZARDKILL.WAV");
+            }
+        }
+        check(died == 1 && sounds == 1,
+              std::string(ufo ? "UFO" : "cloud") + ": one sound with the hit (" + num(sounds) + ")");
+    }
+}
+
 // Objects | Voice triggers (VoiceController): betritt ein eigener Grunt eine Kachel im Rechteck um den Auslöser,
 // sagt er einmal VOICES/AREATRIGGER/<Gruppe><Variante> (smarts 811 CONFUSED, health 0 = A).
 GRUNTZ_TEST_DATA(feature_voice_trigger) {
@@ -415,7 +536,7 @@ GRUNTZ_TEST_DATA(feature_voice_trigger) {
 }
 
 // Objects | Kitchen slime (SlimeController): läuft am Rand des Rechtecks Start/Ende entlang (speed ms je Kachel),
-// wer bis 10 Pixel nah ist, schmilzt; ein Grunt im Inneren bleibt verschont.
+// wer bis 14 Pixel je Achse nah ist, schmilzt; ein Grunt im Inneren bleibt verschont.
 GRUNTZ_TEST_DATA(feature_kitchen_slime) {
     Mini m(game_dir, 16, 10);
     m.grunt(2, 2);

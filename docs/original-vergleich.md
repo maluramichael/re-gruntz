@@ -208,9 +208,26 @@ Spot lights and the two lights of a UFO are the same object in the original and 
 - **Who:** only the first grunt the search finds counts, column by column from the left. In game mode 1 (assumed: single player) it has to be team 0. State 0x38 is invulnerability (`InvulnerabilityTime`, 0x0044dc20), such a grunt is not hit. If the first one is spared, a second one under the light is spared too. Dying, arriving and leaving gruntz are skipped (`+0x1fc` is 0).
 - **After a hit** the light jumps onto the grunt and waits until the place of the grunt in the team list is empty. A singing grunt (KAROKE) keeps it until the end of the animation, 13650 ms in the engine, and the spot light goes on from the angle where it stopped. A melting grunt (MELT) gives it up at once (0x00460020) and the circle of a UFO light runs on while it waits, so that light only shows on the grunt for a moment.
 
-Not taken over: the original checks every frame (engine: every 100 ms, UFO 50 ms), it puts the singing grunt onto the centre of its tile (`FUN_00451680`), and a UFO light plays `UFOHAZARDLASER1` or `2` on a hit.
+Not taken over: the original checks every frame (engine: every 100 ms, UFO 50 ms), and it puts the singing grunt onto the centre of its tile (`FUN_00451680`). A UFO light plays `UFOHAZARDLASER1` or `2` on a hit (card 5740); the engine alternates by the clock instead of drawing, so the random numbers of the rules stay untouched.
 
 Tests: `feature_spotlight_square_hit`, `feature_ufo_square_hit`, `feature_lights_spare_foes_and_invulnerable`, `feature_spotlight_stays_on_grunt`, `feature_ufo_light_moves_on`.
+
+## Who the rain cloud and the kitchen slime hit (card 5740)
+
+Both use the search of the lights (`FindHitGrunt` 0x00475b30). Read from the code, not tested on the running original.
+
+| | Rain cloud | Kitchen slime |
+|---|---|---|
+| Code | `PathHazard::Update` 0x004b4010 on the way, `RainCloud::Strike` 0x004b43e0 while it waits, same check in both | `KitchenSlime::Update` 0x004b2c90 |
+| Area | half the picture less 7 pixels, plus 7 of the grunt: 42 per axis (assumed: meaning of the picture fields) | no area of its own, so 14 per axis |
+| Who | first grunt found, not invulnerable, in game mode 1 (assumed: single player) only team 0 | first grunt found, not invulnerable, **every team in every mode** |
+| Hit | ELECTROCUTE and `CLOUDHAZARDKILL` if the cloud is in view (0x004b4630) | MELT |
+
+As with the lights, a spared first grunt also covers a second one behind it, and two gruntz under the cloud die one after the other. Easy Mode switches both off.
+
+Not taken over: the original checks every frame (engine: cloud every 100 ms, slime 50 ms), and it plays the cloud sound at full volume in view and not at all outside, the engine fades it with the distance.
+
+Tests: `feature_cloud_and_slime_spare_invulnerable`, `feature_cloud_hits_first_grunt_only`, `feature_kitchen_slime_reach_and_teams`, `feature_ufo_and_cloud_hit_sound`.
 
 ## Die Ebene "Back" (Karte 3527)
 

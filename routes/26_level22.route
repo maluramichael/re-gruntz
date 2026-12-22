@@ -231,6 +231,7 @@ walk 19 28 6
 walk 19 27 6
 walk 19 26 6
 walk 19 25 6
+walk 19 24 5
 walk 19 22 6
 walk 19 24 5
 walk 19 24 4
@@ -238,6 +239,8 @@ walk 19 23 3
 walk 19 22 2
 walk 19 21 1
 walk 19 20 1
+walk 19 20 2
+wait 7000
 walk 19 19 2
 walk 19 18 1
 walk 19 17 2
@@ -245,6 +248,7 @@ walk 19 16 1
 walk 19 15 2
 walk 19 14 1
 walk 19 13 1
+wait 200
 walk 19 12 1
 walk 19 11 1
 walk 19 10 1
@@ -252,7 +256,9 @@ walk 19 9 1
 walk 19 8 1
 walk 19 7 1
 walk 19 6 2
+wait 500
 walk 1 27 12
+expect at 1 27 12
 walk 1 26 12
 walk 1 25 11
 walk 1 24 10
@@ -296,6 +302,7 @@ walk 1 6 20
 walk 1 7 19
 walk 1 8 19
 walk 1 9 19
+walk 1 6 13
 walk 1 10 20
 walk 19 5 3
 walk 19 4 4
@@ -444,12 +451,14 @@ walk 19 44 33
 walk 19 44 34
 walk 19 44 35
 walk 19 43 36
+until walkable 43 37
 walk 19 43 37
 walk 19 43 38
-walk 19 43 39
-walk 19 42 40
-walk 19 43 41
+walk 19 42 39
+walk 19 43 40
+walk 19 44 41
 walk 19 43 42
+until walkable 43 43
 walk 19 43 43
 walk 19 43 44
 walk 19 44 45
