@@ -27,10 +27,6 @@ const char* pick(const char* const (&table)[N], int index) {
     return index >= 0 && size_t(index) < N ? table[index] : nullptr;
 }
 
-bool starts_with(const std::string& s, const std::string& prefix) {
-    return s.compare(0, prefix.size(), prefix) == 0;
-}
-
 std::string last_component(const std::string& path) {
     const size_t slash = path.rfind('/');
     return slash == std::string::npos ? path : path.substr(slash + 1);
@@ -59,8 +55,9 @@ ObjectVisual cycle(const std::string& images, const std::string& ani = std::stri
     return v;
 }
 
-// Glitzern über Pickups nach Dizgruntled views/PickupView.ts (getSparkle): Fluch grün, Powerup rot, Belohnung gold,
-// Münze ohne.
+// Glitter over pickups after Dizgruntled views/PickupView.ts (getSparkle): curse green, powerup red. Dizgruntled also
+// puts gold glitter on the WARP letters; Gruntz.exe does not (0x00495a30 creates only green and red, and none of the
+// recordings of levels 1, 4 and 10 shows any).
 std::string pickup_sparkle(const std::string& images) {
     const std::string item = last_component(images);
     if (images.find("/INGAMEICONZ/POWERUPZ/") != std::string::npos) {
@@ -68,7 +65,6 @@ std::string pickup_sparkle(const std::string& images) {
         if (contains(kCurses, item)) return "GAME/IMAGEZ/GLITTERGREEN";
         return {};  // COIN, HEALTH1..3, MEGAPHONEZ, STOPWATCH
     }
-    if (starts_with(item, "SECRET")) return "GAME/IMAGEZ/GLITTERGOLD";
     return {};
 }
 
@@ -216,11 +212,11 @@ std::vector<ObjectVisual> visuals_at_anchor(const WwdLevel& level, const WwdObje
         out.push_back(cycle(area + "/IMAGEZ/STATICHAZARD",
                             area + "/ANIZ/STATICHAZARD" + (o.points > 0 ? "IDLE" : "GO") + ".ANI"));
     } else if (logic == "UFO") {
-        // Dizgruntled views/UFOView.ts: UFO mit Deckkraft 0,6, zwei Scheinwerfer 64 Pixel links und rechts; die Exe
-        // legt sie als gewöhnliche Scheinwerfer an (FUN_004b4a80), also aufhellend. ponytail: die Scheinwerfer kreisen
-        // dort um das UFO, hier stehen sie still (Bewegung: Karte 3260).
+        // Gruntz.exe FUN_004b4a80: the UFO is half transparent (draw mode 8, level 0x80), with two ordinary spot lights
+        // 64 pixels to its left and right, so brightening. ponytail: here they stand still, the game logic replaces
+        // these images on load and moves them (game/game.cpp, ufo_light).
         ObjectVisual ufo = cycle(images, level_area(level) + "/ANIZ/UFO.ANI");
-        ufo.color = "@60";
+        ufo.color = "@50";
         out.push_back(ufo);
         for (int dx : {64, -64}) {
             ObjectVisual spot = still("AREA8/IMAGEZ/SPOTLIGHT", o);

@@ -79,7 +79,7 @@ Aus dieser Zeit seit dem Laden rechnen (statisch gelesen):
 |---|---|---|
 | Selbstlaufende Brücke | ab `points` ms: umgeschaltet, solange `(Zeit - points) % (damage + health) < damage`; ohne `health` gilt `damage` (`FUN_00516820`, `FUN_00512aa0`) | 20 Level |
 | Falle | ab `points` ms: Fenster aus Animation + `AniPad` 500, Pause `damage`, ohne `damage` so lang wie das Fenster (`FUN_004fb8d0`, `FUN_004fc1e0`, `FUN_004fc2d0`) | 23 Level |
-| Rollkugel | Startverzögerung `points` | kein Level hat eine, nicht nachgebaut |
+| Rolling ball | `points` is its lifetime, not a start delay: it rolls at once and blows up where it is after `points` ms (constructor `0x004af810`, tick `FUN_004b0130`; rebuilt with card 3554) | no level and no Battlez map sets it |
 
 Die Scheinwerfer stehen während des Wartens (an den Aufnahmen aus Karte 3530 gesehen). Regenwolken und Flieger bewegen sich im Code je Bild, der Küchenschleim liest die Levelzeit nicht; sie bekommen keinen Vorlauf (aus dem Code geschlossen, nicht am Original gesehen; die Abwurfpause der Flieger beginnt erst mit dem ersten Abwurf, `FUN_004c5a20`). Das UFO ist nicht einzeln gelesen. Nebenbei berichtigt: Die Falle ruht `damage` + 500 ms, die Engine hatte 400 (aus Dizgruntled).
 
@@ -179,7 +179,14 @@ Das WWD nennt für fast jedes Objekt mit Spiellogik eine Stelle neben der Kachel
 | Teleporter (Wurmlöcher) | 6 | 253 | 73 |
 | FortressFlag (Gegenprobe) | 5 | 48 | 3087 auf der Mitte, bleibt also an der WWD-Stelle |
 
-7 der 55 Pickups wichen danach um 2 bis 17 Pixel mehr ab als vorher (T2, 02, 10, 17 zweimal, 23, 31). Ursache (Karte 3538): die Phase der Animation, nicht die Lage. Bei sechs davon (T2, 02, 17 zweimal, 23, 31) gibt es für jede der ersten sechs Aufnahmen einen Zeitpunkt der Engine, an dem der Ausschnitt von 36x36 Pixeln ohne einen abweichenden Pixel passt, für die erste 112 ms nach dem Levelstart. Beim siebten, dem Buchstaben A in 10, passen die ersten beiden Aufnahmen ohne abweichenden Pixel (1,6 und 3,2 s nach dem Start), spätere teils nicht (bis 593 Pixel, Grund offen). Der Vergleich zeichnet die Engine nach 48 ms und blendet nur aus, was sich zwischen den Aufnahmen des Originals ändert. Nichts an der Engine geändert. Außerhalb der sieben passen auch SECRETW in 01, SECRETP in 04, das Bigwheel in 10, die Handschuhe in 14 und die Keule in 04 nicht in jeder Aufnahme (nicht untersucht). Candy liegt ebenfalls frei. Für CheckpointTrigger, GruntCreationPoint, ToobSpikez und ObjectDropper zeigt kein Startbild ein Objekt; Dizgruntled setzt auch sie auf die Mitte, hier unverändert und ungeprüft.
+7 der 55 Pickups wichen danach um 2 bis 17 Pixel mehr ab als vorher (T2, 02, 10, 17 zweimal, 23, 31). Ursache (Karte 3538): die Phase der Animation, nicht die Lage. Bei sechs davon (T2, 02, 17 zweimal, 23, 31) gibt es für jede der ersten sechs Aufnahmen einen Zeitpunkt der Engine, an dem der Ausschnitt von 36x36 Pixeln ohne einen abweichenden Pixel passt, für die erste 112 ms nach dem Levelstart. Beim siebten, dem Buchstaben A in 10, passen die ersten beiden Aufnahmen ohne abweichenden Pixel (1,6 und 3,2 s nach dem Start), spätere teils nicht (bis 593 Pixel, Grund unten). Der Vergleich zeichnet die Engine nach 48 ms und blendet nur aus, was sich zwischen den Aufnahmen des Originals ändert. Nichts an der Engine geändert. Außerhalb der sieben passen auch SECRETW in 01, SECRETP in 04, das Bigwheel in 10, die Handschuhe in 14 und die Keule in 04 nicht in jeder Aufnahme (geklärt, siehe "Pickups that did not fit" unten). Candy liegt ebenfalls frei. Für CheckpointTrigger, GruntCreationPoint, ToobSpikez und ObjectDropper zeigt kein Startbild ein Objekt; Dizgruntled setzt auch sie auf die Mitte, hier unverändert und ungeprüft.
+
+### Pickups that did not fit (card 3554)
+
+Two causes, found by searching the best matching engine frame for each of the twelve recordings per pickup (36x36 pixels):
+
+- **The prompt "Click a mouse button ..." covers them.** It blinks at y 200 to 265 of the picture. Bigwheel and the letter A in 10, gauntlets in 14, club and SECRETP in 04 differ only by its yellow letters and their shadow. Not an error of the engine.
+- **Gold glitter over the WARP letters.** The engine drew `GLITTERGOLD` (from Dizgruntled), the original draws none: no recording of 01, 04 and 10 shows any, and the pickup constructor (`0x00495a30`) creates only green and red glitter. Removed. The remaining 13 to 80 pixels in 01, 04 and 10 were this glitter.
 
 ## Scheinwerfer (Karte 3530)
 
@@ -187,7 +194,9 @@ Gemessen an den Aufnahmen von 17 (Schwerpunkt des Lichts in 15 Bildern über 13 
 
 ## Mischfarbe der Scheinwerfer (Karte 3538)
 
-Das Original legt keine Farbe über den Grund, es hellt ihn auf (statisch gelesen): Zeichenmodus 7 (`FUN_0054a4e0`) nimmt je Pixel die Stufe `Farbindex des Lichtbilds / 16` und schlägt den Grund in einer Tabelle nach. Für `powerup` 0, also jeden Scheinwerfer der Kampagne und die zwei Lichter des UFOs (`FUN_004b4a80`), rechnet sie je Farbanteil `min((Anteil auf 4 Bit * 16 + 8) * (1 + 2 * 16 * Stufe / 255), 255)` (`FUN_0054f360`, Aufbau in `FUN_0049d9f0`). Geprüft an den Aufnahmen von 17: Unter beiden Lichtern sind alle 1492 Pixel nach der Rundung auf RGB565 gleich, mit der alten Überblendung (`#FF6666`, 60 %, aus Dizgruntled) lagen 6 bis 10 % innerhalb von 8 Stufen. Die Lichter liegen über allem (z 850000, Gruntz bei y + 100000). UFO-Lichter nicht aufgenommen.
+Das Original legt keine Farbe über den Grund, es hellt ihn auf (statisch gelesen): Zeichenmodus 7 (`FUN_0054a4e0`) nimmt je Pixel die Stufe `Farbindex des Lichtbilds / 16` und schlägt den Grund in einer Tabelle nach. Für `powerup` 0, also jeden Scheinwerfer der Kampagne und die zwei Lichter des UFOs (`FUN_004b4a80`), rechnet sie je Farbanteil `min((Anteil auf 4 Bit * 16 + 8) * (1 + 2 * 16 * Stufe / 255), 255)` (`FUN_0054f360`, Aufbau in `FUN_0049d9f0`). Geprüft an den Aufnahmen von 17: Unter beiden Lichtern sind alle 1492 Pixel nach der Rundung auf RGB565 gleich, mit der alten Überblendung (`#FF6666`, 60 %, aus Dizgruntled) lagen 6 bis 10 % innerhalb von 8 Stufen. Die Lichter liegen über allem (z 850000, Gruntz bei y + 100000).
+
+**UFO (card 3554).** The recordings of 31 show one with both lights. Laid over the empty ground of a later recording, each light matches in all 1492 pixels. The UFO itself is half transparent (draw mode 8, level 0x80, `FUN_004b4a80`): at 50 % and with 5 bit per channel no pixel is off by more than 8, at the former 60 % (Dizgruntled) about 60 % of them are. The engine blends with 8 bit per channel, which leaves 14 % of the UFO pixels slightly over that limit. Read from the code (`FUN_004b11f0`, `FUN_004b1ae0`): the lights start 64 pixels to the left and right, always turn counterclockwise and need 2 * `faceDir` ms per turn (3000 if 0). The recordings show the same direction.
 
 Dieselbe Funktion baut farbige Tabellen für andere `powerup`-Werte und eine dunkle, mit der die Regenwolke gezeichnet wird (seit dem 10.12.2026 nachgebaut, siehe Stand oben). Die farbigen kommen in der Kampagne nicht vor.
 

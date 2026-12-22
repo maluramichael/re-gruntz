@@ -1,5 +1,6 @@
 // Levelobjekte (progress/features.txt, Bereich Objects, Karte 3260). Regeln nach den Dizgruntled-Controllern, die
 // je Fall genannt sind.
+#include <cstdlib>
 #include <string>
 
 #include "check.h"
@@ -307,6 +308,43 @@ GRUNTZ_TEST_DATA(feature_rolling_ball) {
     const std::string kind = death_of(m, g, 6000, at);
     check(kind == "SQUASH" && at >= 2500 && at <= 2800,
           "Kugel rollt nach Osten und zerquetscht (" + kind + ", " + num(at) + " ms)");
+}
+
+// Card 3554: points > 0 is the ball's lifetime since loading (Gruntz.exe FUN_004b0130), not a start delay: it rolls at
+// once and blows up between two tiles. A grunt further down the track survives.
+GRUNTZ_TEST_DATA(feature_rolling_ball_lifetime) {
+    Mini m(game_dir, 16, 10);
+    m.grunt(12, 6);
+    WwdObject& b = m.add("RollingBall", 3, 6);
+    b.image_set = "LEVEL_ROLLINGBALL_EAST";
+    b.speed = 300;
+    b.points = 1050;  // three and a half tiles
+    m.start();
+    const int32_t g = m.game.grunt_at(TilePos{12, 6});
+    m.run(1000);
+    const auto rolling = m.game.rolling_balls();
+    check(rolling.size() == 1 && rolling[0].tile == (TilePos{6, 6}),
+          "rolls from the start (" + (rolling.empty() ? "gone" : num(rolling[0].tile.x)) + ")");
+    m.game.take_events();
+    m.run(100);
+    int32_t x = 0;
+    for (const GameEvent& e : m.game.take_events())
+        if (e.sound.find("ROLLINGBALLEXPLOSION") != std::string::npos) x = e.x;
+    check(m.game.rolling_balls().empty() && std::abs(x - (tile_center(6) + 16)) <= 1,
+          "blows up after 1050 ms between two tiles (x " + num(x) + ")");
+    m.run(4000);
+    check(m.info(g).alive, "the grunt down the track survives");
+    // The clock already runs on the loading screen.
+    Mini late(game_dir, 16, 10);
+    late.grunt(12, 6);
+    WwdObject& c = late.add("RollingBall", 3, 6);
+    c.image_set = "LEVEL_ROLLINGBALL_EAST";
+    c.points = 1050;
+    late.start(800);
+    late.run(200);
+    const bool before = !late.game.rolling_balls().empty();
+    late.run(100);
+    check(before && late.game.rolling_balls().empty(), "800 ms of loading screen count towards it");
 }
 
 // Objects | Object droppers (ObjectDropperController, PoopController): der Flieger zieht über die Karte; kommt er

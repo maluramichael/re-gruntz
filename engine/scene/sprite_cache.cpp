@@ -56,7 +56,7 @@ const Sprite* SpriteCache::image(const std::string& pid_path, const std::string&
     if (const RezEntry* e = data_.find(path)) {
         try {
             PidImage img = PidImage::decode(data_.data(*e));
-            // "@NN" am Ende: Deckkraft in Prozent (UFO 60, Dizgruntled opacity).
+            // "@NN" am Ende: Deckkraft in Prozent (UFO 50, Gruntz.exe FUN_004b4a80).
             std::string tint = color;
             int opacity = 100;
             const size_t at = tint.find('@');

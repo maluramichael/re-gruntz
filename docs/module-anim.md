@@ -106,7 +106,7 @@ Zuordnung nach Dizgruntled `logic/buildLogic.ts` und `views/*View.ts`:
 | BehindCandy, DoNothing | Standbild | Boden 10 |
 | TileTriggerSwitch auf Druckplatte (`SWITCH_CHECK*`) mit `smarts` | Symbol des verlangten Werkzeugs oder Spielzeugs: `STATUSBAR/TABZ/STATZTAB/SMALLICONZ`, Bild = Pickup-Nummer (`Gruntz.exe` `FUN_00512b80`, Spielhilfe "Pressure Platez") | Boden 10 |
 | EyeCandy, CheckpointTrigger, übrige | Standbild (wie Meilenstein 2) | sortiert |
-| InGameIcon | alle Bilder; Glitzern GLITTERRED (Powerup), GLITTERGREEN (Fluch), GLITTERGOLD (SECRET), Münze ohne | Boden 150 |
+| InGameIcon | alle Bilder; Glitzern GLITTERRED (Powerup), GLITTERGREEN (Fluch), Münze und WARP-Buchstaben ohne | Boden 150 |
 | ExitTrigger | Fort mit allen Bildern, darüber `GRUNTZ/ANIZ/WARLORDZ/<TEAM>/IDLE1` (Team aus smarts, Team 0 in ORANGE), beides auf der Kachelmitte (am Original gemessen, [original-vergleich.md](original-vergleich.md)) | sortiert |
 | FortressFlag | alle Bilder, Team 0 in ORANGE | sortiert |
 | GruntCreationPoint | alle Bilder, Team (points) 0 in ORANGE | Boden 50 |
@@ -139,7 +139,7 @@ InGameIcon (mit Glitzern), InGameText, GruntPuddle, Teleporter und ExitTrigger z
 
 ## Offene Punkte
 
-- Erledigt (Karte 3266): Lichtbilder der Levelobjekte in den Farben aus Dizgruntled, Deckkraft aus dem Farbindex: Wurmloch (`Teleporter`, `GAME/IMAGEZ/WORMHOLE` mit `TELEPORTER.ANI`, blau `#0088FF` bei smarts 1, sonst grün `#00FF00`, Boden 80), Scheinwerfer (`AREA5/IMAGEZ/SPOTLIGHT`, seit Karte 3538 aufhellend wie in der Exe, Farbwert `brighten`), Regenwolke (`AREA7/IMAGEZ/RAINCLOUD`, abdunkelnd wie in der Exe, Farbwert `darken`), UFO zu 60 % deckend mit zwei Scheinwerfern (`brighten`) 64 Pixel links und rechts. Farbe und Deckkraft gehen als `#RRGGBB@NN` an `SpriteCache::image`. Test `anim_light_objects_all_levels` (83 Wurmlöcher, 8 Scheinwerfer, 32 Regenwolken, 102 UFO-Bilder). Scheinwerfer, Wolke und UFO bewegt die Spiellogik ([module-game.md](module-game.md)).
+- Erledigt (Karte 3266): Lichtbilder der Levelobjekte in den Farben aus Dizgruntled, Deckkraft aus dem Farbindex: Wurmloch (`Teleporter`, `GAME/IMAGEZ/WORMHOLE` mit `TELEPORTER.ANI`, blau `#0088FF` bei smarts 1, sonst grün `#00FF00`, Boden 80), Scheinwerfer (`AREA5/IMAGEZ/SPOTLIGHT`, seit Karte 3538 aufhellend wie in der Exe, Farbwert `brighten`), Regenwolke (`AREA7/IMAGEZ/RAINCLOUD`, abdunkelnd wie in der Exe, Farbwert `darken`), UFO zu 50 % deckend (`FUN_004b4a80`, Karte 3554) mit zwei Scheinwerfern (`brighten`) 64 Pixel links und rechts. Farbe und Deckkraft gehen als `#RRGGBB@NN` an `SpriteCache::image`. Test `anim_light_objects_all_levels` (83 Wurmlöcher, 8 Scheinwerfer, 32 Regenwolken, 102 UFO-Bilder). Scheinwerfer, Wolke und UFO bewegt die Spiellogik ([module-game.md](module-game.md)).
 - Pfützen ohne Durchsichtigkeit (Dizgruntled: 0,5 bei Schatten).
 - BOMBGRUNT/ATTACK.ANI nutzt die Bilder 1 bis 5, einen ATTACK-Ordner gibt es nicht; genommen wird ITEM (13 Bilder, vermutet). SPRINGGRUNT hat keinen ITEM-Ordner (nur ATTACK, IDLE, STRUCK, WALK), ITEM.ANI zeigt Bilder 1 bis 9; Dizgruntled springt mit der Laufanimation, hier ebenso, ITEM fällt auf den Leerlauf zurück. USE-ITEM gibt es nur bei SHOVELGRUNT.
 - FLYUP.ANI zeigt Bilder 1 bis 21 (am Ende 20 21 20), der Ordner `GRUNTZ/IMAGEZ/DEATHZ/FLYUP` hat 16. Woher 17 bis 21 kommen, ist offen (gemessen 06.12.2026).

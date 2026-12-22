@@ -372,7 +372,7 @@ GRUNTZ_TEST_DATA(anim_fort_grunt_in_front) {
 
 // Display | Light images (Karte 3266): Wurmloch, Scheinwerfer, Regenwolke und die UFO-Scheinwerfer sind Lichtbilder
 // ohne Palette, gezeichnet in der Farbe aus Dizgruntled (WormholeView, SpotLightView, RainCloudView, UFOView) mit
-// Deckkraft aus dem Farbindex; das UFO selbst ist zu 60 % deckend. Geprüft in allen Leveln: jedes Bild löst auf und
+// Deckkraft aus dem Farbindex; das UFO selbst ist zu 50 % deckend. Geprüft in allen Leveln: jedes Bild löst auf und
 // trägt eine Deckkraft je Pixel, die Wurmlochfarbe folgt smarts.
 GRUNTZ_TEST_DATA(anim_light_objects_all_levels) {
     const GameData data(game_dir);
@@ -405,6 +405,35 @@ GRUNTZ_TEST_DATA(anim_light_objects_all_levels) {
     check(found["Teleporter"] > 0 && found["SpotLight"] > 0 && found["RainCloud"] > 0 && found["UFO"] > 0,
           "alle vier Arten kommen in den Leveln vor");
     check(bad == 0, "Lichtbilder lösen auf, mit Deckkraft je Pixel (" + n(bad) + " falsch:" + bad_list + ")");
+}
+
+// Card 3554: glitter over pickups as in Gruntz.exe: powerups red, curses green, the WARP letters none. The UFO is half
+// transparent.
+GRUNTZ_TEST_DATA(anim_pickup_glitter_like_original) {
+    const GameData data(game_dir);
+    size_t letters = 0, glittering = 0, powerups = 0, red = 0, ufos = 0, half = 0;
+    for (const RezEntry& e : data.rez().entries()) {
+        if (!has_suffix(e.name, ".WWD")) continue;
+        const WwdLevel w = load_level(data, e.path);
+        for (const WwdObject& o : w.main_plane().objects) {
+            const std::vector<ObjectVisual> v = describe_object(w, o);
+            if (o.logic == "UFO") {
+                ++ufos;
+                half += !v.empty() && v.front().color == "@50";
+            }
+            if (o.logic != "InGameIcon") continue;
+            if (o.image_set.find("INGAMEICONZ_SECRET") != std::string::npos) {
+                ++letters;
+                glittering += v.size() != 1;
+            } else if (o.image_set.find("POWERUPZ_DEATHTOUCH") != std::string::npos) {
+                ++powerups;
+                red += v.size() == 2 && v[1].images == "GAME/IMAGEZ/GLITTERRED";
+            }
+        }
+    }
+    check(letters > 0 && glittering == 0, "WARP letters without glitter (" + n(glittering) + " of " + n(letters) + ")");
+    check(powerups > 0 && red == powerups, "Death Touch glitters red (" + n(red) + " of " + n(powerups) + ")");
+    check(ufos > 0 && half == ufos, "UFOs half transparent (" + n(half) + " of " + n(ufos) + ")");
 }
 
 // Druckplatten mit Gegenstand zeigen dessen Symbol (Level 2: oben Schaufel = 13, unten Warpstein = 20).

@@ -551,6 +551,7 @@ struct Game::Impl {
         int dx = 1, dy = 0;
         int rate = 1000;
         uint32_t start = 0;
+        uint32_t life = 0;  // blows up this many ms after loading (0 = never)
         bool dead = false;
         std::string dir;
     };
@@ -2589,12 +2590,29 @@ struct Game::Impl {
         sound(area_dir() + "/SOUNDZ/ROLLINGBALL", tile_center(b.at.x), tile_center(b.at.y));
         schedule(uint32_t(b.rate), Task{TaskKind::BallMove, int32_t(i), 0, {}, 0});
     }
+    void ball_position(const BallObj& b, double& x, double& y) const {
+        const double f = std::min(1.0, double(now - b.start) / b.rate);
+        x = tile_center(b.at.x) + b.dx * kTileSize * f;
+        y = tile_center(b.at.y) + b.dy * kTileSize * f;
+    }
+    // End of the ball's lifetime: it blows up where it is, also between two tiles (Gruntz.exe FUN_004b0130).
+    void ball_explode(size_t i) {
+        BallObj& b = balls[i];
+        if (b.dead) return;
+        b.dead = true;
+        double x = 0, y = 0;
+        ball_position(b, x, y);
+        sound(area_dir() + "/SOUNDZ/ROLLINGBALLEXPLOSION", int32_t(std::lround(x)), int32_t(std::lround(y)));
+        ball_visual(b, area_dir() + "/ANIZ/ROLLINGBALLEXPLOSION.ANI", area_dir() + "/IMAGEZ/ROLLINGBALL/EXPLOSION");
+        move_visual(b.visual, x, y);
+        schedule(1000, Task{TaskKind::BallGone, int32_t(i), 0, {}, 0});
+    }
     void ball_tick(size_t i) {
         const BallObj& b = balls[i];
         if (b.dead) return;
         schedule(100, Task{TaskKind::BallTick, int32_t(i), 0, {}, 0});  // SQUASH_TICK
-        const double f = std::min(1.0, double(now - b.start) / b.rate);
-        const double x = tile_center(b.at.x) + b.dx * kTileSize * f, y = tile_center(b.at.y) + b.dy * kTileSize * f;
+        double x = 0, y = 0;
+        ball_position(b, x, y);
         move_visual(b.visual, x, y);
         for (Grunt& g : grunts) {
             if (!g.alive() || chebyshev(g.occupied(), b.at) > 1) continue;
@@ -3796,16 +3814,9 @@ struct Game::Impl {
             case TaskKind::BallGone:
                 remove_visual(balls[size_t(t.owner)].visual);
                 return;
-            case TaskKind::BallExplode: {
-                BallObj& b = balls[size_t(t.owner)];
-                if (b.dead) return;
-                b.dead = true;
-                sound(area_dir() + "/SOUNDZ/ROLLINGBALLEXPLOSION", tile_center(b.at.x), tile_center(b.at.y));
-                ball_visual(b, area_dir() + "/ANIZ/ROLLINGBALLEXPLOSION.ANI",
-                            area_dir() + "/IMAGEZ/ROLLINGBALL/EXPLOSION");
-                schedule(1000, Task{TaskKind::BallGone, t.owner, 0, {}, 0});
+            case TaskKind::BallExplode:
+                ball_explode(size_t(t.owner));
                 return;
-            }
             case TaskKind::Resurrect:
                 spawn_resurrected(t.owner, t.pos);
                 return;
@@ -4281,6 +4292,7 @@ struct Game::Impl {
                     b.dir = dir.empty() ? "EAST" : dir;
                     b.rate = o.speed > 0 ? o.speed : 1000;
                     if (easy && o.smarts != 1) b.rate += 1000;
+                    b.life = uint32_t((std::max)(0, o.points));
                     balls.push_back(b);
                 } else {
                     DropperObj d;
@@ -4496,6 +4508,9 @@ struct Game::Impl {
             if (TileRules::arrow_direction(tile_at(b.at), f)) facing_delta(f, b.dx, b.dy);
             b.next = TilePos{b.at.x + b.dx, b.at.y + b.dy};
             if (ball_check_tile(i, b.at)) continue;
+            // points: lifetime in ms since loading, not a start delay (RollingBall 0x004af810, FUN_004b0130).
+            if (b.life > 0)
+                schedule(b.life > lead ? b.life - lead : 0, Task{TaskKind::BallExplode, int32_t(i), 0, {}, 0});
             ball_tick(i);
             schedule(uint32_t(b.rate), Task{TaskKind::BallMove, int32_t(i), 0, {}, 0});
         }
@@ -4511,7 +4526,7 @@ struct Game::Impl {
             const std::string& images = plane.objects[size_t(m.wwd_index)].image_set;
             if (m.ufo) {
                 replace_visual(m.wwd_index, m.visual, x, y, level.resolve_image_set(images),
-                               area_dir() + "/ANIZ/UFO.ANI", "@60", 2);
+                               area_dir() + "/ANIZ/UFO.ANI", "@50", 2);
                 for (int32_t& l : m.light) {
                     int none = -1;
                     replace_visual(none, l, x, y, "AREA8/IMAGEZ/SPOTLIGHT", "", "brighten", 2);
