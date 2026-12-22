@@ -174,7 +174,7 @@ private:
         FD_ZERO(&failed);
         FD_SET(socket_, &write);
         FD_SET(socket_, &failed);
-        const timeval now = {0, 0};
+        timeval now = {0, 0};
         const int n = select(nfds_of(socket_), nullptr, &write, &failed, &now);
         if (n == SOCKET_ERROR || FD_ISSET(socket_, &failed)) {
             drop();
