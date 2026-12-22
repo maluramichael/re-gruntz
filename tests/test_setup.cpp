@@ -54,9 +54,13 @@ int run_beside(const char* name, const std::string& args) {
     PROCESS_INFORMATION pi = {};
     if (!CreateProcessA(exe.c_str(), &line[0], nullptr, nullptr, FALSE, CREATE_NO_WINDOW, nullptr, nullptr, &si, &pi))
         return -1;
-    WaitForSingleObject(pi.hProcess, 30000);
+    const DWORD started = GetTickCount();
+    // tools/check.ps1 runs the tests at BelowNormal priority: on a saturated machine a child that needs 1 s when idle
+    // gets no CPU for well over 30 s (KOM-5623). A child still running after 5 min hangs; end it, do not orphan it.
+    if (WaitForSingleObject(pi.hProcess, 300000) != WAIT_OBJECT_0) TerminateProcess(pi.hProcess, STILL_ACTIVE);
     DWORD code = 0;
     GetExitCodeProcess(pi.hProcess, &code);
+    std::printf("     %s %s: exit %lu after %lu ms\n", name, args.c_str(), code, GetTickCount() - started);
     CloseHandle(pi.hThread);
     CloseHandle(pi.hProcess);
     return int(code);
