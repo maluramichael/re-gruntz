@@ -247,7 +247,8 @@ private:
     void draw_minimap(Surface& target);
     void draw_action_box(Surface& target);
     bool action_box_click(int x, int y);  // true: Klick verbraucht
-    void play_at(const std::string& path, int x, int y, float gain = 1.0f);
+    // late_ms: the sound was due that long ago, its minimum interval counts from there.
+    void play_at(const std::string& path, int x, int y, uint32_t late_ms = 0);
     const AniInfo& ani_info(const std::string& path);
     uint32_t random();
 
@@ -354,8 +355,8 @@ private:
         std::string ani;
         int frame = -1, pass = 0;
     };
-    std::map<int, SeenFrame> object_frames_;         // Objekt -> ANI und zuletzt gesehenes Bild
-    std::map<std::string, uint32_t> sound_started_;  // sounds with a minimum interval -> level time of the last start
+    std::map<int, SeenFrame> object_frames_;        // Objekt -> ANI und zuletzt gesehenes Bild
+    std::map<std::string, int64_t> sound_started_;  // sounds with a minimum interval -> level time of the last start
 };
 
 }  // namespace gruntz

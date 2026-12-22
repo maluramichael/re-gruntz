@@ -4549,7 +4549,8 @@ struct Game::Impl {
         for (size_t i = 0; i < droppers.size(); ++i) {
             DropperObj& d = droppers[i];
             replace_visual(d.wwd_index, d.visual, int32_t(d.x0), int32_t(d.y0),
-                           area_dir() + "/IMAGEZ/OBJECTDROPPER/" + d.dir, "", "@50", 2);
+                           area_dir() + "/IMAGEZ/OBJECTDROPPER/" + d.dir, area_dir() + "/ANIZ/OBJECTDROPPER.ANI", "@50",
+                           2);
             dropper_tick(i);
         }
         for (size_t i = 0; i < movers.size(); ++i) {

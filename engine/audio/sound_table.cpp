@@ -85,6 +85,46 @@ const VoiceSet kVoices[] = {
 };
 static_assert(sizeof(kVoices) / sizeof(kVoices[0]) == size_t(Voice::Count), "Stimmtabelle passt nicht zu Voice");
 
+// Gruntz.exe SetSoundIntervals 0x004dc090, checked at every start in 0x0041f950. LEVEL is the folder of the area.
+// DEATHZUNFREEZE1A stands there twice, probably meant as 1A and 2A; 2A has no limit in the original.
+struct SoundInterval {
+    const char* name;
+    uint32_t ms;
+};
+constexpr SoundInterval kSoundIntervals[] = {
+    {"GAME/SOUNDZ/PYRAMIDMOVE", 100},
+    {"GAME/SOUNDZ/TELEPORTEROPEN", 1000},
+    {"GAME/SOUNDZ/TELEPORTERCLOSE", 1000},
+    {"GAME/SOUNDZ/TELEPORTERALL", 4000},
+    {"GAME/SOUNDZ/BRICKBREAK", 100},
+    {"GAME/SOUNDZ/EXPLOSION1", 100},
+    {"LEVEL/SOUNDZ/DEATHBRIDGEMOVE", 100},
+    {"LEVEL/SOUNDZ/WATERBRIDGEMOVE", 100},
+    {"LEVEL/SOUNDZ/ROCKBREAK", 100},
+    {"LEVEL/SOUNDZ/LAVAGEYSER", 100},
+    {"LEVEL/SOUNDZ/TRAPDOORCLOSE", 100},
+    {"LEVEL/SOUNDZ/TRAPDOOROPEN", 100},
+    {"LEVEL/SOUNDZ/CANDLEIGNITE", 100},
+    {"LEVEL/SOUNDZ/CANDLEUP", 100},
+    {"LEVEL/SOUNDZ/CANDLEDOWN", 100},
+    {"LEVEL/SOUNDZ/GOLFBALLAIR2", 250},
+    {"LEVEL/SOUNDZ/GOLFBALLHOLE", 250},
+    {"LEVEL/SOUNDZ/GOLFBALLSINK", 250},
+    {"LEVEL/SOUNDZ/OUTLETHAZARD", 100},
+    {"LEVEL/SOUNDZ/CLOUDHAZARDMOVE", 10000},
+    {"LEVEL/SOUNDZ/CLOUDHAZARDKILL", 3000},
+    {"LEVEL/SOUNDZ/PLANEHAZARDFLY", 5000},
+    {"GRUNTZ/SOUNDZ/DEATHZ/DEATHZFREEZE1A", 100},
+    {"GRUNTZ/SOUNDZ/DEATHZ/DEATHZFREEZE2A", 100},
+    {"GRUNTZ/SOUNDZ/DEATHZ/DEATHZUNFREEZE1A", 100},
+    {"GRUNTZ/SOUNDZ/DEATHZ/RESSURECT", 100},
+    {"GRUNTZ/SOUNDZ/DEATHZ/DEATHZSQUASH1A", 100},
+    {"GRUNTZ/SOUNDZ/DEATHZ/DEATHZELECTROCUTE1A", 1000},
+    {"GRUNTZ/SOUNDZ/NERFGUNGRUNT/NERFGUNZGRUNTP1AS1", 1000},
+    {"GRUNTZ/SOUNDZ/GUNHATGRUNT/GUNHATGRUNTP1AS1", 1000},
+    {"GRUNTZ/SOUNDZ/WELDERGRUNT/WELDERZGRUNTP1AS1", 1000},
+};
+
 }  // namespace
 
 LevelMusic level_music(int area, int level) {
@@ -199,8 +239,12 @@ std::vector<std::string> animation_event_sounds(const std::string& event, int ar
 }
 
 uint32_t sound_min_interval_ms(const std::string& path) {
-    if (path == "AREA7/SOUNDZ/CLOUDHAZARDMOVE.WAV") return 10000;
-    if (path == "AREA7/SOUNDZ/CLOUDHAZARDKILL.WAV") return 3000;
+    const size_t slash = path.find('/'), dot = path.rfind('.');
+    if (slash == std::string::npos) return 0;
+    const std::string folder = starts_with(path, "AREA") ? "LEVEL" : path.substr(0, slash);
+    const std::string name = folder + path.substr(slash, dot == std::string::npos ? dot : dot - slash);
+    for (const SoundInterval& s : kSoundIntervals)
+        if (name == s.name) return s.ms;
     return 0;
 }
 

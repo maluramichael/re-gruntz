@@ -50,6 +50,8 @@ std::string last_component(const std::string& path) {
     const size_t slash = path.find_last_of('/');
     return slash == std::string::npos ? path : path.substr(slash + 1);
 }
+
+constexpr int kPassStartMs = 100;  // longer than one step of the game, shorter than any pass with a sound
 }  // namespace
 
 void sound_position(int x, int y, int cam_x, int cam_y, int view_w, int view_h, float& volume, float& pan) {
@@ -1017,7 +1019,7 @@ void LevelPlay::apply_changes() {
     }
 }
 
-void LevelPlay::play_at(const std::string& path, int x, int y, float gain) {
+void LevelPlay::play_at(const std::string& path, int x, int y, uint32_t late_ms) {
     if (!sink_ || path.empty()) return;
     // Derselbe Ton nur einmal je Bild: die Logik meldet z. B. GAUNTLETZGRUNT/USEGAUNTLETSWING selbst, und ITEM.ANI
     // trägt ihn im ersten Bild als Ereignis (belegt im Log); beides käme im selben Schritt.
@@ -1026,14 +1028,13 @@ void LevelPlay::play_at(const std::string& path, int x, int y, float gain) {
     if (!frame_sounds_.insert(key).second) return;
     float volume = 0, pan = 0;
     sound_position(x, y, screen_left(), cam_y(), view_w_, view_h_, volume, pan);
-    volume *= gain;
     if (volume < 0.01f) return;
     if (const uint32_t pause = sound_min_interval_ms(key)) {
-        // A jump back in time (checkpoint) opens the gate again.
-        const uint32_t now = game_.time_ms();
+        const int64_t due = int64_t(game_.time_ms()) - late_ms;
         const auto last = sound_started_.find(key);
-        if (last != sound_started_.end() && now >= last->second && now - last->second < pause) return;
-        sound_started_[key] = now;
+        // A jump back in time (checkpoint) opens the gate again; late_ms alone can only go back by kPassStartMs.
+        if (last != sound_started_.end() && due + kPassStartMs >= last->second && due - last->second < pause) return;
+        sound_started_[key] = due;
     }
     sink_->play(path, volume, pan, false);
 }
@@ -1160,10 +1161,6 @@ void LevelPlay::grunt_animation_sounds() {
     }
 }
 
-namespace {
-constexpr int kPassStartMs = 100;  // longer than one step of the game, shorter than any pass with a sound
-}
-
 void LevelPlay::object_animation_sounds() {
     // Wie bei den Grunts: Ereignis im Bild der ANI eines Levelobjekts oder Effekts (Fackeln, Fallen, Felsbruch ...)
     // spielt seinen Ton; nur für Objekte im Bild und eine Kachel darum (play_at dämpft nach Abstand).
@@ -1193,7 +1190,10 @@ void LevelPlay::object_animation_sounds() {
         ++object_sounds_;
         if (logged_events_.insert(o.ani + "|" + event).second)
             log_line("ANI-Ereignis %s Bild %d: %s", o.ani.c_str(), frame, event.c_str());
-        play_at(sounds[random() % sounds.size()], o.x, o.y);
+        // Counted from the start of the pass: PLANEHAZARDFLY has a pass and an interval of 5 s, so the uneven length of
+        // the frames would drop every other start.
+        const int late = info.timing.size() == 1 && o.mode == PlayMode::Loop ? o.local_ms % total : 0;
+        play_at(sounds[random() % sounds.size()], o.x, o.y, uint32_t(late));
     }
 }
 

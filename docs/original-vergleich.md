@@ -241,6 +241,17 @@ Not taken over: the volume. The original plays both sounds at full volume in vie
 
 Tests: `feature_cloud_flash`, `feature_cloud_flash_ends_with_wait`, `feature_cloud_move_sound_and_flash`.
 
+## Sound of plane and bird, minimum intervals (card 5911)
+
+Read from the code and the game data, not tested on the running original.
+
+- **Droppers use their ANI:** the constructor (0x004c5b37) gives the object `LEVEL_OBJECTDROPPER` as animation, `ObjectDropper::Update` (0x004c6310) advances it every frame. `AREA4/ANIZ/OBJECTDROPPER.ANI` is one picture of 5000 ms with `LEVEL_PLANEHAZARDFLY`, the one of area 3 one picture of 3000 ms with `LEVEL_BIRDHAZARDFLY1` to `3` and three times `LEVEL_SOUND`.
+- **Which one plays:** 0x0055c640 starts the sound of a picture only while the object is in view (flag 0x2000000, set at 0x004c5b73). Of several names it takes a random one. `AREA3/SOUNDZ/SOUND.WAV` is an empty sound, so the bird calls in half of its passes.
+- **Minimum intervals:** `SetSoundIntervals` (0x004dc090) holds 31 sounds, from 100 ms (`PYRAMIDMOVE`, bridges, traps) over 1000 ms (`TELEPORTEROPEN`) to 10 s (`CLOUDHAZARDMOVE`). They are all in `kSoundIntervals`. `DEATHZUNFREEZE1A` stands there twice and `DEATHZUNFREEZE2A` never, taken over as it is.
+- **Start of the pass:** for the plane, pass and interval are both 5000 ms. The original starts the next pass only when the old one is over, so the interval has always passed. The engine reads the pass from the level time and therefore counts the interval from the start of the pass, otherwise the uneven length of the frames would drop starts at random.
+
+Tests: `feature_dropper_sound`, `audio_sound_intervals`.
+
 ## Die Ebene "Back" (Karte 3527)
 
 Level mit einer zweiten Ebene namens "Back": 13 bis 20 (Gebiete 4 und 5), 29 bis 32 (Gebiet 8) und die Battlez-Karten Casino Conflictz, Flying Fiascoz und Star Warz. Die WWD-Felder nennen 100 % Kamerabewegung; die Exe überschreibt das (`FUN_004ebea0`, statisch gelesen, die Ebene sucht sie unter dem Namen `BACK`). Nachbau in `engine/scene/back_scroll.h`.

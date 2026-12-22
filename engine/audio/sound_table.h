@@ -137,7 +137,7 @@ float ambient_volume(int damage);
 std::vector<std::string> animation_event_sounds(const std::string& event, int area);
 
 // Shortest time between two starts of the same sound, 0 without a limit. path is an archive path with .WAV.
-// Gruntz.exe FUN_004dc090 sets it for about 30 sounds; so far only those of the rain cloud are here.
+// The table of Gruntz.exe (SetSoundIntervals 0x004dc090).
 uint32_t sound_min_interval_ms(const std::string& path);
 
 }  // namespace gruntz
