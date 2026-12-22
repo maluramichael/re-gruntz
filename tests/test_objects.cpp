@@ -1,7 +1,11 @@
 // Levelobjekte (progress/features.txt, Bereich Objects, Karte 3260). Regeln nach den Dizgruntled-Controllern, die
 // je Fall genannt sind.
+#include <cmath>
 #include <cstdlib>
+#include <map>
 #include <string>
+#include <utility>
+#include <vector>
 
 #include "check.h"
 #include "flow/session.h"
@@ -115,7 +119,7 @@ GRUNTZ_TEST_DATA(feature_static_hazard) {
 }
 
 // Objects | Spotlights (SpotLightController): kreist mit Radius smarts Kacheln, Umlauf 2 * damage ms; wer im Licht
-// steht, stirbt mit KAROKE, danach steht das Licht 13650 ms.
+// steht, stirbt mit KAROKE, danach steht das Licht 13650 ms auf ihm.
 GRUNTZ_TEST_DATA(feature_spotlight) {
     Mini m(game_dir, 16, 12);
     m.grunt(2, 2);
@@ -208,7 +212,7 @@ GRUNTZ_TEST_DATA(feature_rain_cloud) {
     check(foe != 0 && death_of(n, foe, 12000, at).empty(), "Computer-Grunt auf dem Weg der Wolke: kein Blitz");
 }
 
-// Objects | UFOs (UFOController): zwei Lichter 64 Pixel links und rechts, wer bis 20 Pixel im Licht steht, schmilzt
+// Objects | UFOs (UFOController): zwei Lichter 64 Pixel links und rechts, wer im Licht steht, schmilzt
 // (MELT) und hinterlässt eine Pfütze.
 GRUNTZ_TEST_DATA(feature_ufo) {
     Mini m(game_dir, 16, 12);
@@ -223,6 +227,161 @@ GRUNTZ_TEST_DATA(feature_ufo) {
     bool puddle = false;
     for (const TilePos& p : m.game.puddles()) puddle |= p == (TilePos{9, 6});
     check(puddle, "Pfütze bleibt");
+}
+
+// Card 5731: spot lights and UFO lights share the hit rule of the original (Gruntz.exe SpotLight::Update 0x004b1ae0,
+// FindHitGrunt 0x00475b30): 14 pixels per axis, single player only team 0, nobody invulnerable.
+namespace {
+// Follows the pictures of the lights: every place they were put, newest last.
+struct LightTrace {
+    std::map<int32_t, std::vector<std::pair<int32_t, int32_t>>> at;
+    void read(Game& game) {
+        for (const ObjectChange& c : game.take_object_changes()) {
+            const bool light =
+                c.kind == ObjectChange::Kind::Added && c.image_set.find("SPOTLIGHT") != std::string::npos;
+            if (light || (c.kind == ObjectChange::Kind::Moved && at.count(c.item_id)))
+                at[c.item_id].push_back({c.x, c.y});
+        }
+    }
+    // Is any light right now at the centre of the tile?
+    bool on(TilePos p) const {
+        for (const auto& l : at)
+            if (l.second.back() == std::make_pair(tile_center(p.x), tile_center(p.y))) return true;
+        return false;
+    }
+};
+// Spot light: centre (7,6), radius 2 tiles, 4 s per turn. UFO: stands at (7,6), its lights turn on the same circle.
+enum class Light { Spot, Ufo };
+void add_light(Mini& m, Light kind) {
+    const bool ufo = kind == Light::Ufo;
+    WwdObject& o = m.add(ufo ? "UFO" : "SpotLight", 7, 6);
+    if (ufo) {
+        o.image_set = "LEVEL_UFO";
+        o.face_dir = 2000;
+    } else {
+        o.smarts = 2;
+        o.damage = 2000;
+    }
+}
+}  // namespace
+
+// Objects | Spotlights: the area is a square, not a circle. (8,7) lies 13 pixels per axis (19 in a straight line)
+// inside the circle of the light, (9,8) lies 19 per axis outside.
+GRUNTZ_TEST_DATA(feature_spotlight_square_hit) {
+    for (const bool inside : {true, false}) {
+        Mini m(game_dir, 16, 12);
+        m.grunt(2, 2);
+        add_light(m, Light::Spot);
+        m.start();
+        const int32_t g = m.ready(2, 2);
+        m.game.place_grunt(g, inside ? TilePos{8, 7} : TilePos{9, 8});
+        long long at = 0;
+        const std::string kind = death_of(m, g, 9000, at);
+        check(kind == (inside ? "KAROKE" : ""), std::string(inside ? "13" : "19") + " pixels per axis: '" + kind + "'");
+    }
+}
+
+// Objects | UFOs: the same square. The UFO flies one row down over 16 columns without turning its lights, so a light
+// passes (12,6) 12 pixels below its centre and (14,6) 16 pixels below, which the old circle of 20 still hit.
+GRUNTZ_TEST_DATA(feature_ufo_square_hit) {
+    for (const bool inside : {true, false}) {
+        Mini m(game_dir, 26, 12);
+        m.grunt(2, 2);
+        WwdObject& o = m.add("UFO", 4, 6);
+        o.image_set = "LEVEL_UFO";
+        o.move_rect.left = 20;
+        o.move_rect.top = 7;
+        o.speed = 500;
+        o.face_dir = 100000000;
+        m.start();
+        const int32_t g = m.ready(2, 2);
+        m.game.place_grunt(g, TilePos{inside ? 12 : 14, 6});
+        long long at = 0;
+        const std::string kind = death_of(m, g, 17000, at);  // a whole way there and back
+        check(kind == (inside ? "MELT" : ""), std::string(inside ? "12" : "16") + " pixels: '" + kind + "'");
+    }
+}
+
+// Objects | Spotlights, UFOs: in single player the lights pass over computer gruntz, and nobody invulnerable is hit.
+GRUNTZ_TEST_DATA(feature_lights_spare_foes_and_invulnerable) {
+    for (const Light light : {Light::Spot, Light::Ufo}) {
+        const std::string what = light == Light::Ufo ? "UFO" : "spot light";
+        long long at = 0;
+        Mini m(game_dir, 16, 12);
+        m.grunt(2, 2);
+        m.grunt(7, 8, "", 1);
+        add_light(m, light);
+        m.start();
+        const int32_t foe = m.game.grunt_at(TilePos{7, 8});
+        check(foe != 0 && death_of(m, foe, 9000, at).empty() && m.info(foe).tile == (TilePos{7, 8}),
+              what + ": computer grunt under the light lives");
+
+        Mini n(game_dir, 16, 12);
+        n.grunt(2, 2);
+        n.icon(3, 2, "GAME_INGAMEICONZ_POWERUPZ_INVULNERABILITY");
+        add_light(n, light);
+        n.start();
+        const int32_t g = n.ready(2, 2);
+        n.walk(g, 3, 2);
+        check(n.info(g).powerup == "INVULNERABILITY", "invulnerable");
+        n.game.place_grunt(g, TilePos{7, 8});
+        check(death_of(n, g, 9000, at).empty(), what + ": invulnerable grunt lives");
+        check(!death_of(n, g, 20000, at).empty(), what + ": and dies once it has worn off");
+    }
+}
+
+// Objects | Spotlights: after a hit the light jumps onto the grunt, stays until it has sung to the end and goes on from
+// where it left its circle.
+GRUNTZ_TEST_DATA(feature_spotlight_stays_on_grunt) {
+    Mini m(game_dir, 16, 12);
+    m.grunt(2, 2);
+    add_light(m, Light::Spot);
+    m.start();
+    const int32_t g = m.ready(2, 2);
+    LightTrace lights;
+    const TilePos p{8, 7};  // next to the circle, the light only gets here by jumping
+    m.game.place_grunt(g, p);
+    long long at = 0;
+    check(death_of(m, g, 9000, at) == "KAROKE", "hit");
+    lights.read(m.game);
+    check(lights.on(p), "the light is on the grunt");
+    m.run(13500);
+    lights.read(m.game);
+    check(lights.on(p), "still there after 13500 ms");
+    m.run(300);
+    lights.read(m.game);
+    const auto& t = lights.at.begin()->second.back();
+    const int dx = t.first - tile_center(7), dy = t.second - tile_center(6);
+    check(!lights.on(p) && std::abs(std::hypot(dx, dy) - 64) < 2 && std::abs(dx - 45) < 24 && std::abs(dy - 45) < 24,
+          "then on its circle again near the place it left (" + num(dx) + "," + num(dy) + ")");
+}
+
+// Objects | UFOs: the light jumps onto the grunt as well, but a melting grunt is gone at once, so it is back on its way
+// with the next tick and has not lost any time.
+GRUNTZ_TEST_DATA(feature_ufo_light_moves_on) {
+    Mini m(game_dir, 16, 12), free(game_dir, 16, 12);
+    LightTrace lights, undisturbed;
+    const TilePos p{8, 8};
+    for (Mini* k : {&m, &free}) {
+        k->grunt(2, 2);
+        add_light(*k, Light::Ufo);
+        k->start();
+    }
+    const int32_t g = m.ready(2, 2);
+    free.ready(2, 2);
+    m.game.place_grunt(g, p);
+    long long at = 0;
+    check(death_of(m, g, 9000, at) == "MELT", "hit");
+    lights.read(m.game);
+    check(lights.on(p), "the light is on the grunt");
+    free.run(uint32_t(at));
+    m.run(100);
+    free.run(100);
+    lights.read(m.game);
+    undisturbed.read(free.game);
+    bool same = lights.at.size() == 2 && undisturbed.at.size() == 2;
+    for (const auto& l : lights.at) same = same && undisturbed.at[l.first].back() == l.second.back();
+    check(same && !lights.on(p), "100 ms later both lights are where they would be without the hit");
 }
 
 // Objects | Voice triggers (VoiceController): betritt ein eigener Grunt eine Kachel im Rechteck um den Auslöser,

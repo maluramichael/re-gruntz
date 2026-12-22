@@ -200,6 +200,18 @@ Das Original legt keine Farbe über den Grund, es hellt ihn auf (statisch gelese
 
 Dieselbe Funktion baut farbige Tabellen für andere `powerup`-Werte und eine dunkle, mit der die Regenwolke gezeichnet wird (seit dem 10.12.2026 nachgebaut, siehe Stand oben). Die farbigen kommen in der Kampagne nicht vor.
 
+## Who the lights hit (card 5731)
+
+Spot lights and the two lights of a UFO are the same object in the original and share one rule. Read from the code, not tested on the running original (`SpotLight::Update` 0x004b1ae0, `FindHitGrunt` 0x00475b30, `FUN_004b1ed0`).
+
+- **Area:** light and grunt are squares of 7 pixels to each side, a hit needs at most 14 pixels per axis. No circle.
+- **Who:** only the first grunt the search finds counts, column by column from the left. In game mode 1 (assumed: single player) it has to be team 0. State 0x38 is invulnerability (`InvulnerabilityTime`, 0x0044dc20), such a grunt is not hit. If the first one is spared, a second one under the light is spared too. Dying, arriving and leaving gruntz are skipped (`+0x1fc` is 0).
+- **After a hit** the light jumps onto the grunt and waits until the place of the grunt in the team list is empty. A singing grunt (KAROKE) keeps it until the end of the animation, 13650 ms in the engine, and the spot light goes on from the angle where it stopped. A melting grunt (MELT) gives it up at once (0x00460020) and the circle of a UFO light runs on while it waits, so that light only shows on the grunt for a moment.
+
+Not taken over: the original checks every frame (engine: every 100 ms, UFO 50 ms), it puts the singing grunt onto the centre of its tile (`FUN_00451680`), and a UFO light plays `UFOHAZARDLASER1` or `2` on a hit.
+
+Tests: `feature_spotlight_square_hit`, `feature_ufo_square_hit`, `feature_lights_spare_foes_and_invulnerable`, `feature_spotlight_stays_on_grunt`, `feature_ufo_light_moves_on`.
+
 ## Die Ebene "Back" (Karte 3527)
 
 Level mit einer zweiten Ebene namens "Back": 13 bis 20 (Gebiete 4 und 5), 29 bis 32 (Gebiet 8) und die Battlez-Karten Casino Conflictz, Flying Fiascoz und Star Warz. Die WWD-Felder nennen 100 % Kamerabewegung; die Exe überschreibt das (`FUN_004ebea0`, statisch gelesen, die Ebene sucht sie unter dem Namen `BACK`). Nachbau in `engine/scene/back_scroll.h`.

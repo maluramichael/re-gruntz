@@ -2382,33 +2382,43 @@ struct Game::Impl {
         x = tile_center(s.tile.x) + int32_t(std::lround(std::cos(angle) * s.radius * kTileSize));
         y = tile_center(s.tile.y) + int32_t(std::lround(std::sin(angle) * s.radius * kTileSize));
     }
+    // Hit rule of the spot lights and the UFO lights (Gruntz.exe SpotLight::Update 0x004b1ae0 with FindHitGrunt
+    // 0x00475b30). Light and grunt are squares of 7 pixels to each side, so 14 pixels per axis. The search takes the
+    // first grunt column by column and skips dying, arriving and leaving ones. Only that first grunt counts: if it is
+    // invulnerable, or not of team 0 in game mode 1 (assumed: single player), nobody is hit.
+    Grunt* light_target(int32_t lx, int32_t ly) {
+        if (easy) return nullptr;
+        Grunt* first = nullptr;
+        for (Grunt& g : grunts) {
+            if (!g.alive() || g.exiting || g.action == GruntAction::Entrance) continue;
+            int32_t x = 0, y = 0;
+            position(g, x, y);
+            if (std::abs(x - lx) > 14 || std::abs(y - ly) > 14) continue;
+            const TilePos p = g.occupied(), q = first ? first->occupied() : p;
+            if (!first || p.x < q.x || (p.x == q.x && p.y < q.y)) first = &g;
+        }
+        if (!first || first->powerup == "INVULNERABILITY" || (!battle && first->team != 0)) return nullptr;
+        return first;
+    }
     void spot_check(size_t i) {
         SpotObj& s = spots[i];
         schedule(100, Task{TaskKind::SpotCheck, int32_t(i), 0, {}, 0});  // KILL_TICK
         if (s.paused) return;
         int32_t sx = 0, sy = 0;
         spot_position(s, now, sx, sy);
-        ObjectChange c;
-        c.kind = ObjectChange::Kind::Moved;
-        c.item_id = s.visual;
-        c.x = sx;
-        c.y = sy;
-        object_changes.push_back(c);
-        bool found = false;
-        for (Grunt& g : grunts) {
-            if (!g.alive() || easy) continue;
-            int32_t x = 0, y = 0;
-            position(g, x, y);
-            if (std::hypot(double(x - sx), double(y - sy)) <= 16) {
-                set_death(g, "KAROKE");
-                found = true;
-            }
+        Grunt* g = light_target(sx, sy);
+        if (!g) {
+            move_visual(s.visual, sx, sy);
+            return;
         }
-        if (found) {
-            s.paused = true;
-            s.pause_time = now;
-            schedule(13650, Task{TaskKind::SpotResume, int32_t(i), 0, {}, 0});  // KILL_DURATION
-        }
+        // The light jumps onto the grunt and stays there until it is gone (FUN_004b1ed0), then it goes on from where it
+        // left its circle.
+        position(*g, sx, sy);
+        move_visual(s.visual, sx, sy);
+        set_death(*g, "KAROKE");
+        s.paused = true;
+        s.pause_time = now;
+        schedule(death_time("KAROKE"), Task{TaskKind::SpotResume, int32_t(i), 0, {}, 0});
     }
 
     // ---- Regenwolke und UFO ----
@@ -2447,15 +2457,13 @@ struct Game::Impl {
         sound("GRUNTZ/SOUNDZ/DEATHZ/DEATHZMELT1A", x, y);
         spawn_puddle(g.tile, g.color);
     }
-    // Wer unter dem Licht oder der Wolke steht, stirbt.
-    void mover_hit(const MoverObj& m, double x, double y, const double (&lx)[2], const double (&ly)[2]) {
+    // Wer unter der Wolke steht, stirbt.
+    void cloud_hit(double x, double y) {
         for (Grunt& g : grunts) {
             if (!g.alive()) continue;
             int32_t gx = 0, gy = 0;
             position(g, gx, gy);
-            if (m.ufo) {
-                if (std::hypot(gx - lx[0], gy - ly[0]) <= 20 || std::hypot(gx - lx[1], gy - ly[1]) <= 20) melt(g);
-            } else if (std::abs(gx - x) <= 42 && std::abs(gy - y) <= 42) {
+            if (std::abs(gx - x) <= 42 && std::abs(gy - y) <= 42) {
                 // Kasten statt Kreis: Gruntz.exe FUN_004b43e0 sucht im Rechteck der halben Bildgröße (84x84, Deutung
                 // der Bildfelder vermutet, am Original in Level 25 bestätigt).
                 // Gruntz.exe (FUN_004b4010, FUN_004b43e0, Karte 3844): im Einzelspieler (Spielmodus 1, vermutet) trifft
@@ -2483,13 +2491,24 @@ struct Game::Impl {
         double x = 0, y = 0;
         mover_position(m, now, x, y);
         move_visual(m.visual, x, y);
-        double lx[2] = {x, x}, ly[2] = {y, y};
-        if (m.ufo)
-            for (int k = 0; k < 2; ++k) {
-                ufo_light(m, k == 0 ? 1 : -1, lx[k], ly[k]);
-                move_visual(m.light[k], lx[k], ly[k]);
+        if (!m.ufo) {
+            if (!easy) cloud_hit(x, y);  // Easy Mode: harmlos (FUN_004B43E0)
+            return;
+        }
+        for (int k = 0; k < 2; ++k) {
+            double lx = 0, ly = 0;
+            ufo_light(m, k == 0 ? 1 : -1, lx, ly);
+            Grunt* g = light_target(int32_t(std::lround(lx)), int32_t(std::lround(ly)));
+            if (g) {
+                // The light jumps onto the grunt too, but a melting grunt is gone at once (0x00460020) and the circle
+                // runs on meanwhile (FUN_004b1ed0): the next tick shows the light back on its way.
+                int32_t gx = 0, gy = 0;
+                position(*g, gx, gy);
+                lx = gx, ly = gy;
+                melt(*g);
             }
-        if (!easy) mover_hit(m, x, y, lx, ly);  // Easy Mode: harmlos (FUN_004B43E0)
+            move_visual(m.light[k], lx, ly);
+        }
     }
 
     // SlimeController.updateTarget: Richtung am Rand des Rechtecks.
