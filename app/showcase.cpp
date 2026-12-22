@@ -257,7 +257,7 @@ public:
         : session_(session),
           screen_(screen),
           player_(session, [&screen](Session& s) { return screen.frame(s); }),
-          routes_(path_join(exe_directory(), "routes")) {
+          routes_(path_join(resource_directory(), "routes")) {
         player_.set_on_order([&screen](size_t number, size_t count, const std::string& line) {
             screen.set_step("Step " + std::to_string(number) + "/" + std::to_string(count) + ": " +
                             line.substr(0, line.find('#')));

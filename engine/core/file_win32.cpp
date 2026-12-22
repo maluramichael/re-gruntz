@@ -41,6 +41,14 @@ std::string exe_directory() {
     return cut == std::string::npos ? std::string(".") : p.substr(0, cut);
 }
 
+std::string program_directory() {
+    return exe_directory();
+}
+
+std::string resource_directory() {
+    return exe_directory();
+}
+
 MappedFile::MappedFile(const std::string& path) : path_(path) {
     HANDLE file = CreateFileA(path.c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING,
                               FILE_ATTRIBUTE_NORMAL, nullptr);

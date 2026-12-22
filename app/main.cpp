@@ -100,11 +100,11 @@ int run_session(const Options& opt, const GameData& data) {
     session.set_blur_borders(opt.blur_borders);
     session.set_net(opt.name, opt.port, background_mode());
     // Freigeschaltete Level in progress.ini neben der Exe; Prüfläufe (Hintergrundmodus) haben alles frei.
-    if (!background_mode()) session.set_progress_file(path_join(exe_directory(), "progress.ini"));
+    if (!background_mode()) session.set_progress_file(path_join(program_directory(), "progress.ini"));
     // Optionen aus dem Menü (Lautstärke, Scrollgeschwindigkeit) in options.ini neben der Exe, ebenso nicht im Prüflauf.
-    if (!background_mode()) session.set_options_file(path_join(exe_directory(), "options.ini"));
+    if (!background_mode()) session.set_options_file(path_join(program_directory(), "options.ini"));
     // Spielstand (Seitenleiste Save/Load, Einzelspieler LOADGAME) in savegame.txt neben der Exe.
-    if (!background_mode()) session.set_save_file(path_join(exe_directory(), "savegame.txt"));
+    if (!background_mode()) session.set_save_file(path_join(program_directory(), "savegame.txt"));
 
     std::string hover_button;
     // Beim normalen Start erst Logo und Intro (wie das Original; dort abschaltbar mit "Skip Logo Movies"), nicht im
@@ -311,7 +311,7 @@ namespace {
 
 int run() {
     const Options opt = parse_options();
-    log_open(path_join(exe_directory(), "gruntz.log"));
+    log_open(path_join(program_directory(), "gruntz.log"));
     log_line("gruntz: Spielverzeichnis %s", opt.data_dir.c_str());
     const GameData data(opt.data_dir);
     if (opt.preview()) return run_preview(opt, data);

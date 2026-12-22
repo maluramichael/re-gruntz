@@ -9,11 +9,23 @@
 #include <dirent.h>
 
 #include <algorithm>
+#include <cstdlib>
 #include <stdexcept>
 
 #include "core/file.h"
 
 namespace gruntz {
+namespace {
+
+// "/Applications/Gruntz.app" for ".../Gruntz.app/Contents/MacOS", empty outside of an app bundle.
+std::string bundle_of(const std::string& exe_dir) {
+    const std::string tail = ".app/Contents/MacOS";
+    if (exe_dir.size() <= tail.size() || exe_dir.compare(exe_dir.size() - tail.size(), tail.size(), tail) != 0)
+        return "";
+    return exe_dir.substr(0, exe_dir.size() - tail.size() + 4);
+}
+
+}  // namespace
 
 bool file_exists(const std::string& path) {
     struct stat st;
@@ -50,6 +62,29 @@ std::string exe_directory() {
     const std::string p = realpath(buf, real) ? std::string(real) : std::string(buf);
     const size_t cut = p.find_last_of('/');
     return cut == std::string::npos ? std::string(".") : p.substr(0, cut);
+}
+
+std::string program_directory_for(const std::string& exe_dir, const std::string& home) {
+    const std::string bundle = bundle_of(exe_dir);
+    if (bundle.empty()) return exe_dir;
+    // Data next to the app win, otherwise the folder that tools/build-mac.sh -i uses.
+    const std::string beside = bundle.substr(0, bundle.find_last_of('/'));
+    if (file_exists(path_join(beside, "GRUNTZ.REZ"))) return beside;
+    return path_join(home, "Games/gruntz");
+}
+
+std::string resource_directory_for(const std::string& exe_dir) {
+    const std::string bundle = bundle_of(exe_dir);
+    return bundle.empty() ? exe_dir : path_join(bundle, "Contents/Resources");
+}
+
+std::string program_directory() {
+    const char* home = std::getenv("HOME");
+    return program_directory_for(exe_directory(), home ? home : "");
+}
+
+std::string resource_directory() {
+    return resource_directory_for(exe_directory());
 }
 
 MappedFile::MappedFile(const std::string& path) : path_(path) {

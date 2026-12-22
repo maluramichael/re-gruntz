@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!-- Own drawing, no assets from the game: the motif of tools/make-icon.ps1 (orange tile, brown "G", red "re" badge) on the 824 px tile of macOS. -->
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffe678"/>
+      <stop offset="1" stop-color="#e8841c"/>
+    </linearGradient>
+    <filter id="shadow" x="-10%" y="-10%" width="120%" height="130%">
+      <feDropShadow dx="0" dy="12" stdDeviation="12" flood-color="#000" flood-opacity="0.35"/>
+    </filter>
+  </defs>
+  <rect x="100" y="100" width="824" height="824" rx="185" fill="#46220a" filter="url(#shadow)"/>
+  <rect x="130" y="130" width="764" height="764" rx="157" fill="url(#tile)"/>
+  <text x="435" y="608" text-anchor="middle" font-family="Arial Black" font-weight="900" font-size="560" fill="#46220a">G</text>
+  <rect x="428" y="560" width="440" height="296" rx="80" fill="#c41e24" stroke="#ffffff" stroke-width="26"/>
+  <text x="648" y="782" text-anchor="middle" font-family="Arial" font-weight="700" font-size="270" fill="#ffffff">re</text>
+</svg>

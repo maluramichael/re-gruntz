@@ -8,6 +8,7 @@ Stand 15.12.2026 (Karte #3327). Die Engine baut auf macOS nativ mit clang (Apple
 brew install cmake sdl2
 sh tools/build-mac.sh -t        # baut nach .local/bin-mac und lässt gruntz_test gegen ~/Games/gruntz laufen
 sh tools/build-mac.sh -i        # kopiert Programm und Routen nach ~/Games/gruntz, neben die Spieldaten
+sh tools/build-mac.sh -a        # baut Gruntz.app und legt es nach /Applications (Abschnitt "App bundle")
 ~/Games/gruntz/gruntz           # ohne Argumente: Spieldaten aus dem Ordner des Programms, Menü (Logo und Intro nur, wenn in options.ini nicht übersprungen)
 gruntz -level 5                 # gleich ins Level
 gruntz -data <ordner>           # andere Spieldaten
@@ -18,6 +19,18 @@ Ohne Argumente startet das Menü (Entscheidung 15.12.2026: nicht Level 1). Gepr�
 Das erste Konfigurieren lädt anvil (gemeinsamer Code, fester Tag in `CMakeLists.txt`) von GitHub und braucht Netz. Gegen einen lokalen anvil-Checkout: `ANVIL_DIR=<pfad> sh tools/build-mac.sh -t`.
 
 Spieldaten (eigene Installation, nie im Repo): ein Ordner mit `GRUNTZ.REZ`, `GRUNTZ.VRZ`, `GRUNTZ.ZZZ`, `*.FNT`, `Gruntz.exe` (nur gelesen, für Texte) und `MOVIEZ/`. Vorgesehen ist `~/Games/gruntz`, die Daten kommen von der Windows-Installation (rsync oder scp), `gruntz` und die Daten liegen nebeneinander. `progress.ini`, `options.ini`, `savegame.txt` und `gruntz.log` entstehen neben dem Programm.
+
+## App bundle
+
+`sh tools/build-mac.sh -a` builds `Gruntz.app` and installs it to `/Applications`; `tools/make-app-mac.sh` alone packs an existing build to `.local/bin-mac/Gruntz.app`. A double click starts the menu, like `gruntz` without arguments. Command line: `/Applications/Gruntz.app/Contents/MacOS/gruntz -level 5`, all switches work.
+
+- **Game data stays outside of the app.** It looks for `GRUNTZ.REZ` in the folder that contains `Gruntz.app`, otherwise it uses `~/Games/gruntz`. `-data <folder>` overrides the data folder.
+- **Settings, saves and the log** go to that same folder, never into the bundle: writing there would break the signature, and an update would delete them. The app and `~/Games/gruntz/gruntz` therefore share progress and saves. The rule is `program_directory()` in `engine/core/file.h`, test `app_bundle_directories`.
+- **Routes** (`-showcase`) and the licenses are in `Contents/Resources`.
+- **SDL** is in `Contents/Frameworks`. SDL2 from Homebrew is sdl2-compat, which loads SDL3 from the folder it is in, so both are copied. The script removes every search path into Homebrew and stops if one is left.
+- **Icon:** `app/macos/gruntz.icns`, drawn by `tools/make-icon-mac.sh` from `app/macos/icon.svg`: the motif of the Windows icon, nothing from the game.
+- **Signature:** ad hoc, which is enough on the Mac that built it. `CODESIGN_IDENTITY="Developer ID Application: ..."` signs with a certificate (not tried). There is no notarization.
+- **Not a download yet:** the Homebrew libraries need the macOS version they were built for, and the script writes that version into `LSMinimumSystemVersion`. An app for other Macs needs its own SDL build with an older target.
 
 ## Aufbau der Plattformschicht
 
@@ -58,9 +71,9 @@ Das Menü im Spiel (Einstellungen, Save und Load) lässt sich auch mit der Maus 
 
 ## Offen
 
-- Kein App-Bundle, kein Icon, keine Signatur (eigene Folgekarte). Start über das Terminal.
+- App bundle for other Macs: Developer ID signature, notarization, SDL built for older macOS versions.
 - Kein Launcher und kein Setup (beide Win32).
 - Nicht geprüft: das sichtbare Fenster, Maus, Option+Enter, die Klangfarbe der Musik. Das ist beim ersten Start von Hand zu prüfen.
 - Fehlende Plattformtests für Fenster (Fenstermodi, Mausfang) unter macOS.
-- Spielstände und Einstellungen liegen neben dem Programm statt in `~/Library/Application Support`.
+- Spielstände und Einstellungen liegen im Spielordner statt in `~/Library/Application Support`.
 - Gamepad, VSync.

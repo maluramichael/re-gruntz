@@ -54,7 +54,7 @@ std::string remembered_game_dir() {
     RegCloseKey(key);
     return r == ERROR_SUCCESS && type == REG_SZ && file_exists(path_join(dir, "GRUNTZ.REZ")) ? dir : "";
 #else
-    return "";  // Mac: die Daten liegen im Programmordner (build-mac.sh)
+    return "";  // Mac: program_directory() already is the game folder (core/file.h)
 #endif
 }
 
@@ -88,8 +88,8 @@ Options parse_options() {
 
 Options parse_options(int argc, char** argv) {
     Options o;
-    o.data_dir = exe_directory();
-    o.ini_path = path_join(exe_directory(), "gruntz.ini");
+    o.data_dir = program_directory();
+    o.ini_path = path_join(program_directory(), "gruntz.ini");
     // Unbeaufsichtigte Läufe (Bilder, Skripte, Tests) laufen im Hintergrundmodus und hängen nicht von gespeicherten
     // Einstellungen ab (core/background.h).
     for (int i = 1; i < argc; ++i) {

@@ -21,6 +21,19 @@ std::string path_join(const std::string& a, const std::string& b);
 // Verzeichnis der laufenden Exe (ohne abschließenden Backslash).
 std::string exe_directory();
 
+// Folder for settings, saves and the log, and the default folder of the game data. The folder of the exe, except in a
+// macOS app bundle: nothing may be written there (signature, lost on update), so it is the game folder outside of it.
+std::string program_directory();
+
+// Read-only files that ship with the program (routes). The folder of the exe, in an app bundle Contents/Resources.
+std::string resource_directory();
+
+#ifndef _WIN32
+// The rules behind the two, for tests: exe_dir as from exe_directory(), home is the home folder of the user.
+std::string program_directory_for(const std::string& exe_dir, const std::string& home);
+std::string resource_directory_for(const std::string& exe_dir);
+#endif
+
 // Nur lesend in den Speicher eingeblendete Datei (GRUNTZ.REZ hat 77 MB, GRUNTZ.VRZ 91 MB:
 // einblenden statt einlesen, das System lädt nur die Seiten, die gebraucht werden).
 class MappedFile {
