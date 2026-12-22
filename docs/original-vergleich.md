@@ -229,6 +229,18 @@ Not taken over: the original checks every frame (engine: cloud every 100 ms, sli
 
 Tests: `feature_cloud_and_slime_spare_invulnerable`, `feature_cloud_hits_first_grunt_only`, `feature_kitchen_slime_reach_and_teams`, `feature_ufo_and_cloud_hit_sound`.
 
+## Flash and move sound of the rain cloud, turn of the kitchen slime (card 5871)
+
+Read from the code and the game data, not tested on the running original.
+
+- **Flash:** a hit (0x004b4630) starts `RainCloudFlashTime`, 2000 ms. Until then the cloud is drawn with the table of the spot lights (brightening) instead of its own (darkening) in the first half of a clock of 200 ms that all clouds share (0x004b4340, 0x004b43e0, tables from 0x0049d9f0). A new hit starts the time again. A cloud that waits at a point stops flashing when it moves on.
+- **Move sound:** the exe never asks for `CLOUDHAZARDMOVE` by name. It is the event of `AREA7/ANIZ/RAINCLOUD.ANI`, one picture of 5000 ms, so every cloud asks for it every 5 s while it is in view. The sound has a minimum interval of 10 s for all clouds together, `CLOUDHAZARDKILL` one of 3 s (0x004dc090). The engine plays the ANI the same way, `sound_min_interval_ms` holds the two intervals.
+- **Kitchen slime:** 0x004b3150 takes the next tile in its direction and turns at the edge of the rectangle and at blocked tiles (flags 0x939 and 2). None of the 73 slimes in levels 21 to 24 has a blocked tile on its way, nor the 2 on the Battlez map Countertop Catastrophiez, and no tile there takes a brick. Followed for 200 tiles each, the rule of the original and `slime_target` give the same way for all of them. So the turn at blocked tiles is **not built**; only a custom level could show the difference.
+
+Not taken over: the volume. The original plays both sounds at full volume in view, the engine fades them with the distance.
+
+Tests: `feature_cloud_flash`, `feature_cloud_flash_ends_with_wait`, `feature_cloud_move_sound_and_flash`.
+
 ## Die Ebene "Back" (Karte 3527)
 
 Level mit einer zweiten Ebene namens "Back": 13 bis 20 (Gebiete 4 und 5), 29 bis 32 (Gebiet 8) und die Battlez-Karten Casino Conflictz, Flying Fiascoz und Star Warz. Die WWD-Felder nennen 100 % Kamerabewegung; die Exe überschreibt das (`FUN_004ebea0`, statisch gelesen, die Ebene sucht sie unter dem Namen `BACK`). Nachbau in `engine/scene/back_scroll.h`.

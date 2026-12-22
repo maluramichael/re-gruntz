@@ -73,6 +73,9 @@ constexpr int kHazardAniPad = 500;  // ATTRIBUTEZ [Hazardz] AniPad: Fallenfenste
 constexpr uint32_t kDropperDelay = 5000;
 constexpr int kDropHeight = 160;
 constexpr uint32_t kDropFall = kDropHeight / 32 * 200;
+constexpr uint32_t kCloudFlashTime = 2000;  // ATTRIBUTEZ [Hazardz] RainCloudFlashTime
+constexpr const char* kCloudImages = "AREA7/IMAGEZ/RAINCLOUD";
+constexpr const char* kCloudAni = "AREA7/ANIZ/RAINCLOUD.ANI";  // one picture, asks for CLOUDHAZARDMOVE every 5 s
 constexpr int kSlimeRate = 2000;            // ATTRIBUTEZ [Hazardz] KitchenSlimeTimePerTile, wenn das Level keine setzt
 constexpr uint32_t kGauntletzDelay = 1200;  // GAUNTLETZ_DELAY (ToolController)
 // Goober (ToolController): ansetzen, saugen, ausruhen; Kochen im Team (GOOBER_*_DELAY), Abwurf eines gekochten
@@ -522,6 +525,8 @@ struct Game::Impl {
         int rate = 1000, delay = 0, rotate_rate = 3000;
         bool clockwise = false;
         uint32_t start = 0, rotate_start = 0;
+        uint32_t flash_end = 0;  // cloud: flashes until then after a hit
+        bool lit = false;        // cloud: drawn brightening instead of darkening
     };
     std::vector<MoverObj> movers;
     // Sprachauslöser (VoiceController): Kacheln im Rechteck um den Punkt (ohne ihn), einmal für einen eigenen Grunt.
@@ -2460,11 +2465,26 @@ struct Game::Impl {
     }
     // Lightning of the rain cloud (Gruntz.exe RainCloud::Strike 0x004b43e0, on the way PathHazard::Update 0x004b4010):
     // the area is half the picture (84x84, meaning of the picture fields assumed, seen on the original in level 25).
-    void cloud_hit(int32_t x, int32_t y) {
+    void cloud_hit(MoverObj& m, int32_t x, int32_t y) {
         Grunt* g = hazard_target(x, y, 42);
         if (!g) return;
         set_death(*g, "ELECTROCUTE");
         sound(area_dir() + "/SOUNDZ/CLOUDHAZARDKILL", x, y);  // 0x004b4630
+        m.flash_end = now + kCloudFlashTime;
+    }
+    // Flash after a hit (Gruntz.exe FUN_004b4340 and RainCloud::Strike 0x004b43e0): a clock of 200 ms shared by all
+    // clouds swaps the darkening table for the one of the spot lights in its first half.
+    void cloud_flash(MoverObj& m) {
+        const bool lit = now < m.flash_end && now % 200 < 100;
+        if (lit == m.lit) return;
+        m.lit = lit;
+        ObjectChange c;
+        c.kind = ObjectChange::Kind::Recolor;
+        c.item_id = m.visual;
+        c.image_set = kCloudImages;
+        c.ani = kCloudAni;
+        c.color = lit ? "brighten" : "darken";
+        object_changes.push_back(c);
     }
 
     void mover_tick(size_t i) {
@@ -2479,13 +2499,15 @@ struct Game::Impl {
                 if (seg == 0 || now - m.start < seg) break;
                 m.start += seg;
                 m.at = (m.at + 1) % m.points.size();
+                if (m.delay > 0) m.flash_end = 0;  // leaving a point after a wait ends the flash (0x004b43e0)
             }
         }
         double x = 0, y = 0;
         mover_position(m, now, x, y);
         move_visual(m.visual, x, y);
         if (!m.ufo) {
-            cloud_hit(int32_t(std::lround(x)), int32_t(std::lround(y)));
+            cloud_hit(m, int32_t(std::lround(x)), int32_t(std::lround(y)));
+            cloud_flash(m);
             return;
         }
         for (int k = 0; k < 2; ++k) {
@@ -4543,7 +4565,7 @@ struct Game::Impl {
                 }
                 schedule(uint32_t(m.rotate_rate), Task{TaskKind::UfoRotate, int32_t(i), 0, {}, 0});
             } else {
-                replace_visual(m.wwd_index, m.visual, x, y, "AREA7/IMAGEZ/RAINCLOUD", "", "darken", 1);
+                replace_visual(m.wwd_index, m.visual, x, y, kCloudImages, kCloudAni, "darken", 1);
             }
             mover_tick(i);
         }

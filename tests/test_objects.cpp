@@ -505,6 +505,58 @@ GRUNTZ_TEST_DATA(feature_ufo_and_cloud_hit_sound) {
     }
 }
 
+namespace {
+// Runs for ms and lists every change between the two pictures of the cloud: time since the call, bright or dark.
+std::vector<std::pair<long long, bool>> flashes(Mini& m, uint32_t ms) {
+    std::vector<std::pair<long long, bool>> out;
+    m.game.take_object_changes();
+    for (uint32_t t = 0; t <= ms; t += Game::kStepMs) {
+        m.run(Game::kStepMs);
+        for (const ObjectChange& c : m.game.take_object_changes())
+            if (c.kind == ObjectChange::Kind::Recolor && c.wwd_index < 0) out.emplace_back(t, c.color == "brighten");
+    }
+    return out;
+}
+}  // namespace
+
+// Objects | Rain clouds: after a hit the cloud flashes for 2000 ms, 100 ms brightening, 100 ms darkening (card 5871,
+// Gruntz.exe RainCloud::Kill 0x004b4630, FUN_004b4340).
+GRUNTZ_TEST_DATA(feature_cloud_flash) {
+    Mini m(game_dir, 16, 12);
+    m.grunt(2, 2);
+    add_foul(m, Foul::Cloud);
+    m.start();
+    const int32_t g = m.ready(2, 2);
+    check(flashes(m, 3000).empty(), "no hit, no flash");
+    m.game.place_grunt(g, TilePos{7, 6});
+    const auto f = flashes(m, 4000);
+    bool even = !f.empty() && f.front().second && !f.back().second;
+    for (size_t i = 1; i < f.size(); ++i)
+        even = even && f[i].second != f[i - 1].second && f[i].first - f[i - 1].first == 100;
+    check(even && f.size() == 20,
+          "bright and dark in turn every 100 ms, dark at the end: " + num(f.size()) + " changes");
+    check(!f.empty() && f.back().first <= 2200, "over after 2000 ms");
+}
+
+// Objects | Rain clouds: a cloud that waits at a point stops flashing when it moves on (RainCloud::Strike 0x004b43e0).
+GRUNTZ_TEST_DATA(feature_cloud_flash_ends_with_wait) {
+    Mini m(game_dir, 18, 12);
+    m.grunt(2, 2);
+    WwdObject& c = m.add("RainCloud", 7, 8);
+    c.move_rect.left = 12;
+    c.move_rect.top = 8;
+    c.speed = 300;
+    c.damage = 1000;
+    m.start();
+    const int32_t g = m.ready(2, 2);
+    // One leg: 1500 ms on the way, 1000 ms of waiting. 200 ms into the wait at (12,8) the grunt appears below.
+    check(m.run_until(10000, [&] { return m.game.time_ms() % 5000 == 1700; }) >= 0, "cloud waits at the second point");
+    m.game.place_grunt(g, TilePos{12, 8});
+    const auto f = flashes(m, 3000);
+    check(!f.empty() && f.front().second && !f.back().second && f.back().first <= 800,
+          "flash over with the wait after " + num(f.empty() ? -1 : f.back().first) + " ms");
+}
+
 // Objects | Voice triggers (VoiceController): betritt ein eigener Grunt eine Kachel im Rechteck um den Auslöser,
 // sagt er einmal VOICES/AREATRIGGER/<Gruppe><Variante> (smarts 811 CONFUSED, health 0 = A).
 GRUNTZ_TEST_DATA(feature_voice_trigger) {

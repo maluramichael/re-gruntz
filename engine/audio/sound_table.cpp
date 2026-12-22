@@ -198,4 +198,10 @@ std::vector<std::string> animation_event_sounds(const std::string& event, int ar
     return out;
 }
 
+uint32_t sound_min_interval_ms(const std::string& path) {
+    if (path == "AREA7/SOUNDZ/CLOUDHAZARDMOVE.WAV") return 10000;
+    if (path == "AREA7/SOUNDZ/CLOUDHAZARDKILL.WAV") return 3000;
+    return 0;
+}
+
 }  // namespace gruntz

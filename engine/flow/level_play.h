@@ -350,7 +350,12 @@ private:
     bool checkpoint_pending_ = false;
     size_t animation_sounds_ = 0;
     size_t object_sounds_ = 0;
-    std::map<int, std::pair<std::string, int>> object_frames_;  // Objekt -> ANI und zuletzt gesehenes Bild
+    struct SeenFrame {
+        std::string ani;
+        int frame = -1, pass = 0;
+    };
+    std::map<int, SeenFrame> object_frames_;         // Objekt -> ANI und zuletzt gesehenes Bild
+    std::map<std::string, uint32_t> sound_started_;  // sounds with a minimum interval -> level time of the last start
 };
 
 }  // namespace gruntz

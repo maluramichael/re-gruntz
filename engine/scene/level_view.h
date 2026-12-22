@@ -60,6 +60,8 @@ public:
     void add_item(int32_t item_id, const std::string& image_set, int x, int y, const std::string& ani = std::string(),
                   const std::string& color = std::string(), int layer = 0);
     void move_item(int32_t item_id, int x, int y);
+    // Other picture or colour for an item in place, its animation runs on (flash of the rain cloud).
+    void set_item_look(int32_t item_id, const std::string& image_set, const std::string& ani, const std::string& color);
     void remove_item(int32_t item_id);
     // Effekt einmal abspielen (Felsbruch, Erde, Brücke, Pyramide): ani ohne Endung, Bilder images, ab Levelzeit
     // start_ms. Liegt auf dem Boden über den BehindCandy-Objekten und verschwindet nach seiner Dauer. false, wenn nicht

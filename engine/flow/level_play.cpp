@@ -1001,7 +1001,10 @@ void LevelPlay::apply_changes() {
         if (c.kind == ObjectChange::Kind::Moved) {
             view_->move_item(c.item_id, c.x, c.y);
         } else if (c.kind == ObjectChange::Kind::Recolor) {
-            view_->set_object_look(c.wwd_index, c.image_set, c.color);
+            if (c.wwd_index >= 0)
+                view_->set_object_look(c.wwd_index, c.image_set, c.color);
+            else
+                view_->set_item_look(c.item_id, c.image_set, c.ani, c.color);
         } else if (c.kind == ObjectChange::Kind::PlayExtra) {
             view_->play_extra(c.wwd_index, c.image_set, c.ani, c.color, int32_t(game_.time_ms()));
         } else if (c.kind == ObjectChange::Kind::Added) {
@@ -1025,6 +1028,13 @@ void LevelPlay::play_at(const std::string& path, int x, int y, float gain) {
     sound_position(x, y, screen_left(), cam_y(), view_w_, view_h_, volume, pan);
     volume *= gain;
     if (volume < 0.01f) return;
+    if (const uint32_t pause = sound_min_interval_ms(key)) {
+        // A jump back in time (checkpoint) opens the gate again.
+        const uint32_t now = game_.time_ms();
+        const auto last = sound_started_.find(key);
+        if (last != sound_started_.end() && now >= last->second && now - last->second < pause) return;
+        sound_started_[key] = now;
+    }
     sink_->play(path, volume, pan, false);
 }
 
@@ -1150,6 +1160,10 @@ void LevelPlay::grunt_animation_sounds() {
     }
 }
 
+namespace {
+constexpr int kPassStartMs = 100;  // longer than one step of the game, shorter than any pass with a sound
+}
+
 void LevelPlay::object_animation_sounds() {
     // Wie bei den Grunts: Ereignis im Bild der ANI eines Levelobjekts oder Effekts (Fackeln, Fallen, Felsbruch ...)
     // spielt seinen Ton; nur für Objekte im Bild und eine Kachel darum (play_at dämpft nach Abstand).
@@ -1160,10 +1174,16 @@ void LevelPlay::object_animation_sounds() {
         const AniInfo& info = ani_info(o.ani);
         if (!info.ok) continue;
         const int frame = frame_at_time(info.timing, o.local_ms, o.mode);
-        std::pair<std::string, int>& seen = object_frames_[o.key];
-        if (seen.first != o.ani) seen = {o.ani, -1};
-        if (frame == seen.second) continue;
-        seen.second = frame;
+        // The pass counts too: an ANI with a single picture asks again with every pass (RAINCLOUD.ANI every 5 s), and
+        // only at its start, so an object that comes into view in between is silent until the next one.
+        const int total = (std::max)(1, total_duration_ms(info.timing));
+        const int pass = o.mode == PlayMode::Loop ? o.local_ms / total : 0;
+        if (o.mode == PlayMode::Loop && info.timing.size() == 1 && o.local_ms % total >= kPassStartMs) continue;
+        SeenFrame& seen = object_frames_[o.key];
+        if (seen.ani != o.ani) seen = {o.ani, -1, 0};
+        if (frame == seen.frame && pass == seen.pass) continue;
+        seen.frame = frame;
+        seen.pass = pass;
         if (frame < 0 || size_t(frame) >= info.anim.frames.size()) continue;
         const std::string& event = info.anim.frames[size_t(frame)].event;
         if (event.empty()) continue;

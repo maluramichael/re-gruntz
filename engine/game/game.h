@@ -101,8 +101,8 @@ struct ObjectChange {
         Recolor,
         PlayExtra
     } kind = Kind::Removed;  // Moved: item_id an (x, y); Recolor: wwd_index bekommt color (und image_set, wenn
-                             // gesetzt); PlayExtra: das Zusatzbild von wwd_index (Warlord auf dem Fort) spielt ani
-                             // einmal
+                             // gesetzt), without wwd_index item_id gets the picture image_set, ani, color in place;
+                             // PlayExtra: das Zusatzbild von wwd_index (Warlord auf dem Fort) spielt ani einmal
     int32_t wwd_index = -1;  // Index in WwdLevel::main_plane().objects, -1 für neue Gegenstände
     int32_t item_id = 0;     // eigene Nummer des Gegenstands
     int32_t x = 0, y = 0;    // Weltpixel (Kachelmitte)

@@ -259,6 +259,17 @@ void LevelView::move_item(int32_t item_id, int x, int y) {
         }
 }
 
+void LevelView::set_item_look(int32_t item_id, const std::string& image_set, const std::string& ani,
+                              const std::string& color) {
+    const SpriteClip* clip = sprites_.clip(image_set, ani, color);
+    if (item_id == 0 || !clip || !clip->first()) return;
+    for (Placed& o : objects_)
+        if (o.item_id == item_id) {
+            o.clip = clip;
+            o.ani = ani;
+        }
+}
+
 void LevelView::remove_item(int32_t item_id) {
     // Ganz entfernen: Geschosse und Fallen tauschen ihre Bilder oft, sonst wächst die Liste das ganze Level lang.
     if (item_id == 0) return;
