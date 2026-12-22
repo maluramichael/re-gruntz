@@ -1,0 +1,22 @@
+{
+ "app/options.cpp|cppcoreguidelines-avoid-non-const-global-variables": 3,
+ "app/showcase.cpp|misc-const-correctness": 1,
+ "engine/audio/music_player_mac.cpp|cppcoreguidelines-special-member-functions": 1,
+ "engine/audio/music_player_mac.cpp|misc-const-correctness": 5,
+ "engine/audio/music_player_mac.cpp|readability-make-member-function-const": 1,
+ "engine/core/file.h|clang-diagnostic-unused-private-field": 2,
+ "engine/core/file_posix.cpp|cppcoreguidelines-pro-type-const-cast": 1,
+ "engine/core/file_posix.cpp|cppcoreguidelines-pro-type-member-init": 3,
+ "engine/flow/side_bar.cpp|readability-qualified-auto": 1,
+ "engine/net/tcp.cpp|readability-identifier-naming": 4,
+ "engine/platform/window.h|clang-diagnostic-unused-private-field": 3,
+ "engine/platform/window_sdl.cpp|misc-const-correctness": 4,
+ "engine/platform/window_sdl.cpp|readability-function-cognitive-complexity": 1,
+ "engine/platform/window_sdl.cpp|readability-function-size": 1,
+ "tests/main.cpp|cppcoreguidelines-pro-type-member-init": 2,
+ "tests/main.cpp|cppcoreguidelines-special-member-functions": 1,
+ "tests/main.cpp|misc-const-correctness": 2,
+ "tests/os_compat.h|readability-identifier-naming": 10,
+ "tests/os_compat.h|readability-non-const-parameter": 1,
+ "tests/test_devices.cpp|cppcoreguidelines-special-member-functions": 1
+}
