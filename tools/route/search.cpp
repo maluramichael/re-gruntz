@@ -604,6 +604,10 @@ bool careful_walk(GameHost& host, Runner& runner, int id, TilePos to, std::vecto
 }
 
 int cross_wait_step = 500;  // Schritt der Wartezeiten von cross in ms ("crossstep MS" im Skript)
+int cross_budget = 3000;    // states "cross" expands before it gives up
+// The automatic search tries cross from every state, only to the next firm tiles (landings): there a fixed shortest path
+// with short waits is enough, and a dead end stays cheap (the full search made it five times slower).
+bool cross_quick = false;
 
 // Kachel für Kachel über den Takt: je Schritt die Wartezeit probieren, bei der der Grunt überlebt, sonst zurück.
 bool cross_from(GameHost& host, Runner& runner, int id, const std::vector<TilePos>& path, size_t at,
@@ -629,6 +633,189 @@ bool cross_from(GameHost& host, Runner& runner, int id, const std::vector<TilePo
     return false;
 }
 
+// Search over place and time on copies of the game (A*), shared by "reach" and "cross". Per state: a step to each
+// neighbour, a short wait, and for every clocked neighbour that is closed right now "until walkable X Y" plus the step,
+// so a long rest on a firm tile is one move and not dozens of waits. The result is plain walk, wait and until lines.
+struct TimedSearch {
+    int budget = 30000;         // states to expand, each keeps a snapshot
+    int wait = 500;             // step of the waits in ms
+    std::string then;           // lines separated by ';' that also have to work after the arrival
+    const Level* lv = nullptr;  // clocked tiles
+    bool clock_only = false;    // cross: guide by the way over firm and clocked tiles, never leave it
+};
+
+constexpr int kRestCapMs = 25000;     // longest rest in front of a clocked tile (the slowest wave in the data has 20 s)
+constexpr int kArrivalMs = 1000;      // an arrival should survive this long, a step to the next tile takes 600 ms
+constexpr int kBetterArrivalMs = 6000;  // how much later an arrival may be if it survives and the first one does not
+
+// Steps from every tile to the goal over firm and clocked tiles, -1 where there is no way.
+std::vector<int> clock_distance(const Game& game, const Level& lv, const GruntInfo& g, TilePos to) {
+    const int w = game.tiles_x(), h = game.tiles_y();
+    std::vector<int> dist(size_t(w) * size_t(h), -1);
+    if (to.x < 0 || to.y < 0 || to.x >= w || to.y >= h) return dist;
+    std::vector<int> todo{to.y * w + to.x};
+    dist[size_t(todo[0])] = 0;
+    for (size_t i = 0; i < todo.size(); ++i)
+        for (int dy = -1; dy <= 1; ++dy)
+            for (int dx = -1; dx <= 1; ++dx) {
+                const TilePos n{todo[i] % w + dx, todo[i] / w + dy};
+                if (n.x < 0 || n.y < 0 || n.x >= w || n.y >= h) continue;
+                const int at = n.y * w + n.x;
+                if (dist[size_t(at)] >= 0) continue;
+                if (!lv.clockwork.count(at)) {
+                    const uint64_t t = game.traits(n);
+                    if (t & (kTraitNogo | kTraitSolid | kTraitDeath | kTraitHole)) continue;
+                    if ((t & kTraitWater) && !swims(g)) continue;
+                }
+                dist[size_t(at)] = dist[size_t(todo[i])] + 1;
+                todo.push_back(at);
+            }
+    return dist;
+}
+
+bool timed_search(GameHost& host, Runner& runner, int id, TilePos to, std::vector<std::string>& lines,
+                  const TimedSearch& how) {
+    struct State {
+        std::shared_ptr<const Game::Impl> game;
+        std::vector<std::string> lines;
+        int waited;  // ms of the last line if it is a wait
+    };
+    GruntInfo g;
+    if (!host.game() || !host.g.grunt(id, g)) return false;
+    if (g.tile == to && how.then.empty()) return true;
+    const int w = host.g.tiles_x(), h = host.g.tiles_y();
+    const auto walk = [&](TilePos p) {
+        return "walk " + std::to_string(id) + " " + std::to_string(p.x) + " " + std::to_string(p.y);
+    };
+    std::vector<int> dist;
+    if (how.clock_only) {
+        dist = clock_distance(host.g, *how.lv, g, to);
+        if (dist[size_t(g.tile.y * w + g.tile.x)] < 0) return false;
+    }
+    const auto cost = [&](uint32_t time, TilePos p) {
+        const int steps = how.clock_only ? dist[size_t(p.y * w + p.x)]
+                                         : std::max(std::abs(p.x - to.x), std::abs(p.y - to.y));
+        return int64_t(time) + 600 * int64_t(steps);
+    };
+    const uint64_t closed = kTraitNogo | kTraitSolid | kTraitWater | kTraitDeath | kTraitHole;  // as in route.h
+    const uint32_t start = host.g.time_ms();
+    const int health = g.health;  // a way that costs health does not count
+    const auto fine = [&] { return host.game() && host.g.grunt(id, g) && g.alive && g.health >= health; };
+    const std::shared_ptr<const Game::Impl> origin = host.g.snapshot();
+    std::multimap<int64_t, State> todo;
+    todo.emplace(cost(start, g.tile), State{origin, {}, 0});
+    std::set<std::pair<int, uint32_t>> seen;
+    // First arrival that does not survive standing there: only used if no better one follows soon.
+    State doomed{nullptr, {}, 0};
+    uint32_t doomed_time = 0;
+    const auto take = [&](const State& s) {
+        host.g.restore(s.game);
+        lines.insert(lines.end(), s.lines.begin(), s.lines.end());
+        return true;
+    };
+    for (int n = 0; n < how.budget && !todo.empty(); ++n) {
+        if (doomed.game && todo.begin()->first > int64_t(doomed_time) + kBetterArrivalMs) break;
+        const State s = std::move(todo.begin()->second);
+        todo.erase(todo.begin());
+        host.g.restore(s.game);
+        if (!host.g.grunt(id, g)) continue;
+        const TilePos here = g.tile;
+
+        // Moves: lines to run from here, a wait has none in "walk".
+        struct Move {
+            std::string first, walk;
+        };
+        std::vector<Move> moves;
+        std::vector<TilePos> shut;
+        for (int dy = -1; dy <= 1; ++dy)
+            for (int dx = -1; dx <= 1; ++dx) {
+                const TilePos p{here.x + dx, here.y + dy};
+                if ((!dx && !dy) || p.x < 0 || p.y < 0 || p.x >= w || p.y >= h) continue;
+                if (how.clock_only && dist[size_t(p.y * w + p.x)] < 0) continue;
+                if (how.lv->clockwork.count(p.y * w + p.x) && (host.g.traits(p) & closed)) {
+                    shut.push_back(p);
+                } else if (host.g.find_path(id, p).size() == 1) {
+                    moves.push_back({"", walk(p)});
+                }
+            }
+        moves.push_back({"wait " + std::to_string(how.wait), ""});
+        // One look ahead for all closed neighbours: when does each open while the grunt still stands here unharmed?
+        // Only on arriving at a tile: the waits that follow would look at the same openings again.
+        for (int t = 0; t < kRestCapMs && !shut.empty() && !s.waited; t += kStepMs) {
+            host.step();
+            if (!fine() || g.tile != here) break;
+            for (size_t i = 0; i < shut.size();) {
+                if (host.g.traits(shut[i]) & closed) {
+                    ++i;
+                    continue;
+                }
+                moves.push_back({"until walkable " + std::to_string(shut[i].x) + " " + std::to_string(shut[i].y),
+                                 walk(shut[i])});
+                shut.erase(shut.begin() + std::ptrdiff_t(i));
+            }
+        }
+
+        for (const Move& m : moves) {
+            host.g.restore(s.game);
+            if (!m.first.empty() && !runner.run(m.first)) continue;
+            if (!m.walk.empty() && !runner.run(m.walk)) continue;
+            if (!fine()) continue;
+            const TilePos at = g.tile;
+            if (how.clock_only && dist[size_t(at.y * w + at.x)] < 0) continue;
+            const uint32_t time = host.g.time_ms();
+            if (time > start + 120000 || !seen.insert({at.y * w + at.x, time / uint32_t(how.wait)}).second) continue;
+            State next{host.g.snapshot(), s.lines, 0};
+            if (m.walk.empty()) {
+                next.waited = s.waited + how.wait;
+                if (s.waited) next.lines.pop_back();
+                next.lines.push_back("wait " + std::to_string(next.waited));
+            } else {
+                if (!m.first.empty()) next.lines.push_back(m.first);
+                next.lines.push_back(m.walk);
+            }
+            if (at == to) {
+                std::istringstream then(how.then);
+                State done = next;
+                bool good = true;
+                for (std::string t; good && std::getline(then, t, ';'); done.lines.push_back(t))
+                    good = runner.run(t) && fine();
+                if (good) {
+                    done.game = host.g.snapshot();
+                    // With following lines they decide; without, the grunt must not die right after arriving (a trap
+                    // about to fire, a bridge about to sink), or the next line of the route has no chance.
+                    if (how.then.empty())
+                        for (int t = 0; t < kArrivalMs && good; t += kStepMs) {
+                            host.step();
+                            good = host.won() || fine();
+                        }
+                    if (good) return take(done);
+                    if (!doomed.game) {
+                        doomed = std::move(done);
+                        doomed_time = time;
+                    }
+                }
+            }
+            todo.emplace(cost(time, at), std::move(next));  // also arrived at the wrong time: keep looking
+        }
+    }
+    if (doomed.game) return take(doomed);
+    host.g.restore(origin);
+    return false;
+}
+
+// "reach G X Y": any way, also over arrows and through traps.
+int reach_budget = 30000;
+int reach_wait = 500;    // -serve uses 200
+std::string reach_then;  // "reach G X Y ; line ; line"
+bool reach(GameHost& host, Runner& runner, const Level& lv, int id, TilePos to, std::vector<std::string>& lines) {
+    TimedSearch how;
+    how.budget = reach_budget;
+    how.wait = reach_wait;
+    how.then = reach_then;
+    how.lv = &lv;
+    return timed_search(host, runner, id, to, lines, how);
+}
+
 bool play(GameHost& host, Runner& runner, const Level& lv, const std::string& line, std::vector<std::string>& lines) {
     std::istringstream in(line);
     std::string verb;
@@ -637,9 +824,18 @@ bool play(GameHost& host, Runner& runner, const Level& lv, const std::string& li
     GruntInfo g, e;
     if (verb == "cross") {
         if (!host.game() || !host.g.grunt(id, g)) return false;
-        const std::vector<TilePos> path = clock_path(host.g, lv, g, TilePos{a, b});
-        int budget = 300;
-        return !path.empty() && path.size() < 40 && cross_from(host, runner, id, path, 0, lines, budget);
+        if (cross_quick) {
+            const std::vector<TilePos> path = clock_path(host.g, lv, g, TilePos{a, b});
+            int budget = 300;
+            return !path.empty() && path.size() < 40 && cross_from(host, runner, id, path, 0, lines, budget);
+        }
+        TimedSearch how;
+        how.budget = cross_budget;
+        how.wait = cross_wait_step;
+        how.then = reach_then;
+        how.lv = &lv;
+        how.clock_only = true;
+        return timed_search(host, runner, id, TilePos{a, b}, lines, how);
     }
     if (host.game() && host.g.grunt(id, g)) {
         TilePos goal{-1, -1};
@@ -741,67 +937,6 @@ void explain(GameHost& host, Runner& runner, const Level& lv, std::istream& in) 
         if (!say.empty()) std::printf("%s\n", say.c_str());
     }
     std::printf("%s\n", host.won() ? "gewonnen" : "nicht gewonnen");
-}
-
-// "reach G X Y": Kachel für Kachel mit Warten, auf Kopien (A* über Ort und Zeit): Taktbrücken, Pyramiden im Takt,
-// Pfeile, Löcher. Heraus kommen gewöhnliche walk- und wait-Zeilen.
-int reach_budget = 30000;  // Kacheln, die reach ausrollt; jede hält Schnappschüsse (-serve nimmt weniger)
-int reach_wait = 500;      // Schritt des Wartens in ms (-serve nimmt 200)
-std::string reach_then;    // "reach G X Y ; Zeile ; Zeile": eine Ankunft zählt nur, wenn danach auch die Zeilen gelingen
-bool reach(GameHost& host, Runner& runner, int id, TilePos to, std::vector<std::string>& lines) {
-    struct State {
-        std::shared_ptr<const Game::Impl> game;
-        std::vector<std::string> lines;
-        uint32_t time;
-    };
-    const auto cost = [&](uint32_t time, TilePos p) {
-        return int64_t(time) + 600 * int64_t(std::max(std::abs(p.x - to.x), std::abs(p.y - to.y)));
-    };
-    GruntInfo g;
-    if (!host.game() || !host.g.grunt(id, g)) return false;
-    const uint32_t start = host.g.time_ms();
-    const int health = g.health;  // ein Weg, der Lebenspunkte kostet, zählt nicht
-    const std::shared_ptr<const Game::Impl> origin = host.g.snapshot();
-    std::multimap<int64_t, State> todo{{cost(start, g.tile), State{origin, {}, start}}};
-    std::set<std::pair<int, uint32_t>> seen;
-    for (int n = 0; n < reach_budget && !todo.empty(); ++n) {
-        const State s = todo.begin()->second;
-        todo.erase(todo.begin());
-        for (int k = 0; k < 9; ++k) {
-            host.g.restore(s.game);
-            if (!host.g.grunt(id, g)) break;
-            std::string line = "wait " + std::to_string(reach_wait);
-            if (k < 8) {
-                static const int kx[] = {-1, 0, 1, -1, 1, -1, 0, 1}, ky[] = {-1, -1, -1, 0, 0, 1, 1, 1};
-                const TilePos p{g.tile.x + kx[k], g.tile.y + ky[k]};
-                if (host.g.find_path(id, p).size() != 1) continue;
-                line = "walk " + std::to_string(id) + " " + std::to_string(p.x) + " " + std::to_string(p.y);
-            }
-            if (!runner.run(line) || !host.game() || !host.g.grunt(id, g) || !g.alive || g.health < health) continue;
-            const uint32_t time = host.g.time_ms();
-            if (time > start + 120000 || !seen.insert({g.tile.y * host.g.tiles_x() + g.tile.x, time / reach_wait}).second)
-                continue;
-            State next{host.g.snapshot(), s.lines, time};
-            next.lines.push_back(line);
-            if (g.tile == to) {
-                std::istringstream then(reach_then);
-                std::vector<std::string> after;
-                bool good = true;
-                for (std::string t; good && std::getline(then, t, ';'); after.push_back(t))
-                    good = runner.run(t) && host.game() && host.g.grunt(id, g) && g.alive && g.health >= health;
-                if (good) {
-                    lines.insert(lines.end(), next.lines.begin(), next.lines.end());
-                    lines.insert(lines.end(), after.begin(), after.end());
-                    return true;
-                }
-                host.g.restore(next.game);  // zur falschen Zeit angekommen, weiter suchen
-                host.g.grunt(id, g);
-            }
-            todo.emplace(cost(time, g.tile), std::move(next));
-        }
-    }
-    host.g.restore(origin);
-    return false;
 }
 
 // -play: eine Datei Zeile für Zeile fahren und zeigen, was passiert (Hilfe beim Schreiben der Routen). Zusätzlich zu
@@ -937,7 +1072,7 @@ int play_script(GameHost& host, Runner& runner, Level lv, std::istream& in, cons
                     s2 >> v2 >> a2 >> b2 >> c2;
                     if (v2.empty() || v2[0] == '#') continue;
                     const bool ok2 = v2 == "cross"   ? play(host, runner, lv, l, tmp)
-                                     : v2 == "reach" ? reach(host, runner, a2, TilePos{b2, c2}, tmp)
+                                     : v2 == "reach" ? reach(host, runner, lv, a2, TilePos{b2, c2}, tmp)
                                                      : runner.run(l);
                     if (ok2 && v2 != "cross" && v2 != "reach") tmp.push_back(l);
                     if (!ok2) {
@@ -966,11 +1101,13 @@ int play_script(GameHost& host, Runner& runner, Level lv, std::istream& in, cons
             continue;
         }
         const bool ok = verb == "cross"   ? play(host, runner, lv, line, lines)
-                        : verb == "reach" ? reach(host, runner, a, TilePos{b, c}, lines)
+                        : verb == "reach" ? reach(host, runner, lv, a, TilePos{b, c}, lines)
                                           : runner.run(line);
         if (ok && verb != "cross" && verb != "reach") lines.push_back(line);
         if (!ok) {
-            std::printf("FEHLER Zeile %d '%s': %s\n", number, line.c_str(), runner.error().c_str());
+            const bool searched = verb == "cross" || verb == "reach";  // the runner's last error is only a failed attempt
+            std::printf("FEHLER Zeile %d '%s': %s\n", number, line.c_str(),
+                        searched ? "kein Weg" : runner.error().c_str());
             show_state(host.g);
             result = 1;
             break;
@@ -1317,7 +1454,7 @@ int serve(GameHost& h, const Level& lv) {
             if (verb == "reach" || verb == "cross") {
                 const size_t semi = swap[j].find(';');
                 reach_then = semi == std::string::npos ? "" : swap[j].substr(swap[j].find_first_not_of(' ', semi + 1));
-                const bool ok = verb == "reach" ? reach(h, r, id, TilePos{x, y}, done)
+                const bool ok = verb == "reach" ? reach(h, r, lv, id, TilePos{x, y}, done)
                                                 : play(h, r, lv, swap[j], done);
                 reach_then.clear();
                 if ((bad = !ok)) why = swap[j] + ": kein Weg";
@@ -1859,6 +1996,7 @@ int main(int argc, char** argv) {
             --working;
         }
     };
+    cross_quick = true;
     std::vector<std::thread> pool;
     for (int i = 0; i < threads; ++i) pool.emplace_back(work);
     for (std::thread& t : pool) t.join();
