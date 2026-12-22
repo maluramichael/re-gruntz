@@ -30,6 +30,14 @@ Eigene Engine für Gruntz (Monolith Productions, 1999) in C++, für Windows XP u
 
 Gemeinsames Handbuch und Vorlagen für alle re-Projekte im Nachbarordner `../re-playbook` (`HANDBUCH.md`, `templates/`). Es ist die Quelle der Wahrheit für Renderer, Auflösung und Skalierung, Fenster und Alt+Enter, Maus, Launcher, Installer, CI, Icons, Hintergrundmodus, Tests, Orakel und Filme. Vor Arbeit an so einem Thema den Abschnitt lesen: `pwsh -File ../re-playbook/tools/handbuch.ps1 <Nummer oder Stichwort>` (ohne Argument die Abschnittsliste). Etwas Grundsätzliches, das besser gelöst ist als im Handbuch, per `kb_add` in die Wissensbasis legen (Scope `gruppe:reverse-engineering`, Quelle ist die Karte: was, wo gebaut mit Commit, warum, offen).
 
+## Original: the Ghidra repository
+
+The analysis of the original (`Gruntz.exe` 1.01) lives in the private repository `re-gruntz-ghidra`, cloned next to this one (where to clone it from: knowledge base, `learn --list re-gruntz`, or `CLAUDE.local.md`).
+
+- Before guessing how the original behaves, look it up there: `uv run tools/ghidra.py find <0xaddress|name>`.
+- Write what you find out back at once (`tools/ghidra.py name` / `comment`, structs in `types/`, mark guesses with `assumption:`), then add a summary with the address to `docs/` here.
+- Never in this repository: Ghidra projects or archives (`*.gpr`, `*.rep`, `*.gar`), decompiled code, original game files.
+
 ## graphify
 
 This project has a knowledge graph at graphify-out/ with god nodes, community structure, and cross-file relationships.
