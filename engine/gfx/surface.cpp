@@ -152,17 +152,17 @@ void Surface::fill_backdrop(int rx, int ry, int rw, int rh) {
         }
     for (int y = 0; y < height_; ++y) {
         const bool inside_row = y >= y0 && y < y1;
-        const float fy = (std::max)(0.0f, (y + 0.5f) * gh / height_ - 0.5f);
+        const float fy = (std::max)(0.0f, (float(y) + 0.5f) * float(gh) / float(height_) - 0.5f);
         const int gy0 = (std::min)(gh - 1, int(fy)), gy1 = (std::min)(gh - 1, gy0 + 1);
-        const float ty = fy - gy0;
+        const float ty = fy - float(gy0);
         for (int x = 0; x < width_; ++x) {
             if (inside_row && x >= x0 && x < x1) {
                 x = x1 - 1;  // Inhalt bleibt
                 continue;
             }
-            const float fx = (std::max)(0.0f, (x + 0.5f) * gw / width_ - 0.5f);
+            const float fx = (std::max)(0.0f, (float(x) + 0.5f) * float(gw) / float(width_) - 0.5f);
             const int gx0 = (std::min)(gw - 1, int(fx)), gx1 = (std::min)(gw - 1, gx0 + 1);
-            const float tx = fx - gx0;
+            const float tx = fx - float(gx0);
             uint32_t out = 0;
             for (int sh = 0; sh <= 16; sh += 8) {
                 auto ch = [&](int gx, int gy) { return float((grid[size_t(gy * gw + gx)] >> sh) & 0xff); };

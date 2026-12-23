@@ -65,7 +65,7 @@ GRUNTZ_TEST_DATA(movie_smacker_decode) {
         }
         int rate = 0, ch = 0;
         const std::vector<int16_t> pcm = v.decode_audio(rate, ch);
-        const double secs = pcm.size() / double(rate * ch);
+        const double secs = double(pcm.size()) / double(rate * ch);
         const double expect = v.frames() * v.frame_ms() / 1000.0;
         check(rate == 22050 && ch == 2 && secs > expect - 2 && secs < expect + 2,
               "Ton " + num(rate) + " Hz, " + num(ch) + " Kanäle, " + num(static_cast<long long>(secs)) + " s (Film " +

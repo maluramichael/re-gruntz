@@ -218,14 +218,14 @@ GRUNTZ_TEST_DATA(tool_bomb) {
     m.grunt(7, 7, "", 1);  // außerhalb
     m.set(8, 4, "ROCK");
     m.start();
-    const int32_t near = m.game.grunt_at(TilePos{7, 5});
-    const int32_t far = m.game.grunt_at(TilePos{7, 7});
+    const int32_t nearby = m.game.grunt_at(TilePos{7, 5});
+    const int32_t distant = m.game.grunt_at(TilePos{7, 7});
     const int32_t g = m.ready(2, 4);
     m.order(g, 7, 4, kUse);
     const long long t = m.run_until(5000, [&] { return !m.info(g).alive; });
     check(t >= 1790 && t <= 1820, "Explosion nach 400 + 400 + 5 x 200 ms (" + num(t) + ")");
-    check(death_of(m, g) == "EXPLODE" && death_of(m, near) == "EXPLODE", "Bomber und Nachbar explodieren");
-    check(m.info(far).alive, "zwei Kacheln weg: überlebt");
+    check(death_of(m, g) == "EXPLODE" && death_of(m, nearby) == "EXPLODE", "Bomber und Nachbar explodieren");
+    check(m.info(distant).alive, "zwei Kacheln weg: überlebt");
     check(m.tile(8, 4) != m.tile_id("ROCK"), "Fels neben dem Ziel zerbrochen");
 }
 

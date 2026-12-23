@@ -30,9 +30,9 @@ struct GameOptions {
     // Easy Mode des Originals (Registry "Easy Mode", ab Werk aus): nur Questz, gilt ab dem nächsten Levelstart.
     bool easy_mode = false;
 
-    float sound_volume() const { return sound / float(kSteps); }
-    float voice_volume() const { return voice / float(kSteps); }
-    float music_volume() const { return music / float(kSteps); }
+    float sound_volume() const { return float(sound) / float(kSteps); }
+    float voice_volume() const { return float(voice) / float(kSteps); }
+    float music_volume() const { return float(music) / float(kSteps); }
     // Pixel je Sekunde: 200, 300, 400, 550, 700 (eigene Festlegung, das Original nicht gemessen).
     double scroll_speed() const;
     // Werte in ihren Bereich holen.

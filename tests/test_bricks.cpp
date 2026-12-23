@@ -92,17 +92,17 @@ GRUNTZ_TEST_DATA(tool_spy) {
     const int32_t g = m.ready(5, 4);
     m.game.take_events();
     m.order(g, 6, 4, kUse);
-    bool near = false, far = false;
+    bool nearby = false, distant = false;
     const long long t = m.run_until(4000, [&] {
         for (const GameEvent& e : m.game.take_events())
             if (e.animation == "GAME/ANIZ/HIDDENITEM") {
-                near |= e.x == tile_center(6) && e.y == tile_center(5);
-                far |= e.x == tile_center(9);
+                nearby |= e.x == tile_center(6) && e.y == tile_center(5);
+                distant |= e.x == tile_center(9);
             }
-        return near;
+        return nearby;
     });
     check(t >= 1910 && t <= 1930, "nach 1920 ms (" + num(t) + ")");
-    check(near && !far, "Gegenstand unter dem Fels daneben leuchtet, 4 Kacheln weg nicht");
+    check(nearby && !distant, "Gegenstand unter dem Fels daneben leuchtet, 4 Kacheln weg nicht");
     check(m.info(g).stamina < 20, "danach Erholung (5000 ms)");
 }
 
@@ -115,14 +115,14 @@ GRUNTZ_TEST_DATA(tool_wand) {
     m.grunt(6, 4, "", 1);
     m.grunt(12, 4, "", 1);
     m.start();
-    const int32_t near = m.game.grunt_at(TilePos{6, 4});
-    const int32_t far = m.game.grunt_at(TilePos{12, 4});
+    const int32_t nearby = m.game.grunt_at(TilePos{6, 4});
+    const int32_t distant = m.game.grunt_at(TilePos{12, 4});
     const int32_t g = m.ready(2, 4);
     m.walk(g, 3, 4);
     check(m.info(g).tool == "WAND", "Zauberstab aufgehoben");
     m.order(g, 4, 4, kUse);
-    const long long t = m.run_until(3000, [&] { return pose_death(m, near) == "FREEZE"; });
+    const long long t = m.run_until(3000, [&] { return pose_death(m, nearby) == "FREEZE"; });
     check(t >= 1110 && t <= 1130, "Frost nach 1120 ms (" + num(t) + ")");
-    check(pose_death(m, far).empty(), "9 Kacheln weg: nicht eingefroren");
+    check(pose_death(m, distant).empty(), "9 Kacheln weg: nicht eingefroren");
     check(m.info(g).health == 15, "kostet 5 Lebenspunkte (" + num(m.info(g).health) + ")");
 }

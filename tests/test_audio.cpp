@@ -154,7 +154,7 @@ GRUNTZ_TEST_DATA(audio_synth_level_music) {
         synth.render(slice.data(), slice.size() / 2);
         for (const float x : slice) sum += double(x) * x, peak = (std::max)(peak, x < 0 ? -x : x);
     }
-    const double rms = std::sqrt(sum / (3000.0 * slice.size()));
+    const double rms = std::sqrt(sum / (3000.0 * double(slice.size())));
     std::printf("     Musik: RMS %.0f, Spitze %.0f\n", rms, peak);
     check(rms > 300, "Musik klingt");
 }

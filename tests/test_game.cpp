@@ -346,11 +346,11 @@ GRUNTZ_TEST_DATA(game_pathfinding) {
     check(g.find_path(id, TilePos{29, 12}).empty(), "kein Weg in die Mitte des Sees (29,12)");
     // Auf eine Wand geklickt: der Grunt geht daneben (Nachbarkachel).
     g.set_tile(TilePos{18, 16}, 199);  // BLIP (nogo)
-    const std::vector<TilePos> near = g.find_path(id, TilePos{18, 16});
-    check(
-        !near.empty() && !(g.traits(near.back()) & kTraitNogo) &&
-            std::max(std::abs(near.back().x - 18), std::abs(near.back().y - 16)) == 1,
-        "Ziel auf nicht betretbarer Kachel: Weg endet daneben " + (near.empty() ? std::string("-") : pos(near.back())));
+    const std::vector<TilePos> nearby = g.find_path(id, TilePos{18, 16});
+    check(!nearby.empty() && !(g.traits(nearby.back()) & kTraitNogo) &&
+              std::max(std::abs(nearby.back().x - 18), std::abs(nearby.back().y - 16)) == 1,
+          "Ziel auf nicht betretbarer Kachel: Weg endet daneben " +
+              (nearby.empty() ? std::string("-") : pos(nearby.back())));
 }
 
 GRUNTZ_TEST_DATA(game_switch_bridge_pickup) {

@@ -107,15 +107,15 @@ GRUNTZ_TEST_DATA(ai_hitandrun) {
         a.put_me(east ? 13 : 7, 4);
         const long long hit = a.m.run_until(6000, [&] { return a.m.info(a.me).health < 20; });
         const TilePos at = a.m.info(a.foe).tile;
-        int far = 0;
+        int distant = 0;
         a.m.run_until(2500, [&] {
-            far = std::max(far, dist(a.m.info(a.foe).tile, at));
+            distant = std::max(distant, dist(a.m.info(a.foe).tile, at));
             return false;
         });
         if (east)
-            check(hit >= 0 && far >= 2, "Gegner östlich: mindestens 2 Kacheln weg (" + num(far) + ")");
+            check(hit >= 0 && distant >= 2, "Gegner östlich: mindestens 2 Kacheln weg (" + num(distant) + ")");
         else
-            check(hit >= 0 && far == 0, "Gegner westlich: bleibt stehen (" + num(far) + ")");
+            check(hit >= 0 && distant == 0, "Gegner westlich: bleibt stehen (" + num(distant) + ")");
         const long long again = a.m.run_until(8000, [&] { return a.m.info(a.me).health < 19; });
         check(again >= 0, "mit voller Ausdauer zweiter Schlag");
     }
@@ -189,19 +189,20 @@ GRUNTZ_TEST_DATA(ai_postguard) {
 
 // Karte 3910 (Gruntz.exe FUN_0045af20): ein getroffener eigener Grunt wehrt sich nur aus dem Stand.
 GRUNTZ_TEST_DATA(ai_struck_player_stays) {
-    AiLevel far(game_dir, DumbChaser, 4, "ROCK");
-    far.start();
-    far.put_me(6, 4);
-    far.m.run_until(8000, [&] { return far.m.idle(far.me); });
-    const int health = far.m.info(far.me).health;
-    const long long hit = far.m.run_until(8000, [&] { return far.m.info(far.me).health < health; });
-    far.m.run(2000);
-    check(hit >= 0 && far.m.info(far.me).tile == (TilePos{6, 4}), "Angreifer außer Reichweite: läuft nicht hin");
+    AiLevel distant(game_dir, DumbChaser, 4, "ROCK");
+    distant.start();
+    distant.put_me(6, 4);
+    distant.m.run_until(8000, [&] { return distant.m.idle(distant.me); });
+    const int health = distant.m.info(distant.me).health;
+    const long long hit = distant.m.run_until(8000, [&] { return distant.m.info(distant.me).health < health; });
+    distant.m.run(2000);
+    check(hit >= 0 && distant.m.info(distant.me).tile == (TilePos{6, 4}),
+          "Angreifer außer Reichweite: läuft nicht hin");
 
-    AiLevel near(game_dir, DumbChaser, 4);
-    near.start();
-    near.put_me(8, 4);
-    const long long back = near.m.run_until(10000, [&] { return near.m.info(near.foe).health < 20; });
+    AiLevel nearby(game_dir, DumbChaser, 4);
+    nearby.start();
+    nearby.put_me(8, 4);
+    const long long back = nearby.m.run_until(10000, [&] { return nearby.m.info(nearby.foe).health < 20; });
     check(back >= 0, "Angreifer daneben: schlägt ohne Befehl zurück");
 }
 

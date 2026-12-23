@@ -56,7 +56,7 @@ constexpr int kPassStartMs = 100;  // longer than one step of the game, shorter 
 
 void sound_position(int x, int y, int cam_x, int cam_y, int view_w, int view_h, float& volume, float& pan) {
     const int sx = x - cam_x, sy = y - cam_y;
-    const float fade_x = (std::max)(1.0f, view_w * 0.5f), fade_y = (std::max)(1.0f, view_h * 0.5f);
+    const float fade_x = (std::max)(1.0f, float(view_w) * 0.5f), fade_y = (std::max)(1.0f, float(view_h) * 0.5f);
     float out_x = 0, out_y = 0;
     if (sx < 0)
         out_x = float(-sx);
@@ -67,8 +67,8 @@ void sound_position(int x, int y, int cam_x, int cam_y, int view_w, int view_h, 
     else if (sy >= view_h)
         out_y = float(sy - view_h + 1);
     volume = (std::max)(0.0f, 1.0f - (std::max)(out_x / fade_x, out_y / fade_y));
-    const float half = (std::max)(1.0f, view_w * 0.5f);
-    pan = (std::max)(-0.7f, (std::min)(0.7f, (sx - half) / half * 0.7f));
+    const float half = (std::max)(1.0f, float(view_w) * 0.5f);
+    pan = (std::max)(-0.7f, (std::min)(0.7f, (float(sx) - half) / half * 0.7f));
 }
 
 float ambient_rect_volume(float base, const WwdRect& rect, int mid_x, int mid_y) {

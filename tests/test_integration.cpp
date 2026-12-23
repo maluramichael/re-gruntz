@@ -653,11 +653,11 @@ GRUNTZ_TEST_DATA(flow_restart_from_checkpoint) {
         if (i.team == 0 && !id) id = i.id, start = i.tile;
     const auto saved = g.snapshot();
     const uint32_t saved_time = g.time_ms();
-    const TilePos far{start.x + 3, start.y};
-    const int32_t old_tile = g.tile(far);
+    const TilePos distant{start.x + 3, start.y};
+    const int32_t old_tile = g.tile(distant);
     g.select(id);
     g.command_move(tile_center(start.x + 2), tile_center(start.y));
-    g.set_tile(far, g.rules().first_tile_of("ROCK"));
+    g.set_tile(distant, g.rules().first_tile_of("ROCK"));
     for (int t = 0; t < 3000; t += 20) s.update(20, in);
     GruntInfo moved;
     g.grunt(id, moved);
@@ -665,8 +665,9 @@ GRUNTZ_TEST_DATA(flow_restart_from_checkpoint) {
     s.level()->game().restore(saved);
     GruntInfo back;
     s.level()->game().grunt(id, back);
-    check(back.tile == start && s.level()->game().tile(far) == old_tile && s.level()->game().time_ms() == saved_time,
-          "zurück: Grunt am Start, Kachel wie vorher, Zeit " + num(s.level()->game().time_ms()));
+    check(
+        back.tile == start && s.level()->game().tile(distant) == old_tile && s.level()->game().time_ms() == saved_time,
+        "zurück: Grunt am Start, Kachel wie vorher, Zeit " + num(s.level()->game().time_ms()));
     check(!s.restart_from_checkpoint(), "ohne erreichten Kontrollpunkt: kein Zurück über die Session");
 }
 

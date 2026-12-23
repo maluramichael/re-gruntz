@@ -126,15 +126,15 @@ GRUNTZ_TEST_DATA(toy_scroll) {
     m.grunt(12, 4, "", 1);  // zu weit weg
     m.start();
     const int32_t me = m.ready(2, 4);
-    const int32_t near = m.game.grunt_at(TilePos{5, 4}), far = m.game.grunt_at(TilePos{12, 4});
+    const int32_t nearby = m.game.grunt_at(TilePos{5, 4}), distant = m.game.grunt_at(TilePos{12, 4});
     m.game.give_toy(me, "SCROLL", 1);
     m.game.select(me);
     m.game.command_toy(tile_center(2), tile_center(4));  // auf sich selbst: liest selbst
-    const long long cast = m.run_until(6000, [&] { return pose_of(m.game, near).death_kind == "FREEZE"; });
+    const long long cast = m.run_until(6000, [&] { return pose_of(m.game, nearby).death_kind == "FREEZE"; });
     check(cast >= 4180 && cast <= 4220, "Frostzauber nach 4200 ms (" + num(cast) + ")");
-    check(pose_of(m.game, far).action != GruntAction::Death, "Grunt außerhalb von 4 Kacheln bleibt frei");
-    const long long thaw = m.run_until(11000, [&] { return pose_of(m.game, near).death_kind == "UNFREEZE"; });
-    const long long free = m.run_until(3000, [&] { return m.idle(near); });
+    check(pose_of(m.game, distant).action != GruntAction::Death, "Grunt außerhalb von 4 Kacheln bleibt frei");
+    const long long thaw = m.run_until(11000, [&] { return pose_of(m.game, nearby).death_kind == "UNFREEZE"; });
+    const long long free = m.run_until(3000, [&] { return m.idle(nearby); });
     check(thaw >= 9980 && thaw <= 10020 && free >= 1980 && free <= 2020,
           "starr 10000 ms, Auftauen 2000 ms (" + num(thaw) + ", " + num(free) + ")");
     check(m.info(me).toy.empty() && m.idle(me), "Schriftrolle nach dem Lesen weg");

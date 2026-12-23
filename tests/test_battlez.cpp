@@ -456,18 +456,18 @@ using Neighbour = std::pair<int32_t, TilePos>;
 // Stellt bis zu vier weitere Gruntz des Teams 0 nahe um den Zaubernden (Test, nicht der Durchlauf).
 std::vector<Neighbour> gather_neighbours(Game& game, int32_t caster, TilePos at) {
     static const int dx[] = {1, -1, 0, 0, 1, 1, -1, -1}, dy[] = {0, 0, 1, -1, 1, -1, 1, -1};
-    std::vector<Neighbour> near;
+    std::vector<Neighbour> nearby;
     for (const GruntInfo& g : game.grunts()) {
-        if (g.team != 0 || g.id == caster || !g.alive || near.size() >= 4) continue;
+        if (g.team != 0 || g.id == caster || !g.alive || nearby.size() >= 4) continue;
         bool placed = false;
         for (int d = 1; d < 6 && !placed; ++d)
             for (int k = 0; k < 8 && !placed; ++k) {
                 const TilePos p{at.x + dx[k] * d, at.y + dy[k] * d};
                 placed = game.place_grunt(g.id, p);
-                if (placed) near.push_back({g.id, p});
+                if (placed) nearby.push_back({g.id, p});
             }
     }
-    return near;
+    return nearby;
 }
 
 struct SpellEffects {
@@ -475,9 +475,9 @@ struct SpellEffects {
 };
 
 // Was ein Zauber mit den Nahen gemacht hat: spielen sie mit einem Spielzeug, stehen sie weit weg.
-void note_effects(const Game& game, const std::vector<Neighbour>& near, SpellEffects& fx) {
+void note_effects(const Game& game, const std::vector<Neighbour>& nearby, SpellEffects& fx) {
     for (const GruntInfo& g : game.grunts())
-        for (const Neighbour& n : near) {
+        for (const Neighbour& n : nearby) {
             if (g.id != n.first || !g.alive) continue;
             if (g.action == GruntAction::Play) fx.toys = true;
             if (std::max(std::abs(g.tile.x - n.second.x), std::abs(g.tile.y - n.second.y)) > 12) fx.teleported = true;
@@ -501,12 +501,12 @@ GRUNTZ_TEST_DATA(rules_battlez_random_spells) {
         TilePos at{-1, -1};
         for (const GruntInfo& g : b.game.grunts())
             if (g.id == caster) at = g.tile;
-        const std::vector<Neighbour> near = gather_neighbours(b.game, caster, at);
+        const std::vector<Neighbour> nearby = gather_neighbours(b.game, caster, at);
         b.game.select(caster);
-        if (near.empty() || !b.game.command_cast()) continue;
+        if (nearby.empty() || !b.game.command_cast()) continue;
         ++casts;
         run_ms(b.game, 1500);
-        note_effects(b.game, near, fx);
+        note_effects(b.game, nearby, fx);
     }
     check(casts > 0, "Zauber gewirkt (" + std::to_string(casts) + ")");
     check(fx.toys, "ein Zauber lässt Nahe mit einem Spielzeug spielen (Random Toyz)");
