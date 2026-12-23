@@ -38,10 +38,16 @@ const wchar_t kLinkName[] = L"re-gruntz.lnk";  // zeigt auf den Launcher (docs/l
 const wchar_t kLauncherName[] = L"re-gruntz-launcher.exe";
 const wchar_t kDirectLinkName[] = L"re-gruntz (direct).lnk";  // Engine ohne Launcher, mit -data
 const wchar_t kTitle[] = L"re-gruntz Setup";
+// The number setup/CMakeLists.txt gives the licence of the launcher's font.
+constexpr int kFontLicense = 2005;
+
 const struct {
     int id;
     const wchar_t* name;
-} kLicenseFiles[] = {{IDR_LICENSE, L"LICENSE.txt"}, {IDR_NOTICE, L"NOTICE.txt"}, {IDR_THIRD_PARTY, L"THIRD_PARTY.txt"}};
+} kLicenseFiles[] = {{IDR_LICENSE, L"LICENSE.txt"},
+                     {IDR_NOTICE, L"NOTICE.txt"},
+                     {IDR_THIRD_PARTY, L"THIRD_PARTY.txt"},
+                     {kFontLicense, L"OFL-Archivo.txt"}};
 
 std::wstring widen(const char* s) {
     std::wstring w;

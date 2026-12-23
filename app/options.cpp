@@ -39,7 +39,7 @@ void load_ini(Options& o) {
 
 // Ohne -data und ohne Spieldaten neben der Exe (installierte Fassung): der Ordner, den der Launcher in launcher.ini
 // gemerkt hat, sonst der Eintrag GruntzDir, den das Setup in den Apps-Eintrag schreibt (wie der Launcher,
-// launcher.cpp).
+// launcher/gruntz.cpp).
 std::string remembered_game_dir() {
 #ifdef _WIN32
     char buf[MAX_PATH] = {};

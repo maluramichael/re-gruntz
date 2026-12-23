@@ -1,9 +1,12 @@
-# re-gruntz-launcher.exe: Startfenster (HANDBUCH.md Abschnitt 11, docs/launcher.md): Gruntz-Ordner, Einstellungen, Play.
-# Nach setup/ eingebunden (GRUNTZ_VERSION, gruntz_setup_check).
-add_executable(re_gruntz_launcher WIN32 launcher.cpp launcher_logic.cpp launcher_logic.h launcher_resource.h launcher.rc launcher.manifest)
-# launcher.rc bettet das Manifest ein; Ninja (tools/check.ps1) nähme die Quelle sonst ein zweites Mal (CVT1100).
-set_source_files_properties(launcher.manifest PROPERTIES HEADER_FILE_ONLY ON)
-set_target_properties(re_gruntz_launcher PROPERTIES OUTPUT_NAME re-gruntz-launcher
-                      LINK_FLAGS "/SUBSYSTEM:WINDOWS,5.01 /MANIFEST:NO /ENTRY:wWinMainCRTStartup")
-target_compile_definitions(re_gruntz_launcher PRIVATE UNICODE _UNICODE REGRUNTZ_VERSION="${GRUNTZ_VERSION}")
-target_link_libraries(re_gruntz_launcher PRIVATE gruntz_engine gruntz_setup_check comctl32 shell32 ole32)
+# re-gruntz-launcher.exe (docs/launcher.md): the launcher of anvil with the controls of this game. Added after setup/
+# (GRUNTZ_VERSION, gruntz_setup_check). What the game adds is a library, so that the tests have it.
+add_library(gruntz_launcher_model STATIC gruntz.cpp gruntz.h)
+target_include_directories(gruntz_launcher_model PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_compile_definitions(gruntz_launcher_model PRIVATE REGRUNTZ_VERSION="${GRUNTZ_VERSION}")
+target_link_libraries(gruntz_launcher_model PUBLIC anvil::launcher_ui PRIVATE gruntz_engine gruntz_setup_check)
+anvil_embed(gruntz_launcher_model gruntz_title art/title.png)
+anvil_embed(gruntz_launcher_model gruntz_icon art/icon.png)
+
+add_executable(re_gruntz_launcher WIN32 main.cpp launcher.rc)
+set_target_properties(re_gruntz_launcher PROPERTIES OUTPUT_NAME re-gruntz-launcher LINK_FLAGS "/SUBSYSTEM:WINDOWS,5.01")
+target_link_libraries(re_gruntz_launcher PRIVATE gruntz_launcher_model)

@@ -1,50 +1,54 @@
-# Launcher (Stand 06.12.2026, Karten 3331 und 3463)
+# Launcher
 
-`re-gruntz-launcher.exe` (Quellen in `launcher/`) ist das Startfenster nach Playbook HANDBUCH.md Abschnitt 11, gebaut wie die Engine (v141_xp, statische Runtime, Subsystem 5.01, Manifest `asInvoker`, Icon `app/gruntz.ico`). Vorlage war re-evermore `launcher/launcher.cpp`. Mods gibt es nicht, Gruntz hat keine Mod-Schnittstelle.
+`re-gruntz-launcher.exe` is the window the Start menu opens. Logic and look come from [anvil](https://github.com/maluramichael/anvil) (`anvil::launcher` and `anvil::launcher_ui`, design "Big Box", `docs/launcher.md` and `docs/launcher-ui.md` there). This repo only holds what is specific to the game. Built like the engine (v141_xp, static runtime, subsystem 5.01). Windows only. There are no mods, Gruntz has no mod interface.
 
-## Inhalt
+| File | What it holds |
+|---|---|
+| `launcher/gruntz.cpp`, `gruntz.h` | theme, ini files, the controls, the game folder check, the title picture, `-cam` and unattended runs |
+| `launcher/main.cpp`, `launcher.rc` | the program and its icon |
+| `launcher/art/` | our own box picture (`tools/make-launcher-art.ps1`) and icon (`tools/make-icon.ps1 -Png launcher/art/icon.png`) |
 
-- Über den Reitern: Gruntz-Ordner mit "Browse...", geprüft mit `setup/game_check` (derselbe Code wie das Setup): fehlt `GRUNTZ.REZ` oder `GRUNTZ.VRZ`, bleibt "Play" aus; unbekannte Fassung nur mit Hinweis.
-- Herkunft des Ordners: `-data` vor `launcher.ini` (neben der Exe, `[launcher] game=`) vor dem Apps-Eintrag des Setups (`GruntzDir`) vor dem Ordner des Launchers.
-- "Play" speichert und startet `gruntz.exe` bzw. installiert `re-gruntz.exe` aus demselben Ordner. "Save" speichert nur, "Exit" schließt ohne zu speichern. Ohne geänderte Felder ist die Kommandozeile `-data "<ordner>"`.
+The front of the box shows our own drawing until a game folder is set. Then the launcher cuts the grunts out of one title screen (`STATEZ/ATTRACT/SCREENZ/TITLE14.PCX`) of the player's `GRUNTZ.REZ` at run time. No game art is in the repo.
 
-## Reiter (Karte 3463)
+## Game folder
 
-Jeder Schalter aus `app/options.cpp` und jeder Schlüssel von `gruntz.ini` und `options.ini` hat ein Bedienelement. Die Zuordnung steht in `launcher/launcher_logic.cpp`, Aufbau der Reiter nach re-evermore.
+`-data`, else the folder stored in `launcher.ini`, else `GruntzDir` from the uninstall entry of our setup, else the launcher's own folder. `setup/game_check` (the same code as the setup) checks it: without `GRUNTZ.REZ` and `GRUNTZ.VRZ` Play is off, an unknown version starts with a warning. A relative folder counts from the launcher's folder.
 
-| Reiter | Bedienelement | Wirkt als | Gespeichert in |
-|---|---|---|---|
-| Game | Haken "Skip the logo and intro movies" (Karte 3424, Vorgabe an) | `skip_intro` | `options.ini` |
-| Game | Lautstärke Geräusche, Stimmen und Musik, Scrollgeschwindigkeit | `sound_volume`, `voice_volume`, `music_volume`, `scroll_speed` | `options.ini` |
-| Game | Taste des internen Menüs (Nummer der F-Taste, Karte 3797) | `menu_key` | `options.ini` |
-| Game | Haken "Easy mode" (Karte 3553, Vorgabe aus) | `easy_mode` | `options.ini` |
-| Game | Battlez Setup: drei Gegner, Gruntz je Team | `battle_opponent1..3`, `battle_max_gruntz` | `options.ini` |
-| Graphics | Darstellung, Ziel von Alt+Enter, ganzzahlige Skalierung, unscharfe Ränder | `window`, `fullscreen`, `integer_scale`, `borders` | `gruntz.ini` |
-| Graphics | Bildgröße, Fensterfaktor | `-res`, `-scale` (leer bzw. 1x: kein Schalter) | `launcher.ini` (`res`, `scale`) |
-| Developer | Tempo, Level, Menüseite, Kamera, Ende, Aufnahme, Skript, Befehlsstand, Tonproben | `-speed`, `-level`, `-menu`, `-cam`, `-quit`, `-shot`, `-shot-at`, `-script`, `-record`, `-replay`, `-music`, `-sound` | nirgends |
-| Developer | Haken Autopilot, kopflos, Hintergrund, Vorschau-Grunts, Prüfbild | `-solve`, `-headless`, `-background`, `-grunts`, `-grunt-gallery` | nirgends |
-| Developer | Haken "Pass display and intro settings as switches" | `-mode`, `-integer`, `-borders`, `-skipintro` oder `-intro` | nirgends |
-| Network | Spielername, Port (Karte 3440) | `-name`, `-port` (leer: kein Schalter) | `launcher.ini` (`name`, `port`) |
-| Network | Haken "Open a game lobby right away", Adresse zum Beitreten | `-host`, `-join` | nirgends |
+## Files
 
-- Die Werte aus `gruntz.ini` und `options.ini` gehen nicht auf die Kommandozeile. Im Hintergrundmodus der Engine (`-background`, `-shot`, `-quit`, `-script`, `-headless`) liest sie beide Dateien nicht; dann nimmt der letzte Haken Anzeige und Intro als Schalter mit. Lautstärke, Scrollen und Battlez haben keinen Schalter und gelten dort mit ihren Vorgaben.
-- `-solve` geht nur mit Level oder Befehlsstand mit. Ein ungültiger Wert (auch ein Anführungszeichen) startet nicht, die Meldung steht unter dem Ordnerfeld.
-- Relative Pfade gelten ab dem Ordner der Exe.
-- Ein neuer Schalter in `app/options.cpp` oder ein neuer ini-Schlüssel braucht im selben Commit eine Zeile in `launcher_logic.cpp` und ein Bedienelement in `launcher.rc`, sonst ist der Test rot.
+All three lie beside the launcher, where the engine reads them. Only changed values are written, so comments, foreign keys and what the game wrote in the meantime stay.
 
-## Testschalter
+| File | Keys |
+|---|---|
+| `gruntz.ini` | `window`, `fullscreen`, `integer_scale`, `borders` |
+| `options.ini` | `skip_intro`, `sound_volume`, `voice_volume`, `music_volume`, `scroll_speed`, `easy_mode`, `menu_key`, `battle_opponent1..3`, `battle_max_gruntz` |
+| `launcher.ini`, section `[launcher]` | `game`, `res`, `scale`, `name`, `port` |
 
-`-background` (Dialog hinten ohne Aktivierung, setzt `GRUNTZ_BACKGROUND`, liest und schreibt keine ini), `-quit <s>` (schließt nach s Sekunden, schaltet den Hintergrundmodus ein), `-play` (sofort starten und schließen; im Hintergrundmodus bekommt die Engine `-quit 2`), `-data <ordner>`. Exitcodes 0 ok, 1 Fehler (z. B. Play ohne Spieldaten).
+## Pages
 
-Nicht eingebaut: `-shot` per `PrintWindow` und ein Kopfbild aus den Spieldaten. Ein Bild des Dialogs lässt sich von außen mit `PrintWindow` auf die Klasse `#32770` aufnehmen, Reiterwechsel per `TCM_SETCURFOCUS` an das Tab-Control (Belege unter `<bilder>/re-gruntz/3463/`).
+| Page | Controls | Passed as |
+|---|---|---|
+| Game | skip movies, scroll speed, easy mode, Battlez opponents and team size | stored in `options.ini` |
+| Picture | display mode, Alt+Enter target, sharp pixels, blurred borders | stored in `gruntz.ini` |
+| Picture | picture size, window size | `-res`, `-scale` (stored in `launcher.ini`) |
+| Sound | effects, voices, music | stored in `options.ini` |
+| Controls | key of the in-game menu | stored in `options.ini` |
+| Online | player name, port, open a lobby, join an address | `-name`, `-port`, `-host`, `-join` |
+| Workshop, "For one start" | speed, start level, menu page, camera, autopilot wins, hidden, background, quit after | `-speed`, `-level`, `-menu`, `-cam`, `-solve`, `-headless`, `-background`, `-quit` |
+| Workshop, "Pictures, scripts and tests" | screenshot, input script, record, replay, sound previews, galleries, "pass display and intro settings" | `-shot`, `-shot-at`, `-script`, `-record`, `-replay`, `-music`, `-sound`, `-grunts`, `-grunt-gallery`, and `-mode -integer -borders -skipintro/-intro` |
+| Workshop, "Autopilot" | showcase window, speed, stretch, video, sound, hold | `-showcase*`, `-autopilot-from`, `-autopilot-to` |
 
-## Tests (06.12.2026)
+Workshop values are never stored. The engine ignores `gruntz.ini` and `options.ini` in its background mode, which is why "pass display and intro settings" exists. Volumes, scroll speed and Battlez have no switch.
 
-- `launcher_covers_every_switch_and_ini_key`: liest `app/options.cpp`, `display_ini.cpp` und `game_options.cpp` und vergleicht mit den Tabellen des Launchers, mit Gegenprobe; sucht in `engine/` und `app/` nach weiteren Lesestellen und ini-Dateien (Ausnahmen: Spielstand und `progress.ini`).
-- `launcher_command_line_reaches_the_engine`: Kommandozeile mit allen Schaltern, zerlegt mit `CommandLineToArgvW`, gelesen mit dem Parser der Engine.
-- `launcher_option_lists_write_their_keys`: jede Auswahlliste des Reiters Game schreibt ihren Schlüssel.
-- `launcher_settings_and_play`: `gruntz.ini` schreiben und lesen ergibt dieselben vier Werte; Launcher mit `-background -quit 0.3` endet mit 0; `-play` auf einen leeren Ordner endet mit 1.
-- `launcher_play_starts_engine` (braucht Spieldaten): `-play` mit `.local/game` startet die Engine, Exit 0.
-- Von Hand: Setup still installiert, Startmenü `re-gruntz` zeigt auf den Launcher, `re-gruntz (direct)` auf die Engine mit `-data`; der installierte Launcher findet den Ordner über `GruntzDir` und startet das Spiel; Deinstallation entfernt beide Exes und Verknüpfungen.
-- Am laufenden Dialog (Felder per Fensternachricht gesetzt, Kommandozeile der Engine ausgelesen): unverändert `-data "<ordner>" -quit 2` (das `-quit 2` hängt nur der Testlauf an), mit gefüllten Feldern stehen die Schalter in der Zeile.
-- Nicht geprüft: Bedienung von Hand, Speichern der ini außerhalb des Hintergrundmodus, Start und Aussehen unter Windows XP.
+A new switch in `app/options.cpp` or a new ini key needs a control in `gruntz.cpp` in the same commit, or the tests fail.
+
+## Switches of the launcher
+
+Those of every anvil launcher: `-data`, `-ini`, `-set <id>=<value>`, `-save`, `-play`, `-tab <page>`, `-shot <png>`, `-dump <file>`, `-quit [s]`, `-background`, `-size WxH`, `-scale N`, and each switch of a control as a preset (`-speed 4`, `-level 3`). In background mode no ini is read or written, Play passes `-quit 2` to the game and returns its exit code. Exit codes: 0 ok, 1 failed, 2 unknown switch or setting, 3 no usable game folder.
+
+## Tests
+
+- `tests/test_launcher.cpp`: every switch of `app/options.cpp` and every ini key has a control (with a counter-check), the command line is read back with the engine's parser, files written by the engine and by the older launcher stay readable and are only changed where a value changed, wrong values are refused, the game folder messages, the title picture from the game data.
+- `tests/test_setup.cpp`: the window opens, closes and writes a picture of itself, Play without a game folder fails, Play with game data starts the engine, the setup carries the licence texts.
+
+Not checked: the launcher on Windows XP.

@@ -1,6 +1,6 @@
 #pragma once
 // Anzeige-Einstellungen in gruntz.ini neben der Exe, gemeinsam für gruntz.exe (app/options.cpp, Alt+Enter speichert)
-// und den Launcher (launcher/launcher.cpp). Zeilen "schlüssel = wert", Kommentar mit # oder ;, unbekannte Schlüssel
+// und den Launcher (launcher/gruntz.cpp). Zeilen "schlüssel = wert", Kommentar mit # oder ;, unbekannte Schlüssel
 // und Werte werden übergangen (Schreibweise wie sacred.ini in re-sacredgold):
 //   window = windowed|borderless|fullscreen, fullscreen = borderless|exclusive, integer_scale = 0|1, borders =
 //   blur|black

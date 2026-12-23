@@ -4,7 +4,7 @@ Eine Taste öffnet im Level und auf den Menüseiten ein Fenster mit den Einstell
 
 ## Bedienung
 
-- **Taste:** F10, einstellbar. Die Nummer der F-Taste steht als `menu_key` in `options.ini` (1 bis 12), im Launcher auf dem Reiter Game ("In-game menu key") und im Menü selbst (Reiter Controls). Die neue Taste gilt ab dem nächsten Druck.
+- **Taste:** F10, einstellbar. Die Nummer der F-Taste steht als `menu_key` in `options.ini` (1 bis 12), im Launcher auf der Seite Controls ("In-game menu") und im Menü selbst (Reiter Controls). Die neue Taste gilt ab dem nächsten Druck.
 - **Maus:** Der Zeiger des Systems ist sichtbar, solange das Menü offen ist. Die Maus über einer Zeile wählt sie, ein Linksklick in der rechten Fensterhälfte hebt den Wert (Schalter und Save/Load wie Enter), in der linken senkt er ihn, ein Rechtsklick senkt immer, ein Klick auf einen Reiter wechselt ihn, ein Klick neben das Fenster schließt das Menü (Karte 3327).
 - **Im offenen Menü:** Pfeil hoch und runter wählen die Zeile, links und rechts ändern den Wert, Tab wechselt den Reiter, Enter oder Leertaste wählt eine Aktion, Esc oder die Menütaste schließt. Das Menü merkt sich den Reiter.
 - **Das Spiel steht, solange es offen ist** (wie bei Optionz); im Netzspiel läuft es weiter. Esc, das das Menü schließt, öffnet nicht gleich die Rückfrage zum Verlassen.

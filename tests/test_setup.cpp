@@ -91,7 +91,7 @@ GRUNTZ_TEST(setup_quiet_exit_codes) {
 
 // Extras | Launcher (launcher/, docs/launcher.md): gruntz.ini überlebt den Weg Launcher -> Datei -> Engine
 // (core/display_ini), der Launcher öffnet und schließt sich im Hintergrundmodus (Exit 0) und verweigert Play ohne
-// Spieldaten (Exit 1). Mit Spieldaten startet Play die Engine (Exit 0, die Engine beendet sich nach 2 s selbst).
+// Spieldaten (Exit 3, anvil). Mit Spieldaten startet Play die Engine (Exit 0, die Engine beendet sich nach 2 s selbst).
 GRUNTZ_TEST(launcher_settings_and_play) {
     char tmp[MAX_PATH];
     GetTempPathA(MAX_PATH, tmp);
@@ -108,16 +108,30 @@ GRUNTZ_TEST(launcher_settings_and_play) {
     check(written && in.mode == "borderless" && in.fullscreen_mode == "fullscreen" && !in.integer_scale &&
               !in.blur_borders,
           "gruntz.ini: alle vier Anzeigewerte kommen so zurück, wie sie geschrieben wurden");
-    check(run_beside("re-gruntz-launcher.exe", "-background -quit 0.3") == 0,
+    check(run_beside("re-gruntz-launcher.exe", "-background -quit 1") == 0,
           "Launcher öffnet und schließt sich (Exit 0)");
     const std::string empty = std::string(tmp) + "re-gruntz-launcher-test";
     CreateDirectoryA(empty.c_str(), nullptr);
-    check(run_beside("re-gruntz-launcher.exe", "-background -play -data \"" + empty + "\"") == 1,
-          "Play ohne Spieldaten: Exit 1");
+    check(run_beside("re-gruntz-launcher.exe", "-background -play -data \"" + empty + "\"") == 3,
+          "Play ohne Spieldaten: Exit 3");
     RemoveDirectoryA(empty.c_str());
 }
 
-// Das Setup bringt LICENSE, NOTICE und THIRD_PARTY.md mit (Karte 3639): Ressourcen 2002 bis 2004, nicht leer.
+// The window draws itself to a picture without being shown.
+GRUNTZ_TEST(launcher_window_takes_its_picture) {
+    char tmp[MAX_PATH];
+    GetTempPathA(MAX_PATH, tmp);
+    const std::string png = std::string(tmp) + "re-gruntz-launcher-window.png";
+    DeleteFileA(png.c_str());
+    check(run_beside("re-gruntz-launcher.exe", "-background -tab picture -shot \"" + png + "\"") == 0, "Exit 0");
+    WIN32_FILE_ATTRIBUTE_DATA file = {};
+    check(GetFileAttributesExA(png.c_str(), GetFileExInfoStandard, &file) && file.nFileSizeLow > 20000,
+          "a picture of the window");
+    DeleteFileA(png.c_str());
+}
+
+// Das Setup bringt LICENSE, NOTICE, THIRD_PARTY.md und die Lizenz der Schrift des Launchers mit (Karte 3639):
+// Ressourcen 2002 bis 2005, nicht leer.
 GRUNTZ_TEST(setup_ships_license_texts) {
     char self[MAX_PATH] = {};
     GetModuleFileNameA(nullptr, self, MAX_PATH);
@@ -126,7 +140,7 @@ GRUNTZ_TEST(setup_ships_license_texts) {
     HMODULE setup = LoadLibraryExA(exe.c_str(), nullptr, LOAD_LIBRARY_AS_DATAFILE);
     check(setup != nullptr, "re-gruntz-setup.exe liegt neben dem Test");
     if (!setup) return;
-    for (int id : {2002, 2003, 2004}) {
+    for (int id : {2002, 2003, 2004, 2005}) {
         HRSRC res = FindResourceA(setup, MAKEINTRESOURCEA(id), MAKEINTRESOURCEA(10));  // RT_RCDATA
         check(res && SizeofResource(setup, res) > 100, "Lizenztext als Ressource " + std::to_string(id));
     }

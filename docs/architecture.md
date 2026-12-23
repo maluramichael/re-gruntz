@@ -66,7 +66,7 @@ Three notions of "team" are kept apart: the team of a command, whether a human p
 | Lobby server (list of hosted games) | `lobby_server/` (program, Dockerfile), `engine/net/lobby*` (registry and protocol, no sockets) |
 | Settings files (`gruntz.ini`, `options.ini`) | `engine/core` (`display_ini`, `game_options`), shared with the launcher |
 | Installer and game-folder check | `setup/` (the check is reused by the launcher) |
-| Launcher | `launcher/` (`launcher_logic` maps every engine switch and ini key to a control; tests enforce it) |
+| Launcher | `launcher/` on `anvil::launcher` and `anvil::launcher_ui` (`gruntz.cpp` declares one control per engine switch and ini key; tests enforce it) |
 | Tests | `tests/` (one executable, cases registered by name) |
 
 Module notes in German, with evidence for rules and measured values, are in `docs/module-*.md`. All documents are listed in the [index](README.md).

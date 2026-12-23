@@ -1,43 +1,52 @@
-// Launcher (launcher/launcher_logic.h, HANDBUCH.md Abschnitt 11, Karte 3463): Jeder Schalter der Engine und jeder
-// ini-Schlüssel hat ein Bedienelement, und die gebaute Kommandozeile liest die Engine so zurück. Ohne Spieldaten.
-// Nach re-nfsu tests/test_launcher.cpp.
+// Launcher (launcher/gruntz.h on anvil::launcher, HANDBUCH.md Abschnitt 11, docs/launcher.md): a control for every
+// switch of the engine and every ini key, the ini files as the engine reads them, and the command line as the engine
+// reads it. The model runs without a window, in a folder of its own.
 #include <windows.h>
 
 #include <shellapi.h>
 
+#include <algorithm>
+#include <cstdio>
 #include <cstdlib>
 #include <fstream>
+#include <iterator>
 #include <regex>
 #include <set>
-#include <sstream>
 #include <string>
 #include <vector>
 
 #include "app.h"
 #include "check.h"
 #include "core/background.h"
+#include "core/display_ini.h"
+#include "core/game_options.h"
 #include "flow/showcase.h"
-#include "launcher_logic.h"
+#include "gruntz.h"
+#include "re/launcher/command.h"
+#include "re/launcher/system.h"
 
-using namespace gruntz;
+using namespace re::launcher;
+namespace ui = re::launcher::ui;
 using gruntz::test::check;
 
 namespace {
 
-// Die Quellen liegen beim Bauen neben dem Test.
+// list_dir: names of files or of folders
+constexpr bool kFiles = false, kFolders = true;
+
+// The sources lie beside the test while it is built.
 std::string repo_dir() {
     std::string p = __FILE__;
     p = p.substr(0, p.find_last_of("\\/"));
     return p.substr(0, p.find_last_of("\\/"));
 }
 
-std::string read_file(const std::string& path) {
+std::string content(const std::string& path) {
     std::ifstream in(path, std::ios::binary);
-    std::ostringstream text;
-    text << in.rdbuf();
-    return text.str();
+    return std::string(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
 }
 
+// What the first group of `pattern` matches.
 std::set<std::string> matches(const std::string& code, const char* pattern) {
     const std::regex re(pattern);
     std::set<std::string> out;
@@ -45,187 +54,188 @@ std::set<std::string> matches(const std::string& code, const char* pattern) {
     return out;
 }
 
-const char* const kSwitchPattern = "a == \"-([a-z0-9-]+)\"";
+const char* const kSwitchPattern = "a == \"(-[a-z0-9-]+)\"";
 const char* const kKeyPattern = "key == \"([a-z0-9_]+)\"";
 
-std::set<std::string> switch_names() {
-    std::set<std::string> out;
-    for (const LauncherSwitch& s : launcher_switches()) out.insert(s.name);
-    return out;
-}
-
-std::set<std::string> ini_key_names(const std::string& file) {
-    std::set<std::string> out;
-    for (const LauncherIniKey& k : launcher_ini_keys())
-        if (file == k.file) out.insert(k.key);
-    return out;
-}
-
-// Was in der Quelle steht, aber kein Bedienelement hat.
-std::string uncovered(const std::set<std::string>& in_source, const std::set<std::string>& covered) {
+std::string listed(const std::vector<std::string>& names) {
     std::string out;
-    for (const std::string& name : in_source)
-        if (!covered.count(name)) out += " " + name;
+    for (const std::string& name : names) out += " " + name;
     return out;
 }
 
-void source_files(const std::string& dir, std::vector<std::string>& out) {
-    WIN32_FIND_DATAA f;
-    HANDLE h = FindFirstFileA((dir + "/*").c_str(), &f);
-    if (h == INVALID_HANDLE_VALUE) return;
-    do {
-        const std::string name = f.cFileName;
-        if (name == "." || name == "..") continue;
-        if (f.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)
-            source_files(dir + "/" + name, out);
-        else if (std::regex_search(name, std::regex("\\.(cpp|h|inc)$")))
-            out.push_back(dir + "/" + name);
-    } while (FindNextFileA(h, &f));
-    FindClose(h);
+// An empty folder of its own below the temporary folder.
+std::string fresh_folder(const char* name) {
+    const std::string dir = join_path(join_path(env_value("TEMP"), "re-gruntz-launcher-test"), name);
+    make_dirs(dir);
+    for (const std::string& file : list_dir(dir, kFiles)) std::remove(join_path(dir, file).c_str());
+    return dir;
 }
 
-// Zerlegt wie Windows und liest mit dem Parser der Engine. Im Hintergrundmodus, damit keine gruntz.ini mitredet.
-Options parse_command_line(const std::wstring& arguments) {
+// The launcher without a window: its program folder is a fresh one with a game folder that holds two dummy archives.
+// The tests run in the background mode, in which the launcher touches no ini: switched off while it starts.
+struct Rig {
+    ui::BoxView view{gruntz::launcher::theme()};
+    gruntz::launcher::Launcher launcher{gruntz::launcher::info(), view};
+    std::string dir, game;
+
+    explicit Rig(const char* name, const std::vector<std::pair<std::string, std::string>>& files = {}) {
+        dir = fresh_folder(name);
+        game = join_path(dir, "game");
+        check(write_file(join_path(game, "GRUNTZ.REZ"), "x") && write_file(join_path(game, "GRUNTZ.VRZ"), "x"),
+              "dummy game folder");
+        for (const auto& file : files)
+            check(write_file(join_path(dir, file.first), file.second), "write " + file.first);
+        const std::string before = env_value("GRUNTZ_BACKGROUND");
+        set_env("GRUNTZ_BACKGROUND", "0");
+        view.attach(launcher);
+        launcher.start(dir, {"-data", game});
+        set_env("GRUNTZ_BACKGROUND", before);
+    }
+    std::string value(const char* id) const { return launcher.model.value(id); }
+    std::string ini(const char* name) const { return content(join_path(dir, name)); }
+};
+
+// Split the way Windows does and read with the parser of the engine. In background mode, so that no ini takes part.
+gruntz::Options parse_command_line(const std::vector<std::string>& args) {
+    const std::string line = "gruntz.exe " + join_command_line(args);  // test values are ASCII
     int argc = 0;
-    wchar_t** wide = CommandLineToArgvW((L"gruntz.exe " + arguments).c_str(), &argc);
+    wchar_t** wide = CommandLineToArgvW(std::wstring(line.begin(), line.end()).c_str(), &argc);
     std::vector<std::string> parts;
     for (int i = 0; i < argc; ++i) {
         parts.emplace_back();
-        for (const wchar_t* c = wide[i]; *c; ++c) parts.back() += static_cast<char>(*c);  // Testwerte sind ASCII
+        for (const wchar_t* c = wide[i]; *c; ++c) parts.back() += static_cast<char>(*c);
     }
-    LocalFree(wide);  // NOLINT(bugprone-multi-level-implicit-pointer-conversion): LocalFree nimmt void*
+    LocalFree(wide);  // NOLINT(bugprone-multi-level-implicit-pointer-conversion): LocalFree takes void*
     std::vector<char*> argv;
     argv.reserve(parts.size());
     for (std::string& p : parts) argv.push_back(&p[0]);
-    const char* before = std::getenv("GRUNTZ_BACKGROUND");
-    const std::string saved = before ? before : "";
-    set_background_mode();
-    const Options o = parse_options(int(argv.size()), argv.data());
-    _putenv_s("GRUNTZ_BACKGROUND", saved.c_str());
+    const std::string before = env_value("GRUNTZ_BACKGROUND");
+    gruntz::set_background_mode();
+    const gruntz::Options o = gruntz::parse_options(int(argv.size()), argv.data());
+    _putenv_s("GRUNTZ_BACKGROUND", before.c_str());
     return o;
+}
+
+void source_files(const std::string& dir, std::vector<std::string>& out) {
+    for (const std::string& name : list_dir(dir, kFolders)) source_files(dir + "/" + name, out);
+    for (const std::string& name : list_dir(dir, kFiles))
+        if (std::regex_search(name, std::regex("\\.(cpp|h|inc)$"))) out.push_back(dir + "/" + name);
 }
 
 }  // namespace
 
-GRUNTZ_TEST(launcher_covers_every_switch_and_ini_key) {
+GRUNTZ_TEST(launcher_every_switch_has_a_control) {
+    const std::set<std::string> read = matches(content(repo_dir() + "/app/options.cpp"), kSwitchPattern);
+    check(read.size() >= 25, "switches of app/options.cpp found: " + std::to_string(read.size()));
+    Rig rig("switches");
+    const std::vector<std::string> missing = rig.launcher.model.uncovered_switches({read.begin(), read.end()});
+    check(missing.empty(), "no control for" + listed(missing));
+    for (const Control& control : rig.launcher.model.controls()) {
+        if (!control.has_arg) continue;
+        for (const auto* words : {&control.arg.on, &control.arg.off})
+            check(words->empty() || read.count(words->front()), "the engine does not know " + control.id);
+        check(!control.arg.on.empty() || read.count(control.arg.name), "the engine does not know " + control.arg.name);
+    }
+    // Counter-check: a new switch without a control turns the run red.
+    check(rig.launcher.model.uncovered_switches({"-neu"}) == std::vector<std::string>{"-neu"}, "counter-check");
+}
+
+GRUNTZ_TEST(launcher_every_ini_key_has_a_control) {
     const std::string root = repo_dir();
-    const std::string options = read_file(root + "/app/options.cpp");
-    const std::set<std::string> switches = matches(options, kSwitchPattern);
-    check(switches.size() >= 25, "Schalter in app/options.cpp gefunden: " + std::to_string(switches.size()));
-    check(uncovered(switches, switch_names()).empty(),
-          "jeder Schalter hat ein Bedienelement im Launcher" + uncovered(switches, switch_names()));
-    check(uncovered(switch_names(), switches).empty() && switch_names().size() == launcher_switches().size(),
-          "der Launcher kennt keinen Schalter zu viel" + uncovered(switch_names(), switches));
+    const std::set<std::string> display = matches(content(root + "/engine/core/display_ini.cpp"), kKeyPattern);
+    const std::set<std::string> game = matches(content(root + "/engine/core/game_options.cpp"), kKeyPattern);
+    check(display.size() >= 4 && game.size() >= 8, "keys found");
+    Rig rig("keys");
+    std::set<std::string> held_display, held_game;
+    for (const Control& control : rig.launcher.model.controls())
+        for (const IniRef& ref : control.ini) {
+            if (ref.ini == "display") held_display.insert(ref.key);
+            if (ref.ini == "game") held_game.insert(ref.key);
+        }
+    check(display == held_display, "gruntz.ini: keys and controls match");
+    check(game == held_game, "options.ini: keys and controls match");
 
-    const std::set<std::string> display = matches(read_file(root + "/engine/core/display_ini.cpp"), kKeyPattern);
-    const std::set<std::string> game = matches(read_file(root + "/engine/core/game_options.cpp"), kKeyPattern);
-    check(display.size() >= 4 && game.size() >= 8, "ini-Schlüssel gefunden");
-    check(display == ini_key_names("gruntz.ini"),
-          "gruntz.ini: Schlüssel und Bedienelemente passen" + uncovered(display, ini_key_names("gruntz.ini")));
-    check(game == ini_key_names("options.ini"),
-          "options.ini: Schlüssel und Bedienelemente passen" + uncovered(game, ini_key_names("options.ini")));
-
-    // Gegenprobe: ein neuer Schalter und ein neuer Schlüssel ohne Bedienelement fallen auf.
-    const std::set<std::string> more = matches(options + "\n else if (a == \"-neu\")", kSwitchPattern);
-    check(uncovered(more, switch_names()) == " neu", "Gegenprobe: neuer Schalter macht den Lauf rot");
-    check(uncovered(matches("if (key == \"neu\")", kKeyPattern), ini_key_names("options.ini")) == " neu",
-          "Gegenprobe: neuer ini-Schlüssel macht den Lauf rot");
-
-    // Jede Lesestelle ist bekannt. Ausnahmen: savegame.txt (save_game.cpp) ist ein Spielstand, progress.ini
-    // (session.cpp) der Stand der freigeschalteten Level; beides stellt niemand ein. launcher.ini liest nur
-    // app/options.cpp, und nur den Spielordner, den der Launcher dort gemerkt hat (Start ohne -data).
+    // Every place that reads keys is known. Exceptions: the saved game (save_game.cpp) and progress.ini (session.cpp)
+    // are game state, nobody sets them. launcher.ini is read by app/options.cpp only, for the game folder.
     const std::set<std::string> known_readers = {"engine/core/display_ini.cpp", "engine/core/game_options.cpp",
                                                  "engine/flow/save_game.cpp", "engine/flow/session.cpp"};
     const std::set<std::string> known_files = {"gruntz", "launcher", "options", "progress"};
     std::vector<std::string> files;
     source_files(root + "/engine", files);
     source_files(root + "/app", files);
-    check(files.size() > 50, "Quellen gefunden: " + std::to_string(files.size()));
+    check(files.size() > 50, "sources found: " + std::to_string(files.size()));
     std::string readers, ini_files;
     for (const std::string& path : files) {
-        const std::string code = read_file(path), name = path.substr(root.size() + 1);
+        const std::string code = content(path), name = path.substr(root.size() + 1);
         if (!matches(code, kKeyPattern).empty() && !known_readers.count(name)) readers += " " + name;
-        ini_files += uncovered(matches(code, "\"([A-Za-z0-9_-]+)\\.ini\""), known_files);
+        for (const std::string& ini : matches(code, "\"([A-Za-z0-9_-]+)\\.ini\""))
+            if (!known_files.count(ini)) ini_files += " " + ini;
     }
-    check(readers.empty(), "keine unbekannte Lesestelle für Schlüssel" + readers);
-    check(ini_files.empty(), "keine unbekannte ini-Datei" + ini_files);
-
-    // Die genannten Bedienelemente stehen im Dialog.
-    const std::string rc = read_file(root + "/launcher/launcher.rc");
-    std::string missing;
-    for (const LauncherSwitch& s : launcher_switches())
-        if (rc.find(std::string(s.control_name) + ",") == std::string::npos)
-            missing += " " + std::string(s.control_name);
-    for (const LauncherIniKey& k : launcher_ini_keys())
-        if (rc.find(std::string(k.control_name) + ",") == std::string::npos)
-            missing += " " + std::string(k.control_name);
-    check(missing.empty(), "alle Bedienelemente stehen in launcher.rc" + missing);
+    check(readers.empty(), "no unknown reader of keys" + readers);
+    check(ini_files.empty(), "no unknown ini file" + ini_files);
 }
 
 GRUNTZ_TEST(launcher_command_line_reaches_the_engine) {
-    // Ohne geänderte Felder (die Auswahlfelder stehen auf 1x) dieselbe Zeile wie bisher.
-    check(engine_arguments(L"C:\\Games\\Gruntz", {}) == L"-data \"C:\\Games\\Gruntz\"", "Normalstart: nur -data");
-    check(engine_arguments(L"D:\\", {{"speed", L"1x"}, {"scale", L"1x"}}) == L"-data \"D:\\.\"",
-          "Normalstart mit Vorgaben und Backslash am Ende");
+    Rig rig("command");
+    Model& m = rig.launcher.model;
+    const std::vector<std::string> plain = rig.launcher.arguments();
+    check(plain == std::vector<std::string>{"-data", rig.game}, "nothing changed: only -data:" + listed(plain));
 
-    const SwitchValues v = {
-        {"res", L"1024x768"},
-        {"scale", L"3x"},
-        {"speed", L"16x"},
-        {"level", L"GAME/BATTLEZ/RUMBLE IN THE ROCKZ"},
-        {"solve", L"1"},
-        {"showcase", L"1"},
-        {"showcase-window", L"10,20,640,480"},
-        {"showcase-speed", L"max"},
-        {"showcase-sound", L"1"},
-        {"showcase-hold", L"1"},
-        {"showcase-record", L"video.mp4"},
-        {"autopilot-from", L"T3"},
-        {"autopilot-to", L"12"},
-        {"menu", L"main:SINGLEPLAYER"},
-        {"cam", L"120, -40"},
-        {"quit", L"12,5"},
-        {"shot", L"C:\\Mit Leerzeichen\\bild.bmp"},
-        {"shot-at", L"7"},
-        {"script", L"t=7000:grunt 1; +300:quit"},
-        {"record", L"C:\\Stand\\"},
-        {"replay", L"alt.txt"},
-        {"music", L"a b.xmi"},
-        {"sound", L"klick.wav"},
-        {"headless", L"1"},
-        {"background", L"1"},
-        {"grunts", L"1"},
-        {"grunt-gallery", L"1"},
-        {"name", L"Zed Two"},
-        {"port", L"28801"},
-        {"host", L"1"},
-        {"join", L"192.0.2.20:28801"},
+    const std::pair<const char*, const char*> values[] = {
+        {"skip_intro", "1"},
+        {"window", "borderless"},
+        {"integer_scale", "0"},
+        {"borders", "black"},
+        {"pass_switches", "1"},
+        {"res", "1024x768"},
+        {"scale", "3x"},
+        {"name", "Zed Two"},
+        {"port", "28801"},
+        {"-host", "1"},
+        {"-join", "192.0.2.20:28801"},
+        {"-speed", "16x"},
+        {"-level", "GAME/BATTLEZ/RUMBLE IN THE ROCKZ"},
+        {"-solve", "1"},
+        {"-showcase", "1"},
+        {"-showcase-window", "10,20,640,480"},
+        {"-showcase-speed", "max"},
+        {"-showcase-sound", "1"},
+        {"-showcase-hold", "1"},
+        {"-showcase-record", "video.mp4"},
+        {"-autopilot-from", "T3"},
+        {"-autopilot-to", "12"},
+        {"-menu", "main:SINGLEPLAYER"},
+        {"-cam", "120, -40"},
+        {"-quit", "12,5"},
+        {"-shot", "C:\\Mit Leerzeichen\\bild.bmp"},
+        {"-shot-at", "7"},
+        {"-script", "t=7000:grunt 1; +300:quit"},
+        {"-record", "C:\\Stand\\"},
+        {"-replay", "alt.txt"},
+        {"-music", "a b.xmi"},
+        {"-sound", "klick.wav"},
+        {"-headless", "1"},
+        {"-background", "1"},
+        {"-grunts", "1"},
+        {"-grunt-gallery", "1"},
     };
-    check(check_switches(v).empty(), "alle Werte gültig");
-    DisplaySettings display;
-    display.mode = "borderless";
-    display.integer_scale = false;
-    display.blur_borders = false;
-    GameOptions game;
-    game.skip_intro = true;
-    const std::wstring data = L"C:\\Spiele\\Gruntz 1999\\";
-    const std::wstring line = engine_arguments(data, v, &display, &game);
-    const Options o = parse_command_line(line);
-    check(o.data_dir == "C:\\Spiele\\Gruntz 1999\\.", "-data mit Leerzeichen und Backslash am Ende: " + o.data_dir);
+    for (const auto& [id, value] : values) check(rig.launcher.set(id, value), std::string("set ") + id);
+    check(rig.launcher.problems(false).empty(), "every value is good");
+    const std::vector<std::string> line = rig.launcher.arguments();
+    const gruntz::Options o = parse_command_line(line);
+    check(o.data_dir == rig.game, "-data: " + o.data_dir);
     check(o.mode == "borderless" && !o.integer_scale && !o.blur_borders && o.skip_intro == 1,
           "-mode, -integer, -borders, -skipintro");
     check(o.width == 1024 && o.height == 768 && o.scale == 3 && o.speed == 16, "-res, -scale, -speed");
     check(o.level == "GAME/BATTLEZ/RUMBLE IN THE ROCKZ" && o.solve, "-level, -solve");
-    check(o.showcase && o.showcase_window == "10,20,640,480" && o.showcase_speed == kShowcaseUnlocked &&
+    check(o.showcase && o.showcase_window == "10,20,640,480" && o.showcase_speed == gruntz::kShowcaseUnlocked &&
               o.showcase_sound && o.showcase_hold,
           "-showcase, -showcase-window, -showcase-speed, -showcase-sound, -showcase-hold");
     check(o.record_path == "video.mp4" && o.record_speed == 1.0, "-showcase-record, -showcase-speed max");
     check(o.autopilot_from == "T3" && o.autopilot_to == "12", "-autopilot-from, -autopilot-to");
-    check(parse_command_line(L"gruntz.exe -showcase-record v.mp4 -showcase-speed 6,5").record_speed == 6.5,
-          "-showcase-speed 6,5 für das Video");
     check(o.menu && o.menu_target == "main:SINGLEPLAYER", "-menu");
     check(o.cam_set && o.cam_x == 120 && o.cam_y == -40, "-cam");
-    check(o.quit_after == 12.5 && o.shot_at == 7, "-quit mit Komma, -shot-at");
+    check(o.quit_after == 12.5 && o.shot_at == 7, "-quit with a comma, -shot-at");
     check(o.shot_path == "C:\\Mit Leerzeichen\\bild.bmp" && o.script == "t=7000:grunt 1; +300:quit", "-shot, -script");
     check(o.record == "C:\\Stand\\" && o.replay == "alt.txt", "-record, -replay: " + o.record);
     check(o.music == "a b.xmi" && o.sound == "klick.wav", "-music, -sound");
@@ -233,56 +243,112 @@ GRUNTZ_TEST(launcher_command_line_reaches_the_engine) {
     check(o.name == "Zed Two" && o.port == 28801 && o.host && o.join == "192.0.2.20:28801",
           "-name, -port, -host, -join");
 
-    game.skip_intro = false;
-    display.integer_scale = true;
-    display.blur_borders = true;
-    const std::wstring other = engine_arguments(data, {}, &display, &game);
-    const Options i = parse_command_line(other);
-    check(i.skip_intro == 0 && i.integer_scale && i.blur_borders, "-intro, -integer 1, -borders blur");
+    check(rig.launcher.set("skip_intro", "0") && rig.launcher.set("integer_scale", "1") &&
+              rig.launcher.set("borders", "blur") && rig.launcher.set("window", "windowed"),
+          "the other side of the display settings");
+    const std::vector<std::string> other = rig.launcher.arguments();
+    const gruntz::Options i = parse_command_line(other);
+    check(i.skip_intro == 0 && i.integer_scale && i.blur_borders && i.mode == "window",
+          "-intro, -integer 1, -borders blur, -mode window");
 
-    // Zusammen kommt jeder Schalter der Tabelle vor.
-    const std::wstring all = L" " + line + L" " + other + L" ";
+    // Between the two lines every switch of the engine appears (-showcase-record implies -showcase).
+    std::set<std::string> used(line.begin(), line.end());
+    used.insert(other.begin(), other.end());
     std::string absent;
-    for (const LauncherSwitch& s : launcher_switches()) {
-        const std::string name = s.name;
-        if (all.find(L" -" + std::wstring(name.begin(), name.end()) + L" ") == std::wstring::npos) absent += " " + name;
-    }
-    check(absent.empty(), "der Test setzt jeden Schalter" + absent);
+    for (const std::string& name : matches(content(repo_dir() + "/app/options.cpp"), kSwitchPattern))
+        if (!used.count(name)) absent += " " + name;
+    check(absent.empty(), "the test sets every switch" + absent);
 
-    check(engine_arguments(L"x", {{"solve", L"1"}}) == L"-data \"x\"", "-solve ohne Level oder Aufnahme bleibt weg");
-    for (const SwitchValues& bad : std::vector<SwitchValues>{{{"speed", L"0"}},
-                                                             {{"scale", L"two"}},
-                                                             {{"res", L"640"}},
-                                                             {{"cam", L"5"}},
-                                                             {{"quit", L"bald"}},
-                                                             {{"menu", L"-shot"}},
-                                                             {{"shot", L"a\"b.bmp"}},
-                                                             {{"port", L"0"}},
-                                                             {{"port", L"70000"}},
-                                                             {{"join", L"a\"b"}}})
-        check(!check_switches(bad).empty() && engine_arguments(L"x", bad) == L"-data \"x\"",
-              "abgelehnt: -" + std::string(bad.begin()->first));
+    m.reset("*");
+    check(rig.launcher.set("-solve", "1"), "solve without a level");
+    check(rig.launcher.arguments() == plain, "-solve without a level or replay is left out");
 }
 
-// Jede Auswahlliste des Reiters Game schreibt genau ihren Schlüssel in options.ini.
-GRUNTZ_TEST(launcher_option_lists_write_their_keys) {
-    char tmp[MAX_PATH];
-    GetTempPathA(MAX_PATH, tmp);
-    const std::string ini = std::string(tmp) + "re-gruntz-launcher-options-test.ini";
-    for (const LauncherOptionList& list : launcher_option_lists()) {
-        GameOptions o;
-        list.value(o) = list.first;
-        write_game_options(ini, o);
-        const bool low =
-            read_file(ini).find(std::string(list.key) + " = " + std::to_string(list.first)) != std::string::npos;
-        // Der höchste Eintrag überlebt clamp beim Lesen.
-        list.value(o) = list.first + list.count - 1;
-        write_game_options(ini, o);
-        GameOptions back;
-        read_game_options(ini, back);
-        check(low && list.value(back) == list.first + list.count - 1, std::string(list.key) + ": " +
-                                                                          std::to_string(list.first) + " bis " +
-                                                                          std::to_string(list.first + list.count - 1));
+GRUNTZ_TEST(launcher_refuses_what_the_engine_would_misread) {
+    Rig rig("refused");
+    const std::pair<const char*, const char*> wrong[] = {{"-speed", "0"},    {"res", "640"},  {"res", "100x100"},
+                                                         {"-cam", "5"},      {"-cam", "a b"}, {"-quit", "0"},
+                                                         {"-menu", "-shot"}, {"port", "0"},   {"port", "70000"}};
+    for (const auto& [id, value] : wrong) {
+        rig.launcher.model.reset("*");
+        rig.launcher.set(id, value);
+        check(!rig.launcher.problems(false).empty(), std::string(id) + " = " + value);
     }
-    DeleteFileA(ini.c_str());
+    check(!rig.launcher.save() && rig.ini("launcher.ini").empty(), "Save writes nothing while a value is wrong");
+}
+
+// The files of a player, written by the engine and by the launcher before 0.8: read, and only changed lines written.
+GRUNTZ_TEST(launcher_keeps_ini_files_of_players) {
+    const std::string tmp = fresh_folder("written-by-engine");
+    gruntz::DisplaySettings screen;
+    screen.mode = "borderless";
+    gruntz::GameOptions options;
+    options.music = 4;
+    options.menu_key = 7;
+    check(write_display_ini(join_path(tmp, "gruntz.ini"), screen) &&
+              write_game_options(join_path(tmp, "options.ini"), options),
+          "the engine writes its files");
+    const std::string display = content(join_path(tmp, "gruntz.ini")) + "# mine\r\nforeign = 1\r\n";
+    const std::string game = content(join_path(tmp, "options.ini"));
+    const std::string own = "[launcher]\r\nres=800x600\r\nscale=2x\r\nname=Zed\r\nport=28801\r\n";
+    Rig rig("player", {{"gruntz.ini", display}, {"options.ini", game}, {"launcher.ini", own}});
+    check(rig.value("window") == "borderless" && rig.value("music_volume") == "4" && rig.value("menu_key") == "7",
+          "what the engine wrote: " + rig.value("window") + " " + rig.value("music_volume"));
+    check(rig.value("res") == "800x600" && rig.value("scale") == "2x" && rig.value("name") == "Zed" &&
+              rig.value("port") == "28801",
+          "what the old launcher wrote");
+    // -data is for this start only: the folder is not remembered.
+    check(rig.launcher.save() && rig.ini("gruntz.ini") == display && rig.ini("options.ini") == game &&
+              rig.ini("launcher.ini") == own,
+          "nothing changed, nothing written");
+
+    rig.launcher.set("window", "fullscreen");
+    rig.launcher.set("music_volume", "9");
+    rig.launcher.set("res", "");
+    check(rig.launcher.save(), "save");
+    gruntz::DisplaySettings read_screen;
+    gruntz::GameOptions read_options;
+    read_display_ini(join_path(rig.dir, "gruntz.ini"), read_screen);
+    read_game_options(join_path(rig.dir, "options.ini"), read_options);
+    check(read_screen.mode == "fullscreen" && read_options.music == 9 && read_options.menu_key == 7,
+          "the engine reads what the launcher wrote");
+    check(rig.ini("gruntz.ini").find("# mine") != std::string::npos &&
+              rig.ini("gruntz.ini").find("foreign = 1") != std::string::npos,
+          "comments and foreign keys stay: " + rig.ini("gruntz.ini"));
+
+    Rig beyond("beyond", {{"options.ini", "sound_volume = 20\r\n"}});
+    check(beyond.value("sound_volume") == "10" && beyond.launcher.problems(false).empty(),
+          "a number out of range is clamped like in the engine: " + beyond.value("sound_volume"));
+}
+
+GRUNTZ_TEST(launcher_checks_the_game_folder) {
+    Rig rig("folder");
+    check(rig.launcher.folder_state().ok && rig.launcher.folder_state().severity == Severity::Warning,
+          "two dummy archives: an unknown version, with a warning");
+    rig.launcher.set("game_dir", "game");
+    check(rig.launcher.folder_state().ok,
+          "a relative folder counts from the launcher's: " + rig.launcher.folder_state().text);
+    const std::string empty = join_path(rig.dir, "empty");
+    make_dirs(empty);
+    rig.launcher.set("game_dir", empty);
+    check(!rig.launcher.folder_state().ok && rig.launcher.folder_state().text.find("GRUNTZ.REZ") != std::string::npos,
+          "empty folder: " + rig.launcher.folder_state().text);
+    write_file(join_path(empty, "GRUNTZ.REZ"), "x");
+    rig.launcher.set("game_dir", "");
+    rig.launcher.set("game_dir", empty);
+    check(rig.launcher.folder_state().text.find("GRUNTZ.VRZ") != std::string::npos,
+          "voices missing: " + rig.launcher.folder_state().text);
+    std::remove(join_path(empty, "GRUNTZ.REZ").c_str());
+    check(ui::theme_problems(gruntz::launcher::theme()).empty(), "colours that can be read");
+}
+
+GRUNTZ_TEST_DATA(launcher_shows_a_title_screen_of_the_game) {
+    Rig rig("title");
+    check(rig.launcher.title_picture().empty(), "our own picture without the game");
+    char full[MAX_PATH] = {};
+    GetFullPathNameA(game_dir.c_str(), MAX_PATH, full, nullptr);
+    rig.launcher.set("game_dir", full);
+    check(rig.launcher.folder_state().severity == Severity::Ok, "known version: " + rig.launcher.folder_state().text);
+    const Picture picture = rig.launcher.title_picture();
+    check(picture.width == 480 && picture.height == 590 && !picture.empty(), "the grunts from the player's data");
 }

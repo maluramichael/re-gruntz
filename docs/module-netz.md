@@ -10,7 +10,7 @@ Geprüft ist es unter Windows 11 in einem Prozess und mit zwei Prozessen auf 127
 - HOST: Name tippen, Karte anklicken (die acht Karten aus `GAME/MULTI`, byteidentisch zu `GAME/BATTLEZ` ohne die Übung). Es folgt die Lobby.
 - JOIN: Name und Adresse tippen (`192.0.2.20` oder `192.0.2.20:28800`), CONNECT oder Enter. Tippen geht mit Buchstaben, Ziffern, Punkt, Minus, Doppelpunkt (Adresse) bzw. Leerzeichen (Name) und Rückschritt.
 - Lobby: Der Host wechselt mit Klick die Karte, MaxGruntz und die Plätze 2 bis 4 (OPEN, COMPUTER EASY, NORMAL, DIFFICULT, NONE). Klick auf einen Mitspieler wirft ihn raus. START geht, sobald mindestens ein Gegner da ist; offene Plätze bleiben leer.
-- Startschalter: `-host` (mit `-level GAME/MULTI/<Karte>`, Unterstrich statt Leerzeichen), `-join <adresse[:port]>`, `-port`, `-name`. Im Launcher im Reiter Network.
+- Startschalter: `-host` (mit `-level GAME/MULTI/<Karte>`, Unterstrich statt Leerzeichen), `-join <adresse[:port]>`, `-port`, `-name`. Im Launcher auf der Seite Online.
 - Der Host braucht den TCP-Port (Vorgabe 28800) offen. Windows fragt beim ersten Mal nach.
 
 ## Aufbau

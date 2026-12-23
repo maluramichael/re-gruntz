@@ -164,4 +164,4 @@ Die Routen klicken genauer und öfter als ein Mensch (Nachklicken im Abstand von
 - Logo und Vorspann laufen ohne Ton mindestens mit 16x.
 - Einblendung oben rechts: Level, Zahl der Hilfen, Tempo. Mit `-shot datei.bmp -shot-at s` speichert der Lauf das Bild samt Einblendung einmal (Beleg für Berichte). Als Hilfe zählt ein direkt gestartetes Level (die Kette über die Menüs ist dann unterbrochen). Level ohne Route zeigt das Fenster 1,5 Sekunden als "no route yet, skipped" (die Einblendungen sind englisch wie das Spiel), der Schlusstext nennt dann die Zahl der gewonnenen Level.
 - Die Routen liest die Exe aus `routes/` neben sich (`tools/build.ps1` kopiert sie dorthin).
-- Im Launcher steht alles auf dem Reiter Autopilot. Tests starten es nur außerhalb des Bildschirms (`-showcase-window -32000,-32000,660,520`), nie sichtbar.
+- Im Launcher steht alles auf der Seite Workshop unter "Autopilot". Tests starten es nur außerhalb des Bildschirms (`-showcase-window -32000,-32000,660,520`), nie sichtbar.

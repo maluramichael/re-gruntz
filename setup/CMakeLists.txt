@@ -8,9 +8,9 @@ target_include_directories(gruntz_setup_check PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}
 target_link_libraries(gruntz_setup_check PUBLIC advapi32)
 
 # 2000: Engine (re-gruntz.exe), 2001: Launcher (re-gruntz-launcher.exe, launcher/, docs/launcher.md),
-# 2002 bis 2004: Lizenztexte, die neben dem Programm installiert werden.
+# 2002 bis 2005: Lizenztexte, die neben dem Programm installiert werden (2005: Archivo, die Schrift im Launcher).
 file(GENERATE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/payload-$<CONFIG>.rc"
-     CONTENT "2000 RCDATA \"$<TARGET_FILE:gruntz>\"\n2001 RCDATA \"$<TARGET_FILE:re_gruntz_launcher>\"\n2002 RCDATA \"${PROJECT_SOURCE_DIR}/LICENSE\"\n2003 RCDATA \"${PROJECT_SOURCE_DIR}/NOTICE\"\n2004 RCDATA \"${PROJECT_SOURCE_DIR}/THIRD_PARTY.md\"\n")
+     CONTENT "2000 RCDATA \"$<TARGET_FILE:gruntz>\"\n2001 RCDATA \"$<TARGET_FILE:re_gruntz_launcher>\"\n2002 RCDATA \"${PROJECT_SOURCE_DIR}/LICENSE\"\n2003 RCDATA \"${PROJECT_SOURCE_DIR}/NOTICE\"\n2004 RCDATA \"${PROJECT_SOURCE_DIR}/THIRD_PARTY.md\"\n2005 RCDATA \"${anvil_SOURCE_DIR}/third_party/archivo/OFL.txt\"\n")
 add_executable(re_gruntz_setup WIN32 setup.cpp setup.rc resource.h setup.manifest
                "${CMAKE_CURRENT_BINARY_DIR}/payload-$<CONFIG>.rc")
 add_dependencies(re_gruntz_setup gruntz re_gruntz_launcher)

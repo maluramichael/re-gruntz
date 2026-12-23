@@ -56,7 +56,7 @@ struct Options {
 };
 
 // Ohne Argumente die Kommandozeile des Prozesses (__argc, __argv); mit Argumenten für tests/test_launcher.cpp.
-// Jeder Schalter hier braucht ein Bedienelement im Launcher (launcher/launcher_logic.cpp), der Test prüft das.
+// Jeder Schalter hier braucht ein Bedienelement im Launcher (launcher/gruntz.cpp), der Test prüft das.
 Options parse_options();
 Options parse_options(int argc, char** argv);
 // Anzeige-Einstellungen nach gruntz.ini schreiben (nach Alt+Enter). Fehler werden nur geloggt.
