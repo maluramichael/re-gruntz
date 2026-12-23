@@ -1,6 +1,8 @@
 #include "gruntz.h"
 
+#ifdef _WIN32
 #include <windows.h>
+#endif
 
 #include <algorithm>
 #include <cstdio>
@@ -30,6 +32,7 @@ namespace {
 
 constexpr bool kDeveloperPage = true;
 
+#ifdef _WIN32
 std::wstring wide(const std::string& utf8) {
     const int size = MultiByteToWideChar(CP_UTF8, 0, utf8.c_str(), -1, nullptr, 0);
     std::wstring out(size_t(size > 0 ? size : 1), L'\0');
@@ -45,6 +48,19 @@ std::string narrow(const std::wstring& w) {
     out.resize(out.size() - 1);
     return out;
 }
+#else
+std::wstring wide(const std::string& utf8) {
+    std::wstring out;
+    for (size_t at = 0; at < utf8.size();) out += static_cast<wchar_t>(ui::next_utf8(utf8, &at));
+    return out;
+}
+
+std::string narrow(const std::wstring& w) {
+    std::string out;
+    for (const wchar_t c : w) ui::append_utf8(&out, static_cast<uint32_t>(c));
+    return out;
+}
+#endif
 
 // The launcher and the engine run in the launcher's folder: a relative game folder counts from there.
 std::string absolute(const std::string& dir, const std::string& folder) {

@@ -5,6 +5,10 @@ set(GRUNTZ_VERSION "dev" CACHE STRING "Versionsnummer in Setup und Apps-Eintrag 
 # Prüfung der Spielfassung, auch für gruntz_test (tests/test_setup.cpp).
 add_library(gruntz_setup_check STATIC game_check.cpp game_check.h)
 target_include_directories(gruntz_setup_check PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+if(NOT WIN32)
+  target_link_libraries(gruntz_setup_check PRIVATE anvil::launcher_ui)  # UTF-8
+  return()  # the Mac needs only the check of the game folder, for the launcher
+endif()
 target_link_libraries(gruntz_setup_check PUBLIC advapi32)
 
 # 2000: Engine (re-gruntz.exe), 2001: Launcher (re-gruntz-launcher.exe, launcher/, docs/launcher.md),

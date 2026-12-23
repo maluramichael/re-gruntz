@@ -51,8 +51,8 @@ include(cmake/ReWarnings.cmake)
 
 add_subdirectory(engine)
 add_subdirectory(app)
-if(WIN32)
-  add_subdirectory(setup)
+if(WIN32 OR APPLE)
+  add_subdirectory(setup)  # on the Mac only the check of the game folder
   add_subdirectory(launcher)
 endif()
 add_subdirectory(lobby_server)  # Lobby-Server (Container auf dem Game-Master-Server, docs/module-netz.md)

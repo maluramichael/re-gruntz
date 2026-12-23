@@ -72,7 +72,7 @@ Das Menü im Spiel (Einstellungen, Save und Load) lässt sich auch mit der Maus 
 ## Offen
 
 - App bundle for other Macs: Developer ID signature, notarization, SDL built for older macOS versions.
-- Kein Launcher und kein Setup (beide Win32).
+- The launcher (`re-gruntz-launcher`, window by SDL) is built into `.local/bin-mac` too. No setup (Win32).
 - Nicht geprüft: das sichtbare Fenster, Maus, Option+Enter, die Klangfarbe der Musik. Das ist beim ersten Start von Hand zu prüfen.
 - Fehlende Plattformtests für Fenster (Fenstermodi, Mausfang) unter macOS.
 - Spielstände und Einstellungen liegen im Spielordner statt in `~/Library/Application Support`.
