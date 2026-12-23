@@ -33,7 +33,7 @@ Download `re-gruntz-setup.exe` from the [releases](https://github.com/maluramich
 
 ![The launcher of re-gruntz](docs/images/launcher.png)
 
-The front of the box shows a title screen from your copy of the game; without it, our own drawing as above.
+The front of the box shows a title screen from your copy of the game; without it, a screenshot of the first level.
 
 ### macOS
 

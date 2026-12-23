@@ -6,9 +6,9 @@
 |---|---|
 | `launcher/gruntz.cpp`, `gruntz.h` | theme, ini files, the controls, the game folder check, the title picture, `-cam` and unattended runs |
 | `launcher/main.cpp`, `launcher.rc` | the program and its icon |
-| `launcher/art/` | our own box picture (`tools/make-launcher-art.ps1`) and icon (`tools/make-icon.ps1 -Png launcher/art/icon.png`) |
+| `launcher/art/` | box picture (a crop of `docs/images/level1.jpg`) and icon (`tools/make-icon.ps1 -Png launcher/art/icon.png`) |
 
-The front of the box shows our own drawing until a game folder is set. Then the launcher cuts the grunts out of one title screen (`STATEZ/ATTRACT/SCREENZ/TITLE14.PCX`) of the player's `GRUNTZ.REZ` at run time. No game art is in the repo.
+The front of the box shows a screenshot of the first level (`launcher/art/title.png`) until a game folder is set. Then the launcher cuts the grunts out of one title screen (`STATEZ/ATTRACT/SCREENZ/TITLE14.PCX`) of the player's `GRUNTZ.REZ` at run time.
 
 ## Game folder
 

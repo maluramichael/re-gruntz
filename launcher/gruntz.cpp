@@ -411,7 +411,7 @@ Picture Launcher::title_picture() {
         }
         return picture;
     } catch (const std::exception&) {
-        return {};  // no game there, or another release without this screen: our own picture
+        return {};  // no game there, or another release without this screen: the screenshot
     }
 }
 

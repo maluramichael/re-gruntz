@@ -344,7 +344,7 @@ GRUNTZ_TEST(launcher_checks_the_game_folder) {
 
 GRUNTZ_TEST_DATA(launcher_shows_a_title_screen_of_the_game) {
     Rig rig("title");
-    check(rig.launcher.title_picture().empty(), "our own picture without the game");
+    check(rig.launcher.title_picture().empty(), "the built-in screenshot without the game");
     char full[MAX_PATH] = {};
     GetFullPathNameA(game_dir.c_str(), MAX_PATH, full, nullptr);
     rig.launcher.set("game_dir", full);

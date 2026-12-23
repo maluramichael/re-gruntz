@@ -11,7 +11,7 @@
 namespace gruntz::launcher {
 
 re::launcher::Info info();
-// Colours, icon and our own picture; with a game folder the box shows a title screen of the game instead.
+// Colours, icon and a screenshot; with a game folder the box shows a title screen of the game instead.
 re::launcher::ui::Theme theme();
 
 class Launcher : public re::launcher::Launcher {
