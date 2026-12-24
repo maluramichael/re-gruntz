@@ -22,7 +22,7 @@ Eigene Engine für Gruntz (Monolith Productions, 1999) in C++, für Windows XP u
 | Gemeinsamer Code | anvil (`github.com/maluramichael/anvil`), per FetchContent auf festem Tag in `CMakeLists.txt`, nie auf master; heben mit `uv run --no-project python -I tools/anvil_bump.py --to latest --cmd "pwsh -File tools/build.ps1"`. Änderungen daran gehören nach anvil |
 | Bauen und testen | `pwsh -File tools/build.ps1` (CMake, VS 2022, `-A Win32 -T v141_xp`) → `.local/bin/`, danach läuft der Test gegen `.local/game` |
 | Starten | `.local/bin/gruntz.exe -data .local/game -level 1 [-shot bild.bmp -shot-at 2]` |
-| macOS | `sh tools/build-mac.sh -t` (clang, SDL2 über anvil) → `sh tools/build-mac.sh -i` installiert nach `~/Games/gruntz`, `-a` baut `Gruntz.app` nach `/Applications`, `gruntz` ohne Argumente startet das Menü mit den Daten neben dem Programm, Aufbau in `docs/macos.md`; Plattformcode nur in `*_sdl`, `*_mac`, `*_posix` (Mac) und `window.cpp`, `*_win32`, `*_dsound` (Windows), Rest über `platform/os.h` |
+| macOS | `sh tools/build-mac.sh -t` (clang, SDL2 über anvil) → `sh tools/build-mac.sh -i` installiert nach `~/Games/gruntz`, `-a` baut `Gruntz.app` nach `/Applications`, `gruntz` ohne Argumente startet das Menü mit den Daten neben dem Programm, Aufbau in `docs/macos.md`; Plattformcode nur in `*_sdl`, `*_mac`, `*_posix` (Mac und Linux), `*_linux` (nur Linux) und `window.cpp`, `*_win32`, `*_dsound` (Windows), Rest über `platform/os.h` |
 | Spieldaten lokal | `.local/game/` (gitignored): `GRUNTZ.REZ`, `GRUNTZ.VRZ`, `GRUNTZ.ZZZ`, `*.FNT` aus der eigenen Installation |
 | Fremde Quellen | Dizgruntled (MIT), OpenClaw (GPL, nur Formatwissen), gruntz-tomalla (aus der Exe, nur lesen), gruntz-unityverse (MIT) |
 
