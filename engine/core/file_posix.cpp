@@ -74,7 +74,7 @@ std::string program_directory_for(const std::string& exe_dir, const std::string&
     const std::string bundle = bundle_of(exe_dir);
     if (bundle.empty()) return exe_dir;
     // Data next to the app win, otherwise the folder that tools/build-mac.sh -i uses.
-    const std::string beside = bundle.substr(0, bundle.find_last_of('/'));
+    std::string beside = bundle.substr(0, bundle.find_last_of('/'));
     if (file_exists(path_join(beside, "GRUNTZ.REZ"))) return beside;
     return path_join(home, "Games/gruntz");
 }
