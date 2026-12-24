@@ -1,7 +1,9 @@
 // Dateisystem unter macOS (Teil von core/file.h, der Rest steht in file.cpp). Unter Windows: file_win32.cpp.
 #include <fcntl.h>
 #include <fnmatch.h>
+#ifdef __APPLE__
 #include <mach-o/dyld.h>
+#endif
 #include <sys/mman.h>
 #include <sys/stat.h>
 #include <unistd.h>
@@ -56,8 +58,12 @@ std::string path_join(const std::string& a, const std::string& b) {
 
 std::string exe_directory() {
     char buf[4096] = {};
+#ifdef __APPLE__
     uint32_t size = sizeof(buf);
     if (_NSGetExecutablePath(buf, &size) != 0) return ".";
+#else
+    if (readlink("/proc/self/exe", buf, sizeof(buf) - 1) <= 0) return ".";
+#endif
     char real[4096] = {};
     const std::string p = realpath(buf, real) ? std::string(real) : std::string(buf);
     const size_t cut = p.find_last_of('/');

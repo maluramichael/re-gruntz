@@ -82,8 +82,10 @@ bool set_nonblocking(SOCKET s) {
     const int flags = fcntl(s, F_GETFL, 0);
     if (flags < 0 || fcntl(s, F_SETFL, flags | O_NONBLOCK) != 0) return false;
     // Kein SIGPIPE, wenn das Gegenüber weg ist: send meldet dann nur einen Fehler.
+#ifdef __APPLE__
     const int on = 1;
     setsockopt(s, SOL_SOCKET, SO_NOSIGPIPE, &on, sizeof(on));
+#endif
     return true;
 }
 

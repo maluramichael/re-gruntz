@@ -2,9 +2,13 @@
 // von Apple (AudioToolbox, Klangbank gs_instruments.dls im System) hinter den Standardausgang. Laden, Spielen und
 // Zwischenspeicher: music_player.cpp, Windows: music_player_win32.cpp. Im Hintergrundmodus (GRUNTZ_BACKGROUND) bleibt
 // der Synthesizer zu: der Sequenzer läuft still weiter, playing() und position() stimmen.
+// Linux has no synthesizer of the system: there the sequencer always runs silently.
+#ifdef __APPLE__
 #include <AudioToolbox/AudioToolbox.h>
+#endif
 
 #include <chrono>
+#include <stdexcept>
 
 #include "audio/music_player.h"
 #include "core/background.h"
@@ -17,6 +21,7 @@ constexpr auto kTick = std::chrono::milliseconds(2);
 
 }  // namespace
 
+#ifdef __APPLE__
 // AUGraph ist seit macOS 10.? als veraltet markiert, funktioniert aber überall und braucht keine Zwischenschicht.
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wdeprecated-declarations"
@@ -51,6 +56,12 @@ struct MusicPlayer::Synth {
     }
 };
 #pragma clang diagnostic pop
+#else
+struct MusicPlayer::Synth {
+    Synth() { throw std::runtime_error("kein Synthesizer unter Linux"); }
+    void send(uint32_t) {}
+};
+#endif
 
 MusicPlayer::MusicPlayer(const GameData& data, UINT) : data_(data) {
     if (background_mode()) {

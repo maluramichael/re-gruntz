@@ -23,5 +23,8 @@ if(WIN32)
 else()
   # anvil::sdl: Fenster, Ton, Tasten (engine/platform/window_sdl.cpp, engine/audio/audio_device_sdl.cpp).
   # AudioToolbox: Musik über den DLS-Synthesizer des Systems (engine/audio/music_player_mac.cpp).
-  target_link_libraries(gruntz_engine PUBLIC anvil::sdl "-framework AudioToolbox" "-framework CoreAudio")
+  target_link_libraries(gruntz_engine PUBLIC anvil::sdl)
+  if(APPLE)
+    target_link_libraries(gruntz_engine PUBLIC "-framework AudioToolbox" "-framework CoreAudio")
+  endif()
 endif()
