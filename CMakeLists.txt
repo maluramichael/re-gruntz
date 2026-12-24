@@ -46,6 +46,10 @@ else()
   add_compile_options(-Wall -Wextra -Wno-unused-parameter)
 endif()
 
+if(UNIX AND NOT APPLE)
+  include(cmake/LinuxMusic.cmake)
+endif()
+
 # Errors of MSVC that clang reports only on request.
 include(cmake/ReWarnings.cmake)
 

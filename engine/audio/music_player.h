@@ -9,6 +9,8 @@
 //
 // macOS (music_player_mac.cpp): derselbe Sequenzer und Taktgeber (Faden mit std::thread), die Nachrichten gehen an den
 // Apple-DLS-Synthesizer (AudioToolbox, Klangbank gs_instruments.dls des Systems) hinter den Standardausgang.
+//
+// Linux: TinySoundFont with TimGM6mb.sf2 (sf2_synth.h) on its own SDL device; its callback moves the sequencer.
 #include "platform/os.h"
 
 #ifdef _WIN32
@@ -80,7 +82,7 @@ private:
     HANDLE thread_ = nullptr;
     bool period_set_ = false;
 #else
-    struct Synth;  // AudioToolbox, music_player_mac.cpp
+    struct Synth;  // AudioToolbox or TinySoundFont, music_player_mac.cpp
     std::unique_ptr<Synth> synth_;
     std::thread thread_;
     std::mutex stop_lock_;

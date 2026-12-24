@@ -3,8 +3,8 @@
 // macOS (SDL2 über anvil::sdl, engine/platform/window_sdl.cpp) kleine Gegenstücke mit denselben Namen und Werten: RECT
 // und die VK_*-Codes stammen aus re/vk.h (anvil). So bleibt der Code der Ansichten und des Spiels für beide
 // Plattformen derselbe. Plattformcode steht nur in window.cpp / window_sdl.cpp, audio_device_dsound.cpp /
-// audio_device_sdl.cpp, music_player_win32.cpp / music_player_mac.cpp, core/file_win32.cpp / file_posix.cpp und
-// net/tcp.cpp. Vorbild: re-silver engine/platform/os.h.
+// audio_device_sdl.cpp, music_player_win32.cpp / music_player_mac.cpp (Linux mit
+// sf2_synth_linux.cpp), core/file_win32.cpp / file_posix.cpp und net/tcp.cpp. Vorbild: re-silver engine/platform/os.h.
 #ifdef _WIN32
 #include <windows.h>
 #else

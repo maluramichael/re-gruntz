@@ -2,9 +2,13 @@
 // von Apple (AudioToolbox, Klangbank gs_instruments.dls im System) hinter den Standardausgang. Laden, Spielen und
 // Zwischenspeicher: music_player.cpp, Windows: music_player_win32.cpp. Im Hintergrundmodus (GRUNTZ_BACKGROUND) bleibt
 // der Synthesizer zu: der Sequenzer läuft still weiter, playing() und position() stimmen.
-// Linux has no synthesizer of the system: there the sequencer always runs silently.
+// Linux has no synthesizer of the system: there Sf2Synth (sf2_synth.h) plays behind its own SDL device, and the audio
+// callback drives the sequencer instead of the thread.
 #ifdef __APPLE__
 #include <AudioToolbox/AudioToolbox.h>
+#else
+#include "audio/sf2_synth.h"
+#include "re/sdl/audio_output.h"
 #endif
 
 #include <chrono>
@@ -18,6 +22,9 @@ namespace gruntz {
 namespace {
 
 constexpr auto kTick = std::chrono::milliseconds(2);
+#ifndef __APPLE__
+constexpr uint32_t kRate = 44100;
+#endif
 
 }  // namespace
 
@@ -51,6 +58,7 @@ struct MusicPlayer::Synth {
     Synth(const Synth&) = delete;
     Synth& operator=(const Synth&) = delete;
 
+    bool has_output() const { return true; }
     void send(uint32_t message) {
         MusicDeviceMIDIEvent(unit, message & 0xFF, (message >> 8) & 0xFF, (message >> 16) & 0xFF, 0);
     }
@@ -58,8 +66,11 @@ struct MusicPlayer::Synth {
 #pragma clang diagnostic pop
 #else
 struct MusicPlayer::Synth {
-    Synth() { throw std::runtime_error("kein Synthesizer unter Linux"); }
-    void send(uint32_t) {}
+    Sf2Synth sf2{Sf2Synth::default_sound_font(), kRate};
+    std::unique_ptr<re::sdl::AudioOutput> out;  // last member: its callback stops before sf2 goes
+
+    bool has_output() const { return out && out->has_output(); }
+    void send(uint32_t message) { sf2.send(message); }
 };
 #endif
 
@@ -69,11 +80,26 @@ MusicPlayer::MusicPlayer(const GameData& data, UINT) : data_(data) {
     } else {
         try {
             synth_ = std::make_unique<Synth>();
+#ifdef __APPLE__
             log_line("Musik: Apple-DLS-Synthesizer geöffnet");
+#else
+            Sf2Synth& sf2 = synth_->sf2;
+            synth_->out = std::make_unique<re::sdl::AudioOutput>(
+                kRate,
+                [this, &sf2](int16_t* frames, size_t count) {
+                    const ScopedLock guard(lock_);
+                    sf2.play(seq_, frames, count);
+                },
+                "GRUNTZ_BACKGROUND");
+            log_line("Music: TinySoundFont with %s", Sf2Synth::default_sound_font().c_str());
+#endif
         } catch (const std::exception& e) {
             log_line("Musik aus (läuft still weiter): %s", e.what());
         }
     }
+#ifndef __APPLE__
+    if (synth_) return;  // the audio callback moves the sequencer
+#endif
     thread_ = std::thread([this] { run(); });
 }
 
@@ -83,7 +109,7 @@ MusicPlayer::~MusicPlayer() {
         stop_ = true;
     }
     stop_cv_.notify_all();
-    thread_.join();
+    if (thread_.joinable()) thread_.join();
     {
         ScopedLock guard(lock_);
         seq_.stop([this](uint32_t m) { send(m); });
@@ -92,7 +118,7 @@ MusicPlayer::~MusicPlayer() {
 }
 
 bool MusicPlayer::has_output() const {
-    return synth_ != nullptr;
+    return synth_ && synth_->has_output();
 }
 
 void MusicPlayer::send(uint32_t message) {

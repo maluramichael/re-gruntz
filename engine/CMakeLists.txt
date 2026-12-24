@@ -2,11 +2,15 @@
 # Plattformcode steht in Dateien mit festem Namensende, je Plattform bleibt genau eine Umsetzung im Ziel:
 #   Windows: window.cpp, audio_device_dsound.cpp, music_player_win32.cpp, file_win32.cpp
 #   macOS:   window_sdl.cpp, audio_device_sdl.cpp, music_player_mac.cpp, file_posix.cpp
+#   Linux:   as macOS, plus sf2_synth_linux.cpp
 file(GLOB_RECURSE GRUNTZ_ENGINE_SOURCES CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/*.cpp ${CMAKE_CURRENT_SOURCE_DIR}/*.h)
 if(WIN32)
-  list(FILTER GRUNTZ_ENGINE_SOURCES EXCLUDE REGEX "(_sdl|_mac|_posix)\\.cpp$")
+  list(FILTER GRUNTZ_ENGINE_SOURCES EXCLUDE REGEX "(_sdl|_mac|_posix|_linux)\\.cpp$")
 else()
   list(FILTER GRUNTZ_ENGINE_SOURCES EXCLUDE REGEX "(_win32|_dsound)\\.cpp$|/platform/window\\.cpp$")
+  if(APPLE)
+    list(FILTER GRUNTZ_ENGINE_SOURCES EXCLUDE REGEX "_linux\\.cpp$")
+  endif()
 endif()
 add_library(gruntz_engine STATIC ${GRUNTZ_ENGINE_SOURCES})
 target_include_directories(gruntz_engine PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
@@ -26,5 +30,8 @@ else()
   target_link_libraries(gruntz_engine PUBLIC anvil::sdl)
   if(APPLE)
     target_link_libraries(gruntz_engine PUBLIC "-framework AudioToolbox" "-framework CoreAudio")
+  else()
+    # TinySoundFont (cmake/LinuxMusic.cmake), third-party code: SYSTEM keeps our warnings off it.
+    target_include_directories(gruntz_engine SYSTEM PRIVATE ${GRUNTZ_TSF_DIR})
   endif()
 endif()

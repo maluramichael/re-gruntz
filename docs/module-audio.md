@@ -97,6 +97,17 @@ Quellen fürs Formatwissen, nur gelesen, kein Code übernommen: ModdingWiki "XMI
 
 `DeathController` nennt für den Karaoke-Tod `VOICES/GRUNTZ/NORMALGRUNT/DEATH/KARAOKE<A..I>`, die Dateien liegen aber unter `VOICES/DEATHZ/KARAOKE<A..I>`. Die Tabelle nimmt den Archivpfad.
 
+## Music on Linux
+
+Windows plays through `midiOut`, macOS through Apple's DLS synthesizer. Linux has neither, so `engine/audio/sf2_synth_linux.cpp` plays the sequencer's messages with [TinySoundFont](https://github.com/schellingb/TinySoundFont) and the sounds of `TimGM6mb.sf2`. The build fetches both (`cmake/LinuxMusic.cmake`) and puts the SoundFont next to `gruntz`, so the player installs and looks for nothing. Licences: [THIRD_PARTY.md](../THIRD_PARTY.md).
+
+- The music has its own SDL device (44100 Hz). Its callback moves the sequencer in steps of 2 ms, there is no clock thread.
+- Level: -3 dB, with a soft limit above 0.7 of full scale. Measured on all 37 pieces without the limit, the short ones (MONOLITH, CURSE, CHORD, intros) peak at up to 4.6 times full scale at that gain. The level pieces stay about 3 dB below the DLS synthesizer with the `gm.dls` of Windows. Nobody has listened to it yet.
+- Without the SoundFont the sequencer runs silently and the log says why.
+- Tests: `tests/test_music_linux.cpp` (`sf2_note`, `sf2_level_music`, `sf2_loud_piece`): the output of the callback's path is not silent and not cut off.
+- The video recorder (`app/recorder.cpp`) still needs a DLS bank and records no music on Linux.
+- Not chosen: FluidSynth (LGPL, a new library to install, sounds only from a distro package); GeneralUser GS (32 MB, its license asks not to link to the download); FluidR3 GM (MIT, 148 MB).
+
 ## Prüfung
 
 `pwsh -File tools/build.ps1` baut mit `/W4 /WX` sauber und lässt alle Tests laufen. `tests/test_audio.cpp` hat 5 Fälle mit 47 Prüfungen, gegen die echten Archive und ohne Tongerät:

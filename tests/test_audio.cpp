@@ -115,6 +115,8 @@ struct Counter {
     }
 };
 
+// Linux has no DLS bank of the system (the player there uses a SoundFont, test_music_linux.cpp).
+#ifndef __linux__
 // Synthesizer der Videoaufnahme mit der gm.dls des Systems: eine Note klingt, nach dem Loslassen endet sie.
 GRUNTZ_TEST(audio_synth_gm) {
     const auto bank = DlsBank::system_gm();
@@ -158,6 +160,7 @@ GRUNTZ_TEST_DATA(audio_synth_level_music) {
     std::printf("     Musik: RMS %.0f, Spitze %.0f\n", rms, peak);
     check(rms > 300, "Musik klingt");
 }
+#endif
 }  // namespace
 
 GRUNTZ_TEST_DATA(audio_wav_formats) {
