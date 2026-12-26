@@ -31,7 +31,7 @@ namespace {
 
 constexpr int kF10 = key::kFKeyBase + 10;
 // Audio, Controls, Game, Saves, Graphics, then Teleporter.
-const std::vector<int> kToTeleporter = {key::Tab, key::Tab, key::Tab, key::Tab, key::Tab};
+const std::vector<int> to_teleporter = {key::Tab, key::Tab, key::Tab, key::Tab, key::Tab};
 
 std::string temp_dir(const char* name) {
     const char* t = std::getenv("TEMP");
@@ -77,7 +77,7 @@ GRUNTZ_TEST(teleport_tab_only_with_cheats) {
                   {"AREA1/WORLDZ/LEVEL2.WWD", "Area 1", "Level 2", ""},
                   {"AREA2/WORLDZ/LEVEL5.WWD", "Area 2", "Level 5", ""}});
     GameOptions o;
-    std::vector<int> go = kToTeleporter;
+    std::vector<int> go = to_teleporter;
     go.insert(go.end(), {key::Down, key::Down, key::Enter});
     check(open_and(m, o, go).empty(), "cheats off: there is no teleporter tab");
     o = GameOptions();
@@ -128,7 +128,7 @@ GRUNTZ_TEST_DATA(teleport_loads_every_level) {
     cheats_on(s);
     Surface screen(640, 480);
     std::vector<int> first = {kF10};
-    first.insert(first.end(), kToTeleporter.begin(), kToTeleporter.end());
+    first.insert(first.end(), to_teleporter.begin(), to_teleporter.end());
     first.insert(first.end(), {key::Down, key::Down, key::Enter});
     int loaded = 0;
     for (std::size_t i = 0; i < levels.size(); ++i) {
@@ -162,7 +162,7 @@ GRUNTZ_TEST_DATA(teleport_leaves_progress_alone) {
     run(s, 100);
     tap(s, {kF10});
     check(s.menu_open(), "F10 opens in the main menu");
-    tap(s, kToTeleporter);
+    tap(s, to_teleporter);
     tap(s, {key::Down, key::Down, key::Enter});
     check(!s.menu_open() && level_of(s) == "AREA1/WORLDZ/LEVEL1.WWD", "jump from the main menu: " + level_of(s));
     run(s, 500);
@@ -218,11 +218,15 @@ GRUNTZ_TEST_DATA(teleport_menu_key_stays_in_the_menu) {
 #ifdef _WIN32
 namespace {
 
-int g_key_menus = 0;
+// What the hook below counted; a hook has no parameter of its own for state.
+int& key_menus() {
+    static int count = 0;
+    return count;
+}
 
 LRESULT CALLBACK count_key_menus(int code, WPARAM wp, LPARAM lp) {
     const auto* m = reinterpret_cast<const CWPSTRUCT*>(lp);
-    if (code == HC_ACTION && m->message == WM_SYSCOMMAND && (m->wParam & 0xFFF0) == SC_KEYMENU) ++g_key_menus;
+    if (code == HC_ACTION && m->message == WM_SYSCOMMAND && (m->wParam & 0xFFF0) == SC_KEYMENU) ++key_menus();
     if (code == HC_ACTION && m->message == WM_ENTERMENULOOP) EndMenu();  // never leave a run in a menu loop
     return CallNextHookEx(nullptr, code, wp, lp);
 }
@@ -233,10 +237,11 @@ LRESULT CALLBACK count_key_menus(int code, WPARAM wp, LPARAM lp) {
 // level, and it never reaches the system menu.
 GRUNTZ_TEST_DATA(teleport_by_window_messages) {
     const GameData data(game_dir);
-    Window window("teleport_by_window_messages", 320, 240, false);
+    const bool hidden = false;  // never shown
+    Window window("teleport_by_window_messages", 320, 240, hidden);
     HWND h = window.handle();
     const HHOOK hook = SetWindowsHookExA(WH_CALLWNDPROC, count_key_menus, nullptr, GetCurrentThreadId());
-    g_key_menus = 0;
+    key_menus() = 0;
     Session s(data, 640, 480, nullptr);
     cheats_on(s);
     s.jump_to("main");
@@ -276,7 +281,7 @@ GRUNTZ_TEST_DATA(teleport_by_window_messages) {
     check(s.menu_open(), "held F10 opens once and stays open");
     SendMessageA(h, WM_SYSKEYUP, VK_F10, LPARAM(0xC0000001));
     tap(s, window.take_keys());
-    check(g_key_menus == 0, "F10 never calls the system menu: " + std::to_string(g_key_menus));
+    check(key_menus() == 0, "F10 never calls the system menu: " + std::to_string(key_menus()));
     UnhookWindowsHookEx(hook);
 }
 #endif
