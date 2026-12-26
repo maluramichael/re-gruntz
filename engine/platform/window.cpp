@@ -347,6 +347,8 @@ LRESULT Window::handle_message(UINT msg, WPARAM wp, LPARAM lp) {
                 return 0;
             }
             keys_[wp & 0xff] = true;
+            // F10 (the menu key) is a system key: DefWindowProc would open the system menu on release.
+            if (wp == VK_F10) return 0;
             break;
         case WM_KEYDOWN:
             keys_[wp & 0xff] = true;
@@ -365,6 +367,7 @@ LRESULT Window::handle_message(UINT msg, WPARAM wp, LPARAM lp) {
         case WM_KEYUP:
         case WM_SYSKEYUP:
             keys_[wp & 0xff] = false;
+            if (wp == VK_F10) return 0;
             break;
         case WM_KILLFOCUS:
             disarm();

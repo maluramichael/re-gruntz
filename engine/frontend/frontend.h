@@ -222,6 +222,9 @@ public:
     // Hintergrundmusik des aktuellen Zustands als Archivpfad einer WAV-Schleife (leer = keine).
     std::string music() const;
 
+    // The name the game shows for a level (string table of Gruntz.exe, else the header of the level file).
+    std::string level_name(const std::string& path);
+
     // Knöpfe der aktuellen Seite: id ist der Name des Bildersatzes ("SINGLEPLAYER", "STAGE1", "BACK" ...).
     struct ButtonInfo {
         std::string id;
@@ -263,7 +266,6 @@ private:
     const Sprite* button_frame(const Button& b, int frame);
     std::string page_dir() const;
     static std::string level_path(int area, int stage);
-    std::string level_name(const std::string& path);
     void draw_menu(Surface& s, int ox, int oy);
     void draw_loading(Surface& s, int ox, int oy);
     void draw_booty(Surface& s, int ox, int oy);

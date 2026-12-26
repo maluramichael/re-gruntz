@@ -30,6 +30,9 @@ struct GameOptions {
     // Easy Mode des Originals (Registry "Easy Mode", ab Werk aus): nur Questz, gilt ab dem nächsten Levelstart.
     bool easy_mode = false;
 
+    // Teleporter for testers (GRU-6371): the in-game menu gets the tab Teleporter. Set in the launcher.
+    bool cheats = false;
+
     float sound_volume() const { return float(sound) / float(kSteps); }
     float voice_volume() const { return float(voice) / float(kSteps); }
     float music_volume() const { return float(music) / float(kSteps); }
@@ -41,7 +44,7 @@ struct GameOptions {
         return sound == o.sound && voice == o.voice && music == o.music && scroll == o.scroll &&
                battle_opponent[0] == o.battle_opponent[0] && battle_opponent[1] == o.battle_opponent[1] &&
                battle_opponent[2] == o.battle_opponent[2] && battle_max_gruntz == o.battle_max_gruntz &&
-               skip_intro == o.skip_intro && menu_key == o.menu_key && easy_mode == o.easy_mode;
+               skip_intro == o.skip_intro && menu_key == o.menu_key && easy_mode == o.easy_mode && cheats == o.cheats;
     }
 };
 

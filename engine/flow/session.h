@@ -157,11 +157,13 @@ private:
     NetLobbyView lobby_view() const;
 
     void update_menu_actions(const InternalMenu::Result& m);
+    void teleport(const std::string& level_path);
     void draw_scene(Surface& target);
 
     const GameData& data_;
     InternalMenu menu_;
     bool menu_was_open_ = false;
+    bool jumped_ = false;  // reached by teleport (GRU-6371): winning leaves the progress of the player alone
     bool display_dirty_ = false;
     int width_, height_;
     bool blur_borders_ = true;

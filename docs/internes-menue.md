@@ -11,6 +11,20 @@ Eine Taste öffnet im Level und auf den Menüseiten ein Fenster mit den Einstell
 - **Reiter:** Audio (Geräusche, Stimmen, Musik), Controls (Scrollgeschwindigkeit, Menütaste), Game (Logo und Intro überspringen, Gegner 1 bis 3 und Gruntz je Team für Battlez), Saves (Save Game, Load Game, derselbe Spielstand wie die Knöpfe der Seitenleiste und F2 und F3), Graphics (Display mode Fenster, randlos oder Vollbild, Scaling ganze Pixel oder stufenlos einpassen, Borders unscharf oder schwarz; wirkt sofort und steht in `gruntz.ini`, wie bei Alt+Enter).
 - Jede Änderung geht sofort in die Engine und in `options.ini`, dieselbe Datei wie bei Launcher und Optionsseite (`engine/core/game_options.*`).
 
+## Teleporter for testers
+
+Tick "Teleporter for testers" in the launcher (page Workshop, `cheats = 1` in `options.ini`). The menu then has the tab Teleporter, in the main menu and in a level.
+
+- **Area** and **Level** choose the target, **Teleport** jumps there. The line below shows the name the game gives the level. A new area selects its first level.
+- The list is every `.WWD` file in the archives (`teleport_levels`): training, campaign, secret level, Battlez and multiplayer maps (the latter two started on this machine alone). Custom levels stay under Single Player.
+- Nothing is chosen for the kit: in Gruntz every level starts with its own Gruntz and tools, so there is nothing to carry over.
+- A jump writes no saved game. Winning a level reached by teleport unlocks nothing and leaves `progress.ini` alone; Save Game still does what you ask it to.
+- The engine has no original mode, so the switch in the launcher is the only condition.
+- Background mode and the autopilot keep the menu shut. `GRUNTZ_MENU_TEST=1` opens it in background mode, with the teleporter.
+- On Windows F10 is a system key: the window swallows it, so the system menu never opens. The menu key itself never reaches the game.
+
+Tests: `tests/test_teleporter.cpp` (every level loads, jumps from the main menu and a level, real window messages, progress untouched).
+
 ## Aufbau
 
 - `engine/flow/internal_menu.*`: Einträge als Tabelle, Beschriftungen (Englisch wie das Spiel), Übergabe an `GameOptions`, Zeichnen mit `TINY.FNT` über ein halbdurchsichtiges Rechteck. Fehlt die Schrift, bleibt das Menü unsichtbar, geöffnet wird es trotzdem (der Test ohne Spieldaten braucht keine).
@@ -24,7 +38,7 @@ Eine Taste öffnet im Level und auf den Menüseiten ein Fenster mit den Einstell
 
 ## Offen
 
-- Cheats, Teleporter und Entwicklerschalter als Reiter (sichtbar nur nach Freischaltung im Launcher, nie im Original-Modus): Das Spiel hat sie heute nur als Startschalter (`-script`, `-grunts`), keine im Spiel. Der Reiter kommt, wenn es welche gibt (`Entry::developer`, `set_developer`).
+- Cheats und Entwicklerschalter außer dem Teleporter: Das Spiel hat sie heute nur als Startschalter (`-script`, `-grunts`).
 - Die Sprache fehlt (das Spiel ist nur englisch). Grafik (Fenstermodus, Skalierung, Ränder) gibt es als Reiter Graphics, die App wechselt die Anzeige (`Session::take_display_change`).
 - Das Fenster liegt mittig über dem ganzen Bild, auch über der Seitenleiste.
 - Das fertige Aussehen kommt mit dem Neuentwurf in evermore (#3769); `Menu::draw` ist dort noch eine einfache Fassung.

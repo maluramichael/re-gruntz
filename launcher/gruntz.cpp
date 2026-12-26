@@ -238,6 +238,12 @@ void declare_online(re::launcher::Model& model) {
         .with_default("You can also leave these empty and use MULTIPLAYER in the main menu of the game.");
 }
 
+void declare_testing(re::launcher::Model& model) {
+    stored(model.add("workshop", Kind::Check, "cheats", "Teleporter for testers"), "game", "0")
+        .with_help("Adds the tab Teleporter to the in-game menu (F10): jump into any level.")
+        .in_group("Testing");
+}
+
 void declare_one_start(const Once& once) {
     Control& speed = once(Kind::Choice, "-speed", "Game speed");
     speed.editable = true;
@@ -358,6 +364,7 @@ void Launcher::declare() {
     declare_online(model);
 
     model.add_page("workshop", "Workshop", kDeveloperPage);
+    declare_testing(model);
     declare_one_start({model, "For one start"});
     declare_scripts({model, "Pictures, scripts and tests"});
     declare_autopilot({model, "Autopilot"});

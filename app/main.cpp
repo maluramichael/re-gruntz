@@ -36,6 +36,7 @@
 // "Yes" zurück ins Menü. Nach dem Laden wartet der Ladebildschirm auf Klick oder Taste; unbeaufsichtigt (-script,
 // -shot, -headless, Hintergrundmodus) geht er nach 2 s von selbst weiter.
 #include <algorithm>
+#include <cstdlib>
 #include <exception>
 #include <memory>
 #include <string>
@@ -95,8 +96,15 @@ int run_session(const Options& opt, const GameData& data) {
     if (!background_mode() && opt.speed == 1)
         sink = std::make_unique<DeviceSink>(window.handle(), data);  // Zeitraffer stumm
     Session session(data, opt.width, opt.height, sink.get());
-    session.set_menu_allowed(!background_mode() &&
-                             !opt.solve);  // das interne Menü öffnet nie im Hintergrund oder im Autopiloten
+    // The F10 menu never opens in background mode or under the autopilot. A test may ask for it (GRUNTZ_MENU_TEST),
+    // and gets the teleporter with it, as such a run reads no options.ini.
+    const bool menu_test = background_mode() && std::getenv("GRUNTZ_MENU_TEST");
+    session.set_menu_allowed((!background_mode() || menu_test) && !opt.solve);
+    if (menu_test) {
+        GameOptions o = session.frontend().options();
+        o.cheats = true;
+        session.frontend().set_options(o);
+    }
     session.set_blur_borders(opt.blur_borders);
     session.set_net(opt.name, opt.port, background_mode());
     // Freigeschaltete Level in progress.ini neben der Exe; Prüfläufe (Hintergrundmodus) haben alles frei.

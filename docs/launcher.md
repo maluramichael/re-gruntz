@@ -21,7 +21,7 @@ All three lie beside the launcher, where the engine reads them. Only changed val
 | File | Keys |
 |---|---|
 | `gruntz.ini` | `window`, `fullscreen`, `integer_scale`, `borders` |
-| `options.ini` | `skip_intro`, `sound_volume`, `voice_volume`, `music_volume`, `scroll_speed`, `easy_mode`, `menu_key`, `battle_opponent1..3`, `battle_max_gruntz` |
+| `options.ini` | `skip_intro`, `sound_volume`, `voice_volume`, `music_volume`, `scroll_speed`, `easy_mode`, `menu_key`, `battle_opponent1..3`, `battle_max_gruntz`, `cheats` |
 | `launcher.ini`, section `[launcher]` | `game`, `res`, `scale`, `name`, `port` |
 
 ## Pages
@@ -34,11 +34,12 @@ All three lie beside the launcher, where the engine reads them. Only changed val
 | Sound | effects, voices, music | stored in `options.ini` |
 | Controls | key of the in-game menu | stored in `options.ini` |
 | Online | player name, port, open a lobby, join an address | `-name`, `-port`, `-host`, `-join` |
+| Workshop, "Testing" | teleporter for testers | stored in `options.ini` (`cheats`) |
 | Workshop, "For one start" | speed, start level, menu page, camera, autopilot wins, hidden, background, quit after | `-speed`, `-level`, `-menu`, `-cam`, `-solve`, `-headless`, `-background`, `-quit` |
 | Workshop, "Pictures, scripts and tests" | screenshot, input script, record, replay, sound previews, galleries, "pass display and intro settings" | `-shot`, `-shot-at`, `-script`, `-record`, `-replay`, `-music`, `-sound`, `-grunts`, `-grunt-gallery`, and `-mode -integer -borders -skipintro/-intro` |
 | Workshop, "Autopilot" | showcase window, speed, stretch, video, sound, hold | `-showcase*`, `-autopilot-from`, `-autopilot-to` |
 
-Workshop values are never stored. The engine ignores `gruntz.ini` and `options.ini` in its background mode, which is why "pass display and intro settings" exists. Volumes, scroll speed and Battlez have no switch.
+Apart from "Testing", Workshop values are never stored. The engine ignores `gruntz.ini` and `options.ini` in its background mode, which is why "pass display and intro settings" exists. Volumes, scroll speed and Battlez have no switch.
 
 A new switch in `app/options.cpp` or a new ini key needs a control in `gruntz.cpp` in the same commit, or the tests fail.
 

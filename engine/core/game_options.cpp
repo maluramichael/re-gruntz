@@ -53,6 +53,8 @@ void read_game_options(const std::string& path, GameOptions& o) {
             o.easy_mode = v != 0;
         else if (key == "menu_key")
             o.menu_key = v;
+        else if (key == "cheats")
+            o.cheats = v != 0;
     }
     o.clamp();
 }
@@ -73,7 +75,9 @@ bool write_game_options(const std::string& path, const GameOptions& o) {
         << "skip_intro = " << (o.skip_intro ? 1 : 0) << "\n"
         << "# Taste des internen Menüs im Spiel: Nummer der F-Taste, 1 bis 12\n"
         << "menu_key = " << o.menu_key << "\n"
-        << "easy_mode = " << (o.easy_mode ? 1 : 0) << "\n";
+        << "easy_mode = " << (o.easy_mode ? 1 : 0) << "\n"
+        << "# Teleporter for testers in the in-game menu (1)\n"
+        << "cheats = " << (o.cheats ? 1 : 0) << "\n";
     return bool(out);
 }
 

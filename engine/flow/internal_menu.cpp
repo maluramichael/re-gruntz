@@ -1,10 +1,15 @@
 #include "flow/internal_menu.h"
 
 #include <algorithm>
+#include <cctype>
+#include <cstdlib>
 #include <cstring>
 #include <exception>
 #include <optional>
+#include <set>
+#include <tuple>
 
+#include "assets/rez_archive.h"
 #include "core/file.h"
 #include "core/log.h"
 #include "flow/keys.h"
@@ -20,7 +25,7 @@ constexpr const char* kModes[] = {"window", "borderless", "fullscreen"};
 constexpr const char* kScaling[] = {"fit", "integer"};
 constexpr const char* kBorders[] = {"blur", "black"};
 
-std::vector<re::menu::Entry> entries() {
+std::vector<re::menu::Entry> settings_entries() {
     using re::menu::Kind;
     return {
         {"sound", "Audio", Kind::Number, nullptr, nullptr, 10, 0, GameOptions::kSteps, 1},
@@ -52,6 +57,9 @@ constexpr Label kLabels[] = {
     {"Game", "Game"},
     {"Saves", "Saves"},
     {"Graphics", "Graphics"},
+    {"tp_area", "Area"},
+    {"tp_level", "Level"},
+    {"tp_go", "Teleport"},
     {"mode", "Display mode"},
     {"scaling", "Scaling"},
     {"borders", "Borders"},
@@ -133,16 +141,112 @@ std::optional<re::menu::Nav> nav_for(int k) {
     }
 }
 
+// "LEVEL101" -> "Level 101", "CASINO CONFLICTZ" -> "Casino Conflictz".
+std::string pretty(const std::string& upper) {
+    std::string out;
+    char before = ' ';
+    for (const char c : upper) {
+        const auto u = static_cast<unsigned char>(c);
+        if (std::isdigit(u) && std::isalpha(static_cast<unsigned char>(before))) out += ' ';
+        out += char(std::isalpha(static_cast<unsigned char>(before)) ? std::tolower(u) : std::toupper(u));
+        before = c;
+    }
+    return out;
+}
+
+// Folder, name without digits, number: LEVEL9 comes before LEVEL10.
+std::tuple<std::string, std::string, int> level_order(const std::string& path) {
+    const std::size_t slash = path.find_last_of('/');
+    const std::string stem = path.substr(slash + 1, path.size() - slash - 5);
+    const std::size_t digit = stem.find_first_of("0123456789");
+    return {path.substr(0, slash), stem.substr(0, digit),
+            digit == std::string::npos ? 0 : std::atoi(stem.c_str() + digit)};
+}
+
 }  // namespace
 
+std::vector<TeleportLevel> teleport_levels(const GameData& data) {
+    std::set<std::string> paths;
+    for (const RezArchive* archive : {&data.rez(), data.patch()}) {
+        if (!archive) continue;
+        for (const RezEntry& e : archive->entries())
+            if (e.path.size() > 4 && e.path.compare(e.path.size() - 4, 4, ".WWD") == 0) paths.insert(e.path);
+    }
+    std::vector<std::string> sorted(paths.begin(), paths.end());
+    std::sort(sorted.begin(), sorted.end(),
+              [](const std::string& a, const std::string& b) { return level_order(a) < level_order(b); });
+    std::vector<TeleportLevel> levels;
+    for (const std::string& path : sorted) {
+        // "AREA3/WORLDZ/..." is the area, "GAME/BATTLEZ/..." the folder of the maps.
+        std::string folder = path.substr(0, path.find_last_of('/'));
+        if (folder.compare(0, 4, "AREA") == 0)
+            folder = folder.substr(0, folder.find('/'));
+        else
+            folder = folder.substr(folder.find_last_of('/') + 1);
+        const std::size_t slash = path.find_last_of('/');
+        levels.push_back({path, pretty(folder), pretty(path.substr(slash + 1, path.size() - slash - 5)), ""});
+    }
+    return levels;
+}
+
 InternalMenu::InternalMenu() : menu_(entries(), hooks()) {}
+
+std::vector<re::menu::Entry> InternalMenu::entries() const {
+    using re::menu::Kind;
+    std::vector<re::menu::Entry> all = settings_entries();
+    if (levels_.empty()) return all;
+    const re::menu::Entry rows[] = {
+        {"tp_area", "Teleporter", Kind::Choice, nullptr, nullptr, 0, 0, int(area_names_.size()) - 1, 1,
+         area_names_.data(), true},
+        {"tp_level", "Teleporter", Kind::Choice, nullptr, nullptr, 0, 0, int(level_names_.size()) - 1, 1,
+         level_names_.data(), true},
+        {"tp_go", "Teleporter", Kind::Action, nullptr, nullptr, 0, 0, 1, 1, nullptr, true},
+    };
+    all.insert(all.end(), std::begin(rows), std::end(rows));
+    return all;
+}
+
+void InternalMenu::set_levels(std::vector<TeleportLevel> levels) {
+    levels_ = std::move(levels);
+    areas_.clear();
+    for (const TeleportLevel& l : levels_)
+        if (areas_.empty() || areas_.back() != l.area) areas_.push_back(l.area);
+    area_names_.clear();
+    for (const std::string& a : areas_) area_names_.push_back(a.c_str());
+    level_names_.clear();
+    for (const TeleportLevel& l : levels_) level_names_.push_back(l.name.c_str());
+    menu_ = re::menu::Menu(entries(), hooks());
+}
+
+// Area and level follow each other: a new area selects its first level, a level its area.
+void InternalMenu::level_changed(const char* id, int value) {
+    const auto at = static_cast<std::size_t>(value);
+    if (std::strcmp(id, "tp_area") == 0) {
+        for (std::size_t i = 0; i < levels_.size(); ++i)
+            if (levels_[i].area == areas_[at]) {
+                menu_.set("tp_level", int(i));
+                return;
+            }
+    } else if (std::strcmp(id, "tp_level") == 0) {
+        const auto area = std::find(areas_.begin(), areas_.end(), levels_[at].area);
+        menu_.set("tp_area", int(area - areas_.begin()));
+    }
+}
 
 re::menu::Hooks InternalMenu::hooks() {
     re::menu::Hooks h;
     h.label = label_of;
     h.act = [this](const char* id) {
-        pending_ = std::strcmp(id, "save") == 0 ? Action::Save : Action::Load;
+        pending_ = std::strcmp(id, "save") == 0   ? Action::Save
+                   : std::strcmp(id, "load") == 0 ? Action::Load
+                                                  : Action::Teleport;
         menu_.close();
+    };
+    h.changed = [this](const char* id, int value) { level_changed(id, value); };
+    // The name the game shows for the chosen level, under the rows of the teleporter.
+    h.hint = [this](std::string_view id) {
+        if (id.substr(0, 3) != "tp_") return std::string();
+        return levels_[static_cast<std::size_t>(menu_.value("tp_level"))].title;
     };
     return h;
 }
@@ -160,6 +264,7 @@ bool InternalMenu::load_font(const std::string& game_dir) {
 }
 
 void InternalMenu::load_from(const GameOptions& o) {
+    menu_.set_developer(o.cheats);
     menu_.set("sound", o.sound);
     menu_.set("voice", o.voice);
     menu_.set("music", o.music);
@@ -239,6 +344,7 @@ InternalMenu::Result InternalMenu::update(const std::vector<int>& keys, const Me
     update_pointer(mouse, options, r);
     r.open = menu_.is_open();
     r.action = pending_;
+    if (r.action == Action::Teleport) r.level = levels_[static_cast<std::size_t>(menu_.value("tp_level"))].path;
     return r;
 }
 

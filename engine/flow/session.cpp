@@ -52,6 +52,10 @@ Session::Session(const GameData& data, int width, int height, SoundSink* sink)
     const std::string game_dir = cut == std::string::npos ? std::string(".") : dir.substr(0, cut);
     frontend_.set_custom_dir(path_join(game_dir, "Custom"));
     menu_.load_font(game_dir);
+    std::vector<TeleportLevel> levels = teleport_levels(data_);
+    for (TeleportLevel& l : levels)
+        if (l.path.find("/WORLDZ/") != std::string::npos) l.title = frontend_.level_name(l.path);
+    menu_.set_levels(std::move(levels));
     // Spielordner, sonst neben der Exe: dorthin kopiert das Setup die Filme von der CD (der Spielordner kann
     // schreibgeschützt unter Program Files liegen).
     movie_file_ = find_movie_file(game_dir);
@@ -113,6 +117,7 @@ bool Session::load_game_from(const std::string& path) {
     if (match_) return false;  // im Netzspiel wird nicht geladen
     SaveGame s;
     if (!read_save_game(path, s)) return false;
+    jumped_ = false;
     enter_level(s.level_path, s.easy ? 1 : 0);
     if (!level_) return false;
     level_->restore_from(s);
@@ -231,7 +236,16 @@ bool Session::jump_to(const std::string& target) {
 
 void Session::start_level(const std::string& level_path) {
     close_match();
+    jumped_ = false;
     enter_level(level_path);
+}
+
+// The teleporter of the in-game menu: from the main menu or a level into any level, as it starts.
+void Session::teleport(const std::string& level_path) {
+    log_line("Teleport to %s", level_path.c_str());
+    frontend_.show_menu();  // closes Optionz or Help over the level
+    start_level(level_path);
+    jumped_ = true;
 }
 
 bool Session::restart_level() {
@@ -296,6 +310,7 @@ std::string Session::warp_letters(int area) const {
 
 // Sieg: nächstes Level freischalten, WARP-Buchstaben merken, progress.ini schreiben.
 void Session::level_completed() {
+    if (jumped_) return;
     const std::string path = level_->path();
     frontend_.level_won(path);
     const int n = quest_level(path);
@@ -422,15 +437,21 @@ void Session::update(int ms, const SessionInput& in) {
         if (m.display_changed) display_dirty_ = true;
         update_menu_actions(m);
         if (m.open) {
+            // A key still down when the menu closes (F9 as menu key) must be released before the level sees it.
+            pause_was_down_ = restart_was_down_ = checkpoint_was_down_ = true;
             if (level_) net_idle(ms);
             return;
         }
-        if (m.action == InternalMenu::Action::Load && level_) return;  // frisch geladen: dieses Bild gehört dem Laden
+        // Frisch geladen bzw. gesprungen: dieses Bild gehört dem Laden
+        if ((m.action == InternalMenu::Action::Load || m.action == InternalMenu::Action::Teleport) && level_) return;
     }
     // Nach einem Wechsel zwischen Level und Menü zählen Tasten erst nach dem Loslassen (kein Durchklicken, Esc im
     // Level führt nicht gleich eine Menüseite zurück).
     if (!input_armed_ && !in.pointer.left && !in.pointer.right && !in.escape) input_armed_ = true;
     SessionInput eff = in;
+    // The menu key belongs to the menu: it must not also save, load or continue the loading screen.
+    const int menu_key = key::kFKeyBase + frontend_.options().menu_key;
+    eff.keys.erase(std::remove(eff.keys.begin(), eff.keys.end(), menu_key), eff.keys.end());
     if (!input_armed_) {
         eff.pointer.left = eff.pointer.right = false;
         eff.escape = false;
@@ -454,6 +475,7 @@ void Session::update(int ms, const SessionInput& in) {
         // Der Ladebildschirm ist gezeichnet, jetzt laden (blockiert für die Dauer des Ladens).
         const std::string path = pending_level_;
         pending_level_.clear();
+        jumped_ = false;
         enter_level(path);
         return;
     }
@@ -599,6 +621,8 @@ void Session::update_menu_actions(const InternalMenu::Result& m) {
         save_game();
     else if (m.action == InternalMenu::Action::Load)
         load_game();
+    else if (m.action == InternalMenu::Action::Teleport)
+        teleport(m.level);
 }
 
 void Session::draw(Surface& target) {

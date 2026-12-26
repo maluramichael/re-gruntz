@@ -25,6 +25,7 @@ Every start switch and every setting has a control, developer switches are on th
 - The keys follow the original: pages of the side bar on A, S, D, F, G, groups on the digit keys, forts on H and Tab, map points on Space, the numeric keypad grabs items from the Grunt Machine.
 - The arrow keys and the screen edge scroll.
 - Battlez against computer players is under Single Player.
+- F10 opens the menu with the settings and saved games. For testers: with "Teleporter for testers" ticked in the launcher (page Workshop), its tab Teleporter jumps into any level.
 - The window can be resized freely: the picture keeps its proportions and a larger or wider window shows more of the level (at least 640x480 pixels). Pixels are scaled by whole factors where that does not shrink the picture much. Around the 640x480 menus the free space shows a blurred, darkened copy of the menu, or plain black.
 - Alt+Enter switches between window and fullscreen, the choice is kept in `gruntz.ini` next to the program.
 - In a level, a click into the game keeps the mouse inside it so scrolling at the edge works in a window too. Alt+Tab and the menus release it.

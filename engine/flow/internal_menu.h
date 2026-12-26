@@ -18,6 +18,7 @@
 namespace gruntz {
 
 class BitmapFont;
+class GameData;
 class Surface;
 
 // Maus über dem Menü: Zustand in Bildpixeln und die Größe des Bildes (view_w x view_h).
@@ -37,14 +38,26 @@ struct DisplayChoice {
     }
 };
 
+// A level the teleporter offers (GRU-6371).
+struct TeleportLevel {
+    std::string path;   // archive path, "AREA1/WORLDZ/LEVEL1.WWD"
+    std::string area;   // "Area 1", "Battlez", "Multi"
+    std::string name;   // "Level 1", "Training 2", "Casino Conflictz"
+    std::string title;  // what the game calls it, may be empty
+};
+
+// Every level file of the game's archives, grouped by folder. Nothing is typed in.
+std::vector<TeleportLevel> teleport_levels(const GameData& data);
+
 class InternalMenu {
 public:
-    enum class Action { None, Save, Load };
+    enum class Action { None, Save, Load, Teleport };
     struct Result {
         bool open = false;             // das Menü ist offen: das Spiel steht
         bool options_changed = false;  // options wurde geändert (anwenden und speichern)
         bool display_changed = false;  // der Reiter Graphics hat display() geändert (App anwenden und speichern)
         Action action = Action::None;  // Save Game oder Load Game gewählt (das Menü ist dann zu)
+        std::string level;             // Action::Teleport: archive path of the chosen level
     };
 
     InternalMenu();
@@ -57,6 +70,8 @@ public:
     // Schrift aus dem Spielordner; false, wenn TINY.FNT fehlt.
     bool load_font(const std::string& game_dir);
     void set_allowed(bool on) { menu_.set_allowed(on); }
+    // The levels of the tab Teleporter, which shows with GameOptions::cheats. Call before the first update.
+    void set_levels(std::vector<TeleportLevel> levels);
     // Stand der Darstellung: gilt beim nächsten Öffnen und als Vergleich für display_changed.
     void set_display(const DisplayChoice& d) { display_ = d; }
     const DisplayChoice& display() const { return display_; }
@@ -86,9 +101,14 @@ private:
     GameOptions store_into(GameOptions o) const;
     DisplayChoice display_from_menu() const;
     void take_changes(GameOptions& options, Result& r);
+    std::vector<re::menu::Entry> entries() const;
+    void level_changed(const char* id, int value);
     void update_pointer(const MenuPointer& mouse, GameOptions& options, Result& r);
     void click(const re::menu::Hit& hit, const re::menu::Layout& l, bool left_button, int x);
 
+    std::vector<TeleportLevel> levels_;
+    std::vector<std::string> areas_;                     // in list order, once each
+    std::vector<const char*> area_names_, level_names_;  // into areas_ and levels_, for the menu entries
     re::menu::Menu menu_;
     std::unique_ptr<BitmapFont> font_;
     Action pending_ = Action::None;
