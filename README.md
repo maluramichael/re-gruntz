@@ -47,7 +47,7 @@ Do you remember how Gruntz played? Pick a level, play it next to the original an
 ![Progress](docs/progress.svg)
 <!-- status:end -->
 
-Not tried: a real Windows XP machine for every release. Versions of the game other than the CD (1.00 and 1.01) are unknown to the engine. There is no macOS download yet.
+Not tried: a real Windows XP machine for every release. The setup only knows game versions 1.00 (CD) and 1.01 (patch). There is no macOS download yet.
 
 ## Screenshots
 
