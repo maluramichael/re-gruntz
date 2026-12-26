@@ -1,0 +1,42 @@
+# Manual
+
+You need Windows XP SP3 (32 bit) or newer and your own copy of Gruntz. Nothing else has to be installed.
+
+## Setup
+
+1. Download `re-gruntz-setup.exe` from the [latest release](https://github.com/maluramichael/re-gruntz/releases/latest) (or the artifact of the latest build run) and start it.
+2. Pick your Gruntz folder, the one with `GRUNTZ.REZ` and `GRUNTZ.VRZ`. The setup checks the game version (CD 1.00 and patch 1.01 are known).
+3. It installs re-gruntz for your user only to `%LOCALAPPDATA%\Programs\re-gruntz` without admin rights and adds a Start menu entry. Your Gruntz installation is not changed.
+
+The setup is not signed, so Windows SmartScreen warns on the first start: "More info", then "Run anyway". Every release setup is checked statically for XP (x86, subsystem 5.1, only imports that XP SP3 has); it has not been run on XP hardware for every release. Details, also for a silent install: [installer.md](installer.md) (German).
+
+Instead of installing you can put `gruntz.exe` next to `GRUNTZ.REZ`.
+
+## Launcher
+
+The Start menu entry opens the launcher. There you pick the Gruntz folder and set the game, picture, sound and online options, then press Play.
+
+![The launcher of re-gruntz](images/launcher.png)
+
+Every start switch and every setting has a control, developer switches are on the page "Workshop". Files and pages: [launcher.md](launcher.md).
+
+## In the game
+
+- The keys follow the original: pages of the side bar on A, S, D, F, G, groups on the digit keys, forts on H and Tab, map points on Space, the numeric keypad grabs items from the Grunt Machine.
+- The arrow keys and the screen edge scroll.
+- Battlez against computer players is under Single Player.
+- The window can be resized freely: the picture keeps its proportions and a larger or wider window shows more of the level (at least 640x480 pixels). Pixels are scaled by whole factors where that does not shrink the picture much. Around the 640x480 menus the free space shows a blurred, darkened copy of the menu, or plain black.
+- Alt+Enter switches between window and fullscreen, the choice is kept in `gruntz.ini` next to the program.
+- In a level, a click into the game keeps the mouse inside it so scrolling at the edge works in a window too. Alt+Tab and the menus release it.
+
+The full list of mouse actions, keys, tools and toys: [handbuch-steuerung.md](handbuch-steuerung.md) (German).
+
+## macOS
+
+re-gruntz also builds natively for macOS on Apple Silicon (clang and SDL2 through [anvil](https://github.com/maluramichael/anvil), no Wine or other compatibility layer). There is no download yet, you build it yourself:
+
+1. `brew install cmake sdl2`, then `sh tools/build-mac.sh`.
+2. Copy the data files of your installation (`GRUNTZ.REZ`, `GRUNTZ.VRZ`, `GRUNTZ.ZZZ`, `*.FNT`, `Gruntz.exe`, `MOVIEZ/`) to `~/Games/gruntz`, and `sh tools/build-mac.sh -i` installs the program beside them.
+3. Start `gruntz`: without arguments it opens the main menu.
+
+`sh tools/build-mac.sh -a` builds `Gruntz.app` with its own icon and SDL inside and puts it into `/Applications`. Details: [macos.md](macos.md).

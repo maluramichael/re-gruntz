@@ -1,4 +1,4 @@
-# Galerie im README (tools/shots.ps1, HANDBUCH.md Abschnitt 21): name | Bildunterschrift | Argumente von gruntz.exe
+# Gallery of the README (tools/shots.py): name | caption | arguments of gruntz.exe
 menu     | Main menu                     | -menu main -shot-at 3
 level1   | Level 1, the grunts arrive    | -level 1 -shot-at 9
 level6   | Level 6 (area 2)              | -level 6 -shot-at 9
