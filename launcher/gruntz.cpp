@@ -7,17 +7,14 @@
 #include <algorithm>
 #include <cstdio>
 #include <cstdlib>
-#include <exception>
 #include <functional>
 
-#include "assets/rez_archive.h"
 #include "core/display_ini.h"
 #include "core/game_options.h"
-#include "frontend/pcx.h"
 #include "game_check.h"
 
-extern const unsigned char gruntz_title[], gruntz_icon[];
-extern const unsigned int gruntz_title_size, gruntz_icon_size;
+extern const unsigned char gruntz_title[], gruntz_lettering[], gruntz_spine[], gruntz_icon[];
+extern const unsigned int gruntz_title_size, gruntz_lettering_size, gruntz_spine_size, gruntz_icon_size;
 
 #ifndef REGRUNTZ_VERSION
 #define REGRUNTZ_VERSION "dev"
@@ -328,6 +325,8 @@ Info info() {
 ui::Theme theme() {
     ui::Theme t = colours();
     ui::decode_png(gruntz_title, gruntz_title_size, &t.title);
+    ui::decode_png(gruntz_lettering, gruntz_lettering_size, &t.lettering);
+    ui::decode_png(gruntz_spine, gruntz_spine_size, &t.spine);
     ui::decode_png(gruntz_icon, gruntz_icon_size, &t.icon);
     t.folder_hint = "Choose the folder with GRUNTZ.REZ and GRUNTZ.VRZ.";
     return t;
@@ -402,33 +401,6 @@ std::vector<std::string> Launcher::arguments() {
     // An unattended run ends by itself.
     if (background() && std::find(out.begin(), out.end(), "-quit") == out.end()) out.insert(out.end(), {"-quit", "2"});
     return out;
-}
-
-Picture Launcher::title_picture() {
-    // The title screen with the grunt between the trash cans: without the lettering at its top and the logos at its
-    // foot, on a taller earth ground, so that the narrow front of the open box still shows the grunt in the middle.
-    constexpr int kLeft = 80, kTop = 196, kWidth = 480, kScene = 240, kAbove = 190, kHeight = 590, kFade = 40;
-    try {
-        const GameData data(absolute(dir(), folder()));
-        const PcxImage screen = PcxImage::decode(data.load("STATEZ/ATTRACT/SCREENZ/TITLE14.PCX"));
-        if (screen.width < kLeft + kWidth || screen.height < kTop + kScene) return {};
-        const uint32_t ground = colours().dark;
-        Picture picture{kWidth, kHeight, std::vector<uint32_t>(size_t(kWidth) * kHeight, ground)};
-        for (int y = 0; y < kScene; ++y) {
-            const uint32_t share = uint32_t((std::min)((std::min)(y, kScene - 1 - y), kFade));
-            for (int x = 0; x < kWidth; ++x) {
-                const uint32_t pixel = screen.pixels[size_t(y + kTop) * screen.width + size_t(x + kLeft)];
-                uint32_t mixed = 0xFF000000u;
-                for (int shift = 0; shift < 24; shift += 8)
-                    mixed |= (((pixel >> shift & 0xFF) * share + (ground >> shift & 0xFF) * (kFade - share)) / kFade)
-                             << shift;
-                picture.argb[size_t(y + kAbove) * kWidth + size_t(x)] = mixed;
-            }
-        }
-        return picture;
-    } catch (const std::exception&) {
-        return {};  // no game there, or another release without this screen: the screenshot
-    }
 }
 
 }  // namespace gruntz::launcher

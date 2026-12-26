@@ -5,6 +5,8 @@ target_include_directories(gruntz_launcher_model PUBLIC ${CMAKE_CURRENT_SOURCE_D
 target_compile_definitions(gruntz_launcher_model PRIVATE REGRUNTZ_VERSION="${GRUNTZ_VERSION}")
 target_link_libraries(gruntz_launcher_model PUBLIC anvil::launcher_ui PRIVATE gruntz_engine gruntz_setup_check)
 anvil_embed(gruntz_launcher_model gruntz_title art/title.png)
+anvil_embed(gruntz_launcher_model gruntz_lettering art/lettering.png)
+anvil_embed(gruntz_launcher_model gruntz_spine art/spine.png)
 anvil_embed(gruntz_launcher_model gruntz_icon art/icon.png)
 
 add_executable(re_gruntz_launcher WIN32 main.cpp launcher.rc)

@@ -1,14 +1,14 @@
 # Launcher
 
-`re-gruntz-launcher.exe` is the window the Start menu opens. Logic and look come from [anvil](https://github.com/maluramichael/anvil) (`anvil::launcher` and `anvil::launcher_ui`, design "Big Box", `docs/launcher.md` and `docs/launcher-ui.md` there). This repo only holds what is specific to the game. Built like the engine (v141_xp, static runtime, subsystem 5.01). Windows only. There are no mods, Gruntz has no mod interface.
+`re-gruntz-launcher.exe` is the window the Start menu opens. Logic and look come from [anvil](https://github.com/maluramichael/anvil) (`anvil::launcher` and `anvil::launcher_ui`, `docs/launcher.md` and `docs/launcher-ui.md` there). This repo only holds what is specific to the game. Built like the engine (v141_xp, static runtime, subsystem 5.01). Windows only. There are no mods, Gruntz has no mod interface.
 
 | File | What it holds |
 |---|---|
-| `launcher/gruntz.cpp`, `gruntz.h` | theme, ini files, the controls, the game folder check, the title picture, `-cam` and unattended runs |
+| `launcher/gruntz.cpp`, `gruntz.h` | theme, ini files, the controls, the game folder check, `-cam` and unattended runs |
 | `launcher/main.cpp`, `launcher.rc` | the program and its icon |
-| `launcher/art/` | box picture (a crop of `docs/images/level1.jpg`) and icon (`tools/make-icon.ps1 -Png launcher/art/icon.png`) |
+| `launcher/art/` | `title.png` (left side of the start page), `lettering.png` (the logo), `spine.png` (the name on the settings pages), composed from the game's art; `icon.png` is our own (`tools/make-icon.ps1 -Png launcher/art/icon.png`) |
 
-The front of the box shows a screenshot of the first level (`launcher/art/title.png`) until a game folder is set. Then the launcher cuts the grunts out of one title screen (`STATEZ/ATTRACT/SCREENZ/TITLE14.PCX`) of the player's `GRUNTZ.REZ` at run time.
+The start page shows the title picture from edge to edge with Play on it, a page of settings only the spine of the case. All pictures are built into the program.
 
 ## Game folder
 
@@ -48,7 +48,7 @@ Those of every anvil launcher: `-data`, `-ini`, `-set <id>=<value>`, `-save`, `-
 
 ## Tests
 
-- `tests/test_launcher.cpp`: every switch of `app/options.cpp` and every ini key has a control (with a counter-check), the command line is read back with the engine's parser, files written by the engine and by the older launcher stay readable and are only changed where a value changed, wrong values are refused, the game folder messages, the title picture from the game data.
+- `tests/test_launcher.cpp`: every switch of `app/options.cpp` and every ini key has a control (with a counter-check), the command line is read back with the engine's parser, files written by the engine and by the older launcher stay readable and are only changed where a value changed, wrong values are refused, the game folder messages, the art of the launcher.
 - `tests/test_setup.cpp`: the window opens, closes and writes a picture of itself, Play without a game folder fails, Play with game data starts the engine, the setup carries the licence texts.
 
 Not checked: the launcher on Windows XP.

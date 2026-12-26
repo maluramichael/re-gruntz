@@ -1,5 +1,5 @@
 // What re-gruntz-launcher adds to the launcher of anvil (re::launcher, docs/launcher.md there): the controls of this
-// game, its ini files, its game folder and its box. One control per start switch of gruntz.exe (app/options.cpp) and
+// game, its ini files, its game folder and its art. One control per start switch of gruntz.exe (app/options.cpp) and
 // per key of gruntz.ini and options.ini (tests/test_launcher.cpp holds this, docs/launcher.md here).
 #pragma once
 #include <optional>
@@ -11,15 +11,13 @@
 namespace gruntz::launcher {
 
 re::launcher::Info info();
-// Colours, icon and a screenshot; with a game folder the box shows a title screen of the game instead.
+// Colours, icon and the art of the launcher (launcher/art: title picture, lettering, spine).
 re::launcher::ui::Theme theme();
 
 class Launcher : public re::launcher::Launcher {
 public:
     using re::launcher::Launcher::Launcher;
 
-    // The grunts of one title screen from the player's GRUNTZ.REZ, empty without it.
-    re::launcher::Picture title_picture() override;
     // Public for the tests: the command line with -cam in two arguments and the end of unattended runs.
     std::vector<std::string> arguments() override;
 

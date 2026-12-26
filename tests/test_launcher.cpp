@@ -342,13 +342,8 @@ GRUNTZ_TEST(launcher_checks_the_game_folder) {
     check(ui::theme_problems(gruntz::launcher::theme()).empty(), "colours that can be read");
 }
 
-GRUNTZ_TEST_DATA(launcher_shows_a_title_screen_of_the_game) {
-    Rig rig("title");
-    check(rig.launcher.title_picture().empty(), "the built-in screenshot without the game");
-    char full[MAX_PATH] = {};
-    GetFullPathNameA(game_dir.c_str(), MAX_PATH, full, nullptr);
-    rig.launcher.set("game_dir", full);
-    check(rig.launcher.folder_state().severity == Severity::Ok, "known version: " + rig.launcher.folder_state().text);
-    const Picture picture = rig.launcher.title_picture();
-    check(picture.width == 480 && picture.height == 590 && !picture.empty(), "the grunts from the player's data");
+GRUNTZ_TEST(launcher_has_its_art) {
+    const ui::Theme theme = gruntz::launcher::theme();
+    check(theme.title.width >= 900 && theme.title.height >= 1000, "title picture");
+    check(!theme.lettering.empty() && !theme.spine.empty() && !theme.icon.empty(), "lettering, spine, icon");
 }
