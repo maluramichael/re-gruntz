@@ -201,6 +201,7 @@ GRUNTZ_TEST(launcher_command_line_reaches_the_engine) {
         {"-showcase-speed", "max"},
         {"-showcase-sound", "1"},
         {"-showcase-hold", "1"},
+        {"-showcase-nomusic", "1"},
         {"-showcase-record", "video.mp4"},
         {"-autopilot-from", "T3"},
         {"-autopilot-to", "12"},
@@ -229,8 +230,9 @@ GRUNTZ_TEST(launcher_command_line_reaches_the_engine) {
     check(o.width == 1024 && o.height == 768 && o.scale == 3 && o.speed == 16, "-res, -scale, -speed");
     check(o.level == "GAME/BATTLEZ/RUMBLE IN THE ROCKZ" && o.solve, "-level, -solve");
     check(o.showcase && o.showcase_window == "10,20,640,480" && o.showcase_speed == gruntz::kShowcaseUnlocked &&
-              o.showcase_sound && o.showcase_hold,
-          "-showcase, -showcase-window, -showcase-speed, -showcase-sound, -showcase-hold");
+              o.showcase_sound && o.showcase_hold && o.showcase_nomusic,
+          "-showcase, -showcase-window, -showcase-speed, -showcase-sound, -showcase-hold, "
+          "-showcase-nomusic");
     check(o.record_path == "video.mp4" && o.record_speed == 1.0, "-showcase-record, -showcase-speed max");
     check(o.autopilot_from == "T3" && o.autopilot_to == "12", "-autopilot-from, -autopilot-to");
     check(o.menu && o.menu_target == "main:SINGLEPLAYER", "-menu");

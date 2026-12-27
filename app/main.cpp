@@ -30,7 +30,8 @@
 // Schaufenster (HANDBUCH.md Abschnitt 31, app/showcase.cpp): -showcase spielt die Kampagne vom Hauptmenü an sichtbar in
 // einer Kachel (-showcase-window x,y,b,h in echten Pixeln, ohne Fokus, nie Vollbild, ini weder gelesen noch
 // geschrieben), -showcase-speed 1..128 oder max (+ und - im Fenster), -showcase-sound (Ton, nur Originaltempo),
-// -showcase-hold (am Ende offen). Die Routen liest er aus <exe>/routes (flow/campaign_player.h).
+// -showcase-hold (am Ende offen), -showcase-nomusic (ohne Musik). Die Routen liest er aus <exe>/routes
+// (flow/campaign_player.h).
 // Steuerung im Level: Linksklick wählt einen eigenen Grunt oder benutzt das Werkzeug, Ziehen wählt im Rahmen,
 // Umschalt fügt hinzu, Rechtsklick läuft. Pfeiltasten oder Maus am Bildrand scrollen, Esc fragt nach und führt mit
 // "Yes" zurück ins Menü. Nach dem Laden wartet der Ladebildschirm auf Klick oder Taste; unbeaufsichtigt (-script,

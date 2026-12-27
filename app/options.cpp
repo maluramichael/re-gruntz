@@ -165,6 +165,8 @@ Options parse_options(int argc, char** argv) {
             o.showcase_sound = true;
         else if (a == "-showcase-hold")
             o.showcase_hold = true;
+        else if (a == "-showcase-nomusic")
+            o.showcase_nomusic = true;
         else if (a == "-showcase-record" && has1) {
             o.showcase = true;
             o.record_path = argv[++i];

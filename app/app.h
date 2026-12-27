@@ -35,9 +35,11 @@ struct Options {
     int showcase_speed = 1;       // -showcase-speed 1..128 oder max (kShowcaseUnlocked)
     bool showcase_sound = false;  // -showcase-sound: Ton an, dann nur Originaltempo
     bool showcase_hold = false;   // -showcase-hold: Fenster am Ende offen lassen
-    std::string record_path;      // -showcase-record <datei.mp4>: Lauf ohne Fenster als Video (Abschnitt 42)
-    std::string autopilot_from;   // -autopilot-from T1..T4|1..32: Teilstrecke des Schaufensters, leer: ab Anfang
-    std::string autopilot_to;     // -autopilot-to T1..T4|1..32: leer: bis Level 32 und Abspann
+    // -showcase-nomusic: no music, films silent (flow/no_music_sink.h)
+    bool showcase_nomusic = false;
+    std::string record_path;     // -showcase-record <datei.mp4>: Lauf ohne Fenster als Video (Abschnitt 42)
+    std::string autopilot_from;  // -autopilot-from T1..T4|1..32: Teilstrecke des Schaufensters, leer: ab Anfang
+    std::string autopilot_to;    // -autopilot-to T1..T4|1..32: leer: bis Level 32 und Abspann
     bool preview_grunts = false;
     bool grunt_gallery = false;
     std::string music, sound;
