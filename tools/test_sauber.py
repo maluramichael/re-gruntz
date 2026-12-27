@@ -112,6 +112,12 @@ class SauberTest(unittest.TestCase):
         self.assertFalse([f for f in found if f[0] == "engine/game/door.h"])
         self.assertFalse([f for f in found if f[0] == "engine/core/other.cpp"])
 
+    def test_files_finds_duplicates_in_other_files(self) -> None:
+        for name, expected in (("a", True), ("b", True), ("other", False)):
+            with contextlib.redirect_stdout(io.StringIO()) as out:
+                sauber.main(["--repo", str(self.repo), "--only", "text", "--files", f"engine/core/{name}.cpp"])
+            self.assertEqual("[sauber-doppelt]" in out.getvalue(), expected, name)
+
     def test_german_sentence_with_semicolon_is_not_code(self) -> None:
         self.assertEqual([], sauber.check_comment("x.cpp", 1, "Kein Befehl springt zurück; alle nach $1856;"))
         self.assertEqual([], sauber.check_comment("x.cpp", 1, "3001:06=33;3002:06=00;"))
