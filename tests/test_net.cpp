@@ -482,7 +482,7 @@ GRUNTZ_TEST(net_tcp_loopback) {
         a.sin_family = AF_INET;
         a.sin_port = htons(port);
         a.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
-        const bool sent = connect(s, reinterpret_cast<const sockaddr*>(&a), sizeof(a)) == 0 &&
+        const bool sent = s != SOCKET(-1) && connect(s, reinterpret_cast<const sockaddr*>(&a), sizeof(a)) == 0 &&
                           send(s, junk.data(), int(junk.size()), 0) == int(junk.size());
         u_long on = 1;
         ioctlsocket(s, FIONBIO, &on);
@@ -491,7 +491,7 @@ GRUNTZ_TEST(net_tcp_loopback) {
             t.step(20);
             Sleep(1);
             char buf[64];
-            const int n = recv(s, buf, sizeof(buf), 0);
+            const int n = int(recv(s, buf, sizeof(buf), 0));
             closed = n == 0 || (n < 0 && WSAGetLastError() != WSAEWOULDBLOCK);
         }
         closesocket(s);
