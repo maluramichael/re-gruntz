@@ -14,6 +14,12 @@ Copy `GRUNTZ.REZ`, `GRUNTZ.VRZ`, `GRUNTZ.ZZZ` (if patched) and the `*.FNT` files
 
 Before a pull request: `pwsh -File tools/check.ps1` (format, lint, tests with AddressSanitizer), on macOS `sh tools/check.sh`, and everywhere `uv run --no-project python -I tools/check_files.py`.
 
+### Broken files and sanitizers
+
+`tests/test_broken_files.cpp` gives every file reader damaged files: files made up in `tests/made_up_files.h` and, with game data, those of your installation. A reader may read them or throw an exception with a message, nothing else. The damage comes from a fixed seed, so a failure repeats. `GRUNTZ_TEST_BROKEN_ROUNDS=8000` tries more versions of each file than the normal run.
+
+The job `sanitizers` in `.github/workflows/platforms.yml` runs the tests without game data on Linux with the address, leak and undefined behaviour checks of clang. For a run with game data take the commands from there and pass the folder of the game instead of `/nonexistent`. `tests/lsan.supp` lists leaks of system libraries only.
+
 ## Running
 
 ```
