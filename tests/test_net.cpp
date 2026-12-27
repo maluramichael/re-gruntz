@@ -491,7 +491,7 @@ GRUNTZ_TEST(net_tcp_loopback) {
             t.step(20);
             Sleep(1);
             char buf[64];
-            const int n = int(recv(s, buf, sizeof(buf), 0));
+            const auto n = recv(s, buf, sizeof(buf), 0);  // int on Windows, ssize_t elsewhere
             closed = n == 0 || (n < 0 && WSAGetLastError() != WSAEWOULDBLOCK);
         }
         closesocket(s);
