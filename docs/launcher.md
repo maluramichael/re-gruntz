@@ -37,7 +37,7 @@ All three lie beside the launcher, where the engine reads them. Only changed val
 | Workshop, "Testing" | teleporter for testers | stored in `options.ini` (`cheats`) |
 | Workshop, "For one start" | speed, start level, menu page, camera, autopilot wins, hidden, background, quit after | `-speed`, `-level`, `-menu`, `-cam`, `-solve`, `-headless`, `-background`, `-quit` |
 | Workshop, "Pictures, scripts and tests" | screenshot, input script, record, replay, sound previews, galleries, "pass display and intro settings" | `-shot`, `-shot-at`, `-script`, `-record`, `-replay`, `-music`, `-sound`, `-grunts`, `-grunt-gallery`, and `-mode -integer -borders -skipintro/-intro` |
-| Workshop, "Autopilot" | showcase window, speed, stretch, video, sound, hold | `-showcase*`, `-autopilot-from`, `-autopilot-to` |
+| Workshop, "Autopilot" | showcase window, speed, stretch, video, sound, no music, hold | `-showcase*`, `-autopilot-from`, `-autopilot-to` |
 
 Apart from "Testing", Workshop values are never stored. The engine ignores `gruntz.ini` and `options.ini` in its background mode, which is why "pass display and intro settings" exists. Volumes, scroll speed and Battlez have no switch.
 

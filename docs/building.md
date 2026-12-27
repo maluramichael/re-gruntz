@@ -30,7 +30,7 @@ The job `sanitizers` in `.github/workflows/platforms.yml` runs the tests without
 All switches are listed at the top of `app/main.cpp`. Some for testing:
 
 - Speed mode: `-speed`, `-headless`, `-solve`, `-record` and `-replay`. `-solve` only checks that a level loads and can end: it hands a Grunt the warpstone and puts it at the fort. Levels solved with real player commands are counted in the status (`tests/test_playthrough.cpp`, [durchspielen.md](durchspielen.md)).
-- `-showcase` plays those routes in a window that never takes the focus, with `+` and `-` changing the speed (`-showcase-window x,y,w,h`, `-showcase-speed 1..128|max`, `-showcase-sound`, `-showcase-hold`).
+- `-showcase` plays those routes in a window that never takes the focus, with `+` and `-` changing the speed (`-showcase-window x,y,w,h`, `-showcase-speed 1..128|max`, `-showcase-sound`, `-showcase-nomusic`, `-showcase-hold`).
 
 ## Screenshots of the README
 

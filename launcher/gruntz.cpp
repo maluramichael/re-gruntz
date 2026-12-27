@@ -313,6 +313,7 @@ void declare_autopilot(const Once& once) {
     once(Kind::Text, "-autopilot-to", "To").with_help("T1 to T4 or 1 to 32.");
     once.file("-showcase-record", "Save as video", PathKind::SaveFile, "Video|*.mp4");
     once(Kind::Check, "-showcase-sound", "Sound on (original speed only)");
+    once(Kind::Check, "-showcase-nomusic", "No music").with_help("Effects and voices stay, films are silent.");
     once(Kind::Check, "-showcase-hold", "Keep the window open at the end");
     once.model.add("workshop", Kind::Message, "showcase_hint", "")
         .in_group(once.group)

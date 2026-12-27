@@ -18,6 +18,7 @@
 #include "core/log.h"
 #include "flow/campaign_player.h"
 #include "flow/level_play.h"
+#include "flow/no_music_sink.h"
 #include "flow/pointer.h"
 #include "flow/route.h"
 #include "flow/session.h"
@@ -350,10 +351,18 @@ void apply_range(Campaign& campaign, const Options& opt) {
     campaign.set_range(from, to);
 }
 
+// What the session plays into: the device or recording itself, or with -showcase-nomusic the filter before it.
+SoundSink* session_sink(const Options& opt, SoundSink* out, std::optional<NoMusicSink>& filter) {
+    if (!opt.showcase_nomusic || !out) return out;
+    log_line("Showcase: no music (-showcase-nomusic)");
+    return &filter.emplace(*out);
+}
+
 int record_showcase(const Options& opt, const GameData& data) {
     const ViewFit fit = record_view(opt);
     RecordSink sink(data);
-    Session session(data, fit.view_w, fit.view_h, &sink);
+    std::optional<NoMusicSink> no_music;
+    Session session(data, fit.view_w, fit.view_h, session_sink(opt, &sink, no_music));
     session.set_menu_allowed(false);
     session.set_blur_borders(opt.blur_borders);
     session.set_progress_file(std::string());
@@ -378,7 +387,8 @@ int run_showcase(const Options& opt, const GameData& data) {
     window.set_escape_closes(false);
     std::unique_ptr<DeviceSink> sink;
     if (opt.showcase_sound && opt.showcase_speed == 1) sink = std::make_unique<DeviceSink>(window.handle(), data);
-    Session session(data, opt.width, opt.height, sink.get());
+    std::optional<NoMusicSink> no_music;
+    Session session(data, opt.width, opt.height, session_sink(opt, sink.get(), no_music));
     session.set_menu_allowed(false);
     session.set_blur_borders(opt.blur_borders);
     session.set_progress_file(
