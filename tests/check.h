@@ -16,6 +16,7 @@ constexpr bool kArrive = true;            // place_grunt: wie angekommen behande
 constexpr bool kIntegerScale = true;      // fit_view: ganzzahlige Skalierung
 constexpr bool kFractionalScale = false;  // fit_view: stufenlose Skalierung
 constexpr bool kWithBar = true;           // LevelPlay: mit Seitenleiste
+constexpr bool kRepeat = true;            // MidiSequencer: from the start again after the end
 }  // namespace gruntz
 
 namespace gruntz::test {

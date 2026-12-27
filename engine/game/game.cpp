@@ -4799,7 +4799,7 @@ void Game::apply(const GameCommand& c) {
             give_slot(c.a, c.b);
             break;
         case GameCommand::Kind::DropGrunt:
-            drop_cooked_grunt(TilePos{c.a, c.b}, c.c - 1);
+            drop_cooked_grunt(TilePos{c.a, c.b}, (std::max)(0, c.c) - 1);
             break;
         case GameCommand::Kind::Cast:
             command_cast();

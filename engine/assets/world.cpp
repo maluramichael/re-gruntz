@@ -1,5 +1,6 @@
 #include "assets/world.h"
 
+#include <algorithm>
 #include <stdexcept>
 
 #include "assets/rez_archive.h"
@@ -11,62 +12,72 @@ namespace {
 constexpr uint32_t kPlaneHeaderSize = 160;
 constexpr uint32_t kObjectFixedSize = 284;
 constexpr int32_t kMaxTilesPerAxis = 4096;
+constexpr int32_t kMaxTileSize = 256;      // 32 in all original levels
+constexpr int32_t kMaxTileNumber = 99999;  // 464 is the largest in the original levels
+constexpr int32_t kMaxMovePercent = 1000;
+
+// A number of a level. The largest in the original levels is 1,200,000 (a time). Larger ones come from broken files
+// and are cut off, so that the game can calculate with them.
+int32_t read_number(ByteReader& r) {
+    constexpr int32_t kLimit = 1 << 24;
+    return (std::max)(-kLimit, (std::min)(kLimit, r.i32()));
+}
 
 WwdRect read_rect(ByteReader& r) {
     WwdRect rc;
-    rc.left = r.i32();
-    rc.top = r.i32();
-    rc.right = r.i32();
-    rc.bottom = r.i32();
+    rc.left = read_number(r);
+    rc.top = read_number(r);
+    rc.right = read_number(r);
+    rc.bottom = read_number(r);
     return rc;
 }
 
 WwdObject read_object(ByteReader& r) {
     const size_t start = r.pos();
     WwdObject o;
-    o.id = r.i32();
+    o.id = read_number(r);
     const uint32_t name_len = r.u32(), logic_len = r.u32(), image_len = r.u32(), sound_len = r.u32();
-    o.x = r.i32();
-    o.y = r.i32();
-    o.z = r.i32();
-    o.i = r.i32();
+    o.x = read_number(r);
+    o.y = read_number(r);
+    o.z = read_number(r);
+    o.i = read_number(r);
     o.add_flags = r.u32();
     o.dynamic_flags = r.u32();
     o.draw_flags = r.u32();
     o.user_flags = r.u32();
-    o.score = r.i32();
-    o.points = r.i32();
-    o.powerup = r.i32();
-    o.damage = r.i32();
-    o.smarts = r.i32();
-    o.health = r.i32();
+    o.score = read_number(r);
+    o.points = read_number(r);
+    o.powerup = read_number(r);
+    o.damage = read_number(r);
+    o.smarts = read_number(r);
+    o.health = read_number(r);
     o.move_rect = read_rect(r);
     o.hit_rect = read_rect(r);
     o.attack_rect = read_rect(r);
     o.clip_rect = read_rect(r);
     o.user_rect1 = read_rect(r);
     o.user_rect2 = read_rect(r);
-    for (int32_t& v : o.user_values) v = r.i32();
-    o.min_x = r.i32();
-    o.min_y = r.i32();
-    o.max_x = r.i32();
-    o.max_y = r.i32();
-    o.speed_x = r.i32();
-    o.speed_y = r.i32();
-    o.tweak_x = r.i32();
-    o.tweak_y = r.i32();
-    o.counter = r.i32();
-    o.speed = r.i32();
-    o.width = r.i32();
-    o.height = r.i32();
-    o.direction = r.i32();
-    o.face_dir = r.i32();
-    o.time_delay = r.i32();
-    o.frame_delay = r.i32();
+    for (int32_t& v : o.user_values) v = read_number(r);
+    o.min_x = read_number(r);
+    o.min_y = read_number(r);
+    o.max_x = read_number(r);
+    o.max_y = read_number(r);
+    o.speed_x = read_number(r);
+    o.speed_y = read_number(r);
+    o.tweak_x = read_number(r);
+    o.tweak_y = read_number(r);
+    o.counter = read_number(r);
+    o.speed = read_number(r);
+    o.width = read_number(r);
+    o.height = read_number(r);
+    o.direction = read_number(r);
+    o.face_dir = read_number(r);
+    o.time_delay = read_number(r);
+    o.frame_delay = read_number(r);
     o.object_type = r.u32();
     o.hit_type_flags = r.u32();
-    o.move_res_x = r.i32();
-    o.move_res_y = r.i32();
+    o.move_res_x = read_number(r);
+    o.move_res_y = read_number(r);
     if (r.pos() - start != kObjectFixedSize) throw std::logic_error("WWD: Objektkopf nicht 284 Byte");
     o.name = r.chars(name_len);
     o.logic = r.chars(logic_len);
@@ -133,8 +144,8 @@ WwdLevel WwdLevel::decode(ByteView data) {
         pl.tiles_y = r.i32();
         r.u32();
         r.u32();
-        pl.move_percent_x = r.i32();
-        pl.move_percent_y = r.i32();
+        pl.move_percent_x = (std::max)(-kMaxMovePercent, (std::min)(kMaxMovePercent, r.i32()));
+        pl.move_percent_y = (std::max)(-kMaxMovePercent, (std::min)(kMaxMovePercent, r.i32()));
         pl.fill_color = r.u32();
         Offsets o{};
         o.image_set_count = r.u32();
@@ -146,6 +157,8 @@ WwdLevel WwdLevel::decode(ByteView data) {
         r.seek(start + kPlaneHeaderSize);
         if (pl.tiles_x < 0 || pl.tiles_y < 0 || pl.tiles_x > kMaxTilesPerAxis || pl.tiles_y > kMaxTilesPerAxis)
             throw std::runtime_error("WWD: unplausible Kachelanzahl");
+        if (pl.tile_width < 1 || pl.tile_height < 1 || pl.tile_width > kMaxTileSize || pl.tile_height > kMaxTileSize)
+            throw std::runtime_error("WWD: unplausible Kachelgröße");
         w.planes.push_back(std::move(pl));
         offsets.push_back(o);
     }
@@ -154,11 +167,17 @@ WwdLevel WwdLevel::decode(ByteView data) {
         WwdPlane& pl = w.planes[p];
         const Offsets& o = offsets[p];
         ByteReader t(v, o.tiles);
-        pl.tiles.resize(size_t(pl.tiles_x) * size_t(pl.tiles_y));
-        for (int32_t& tile : pl.tiles) tile = t.i32();
+        const size_t tile_count = size_t(pl.tiles_x) * size_t(pl.tiles_y);
+        if (tile_count > v.size / sizeof(int32_t)) throw std::runtime_error("WWD: mehr Kacheln als Daten");
+        pl.tiles.resize(tile_count);
+        for (int32_t& tile : pl.tiles) {
+            tile = t.i32();
+            if (tile > kMaxTileNumber) throw std::runtime_error("WWD: unplausible Kachelnummer");
+        }
         ByteReader s(v, o.image_sets);
         for (uint32_t i = 0; i < o.image_set_count; ++i) pl.image_sets.push_back(s.cstring());
         ByteReader ob(v, o.objects);
+        if (o.object_count > v.size / kObjectFixedSize) throw std::runtime_error("WWD: mehr Objekte als Daten");
         pl.objects.reserve(o.object_count);
         for (uint32_t i = 0; i < o.object_count; ++i) pl.objects.push_back(read_object(ob));
     }

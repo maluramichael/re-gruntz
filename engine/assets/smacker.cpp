@@ -1,11 +1,15 @@
 #include "assets/smacker.h"
 
+#include <algorithm>
 #include <cstring>
 #include <stdexcept>
 
 namespace gruntz {
 
 namespace {
+
+// 25 minutes of 22 kHz stereo; the films of the game are far shorter.
+constexpr size_t kMaxAudioSamples = size_t(1) << 26;
 
 uint32_t le32(const uint8_t* p) {
     return uint32_t(p[0]) | uint32_t(p[1]) << 8 | uint32_t(p[2]) << 16 | uint32_t(p[3]) << 24;
@@ -153,7 +157,7 @@ SmackerVideo::SmackerVideo(ByteView data) : data_(data) {
     height_ = int(le32(p + 8));
     frames_ = int(le32(p + 12));
     const int32_t rate = int32_t(le32(p + 16));
-    frame_ms_ = rate > 0 ? rate : rate < 0 ? -rate / 100.0 : 100.0;
+    frame_ms_ = rate > 0 ? rate : rate < 0 ? -double(rate) / 100.0 : 100.0;
     const uint32_t flags = le32(p + 20);
     const uint32_t trees_size = le32(p + 52);
     audio_rate_ = le32(p + 72);
@@ -161,7 +165,8 @@ SmackerVideo::SmackerVideo(ByteView data) : data_(data) {
         throw std::runtime_error("Smacker: unplausibler Kopf");
     const int nf = frames_ + ((flags & 1) ? 1 : 0);  // Ringbild
     size_t at = 104;
-    if (data.size < at + size_t(nf) * 5 + trees_size) throw std::runtime_error("Smacker: Kopf abgeschnitten");
+    if (data.size - at < size_t(nf) * 5 || data.size - at - size_t(nf) * 5 < trees_size)
+        throw std::runtime_error("Smacker: Kopf abgeschnitten");
     for (int i = 0; i < nf; ++i) frame_sizes_.push_back(le32(p + at + size_t(i) * 4));
     at += size_t(nf) * 4;
     for (int i = 0; i < nf; ++i) frame_types_.push_back(p[at + size_t(i)]);
@@ -176,8 +181,9 @@ SmackerVideo::SmackerVideo(ByteView data) : data_(data) {
     full_->read(b);
     type_->read(b);
     first_frame_ = at + trees_size;
-    total_size_ = first_frame_;
-    for (uint32_t s : frame_sizes_) total_size_ += s & ~3u;
+    uint64_t total = first_frame_;
+    for (uint32_t s : frame_sizes_) total += s & ~3u;
+    total_size_ = size_t((std::min)(total, uint64_t(data.size)));
     pos_ = first_frame_;
     pixels_.assign(size_t(width_) * size_t(height_), 0);
 }
@@ -302,7 +308,8 @@ bool SmackerVideo::next_frame() {
     if (current_ + 1 >= frames_) return false;
     ++current_;
     const size_t size = frame_sizes_[size_t(current_)] & ~3u;
-    if (pos_ + size > data_.size) return false;
+    if (size > data_.size - pos_) return false;
+    if (size == 0) return true;  // the picture before stays
     const uint8_t* p = data_.data + pos_;
     const uint8_t type = frame_types_[size_t(current_)];
     size_t at = 0;
@@ -315,7 +322,9 @@ bool SmackerVideo::next_frame() {
     for (int t = 0; t < 7; ++t)
         if (type & (2 << t)) {
             if (at + 4 > size) throw std::runtime_error("Smacker: Tonblock abgeschnitten");
-            at += le32(p + at);
+            const uint32_t len = le32(p + at);
+            if (len > size - at) throw std::runtime_error("Smacker: Tonblock länger als sein Bild");
+            at += len;
         }
     if (at < size) decode_video(p + at, size - at);
     pos_ += size;
@@ -332,23 +341,27 @@ std::vector<int16_t> SmackerVideo::decode_audio(int& rate, int& channels) const 
     size_t pos = first_frame_;
     for (size_t f = 0; f < size_t(frames_); ++f) {
         const size_t size = frame_sizes_[f] & ~3u;
-        if (pos + size > data_.size) break;
+        if (size > data_.size - pos) break;
+        if (size == 0) continue;
         const uint8_t* p = data_.data + pos;
         size_t at = 0;
         if (frame_types_[f] & 1) at = size_t(p[0]) * 4;
         if ((frame_types_[f] & 2) && at + 8 <= size) {
             const uint32_t len = le32(p + at);
+            if (len > size - at) throw std::runtime_error("Smacker: Tonblock länger als sein Bild");
             const uint8_t* a = p + at + 4;
             const size_t alen = len >= 4 ? len - 4 : 0;
+            const size_t bytes = compressed && alen >= 4 ? le32(a) : alen;
+            if (bytes > kMaxAudioSamples - out.size()) throw std::runtime_error("Smacker: Ton unplausibel lang");
             if (!compressed) {
                 if (bits16)
                     for (size_t i = 0; i + 1 < alen; i += 2) out.push_back(int16_t(a[i] | a[i + 1] << 8));
                 else
-                    for (size_t i = 0; i < alen; ++i) out.push_back(int16_t((int(a[i]) - 128) << 8));
+                    for (size_t i = 0; i < alen; ++i) out.push_back(int16_t((int(a[i]) - 128) * 256));
             } else if (alen >= 4) {
                 // Komprimiert: u32 entpackte Länge in Byte, dann Bitstrom: Daten-, Stereo-, 16-Bit-Flag, je Kanal (und
                 // bei 16 Bit je Byte) ein kleiner Baum, Startwerte, dann Differenzen.
-                const uint32_t unpacked = le32(a);
+                const size_t unpacked = bytes;
                 Bits b(a + 4, alen - 4);
                 if (b.bit()) {
                     const bool st = b.bit() != 0, b16 = b.bit() != 0;
@@ -375,11 +388,11 @@ std::vector<int16_t> SmackerVideo::decode_audio(int& rate, int& channels) const 
                         for (int c = st ? 1 : 0; c >= 0; --c) pred[c] = int(b.bits(8));
                         size_t i = 0;
                         for (; i <= size_t(st ? 1 : 0) && i < unpacked; ++i)
-                            out.push_back(int16_t((pred[i] - 128) << 8));
+                            out.push_back(int16_t((pred[i] - 128) * 256));
                         for (; i < unpacked; ++i) {
                             const int c = (st && (i & 1)) ? 1 : 0;
                             pred[c] = uint8_t(pred[c] + int8_t(tr[c].decode(b)));
-                            out.push_back(int16_t((pred[c] - 128) << 8));
+                            out.push_back(int16_t((pred[c] - 128) * 256));
                         }
                     }
                 }

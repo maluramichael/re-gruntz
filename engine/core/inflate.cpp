@@ -5,11 +5,13 @@
 
 #include <array>
 #include <stdexcept>
+#include <utility>
 
 namespace gruntz {
 namespace {
 
 constexpr int kMaxBits = 15;
+constexpr size_t kMaxRatio = 1032;  // the best a stream can do: 258 bytes from two codes of one bit
 
 class BitReader {
 public:
@@ -90,8 +92,15 @@ constexpr uint16_t kDistBase[30] = {1,    2,    3,    4,    5,    7,    9,    13
 constexpr uint8_t kDistExtra[30] = {0, 0, 0, 0, 1, 1, 2, 2,  3,  3,  4,  4,  5,  5,  6,
                                     6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13, 13};
 
-void inflate_codes(BitReader& br, std::vector<uint8_t>& out, const Huffman& lit, const Huffman& dist) {
+struct Output {
+    std::vector<uint8_t> bytes;
+    size_t limit = SIZE_MAX;
+};
+
+void inflate_codes(BitReader& br, Output& output, const Huffman& lit, const Huffman& dist) {
+    std::vector<uint8_t>& out = output.bytes;
     for (;;) {
+        if (out.size() > output.limit) throw std::runtime_error("inflate: mehr Daten als angekündigt");
         int sym = lit.decode(br);
         if (sym < 256) {
             out.push_back(uint8_t(sym));
@@ -170,9 +179,11 @@ uint32_t adler32(const std::vector<uint8_t>& data) {
 }
 
 std::vector<uint8_t> inflate_impl(ByteView in, size_t expected_size, size_t* consumed) {
+    if (expected_size / kMaxRatio > in.size) throw std::runtime_error("inflate: angekündigte Größe nicht erreichbar");
     BitReader br(in);
-    std::vector<uint8_t> out;
-    out.reserve(expected_size);
+    Output out;
+    if (expected_size) out.limit = expected_size;
+    out.bytes.reserve(expected_size);
     Huffman lit, dist;
     bool last = false;
     while (!last) {
@@ -183,7 +194,8 @@ std::vector<uint8_t> inflate_impl(ByteView in, size_t expected_size, size_t* con
             const uint16_t len = uint16_t(br.byte() | (br.byte() << 8));
             const uint16_t nlen = uint16_t(br.byte() | (br.byte() << 8));
             if (len != uint16_t(~nlen)) throw std::runtime_error("inflate: gespeicherter Block mit falscher Länge");
-            for (uint16_t i = 0; i < len; ++i) out.push_back(br.byte());
+            if (len > out.limit - out.bytes.size()) throw std::runtime_error("inflate: mehr Daten als angekündigt");
+            for (uint16_t i = 0; i < len; ++i) out.bytes.push_back(br.byte());
         } else if (type == 1) {
             fixed_tables(lit, dist);
             inflate_codes(br, out, lit, dist);
@@ -195,7 +207,7 @@ std::vector<uint8_t> inflate_impl(ByteView in, size_t expected_size, size_t* con
         }
     }
     if (consumed) *consumed = br.pos();
-    return out;
+    return std::move(out.bytes);
 }
 
 }  // namespace

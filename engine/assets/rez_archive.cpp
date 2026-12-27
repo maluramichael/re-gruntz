@@ -52,6 +52,10 @@ RezArchive::RezArchive(const std::string& path) : file_(path) {
 void RezArchive::read_directory(uint32_t offset, uint32_t size, const std::string& prefix, int depth) {
     if (depth > 16) throw std::runtime_error("REZ: Verzeichnisse zu tief verschachtelt: " + file_.path());
     const ByteView dir = file_.view().sub(offset, size);
+    // Folders that contain each other would multiply with every level.
+    directory_bytes_ += size;
+    if (directory_bytes_ > file_.view().size)
+        throw std::runtime_error("REZ: Verzeichnisse überlappen sich: " + file_.path());
     ByteReader r(dir);
     while (r.remaining() > 0) {
         const uint32_t is_dir = r.u32();

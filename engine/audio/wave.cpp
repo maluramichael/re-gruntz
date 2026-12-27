@@ -70,7 +70,7 @@ std::shared_ptr<const SoundClip> SoundClip::from_wave(const WaveSound& wave) {
     if (wave.format.bits == 8) {
         // 8 Bit WAV ist vorzeichenlos mit Mitte 128.
         for (size_t i = 0; i < count; ++i) clip->samples[i] = int16_t((int(wave.samples.data[i]) - 128) * 256);
-    } else {
+    } else if (count > 0) {
         std::memcpy(clip->samples.data(), wave.samples.data, count * 2);
     }
     return clip;

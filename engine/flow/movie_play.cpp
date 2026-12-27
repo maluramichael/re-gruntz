@@ -63,8 +63,13 @@ bool MoviePlay::update(int ms) {
     else
         time_ms_ += (std::max)(0, ms);
     // Bild k zeigt ab k * Bildabstand; aufholen, wenn ein Schritt länger war.
-    while ((video_->current_frame() + 1) * video_->frame_ms() <= time_ms_)
-        if (!video_->next_frame()) break;
+    try {
+        while ((video_->current_frame() + 1) * video_->frame_ms() <= time_ms_)
+            if (!video_->next_frame()) break;
+    } catch (const std::exception& ex) {
+        log_line("Film endet bei Bild %d: %s", video_->current_frame(), ex.what());
+        return false;
+    }
     return time_ms_ < video_->frames() * video_->frame_ms();
 }
 

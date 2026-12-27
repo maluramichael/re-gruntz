@@ -19,6 +19,7 @@ namespace {
 constexpr size_t kMaxSynthVoices = 48;
 constexpr size_t kBlock = 32;  // Hüllkurve und Lautstärke je Block, dazwischen geradlinig
 constexpr float kSilenceDb = -96.0f;
+constexpr size_t kMaxWaveSharing = 16;  // cues may share a wave, all waves together stay below this times the pool
 
 uint16_t u16(const uint8_t* p) {
     return uint16_t(p[0] | p[1] << 8);
@@ -53,7 +54,7 @@ void read_sample_info(ByteView c, DlsRegion& r) {
     r.fine_cents = int16_t(u16(c.data + 6));
     r.gain = (std::min)(1.0f, std::pow(10.0f, float(s32(c.data + 8)) / (655360.0f * 20.0f)));
     r.loop = false;
-    if (u32(c.data + 16) > 0 && c.size >= size_t(head) + 16) {
+    if (u32(c.data + 16) > 0 && head <= c.size - 16) {
         r.loop = true;
         r.loop_start = u32(c.data + head + 8);
         r.loop_length = u32(c.data + head + 12);
@@ -64,7 +65,8 @@ void read_sample_info(ByteView c, DlsRegion& r) {
 void read_articulation(ByteView c, DlsRegion& r) {
     if (c.size < 8) return;
     const size_t head = u32(c.data), count = u32(c.data + 4);
-    for (size_t i = 0; i < count && head + 12 * (i + 1) <= c.size; ++i) {
+    if (head > c.size) return;
+    for (size_t i = 0; i < count && 12 * (i + 1) <= c.size - head; ++i) {
         const uint8_t* p = c.data + head + 12 * i;
         if (u16(p) != 0 || u16(p + 2) != 0) continue;
         const int32_t scale = s32(p + 8);
@@ -109,7 +111,7 @@ DlsWave read_wave(ByteView list, DlsRegion& info) {
     const size_t step = size_t((std::max)(1, int(channels))) * (bits == 8 ? 1 : 2);
     w.samples.reserve(data.size / step);
     for (size_t at = 0; at + step <= data.size; at += step)
-        w.samples.push_back(bits == 8 ? int16_t((int(data.data[at]) - 128) << 8) : int16_t(u16(data.data + at)));
+        w.samples.push_back(bits == 8 ? int16_t((int(data.data[at]) - 128) * 256) : int16_t(u16(data.data + at)));
     return w;
 }
 
@@ -204,16 +206,20 @@ void read_instruments(ByteView lins, DlsBank& bank, Inherit& inherit) {
 // ptbl: Anfänge der Wellen im wvpl-Teil, angehängt an cues.
 void read_cues(ByteView c, std::vector<uint32_t>& cues) {
     const size_t head = u32(c.data), count = u32(c.data + 4);
-    for (size_t i = 0; i < count && head + 4 * (i + 1) <= c.size; ++i) cues.push_back(u32(c.data + head + 4 * i));
+    if (head > c.size) return;
+    for (size_t i = 0; i < count && 4 * (i + 1) <= c.size - head; ++i) cues.push_back(u32(c.data + head + 4 * i));
 }
 
 // Liest jede Welle des Pools; wave_info bekommt je Welle ihr wsmp.
 void read_waves(ByteView pool, const std::vector<uint32_t>& cues, DlsBank& bank, std::vector<DlsRegion>& wave_info) {
+    uint64_t total = 0;
     for (size_t i = 0; i < cues.size(); ++i) {
-        const size_t at = cues[i];
-        if (at + 12 > pool.size || u32(pool.data + at + 4) > pool.size - at - 8)
-            throw std::runtime_error("DLS: Welle außerhalb");
-        bank.waves.push_back(read_wave(ByteView(pool.data + at + 12, u32(pool.data + at + 4) - 4), wave_info[i]));
+        const ByteView wave = pool.from(cues[i]);
+        const uint32_t size = wave.read<uint32_t>(4);
+        if (size < 4 || size > wave.size - 8) throw std::runtime_error("DLS: Welle außerhalb");
+        total += size;
+        if (total / kMaxWaveSharing > pool.size) throw std::runtime_error("DLS: Wellen größer als ihr Teil");
+        bank.waves.push_back(read_wave(wave.sub(12, size - 4), wave_info[i]));
     }
 }
 
@@ -237,6 +243,7 @@ std::shared_ptr<const DlsBank> DlsBank::parse(ByteView file) {
     ByteView pool;
     Inherit inherit;
     const size_t body = (std::min)(size_t(u32(file.data + 4)), file.size - 8);
+    if (body < 4) throw std::runtime_error("DLS: Datei endet vor dem ersten Teil");
     chunks(ByteView(file.data + 12, body - 4), [&](const std::string& id, ByteView c) {
         if (id == "ptbl" && c.size >= 8)
             read_cues(c, cues);
@@ -404,12 +411,13 @@ bool Synth::mix(Voice& v, float* out, size_t frames) {
     const double cents = 100.0 * (v.key - r.unity) + r.fine_cents + (c.bend - 8192) * c.bend_range * 100.0 / 8192.0;
     const double step =
         double(v.wave->rate) / double(rate_) * std::pow(2.0, (v.channel == 9 ? r.fine_cents : cents) / 1200.0);
-    const bool loop = r.loop && r.loop_length > 0 && r.loop_start + r.loop_length <= s.size();
+    const bool loop = r.loop && r.loop_length > 0 && uint64_t(r.loop_start) + r.loop_length <= s.size();
     const double loop_end = double(r.loop_start) + r.loop_length;
 
     for (size_t i = 0; i < frames; ++i) {
         if (loop) {
-            while (v.pos >= loop_end) v.pos -= r.loop_length;
+            if (v.pos >= loop_end) v.pos -= r.loop_length;
+            if (v.pos >= loop_end) v.pos = r.loop_start + std::fmod(v.pos - r.loop_start, double(r.loop_length));
         } else if (v.pos >= double(s.size() - 1)) {
             return false;
         }

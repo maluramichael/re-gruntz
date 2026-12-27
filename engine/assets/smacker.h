@@ -32,7 +32,7 @@ public:
     int height() const { return height_; }
     int frames() const { return frames_; }
     double frame_ms() const { return frame_ms_; }
-    // Gesamtgröße der Datei laut Kopf (zum Hintereinanderlesen in FEC).
+    // Gesamtgröße der Datei laut Kopf, höchstens die der Daten (zum Hintereinanderlesen in FEC).
     size_t total_size() const { return total_size_; }
 
     // Nächstes Bild dekodieren (false nach dem letzten). Bild: width*height Palettenindizes, Palette 256 x RGB.

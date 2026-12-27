@@ -6,6 +6,11 @@
 
 namespace gruntz {
 
+namespace {
+// Loading plays the whole level again: a time beyond a day comes from a broken file and would never end.
+constexpr uint32_t kMaxLevelTimeMs = 24u * 60 * 60 * 1000;
+}  // namespace
+
 bool write_save_game(const std::string& path, const SaveGame& s) {
     std::ofstream out(path, std::ios::trunc);
     out << "re-gruntz save 1\n"
@@ -46,11 +51,12 @@ bool read_save_game(const std::string& path, SaveGame& s) {
             c.time_ms = uint32_t(std::strtoul(key.c_str(), nullptr, 10));
             if (!(ls >> kind >> c.a >> c.b >> c.c >> c.d >> add)) return false;
             c.kind = GameCommand::Kind(kind);
+            if (c.time_ms > kMaxLevelTimeMs) return false;
             c.add = add != 0;
             s.commands.push_back(c);
         }
     }
-    return !s.level_path.empty();
+    return !s.level_path.empty() && s.time_ms <= kMaxLevelTimeMs;
 }
 
 }  // namespace gruntz

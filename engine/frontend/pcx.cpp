@@ -8,6 +8,7 @@ namespace {
 constexpr size_t kHeaderSize = 128;
 constexpr size_t kPaletteTail = 769;  // 0x0c plus 256 * 3 Byte
 constexpr int kMaxSide = 4096;
+constexpr size_t kMaxRatio = 32;  // a run is at most 63 pixels from two bytes
 }  // namespace
 
 PcxImage PcxImage::decode(ByteView data) {
@@ -41,6 +42,8 @@ PcxImage PcxImage::decode(ByteView data) {
     // Bildstrom entpacken: Zeile für Zeile, je Zeile alle Ebenen.
     const size_t line = size_t(bytes_per_line) * size_t(planes);
     const size_t total = line * size_t(img.height);
+    if (total / kMaxRatio > stream_end - kHeaderSize)
+        throw std::runtime_error("PCX: Bildstrom zu kurz für die Bildgröße");
     std::vector<uint8_t> raw;
     raw.reserve(total);
     size_t p = kHeaderSize;

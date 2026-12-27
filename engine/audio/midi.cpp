@@ -37,6 +37,8 @@ struct Raw {
     uint32_t value;  // Nachricht oder µs je Viertel
 };
 
+// Shorter repeats come only from broken files: they would run thousands of times within one step, or forever.
+constexpr double kShortestLoopSeconds = 0.001;
 constexpr uint8_t kDefaultChannelVolume = 100;  // GM-Grundwert für Controller 7
 
 }  // namespace
@@ -233,6 +235,10 @@ void MidiSequencer::advance(double seconds, const Sink& out) {
                     continue;
                 }
                 LoopMark& m = marks_.back();
+                if (e.time - m.time < kShortestLoopSeconds) {
+                    marks_.pop_back();
+                    continue;
+                }
                 // NOLINTNEXTLINE(bugprone-inc-dec-in-conditions): || wertet erst links aus, 0 (endlos) wird nie gezählt
                 const bool again = m.remaining == 0 || --m.remaining > 0;
                 if (!again) {
@@ -254,7 +260,7 @@ void MidiSequencer::advance(double seconds, const Sink& out) {
         // Stückende erreicht.
         const double overshoot = time_ - song_->length_seconds;
         silence(out);
-        if (loop_ && song_->length_seconds > 0) {
+        if (loop_ && song_->length_seconds >= kShortestLoopSeconds) {
             index_ = 0;
             time_ = overshoot;
             marks_.clear();

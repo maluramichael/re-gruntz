@@ -46,6 +46,7 @@ private:
     void read_directory(uint32_t offset, uint32_t size, const std::string& prefix, int depth);
 
     MappedFile file_;
+    uint64_t directory_bytes_ = 0;  // read so far, all folders together
     std::vector<RezEntry> entries_;
     std::map<std::string, size_t> by_path_;
     std::map<std::string, std::vector<size_t>> files_in_dir_;

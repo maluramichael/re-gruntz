@@ -347,8 +347,8 @@ private:
 
 // Kachel unter Weltpixeln.
 inline TilePos tile_at(int32_t x, int32_t y) {
-    return TilePos{x >= 0 ? x / Game::kTileSize : (x - Game::kTileSize + 1) / Game::kTileSize,
-                   y >= 0 ? y / Game::kTileSize : (y - Game::kTileSize + 1) / Game::kTileSize};
+    const auto tile = [](int32_t v) { return v >= 0 ? v / Game::kTileSize : -1 - (-1 - v) / Game::kTileSize; };
+    return TilePos{tile(x), tile(y)};
 }
 // Mitte einer Kachel in Weltpixeln (Dizgruntled math.ts coordToPosition).
 inline int32_t tile_center(int32_t t) {
