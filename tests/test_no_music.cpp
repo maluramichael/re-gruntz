@@ -91,7 +91,8 @@ GRUNTZ_TEST(no_music_sink_passes_everything_else) {
     NoMusicSink sink(device);
     sink.music("AREA1/MIDIZ/INTRO0.XMI", "AREA1/MIDIZ/AMBIENT0.XMI");
     check(device.songs.empty(), "music stays out");
-    check(sink.play("VOICES/A", 1.0f, 0.0f, false) == 1 && device.sounds.size() == 1, "voices and effects go through");
+    const bool loop = false;
+    check(sink.play("VOICES/A", 1.0f, 0.0f, loop) == 1 && device.sounds.size() == 1, "voices and effects go through");
 
     auto clip = std::make_shared<SoundClip>();
     clip->rate = device.mixer.rate();
