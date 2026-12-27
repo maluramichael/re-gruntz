@@ -1,11 +1,13 @@
 #include <algorithm>
 #include <cmath>
+#include <cstring>
 #include <stdexcept>
 
 #include "audio/sf2_synth.h"
 #include "core/file.h"
 
 #define TSF_IMPLEMENTATION
+#define TSF_NO_STDIO
 #include <tsf.h>
 
 namespace gruntz {
@@ -26,6 +28,23 @@ int16_t to_sample(float x) {
     return int16_t(x * 32767.0f);
 }
 
+// The streams of tsf.h call their functions through pointers of another type, which is undefined. These have the right
+// one.
+int read_stream(void* data, void* to, unsigned int size) {
+    ByteView& rest = *static_cast<ByteView*>(data);
+    const size_t n = (std::min)(size_t(size), rest.size);
+    if (n > 0) std::memcpy(to, rest.data, n);
+    rest = rest.from(n);
+    return int(n);
+}
+
+int skip_stream(void* data, unsigned int count) {
+    ByteView& rest = *static_cast<ByteView*>(data);
+    if (count > rest.size) return 0;
+    rest = rest.from(count);
+    return 1;
+}
+
 }  // namespace
 
 std::string Sf2Synth::default_sound_font() {
@@ -33,7 +52,11 @@ std::string Sf2Synth::default_sound_font() {
 }
 
 Sf2Synth::Sf2Synth(const std::string& sound_font, uint32_t rate) : rate_(rate) {
-    tsf_ = tsf_load_filename(sound_font.c_str());
+    if (!file_exists(sound_font)) throw std::runtime_error("no SoundFont at " + sound_font);
+    const MappedFile file(sound_font);
+    ByteView rest = file.view();
+    tsf_stream stream{&rest, read_stream, skip_stream};
+    tsf_ = tsf_load(&stream);
     if (!tsf_) throw std::runtime_error("no SoundFont at " + sound_font);
     tsf_set_output(tsf_, TSF_STEREO_INTERLEAVED, int(rate), kGainDb);
     // Voices and channels up front: nothing is allocated later on the audio thread.
