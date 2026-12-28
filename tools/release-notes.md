@@ -1,20 +1,26 @@
-re-gruntz has a new launcher, and several hazards now behave like in the original.
+re-gruntz now has a teleporter into every level for testers, and it handles damaged game files safely.
 
-![The new launcher](https://raw.githubusercontent.com/maluramichael/re-gruntz/v0.8.0/docs/images/launcher.png)
+![The launcher with its new art](https://raw.githubusercontent.com/maluramichael/re-gruntz/v0.9.0/docs/images/launcher.png)
 
-**New launcher**
-- Looks like a game box. The front shows a title screen from your copy of Gruntz.
-- Settings are sorted into Game, Picture, Sound, Controls and Online. Developer switches moved to Workshop.
-- Volumes and scroll speed are sliders, and the menu key is shown as F1 to F12.
-- Problems show up next to Play, and saving confirms. Your settings files keep working, and your own comments in them now stay.
+**For testers**
+- Tick "Teleporter for testers" on the Workshop page of the launcher, press F10 in the game and open the tab Teleporter. It takes you into any level, also from within a level.
+- Winning a level reached that way leaves your progress as it is.
+- What to look at and how to report it: [Help us test](https://github.com/maluramichael/re-gruntz/blob/v0.9.0/docs/testing.md).
 
-**Closer to the original**
-- Rain clouds, kitchen slime, spot lights and UFO lights hit Gruntz by the rules of the original.
-- Rain clouds flash after a hit and make their move sound.
-- The plane and the bird sound like in the original, and repeated sounds are spaced like there.
-- The UFO is half transparent, WARP letters lost their gold glitter, and rolling balls last as long as they should.
+**Launcher**
+- New art, composed from the pictures of the game.
+- It remembers the size of its window.
+- It comes up above other windows when it starts.
 
-**macOS (Apple Silicon)**
-- `sh tools/build-mac.sh -a` builds a `Gruntz.app` with its own icon into /Applications. There is still no download.
+**Damaged files**
+- Damaged game files, levels, films and saves no longer crash or hang the game or take all your memory.
+- They are refused, and where the game cannot go on it says why. A damaged film just ends.
+
+**Recording**
+- `-showcase-nomusic` runs the autopilot window and its video without music. Effects and voices stay, films play silent.
+
+**macOS and Linux (build it yourself, no download)**
+- On macOS the launcher is now built along with the game.
+- The code now builds on Linux with clang and plays music there. Linux is new, treat it as experimental.
 
 You need your own copy of Gruntz. No game data is included. The setup is not signed, so Windows SmartScreen warns on the first start.
