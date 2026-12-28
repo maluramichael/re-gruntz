@@ -269,8 +269,9 @@ GRUNTZ_TEST(lobby_hosts_page_without_addresses) {
     lobby.send({kHostIp, 26200}, encode_register(1, make_info(987654321)));
     lobby.now += 5;
     // The whole text: a new field, above all an address, port or session key, fails here.
-    check(hosts().body == "{\"program\":\"gruntz-lobby\",\"total\":1,\"shown\":1,\"truncated\":false,\"hosts\":["
-                          "{\"age_seconds\":5,\"name\":\"Nacht in der Stadt\",\"mode\":2,\"players\":1,"
-                          "\"max_players\":4}]}",
+    check(hosts().body ==
+              "{\"program\":\"gruntz-lobby\",\"total\":1,\"shown\":1,\"truncated\":false,\"hosts\":["
+              "{\"age_seconds\":5,\"name\":\"Nacht in der Stadt\",\"mode\":2,\"players\":1,"
+              "\"max_players\":4}]}",
           "one host: name, mode, players, maximum and age, nothing else");
 }
