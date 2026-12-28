@@ -14,7 +14,7 @@ re-gruntz is a new engine in C++ for Gruntz (Monolith Productions, 1999), for Wi
 
 ## Git
 
-- The base branch is `master`. Commit only your own files, by path (`git add <paths>`). No merge commits, no force push.
+- The base branch is `master`. Commit only your own files, by path (`git add <paths>`). No merge commits, no force push. The one exception is a contributor's pull request: its commits keep their SHAs, and if `master` moved on, `master` is merged into the pull request's branch.
 - Switch the hooks on in every clone, with the absolute path of the main work tree: `git config core.hooksPath "<main tree>/.githooks"`.
 
 ## Build and test
