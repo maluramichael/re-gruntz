@@ -6,6 +6,7 @@
 
 #include "check.h"
 #include "net/lobby.h"
+#include "re/lobby_server.h"
 
 using namespace gruntz;
 using namespace gruntz::net;
@@ -252,4 +253,24 @@ GRUNTZ_TEST(lobby_names_and_wire) {
     read_lobby_header(cut, &h);
     check(!decode_listing(cut, &partial), "abgeschnittene Liste wird als kaputt erkannt");
     check(address_string({kHostIp, 26200}) == "203.0.113.7:26200", "Adresse als Text");
+}
+
+// The page as the server sends it (re::lobby::route), not only the fields of LobbyProtocol::describe.
+GRUNTZ_TEST(lobby_hosts_page_without_addresses) {
+    static const re::lobby::ServerSpec spec{"gruntz-lobby", "", "GRUNTZ_LOBBY", kDefaultLobbyPort, 0};
+    Lobby lobby;
+    auto hosts = [&lobby] {
+        return re::lobby::route<LobbyProtocol>(spec, lobby.registry, re::lobby::HttpRuntime(), {"GET", "/hosts"},
+                                               lobby.now);
+    };
+    const re::lobby::HttpResponse empty = hosts();
+    check(empty.status == 200 && empty.body.find("\"hosts\":[]") != std::string::npos, "nobody hosts: empty list");
+
+    lobby.send({kHostIp, 26200}, encode_register(1, make_info(987654321)));
+    lobby.now += 5;
+    // The whole text: a new field, above all an address, port or session key, fails here.
+    check(hosts().body == "{\"program\":\"gruntz-lobby\",\"total\":1,\"shown\":1,\"truncated\":false,\"hosts\":["
+                          "{\"age_seconds\":5,\"name\":\"Nacht in der Stadt\",\"mode\":2,\"players\":1,"
+                          "\"max_players\":4}]}",
+          "one host: name, mode, players, maximum and age, nothing else");
 }

@@ -125,6 +125,13 @@ std::vector<uint8_t> LobbyProtocol::introduce(uint32_t id, const Address& player
     return encode_address_msg(LobbyMsg::Introduce, 0, msg);
 }
 
+void LobbyProtocol::describe(const Info& info, std::vector<re::lobby::HostField>* out) {
+    out->push_back(re::lobby::HostField::Text("name", info.name));
+    out->push_back(re::lobby::HostField::Number("mode", info.mode));
+    out->push_back(re::lobby::HostField::Number("players", info.players));
+    out->push_back(re::lobby::HostField::Number("max_players", info.max_players));
+}
+
 bool LobbyProtocol::health_reply(const uint8_t* data, size_t size, uint32_t nonce) {
     ByteReader reader(data, size);
     LobbyHeader header;

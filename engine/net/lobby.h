@@ -10,6 +10,7 @@
 
 #include "net/lobby_protocol.h"
 #include "re/lobby.h"
+#include "re/lobby_server.h"
 
 namespace gruntz::net {
 
@@ -42,6 +43,8 @@ struct LobbyProtocol {
                                         const std::vector<re::lobby::Listed<LobbyProtocol>>& entries);
     static std::vector<uint8_t> join_info(uint32_t nonce, uint32_t id, const Address* host);
     static std::vector<uint8_t> introduce(uint32_t id, const Address& player);
+    // What /hosts shows of a session: never its key or anything that leads to an address.
+    static void describe(const Info& info, std::vector<re::lobby::HostField>* out);
     static std::vector<uint8_t> health_request(uint32_t nonce) { return encode_list(nonce, 0); }
     static bool health_reply(const uint8_t* data, size_t size, uint32_t nonce);
 };
