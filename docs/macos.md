@@ -28,7 +28,7 @@ Spieldaten (eigene Installation, nie im Repo): ein Ordner mit `GRUNTZ.REZ`, `GRU
 - **Settings, saves and the log** go to that same folder, never into the bundle: writing there would break the signature, and an update would delete them. The app and `~/Games/gruntz/gruntz` therefore share progress and saves. The rule is `program_directory()` in `engine/core/file.h`, test `app_bundle_directories`.
 - **Routes** (`-showcase`) and the licenses are in `Contents/Resources`.
 - **SDL** is in `Contents/Frameworks`. SDL2 from Homebrew is sdl2-compat, which loads SDL3 from the folder it is in, so both are copied. The script removes every search path into Homebrew and stops if one is left.
-- **Icon:** `app/macos/gruntz.icns`, drawn by `tools/make-icon-mac.sh` from `app/macos/icon.svg`: the motif of the Windows icon, nothing from the game.
+- **Icon:** `app/macos/gruntz.icns`, drawn by `tools/make-icon-mac.sh` from `app/macos/icon.svg`: the motif of the Windows icon, nothing from the game. Launcher and game also set `launcher/art/icon.png` as their window icon (`re::sdl::Window::set_icon`): that is what the Dock shows while they run, also when they are started as bare programs from `~/Games`.
 - **Signature:** ad hoc, which is enough on the Mac that built it. `CODESIGN_IDENTITY="Developer ID Application: ..."` signs with a certificate (not tried). There is no notarization.
 - **Not a download yet:** the Homebrew libraries need the macOS version they were built for, and the script writes that version into `LSMinimumSystemVersion`. An app for other Macs needs its own SDL build with an older target.
 

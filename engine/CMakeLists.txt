@@ -31,6 +31,9 @@ else()
   # anvil::sdl: Fenster, Ton, Tasten (engine/platform/window_sdl.cpp, engine/audio/audio_device_sdl.cpp).
   # AudioToolbox: Musik über den DLS-Synthesizer des Systems (engine/audio/music_player_mac.cpp).
   target_link_libraries(gruntz_engine PUBLIC anvil::sdl)
+  # The icon of the game window (Dock on macOS), the same picture as the launcher's. launcher_ui decodes the PNG.
+  target_link_libraries(gruntz_engine PRIVATE anvil::launcher_ui)
+  anvil_embed(gruntz_engine gruntz_window_icon ${PROJECT_SOURCE_DIR}/launcher/art/icon.png)
   if(APPLE)
     target_link_libraries(gruntz_engine PUBLIC "-framework AudioToolbox" "-framework CoreAudio")
   else()

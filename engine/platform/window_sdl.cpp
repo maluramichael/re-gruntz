@@ -14,8 +14,13 @@
 #include "core/background.h"
 #include "gfx/surface.h"
 #include "platform/window.h"
+#include "re/launcher/canvas.h"
 #include "re/perf.h"
 #include "re/sdl/window.h"
+
+// launcher/art/icon.png, put into the program by engine/CMakeLists.txt.
+extern const unsigned char gruntz_window_icon[];
+extern const unsigned int gruntz_window_icon_size;
 
 namespace gruntz {
 namespace {
@@ -89,6 +94,10 @@ Window::Window(const std::string& title, int client_width, int client_height, co
     // Das Bild kommt in Fenstergröße an: nichts strecken, gebrochen einpassen ist dann 1:1.
     const bool integer = false, blur_borders = false;
     sdl_->set_presentation(integer, blur_borders);
+    // macOS shows a generic icon in the Dock for a program without an app bundle.
+    re::launcher::Picture icon;
+    if (re::launcher::ui::decode_png(gruntz_window_icon, gruntz_window_icon_size, &icon))
+        sdl_->set_icon(icon.argb.data(), icon.width, icon.height);
     // Testfenster (visible = false) bleibt unsichtbar.
     if (!visible_ && sdl_->native_handle()) SDL_HideWindow(static_cast<SDL_Window*>(sdl_->native_handle()));
     events_ = std::make_unique<Events>();
