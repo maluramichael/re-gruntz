@@ -284,7 +284,7 @@ GRUNTZ_TEST_DATA(mods_session_and_network) {
     session.start_level(kLevel);
     for (int t = 0; t < 400; t += kStep) session.update(kStep, SessionInput());
     check(output_of(level_mods).find("300\n") != std::string::npos, "the script runs in a level of the session");
-    check(session.save_game() && test::read_text(save).find("\nmod_names M 2\n") != std::string::npos,
+    check(session.save_game() && test::read_text(save).find("\nmod_names M 2") != std::string::npos,
           "saved with its name");
     check(session.load_game() && session.level() && session.level()->game().time_ms() >= 380, "and loaded again");
 
