@@ -103,6 +103,15 @@ GRUNTZ_TEST(integration_backdrop) {
     const uint32_t edge = s.pixels()[0], inside = s.pixels()[size_t(50) * 200 + 100];
     check(edge == rgb(100, 50, 20) && inside == rgb(200, 100, 40),
           "Randfüllung: Ecke halb so hell wie der Inhalt, Inhalt unverändert");
+    // Two colours side by side, odd target size: exact samples of the stretched picture.
+    Surface two(97, 71);
+    two.fill_rect(20, 10, 30, 40, rgb(250, 130, 10));
+    two.fill_rect(50, 10, 30, 40, rgb(10, 60, 230));
+    two.fill_backdrop(20, 10, 60, 40);
+    const auto sample = [&](int x, int y) { return two.pixels()[size_t(y) * 97 + size_t(x)]; };
+    check(sample(0, 0) == 0x7d4105 && sample(96, 0) == 0x051e73 && sample(5, 35) == 0x7d4105 &&
+              sample(48, 60) == 0x412f3c && sample(96, 70) == 0x051e73,
+          "Randfüllung: gestrecktes Bild pixelgenau, links und rechts in ihrer Farbe, dazwischen gemischt");
     Surface full(64, 48);
     full.clear(rgb(9, 9, 9));
     full.fill_backdrop(0, 0, 64, 48);

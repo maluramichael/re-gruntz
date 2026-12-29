@@ -1,6 +1,7 @@
 #include "gfx/surface.h"
 
 #include <algorithm>
+#include <array>
 #include <stdexcept>
 
 #include "assets/image.h"
@@ -81,6 +82,18 @@ uint32_t brightened(uint32_t c, uint32_t level) {
     }
     return out;
 }
+
+// Where a pixel falls between the cells of the small grid, along one axis.
+struct GridSample {
+    int first, second;
+    float weight;
+};
+
+GridSample grid_sample(int pixel, int size, int cells) {
+    const float f = (std::max)(0.0f, (float(pixel) + 0.5f) * float(cells) / float(size) - 0.5f);
+    const int first = (std::min)(cells - 1, int(f));
+    return {first, (std::min)(cells - 1, first + 1), f - float(first)};
+}
 }  // namespace
 
 Surface::Surface(int width, int height) : width_(width), height_(height), pixels_(size_t(width) * size_t(height)) {
@@ -134,7 +147,7 @@ void Surface::fill_backdrop(int rx, int ry, int rw, int rh) {
     const int x0 = (std::max)(0, rx), y0 = (std::max)(0, ry);
     const int x1 = (std::min)(width_, rx + rw), y1 = (std::min)(height_, ry + rh);
     if (x1 <= x0 || y1 <= y0 || (x0 == 0 && y0 == 0 && x1 == width_ && y1 == height_)) return;
-    std::vector<uint32_t> grid(size_t(gw * gh));
+    std::vector<std::array<float, 3>> grid(size_t(gw * gh));  // blue, green, red
     for (int gy = 0; gy < gh; ++gy)
         for (int gx = 0; gx < gw; ++gx) {
             const int ax = x0 + (x1 - x0) * gx / gw, bx = (std::max)(ax + 1, x0 + (x1 - x0) * (gx + 1) / gw);
@@ -148,27 +161,33 @@ void Surface::fill_backdrop(int rx, int ry, int rw, int rh) {
                     b += c & 0xff;
                     ++n;
                 }
-            grid[size_t(gy * gw + gx)] = rgb(uint8_t(r / n / 2), uint8_t(g / n / 2), uint8_t(b / n / 2));
+            // Whole numbers, cut off, not rounded.
+            const uint8_t blue = uint8_t(b / n / 2), green = uint8_t(g / n / 2), red = uint8_t(r / n / 2);
+            grid[size_t(gy * gw + gx)] = {float(blue), float(green), float(red)};
         }
+    // This runs for every menu frame in a wide window: the columns are worked out once, and the channels go through
+    // int, because float to uint32_t is a slow library call on 32 bit x86.
+    std::vector<GridSample> columns;
+    columns.reserve(size_t(width_));
+    for (int x = 0; x < width_; ++x) columns.push_back(grid_sample(x, width_, gw));
     for (int y = 0; y < height_; ++y) {
         const bool inside_row = y >= y0 && y < y1;
-        const float fy = (std::max)(0.0f, (float(y) + 0.5f) * float(gh) / float(height_) - 0.5f);
-        const int gy0 = (std::min)(gh - 1, int(fy)), gy1 = (std::min)(gh - 1, gy0 + 1);
-        const float ty = fy - float(gy0);
+        const GridSample row = grid_sample(y, height_, gh);
         for (int x = 0; x < width_; ++x) {
             if (inside_row && x >= x0 && x < x1) {
                 x = x1 - 1;  // Inhalt bleibt
                 continue;
             }
-            const float fx = (std::max)(0.0f, (float(x) + 0.5f) * float(gw) / float(width_) - 0.5f);
-            const int gx0 = (std::min)(gw - 1, int(fx)), gx1 = (std::min)(gw - 1, gx0 + 1);
-            const float tx = fx - float(gx0);
+            const GridSample& col = columns[size_t(x)];
+            const auto& a = grid[size_t(row.first * gw + col.first)];
+            const auto& b = grid[size_t(row.first * gw + col.second)];
+            const auto& c = grid[size_t(row.second * gw + col.first)];
+            const auto& d = grid[size_t(row.second * gw + col.second)];
             uint32_t out = 0;
-            for (int sh = 0; sh <= 16; sh += 8) {
-                auto ch = [&](int gx, int gy) { return float((grid[size_t(gy * gw + gx)] >> sh) & 0xff); };
-                const float top = ch(gx0, gy0) + (ch(gx1, gy0) - ch(gx0, gy0)) * tx;
-                const float bot = ch(gx0, gy1) + (ch(gx1, gy1) - ch(gx0, gy1)) * tx;
-                out |= uint32_t(top + (bot - top) * ty) << sh;
+            for (int i = 0; i < 3; ++i) {
+                const float top = a[i] + (b[i] - a[i]) * col.weight;
+                const float bottom = c[i] + (d[i] - c[i]) * col.weight;
+                out |= uint32_t(int(top + (bottom - top) * row.weight)) << (i * 8);
             }
             pixels_[size_t(y) * width_ + x] = out;
         }
