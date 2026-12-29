@@ -288,6 +288,25 @@ std::string Session::close_text() const {
     return reason_text(reason);
 }
 
+void Session::leave_closed_match() {
+    // Steht das Ergebnis schon, kommt gleich die Statistik; sonst zurück ins Menü mit dem Grund.
+    if (level_ && level_->state() != GameState::Running) return;
+    const std::string text = close_text();
+    log_line("Netz: beendet (%s, Zug %u)", text.c_str(), match_->desync_turn());
+    const bool stay_on_join = joining();
+    close_match();
+    if (level_) {
+        level_.reset();
+        if (sink_) sink_->stop_all();
+        music_.clear();
+        input_armed_ = false;
+    }
+    if (stay_on_join)
+        frontend_.show_join(text);
+    else
+        frontend_.show_multiplayer(text);
+}
+
 void Session::update_net(int ms) {
     match_->poll(ms);
     for (const int seat : match_->take_left()) {
@@ -301,25 +320,7 @@ void Session::update_net(int ms) {
         return;
     }
     if (match_->phase() == net::Phase::Starting && !level_) enter_net_level();
-    if (match_->phase() == net::Phase::Closed) {
-        // Steht das Ergebnis schon, kommt gleich die Statistik; sonst zurück ins Menü mit dem Grund.
-        if (level_ && level_->state() != GameState::Running) return;
-        const std::string text = close_text();
-        log_line("Netz: beendet (%s, Zug %u)", text.c_str(), match_->desync_turn());
-        const bool stay_on_join = joining();
-        close_match();
-        if (level_) {
-            level_.reset();
-            if (sink_) sink_->stop_all();
-            music_.clear();
-            input_armed_ = false;
-        }
-        if (stay_on_join)
-            frontend_.show_join(text);
-        else
-            frontend_.show_multiplayer(text);
-        return;
-    }
+    if (match_->phase() == net::Phase::Closed) return leave_closed_match();
     if (!level_) {
         frontend_.set_net_lobby(lobby_view());
         return;

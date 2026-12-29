@@ -160,6 +160,7 @@ private:
     void check_level_end(int ms);  // Sieg sofort, Niederlage nach kLostDelayMs
     void net_idle(int ms);         // Netzspiel läuft weiter, während Rückfrage oder Menüseite offen ist
     void update_net(int ms);
+    void leave_closed_match();  // back to the menu with the reason, unless the result already stands
     void enter_net_level();
     void net_action(const FrontendResult& r);
     void close_match();

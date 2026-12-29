@@ -20,7 +20,7 @@ namespace {
 
 constexpr uint32_t kThisComputer = 0x7f000001u;
 constexpr uint32_t kThisVersion = pack_game_version(28800, kProtocolVersion);
-const std::vector<ListingEntry> kNoServer;
+const std::vector<ListingEntry> no_server;
 
 std::unique_ptr<UdpSocket> local_socket() {
     std::string error;
@@ -73,7 +73,7 @@ GRUNTZ_TEST(lan_search_finds_and_forgets_a_host) {
 
     const SessionInfo game = game_of_ann();
     const auto round = [&](uint32_t lobby_id) {
-        search->update(20, kNoServer);
+        search->update(20, no_server);
         if (host) host->update(game, lobby_id);
     };
     check(until([&] {
@@ -100,7 +100,7 @@ GRUNTZ_TEST(lan_search_finds_and_forgets_a_host) {
     host.reset();
     check(until(
               [&] {
-                  search->update(1, kNoServer);
+                  search->update(1, no_server);
                   return search->games().empty();
               },
               1000),
@@ -123,7 +123,7 @@ struct SilentHost {
             return;
         }
         until([&] {
-            search->update(20, kNoServer);
+            search->update(20, no_server);
             if (const std::optional<Datagram> question = socket->receive()) {
                 ByteReader reader(question->data.data(), question->data.size());
                 LobbyHeader header;
@@ -158,12 +158,12 @@ GRUNTZ_TEST(lan_search_keeps_a_silent_host_for_a_while) {
     const SilentHost host(0);
     if (!host.found) return;
     host.questions();
-    host.silence(1000, kNoServer);
+    host.silence(1000, no_server);
     check(host.questions() == 2, "a known host is asked directly as well as by broadcast");
-    host.silence(9000, kNoServer);
+    host.silence(9000, no_server);
     check(host.search->games().size() == 1 && host.search->games()[0].entry.ip == kThisComputer,
           "10 s without an answer: still there with its address");
-    host.silence(3000, kNoServer);
+    host.silence(3000, no_server);
     check(host.search->games().empty(), "then forgotten");
 }
 
@@ -236,7 +236,7 @@ GRUNTZ_TEST(lan_search_ignores_broken_answers) {
 
     std::optional<Datagram> question;
     until([&] {
-        search->update(20, kNoServer);
+        search->update(20, no_server);
         question = fake->receive();
         return question.has_value();
     });
@@ -260,7 +260,7 @@ GRUNTZ_TEST(lan_search_ignores_broken_answers) {
         fake->send_to(question->addr, packet);
     until(
         [&] {
-            search->update(1, kNoServer);
+            search->update(1, no_server);
             return false;
         },
         100);
