@@ -39,13 +39,6 @@ const char kCameraSprite[] = "GAME/IMAGEZ/CAMERASPRITE";
 constexpr int kCameraRightBar = 200, kCameraEdge = 40;
 const char kSideTabSound[] = "GAME/SOUNDZ/STATZTABTOGGLE.WAV";
 
-// Archiv zuerst, sonst eine Datei auf der Platte (eigene Level).
-WwdLevel load_level(const GameData& data, const std::string& path) {
-    if (data.find(path) || !file_exists(path)) return WwdLevel::decode(data.load(path));
-    const std::vector<uint8_t> bytes = read_file(path);
-    return WwdLevel::decode(ByteView{bytes.data(), bytes.size()});
-}
-
 std::string last_component(const std::string& path) {
     const size_t slash = path.find_last_of('/');
     return slash == std::string::npos ? path : path.substr(slash + 1);
@@ -1383,9 +1376,7 @@ void LevelPlay::draw_notice(Surface& target) {
 void LevelPlay::load_texts() {
     if (exe_read_) return;
     exe_read_ = true;
-    std::string dir = data_.rez().file_path();
-    const size_t cut = dir.find_last_of("/\\");
-    dir = cut == std::string::npos ? std::string(".") : dir.substr(0, cut);
+    const std::string dir = data_.folder();
     exe_ = read_game_exe(dir);
     try {
         help_font_ = std::make_unique<BitmapFont>(BitmapFont::load(path_join(dir, "SMALL.FNT")));

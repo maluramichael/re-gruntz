@@ -150,9 +150,7 @@ int area_of(const std::string& path) {
 
 Frontend::Frontend(const GameData& data, SpriteCache& sprites) : data_(data), sprites_(sprites) {
     // Schriften neben GRUNTZ.REZ (sie liegen nicht im Archiv).
-    std::string dir = data_.rez().file_path();
-    const size_t cut = dir.find_last_of("/\\");
-    dir = cut == std::string::npos ? std::string(".") : dir.substr(0, cut);
+    const std::string dir = data_.folder();
     auto load_font = [&](const char* name) -> std::unique_ptr<BitmapFont> {
         try {
             return std::make_unique<BitmapFont>(BitmapFont::load(path_join(dir, name)));

@@ -142,6 +142,12 @@ const RezArchive* GameData::owner(const RezEntry& e) const {
     throw std::logic_error("RezEntry gehört zu keinem Archiv");
 }
 
+std::string GameData::folder() const {
+    const std::string& path = rez_->file_path();
+    const size_t cut = path.find_last_of("/\\");
+    return cut == std::string::npos ? std::string(".") : path.substr(0, cut);
+}
+
 ByteView GameData::data(const RezEntry& e) const {
     return owner(e)->data(e);
 }

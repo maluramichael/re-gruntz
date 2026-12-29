@@ -70,6 +70,8 @@ public:
     std::vector<const RezEntry*> list(const std::string& directory) const;
     bool has_directory(const std::string& path) const;
 
+    // Folder of the game files, for those outside of the archives (fonts, films, the original program).
+    std::string folder() const;
     const RezArchive& rez() const { return *rez_; }
     const RezArchive* patch() const { return patch_.get(); }
     const RezArchive* voices() const { return voices_.get(); }

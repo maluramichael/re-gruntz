@@ -4,6 +4,7 @@
 #include <stdexcept>
 
 #include "assets/rez_archive.h"
+#include "core/file.h"
 #include "core/inflate.h"
 
 namespace gruntz {
@@ -12,14 +13,11 @@ namespace {
 constexpr uint32_t kPlaneHeaderSize = 160;
 constexpr uint32_t kObjectFixedSize = 284;
 constexpr int32_t kMaxTilesPerAxis = 4096;
-constexpr int32_t kMaxTileSize = 256;      // 32 in all original levels
-constexpr int32_t kMaxTileNumber = 99999;  // 464 is the largest in the original levels
+constexpr int32_t kMaxTileSize = 256;  // 32 in all original levels
 constexpr int32_t kMaxMovePercent = 1000;
 
-// A number of a level. The largest in the original levels is 1,200,000 (a time). Larger ones come from broken files
-// and are cut off, so that the game can calculate with them.
 int32_t read_number(ByteReader& r) {
-    constexpr int32_t kLimit = 1 << 24;
+    constexpr int32_t kLimit = WwdLevel::kMaxNumber;
     return (std::max)(-kLimit, (std::min)(kLimit, r.i32()));
 }
 
@@ -172,7 +170,7 @@ WwdLevel WwdLevel::decode(ByteView data) {
         pl.tiles.resize(tile_count);
         for (int32_t& tile : pl.tiles) {
             tile = t.i32();
-            if (tile > kMaxTileNumber) throw std::runtime_error("WWD: unplausible Kachelnummer");
+            if (tile > WwdLevel::kMaxTileNumber) throw std::runtime_error("WWD: unplausible Kachelnummer");
         }
         ByteReader s(v, o.image_sets);
         for (uint32_t i = 0; i < o.image_set_count; ++i) pl.image_sets.push_back(s.cstring());
@@ -224,6 +222,12 @@ std::string WwdLevel::resolve_image_set(const std::string& ref) const {
         return normalize_rez_path(image_sets[i] + "/" + rest);
     }
     return {};
+}
+
+WwdLevel load_level(const GameData& data, const std::string& path) {
+    if (data.find(path) || !file_exists(path)) return WwdLevel::decode(data.load(path));
+    const std::vector<uint8_t> bytes = read_file(path);
+    return WwdLevel::decode(ByteView{bytes.data(), bytes.size()});
 }
 
 }  // namespace gruntz

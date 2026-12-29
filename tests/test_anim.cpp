@@ -36,10 +36,6 @@ bool has_suffix(const std::string& s, const char* suffix) {
 const Facing kAllFacings[] = {Facing::North, Facing::NorthEast, Facing::East, Facing::SouthEast,
                               Facing::South, Facing::SouthWest, Facing::West, Facing::NorthWest};
 
-WwdLevel load_level(const GameData& data, const std::string& path) {
-    return WwdLevel::decode(data.load(path));
-}
-
 }  // namespace
 
 GRUNTZ_TEST(anim_frame_timing_rules) {
