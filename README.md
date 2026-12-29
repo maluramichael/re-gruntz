@@ -20,13 +20,20 @@ Bring your own copy of the game, the engine does the rest.
 
 </div>
 
+> [!WARNING]
+> **Brand new and barely tested.** We are pushing hard to get this playable, so expect bugs, crashes and things that feel wrong.
+>
+> **How far can you play?** Probably all 36 levels. Our autopilot solves every one of them, but nobody has played them all by hand yet.
+>
+> **We need testers and helpers.** [Play a bit and tell us what breaks](docs/testing.md), or come and say hi on [Discord](https://malura.de/go/discord?ref=re-gruntz).
+
 ## Testers wanted
 
 Do you remember how Gruntz played? Pick a level, play it next to the original and tell us what is off: the timing of tools and hazards, damage, enemies, or the texts and voices in your language. You need your copy of the game, no code. [How to help with testing](docs/testing.md)
 
 ## What you get
 
-- **The whole campaign**: four training levels and 32 levels in eight areas. An autopilot solves all of them with a player's commands.
+- **The whole campaign**: four training levels and 32 levels in eight areas.
 - **Battlez and multiplayer**: matches against computer players and over the network, and custom levels from your `Custom` folder.
 - **The original feel**: start screens, sounds and first walks are compared level by level with the running original.
 - **Modern screens**: freely resizable window, fullscreen, more of the level on larger windows, sharp pixels.
@@ -46,6 +53,8 @@ Do you remember how Gruntz played? Pick a level, play it next to the original an
 
 ![Progress](docs/progress.svg)
 <!-- status:end -->
+
+These numbers count features with a passing test, not how close the game feels to the original.
 
 Not tried: a real Windows XP machine for every release. The setup only knows game versions 1.00 (CD) and 1.01 (patch). There is no macOS download yet.
 
