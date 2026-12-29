@@ -16,6 +16,8 @@ public:
     virtual ~DatagramLink() = default;
     DatagramLink(const DatagramLink&) = delete;
     DatagramLink& operator=(const DatagramLink&) = delete;
+    DatagramLink(DatagramLink&&) = delete;
+    DatagramLink& operator=(DatagramLink&&) = delete;
 
     // An error counts as a lost datagram.
     virtual void send(const Bytes& data) = 0;

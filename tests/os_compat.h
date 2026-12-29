@@ -59,6 +59,7 @@ inline int timeBeginPeriod(unsigned) {
 inline int timeEndPeriod(unsigned) {
     return 0;
 }
+// NOLINTNEXTLINE(readability-identifier-naming): the name of the Windows call
 inline int _putenv_s(const char* name, const char* value) {
     return setenv(name, value, 1);
 }

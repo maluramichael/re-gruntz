@@ -38,6 +38,8 @@ public:
     ~LobbyClient() { withdraw(); }
     LobbyClient(const LobbyClient&) = delete;
     LobbyClient& operator=(const LobbyClient&) = delete;
+    LobbyClient(LobbyClient&&) = delete;
+    LobbyClient& operator=(LobbyClient&&) = delete;
 
     // Player: keeps the list fresh while it is on.
     void browse(bool on);

@@ -31,6 +31,8 @@ public:
     }
     UdpLink(const UdpLink&) = delete;
     UdpLink& operator=(const UdpLink&) = delete;
+    UdpLink(UdpLink&&) = delete;
+    UdpLink& operator=(UdpLink&&) = delete;
 
     void send(const Bytes& data) override {
         ::send(socket_, reinterpret_cast<const char*>(data.data()), int(data.size()), 0);

@@ -29,6 +29,7 @@ using gruntz::test::kNetMap;
 
 namespace {
 
+constexpr bool kLoopbackOnly = true;
 constexpr NetAddress kHost{(203u << 24) | (113u << 8) | 7u, 40001};
 constexpr NetAddress kPlayer{(198u << 24) | (51u << 16) | (100u << 8) | 9u, 40000};
 constexpr uint32_t kThisVersion = pack_game_version(28800, kProtocolVersion);
@@ -96,10 +97,7 @@ SessionInfo game_named(const std::string& name, uint32_t version = kThisVersion)
 // A lobby server on 127.0.0.1, asked from the loop of the test.
 class LocalServer {
 public:
-    LocalServer() {
-        WSADATA data;
-        WSAStartup(MAKEWORD(2, 2), &data);
-        socket_ = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
+    LocalServer() : socket_(udp_socket()) {
         sockaddr_in addr = {};
         addr.sin_family = AF_INET;
         addr.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
@@ -119,6 +117,8 @@ public:
     }
     LocalServer(const LocalServer&) = delete;
     LocalServer& operator=(const LocalServer&) = delete;
+    LocalServer(LocalServer&&) = delete;
+    LocalServer& operator=(LocalServer&&) = delete;
 
     std::string setting() const { return "127.0.0.1:" + std::to_string(port_); }
     const std::vector<LobbySession>& games() const { return registry_.sessions(); }
@@ -147,13 +147,18 @@ public:
     }
 
 private:
+    static SOCKET udp_socket() {
+        WSADATA data;
+        WSAStartup(MAKEWORD(2, 2), &data);
+        return socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
+    }
     void size() { size_ = sizeof(sockaddr_in); }
 #ifdef _WIN32
     int size_ = 0;
 #else
     socklen_t size_ = 0;
 #endif
-    SOCKET socket_{};
+    SOCKET socket_;
     uint16_t port_ = 0;
     LobbyRegistry registry_;
     double now_ = 100;
@@ -161,8 +166,8 @@ private:
 
 struct Online {
     explicit Online(const std::string& dir) : data(dir), host(data, 640, 480, nullptr), guest(data, 640, 480, nullptr) {
-        host.set_net("Ann", 0, true);
-        guest.set_net("Bob", 0, true);
+        host.set_net("Ann", 0, kLoopbackOnly);
+        guest.set_net("Bob", 0, kLoopbackOnly);
     }
     GameData data;
     Session host, guest;
@@ -183,7 +188,7 @@ struct Online {
     // Host on a free port of 127.0.0.1.
     bool open_game() {
         std::string error;
-        std::unique_ptr<TcpListener> door = TcpListener::open(0, true, error);
+        std::unique_ptr<TcpListener> door = TcpListener::open(0, kLoopbackOnly, error);
         return door && host.host_game(std::move(door), kNetMap);
     }
     const NetGamesView& list() { return guest.frontend().net_games(); }
@@ -360,7 +365,7 @@ GRUNTZ_TEST_DATA(flow_online_lobby_unreachable) {
     o.guest.set_lobby(nobody);
     o.guest.jump_to("join");
     std::string error;
-    std::unique_ptr<TcpListener> door = TcpListener::open(0, true, error);
+    std::unique_ptr<TcpListener> door = TcpListener::open(0, kLoopbackOnly, error);
     if (!door) return check(false, error);
     const std::string address = "127.0.0.1:" + std::to_string(door->port());
     check(o.host.host_game(std::move(door), kNetMap), "host");
@@ -382,7 +387,7 @@ GRUNTZ_TEST_DATA(flow_online_lobby_closed_port) {
     o.guest.set_lobby(o.server.setting());
     std::string error;
     const uint16_t closed = [&error] {
-        const auto door = TcpListener::open(0, true, error);
+        const auto door = TcpListener::open(0, kLoopbackOnly, error);
         return door ? door->port() : uint16_t(0);
     }();
     LobbyClient stranger(udp_connect({INADDR_LOOPBACK, uint16_t(std::stoi(o.server.setting().substr(10)))}, error));

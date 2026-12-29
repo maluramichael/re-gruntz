@@ -11,6 +11,7 @@ namespace gruntz {
 
 namespace {
 
+constexpr bool kEnabled = true;
 constexpr int kFieldTop = 88, kFieldStep = 37;
 constexpr int kListTop = 204, kListStep = 23;
 constexpr size_t kRows = 8;  // with more games the last row is MORE
@@ -39,8 +40,8 @@ int Frontend::button_index(const std::string& id) const {
 }
 
 void Frontend::layout_join() {
-    add_text_button("NAME", "NAME: " + net_name_, true);
-    add_text_button("ADDRESS", "ADDRESS: " + net_address_, true);
+    add_text_button("NAME", "NAME: " + net_name_, kEnabled);
+    add_text_button("ADDRESS", "ADDRESS: " + net_address_, kEnabled);
     add_text_button("CONNECT", "CONNECT", !net_address_.empty());
     int y = kFieldTop;
     for (Button& b : buttons_) {
@@ -54,9 +55,9 @@ void Frontend::layout_join() {
     y = kListTop;
     for (size_t i = net_games_first_; i < end; ++i, y += kListStep)
         add_list_button("GAME" + std::to_string(games[i].id), games[i].text, games[i].open, y);
-    if (games.size() > kRows) add_list_button("MORE", "MORE GAMES", true, kListTop + int(kRows - 1) * kListStep);
+    if (games.size() > kRows) add_list_button("MORE", "MORE GAMES", kEnabled, kListTop + int(kRows - 1) * kListStep);
 
-    add_button("BACK", true);
+    add_button("BACK", kEnabled);
     if (!buttons_.empty() && buttons_.back().id == "BACK") buttons_.back().r.y = kBackTop;
     for (Button& b : buttons_) b.r.x = (kScreenW - b.r.w) / 2;
 }

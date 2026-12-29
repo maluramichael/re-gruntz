@@ -34,8 +34,8 @@ OnlineLobby::State OnlineLobby::state() const {
 }
 
 const std::vector<net::ListingEntry>& OnlineLobby::games() const {
-    static const std::vector<net::ListingEntry> kNone;
-    return client_ ? client_->games() : kNone;
+    static const std::vector<net::ListingEntry> none;
+    return client_ ? client_->games() : none;
 }
 
 void OnlineLobby::show(const std::optional<net::SessionInfo>& game) {
