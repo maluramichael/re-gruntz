@@ -1,6 +1,6 @@
 # Stellen zum gezielten Anspielen, je Zeile: name|Beschreibung|Argumente von gruntz.exe
-# Neues Merkmal gebaut: eine Zeile dazu, dann pwsh -File tools/try.ps1 <name>
-menu|Hauptmenü||
+# Neues Merkmal gebaut: eine Zeile dazu, dann uv run --no-project python -I tools/try.py <name>
+menu|Hauptmenü|
 training1|Training 1, ganz am Anfang|-level T1 -skipintro
 level1|Level 1, Schalter und Brücke|-level 1 -skipintro
 level13|Level 13, viele Rollkugeln|-level 13 -skipintro

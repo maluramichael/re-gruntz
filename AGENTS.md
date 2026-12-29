@@ -21,9 +21,9 @@ re-gruntz is a new engine in C++ for Gruntz (Monolith Productions, 1999), for Wi
 
 | What | Command |
 |---|---|
-| Windows: build and test | `pwsh -File tools/build.ps1` (CMake, VS 2022, `-A Win32 -T v141_xp`) builds to `.local/bin/`, then runs the test against `.local/game` |
+| Windows: build and test | `uv run --no-project python -I tools/build.py` (CMake, VS 2022, `-A Win32 -T v141_xp`) builds to `.local/bin/`, then runs the test against `.local/game` |
 | macOS | `sh tools/build-mac.sh -t` builds and tests, `-i` installs to `~/Games/gruntz`, `-a` builds `Gruntz.app` into `/Applications` |
-| Before a pull request | Windows `pwsh -File tools/check.ps1`, macOS `sh tools/check.sh`; everywhere `uv run --no-project python -I tools/check_files.py` |
+| Before a pull request | Windows `uv run --no-project python -I tools/check.py`, macOS `sh tools/check.sh`; everywhere `uv run --no-project python -I tools/check_files.py` |
 | Run | `.local/bin/gruntz.exe -data .local/game -level 1 [-shot picture.bmp -shot-at 2]`; without switches it opens the menu |
 
 Python only through `uv run --no-project python -I <tool>`. Requirements: [docs/building.md](docs/building.md), [docs/macos.md](docs/macos.md). Tests that need game data skip themselves without it, so report the number of skipped cases. Game data in `.local/game/`: `GRUNTZ.REZ`, `GRUNTZ.VRZ`, `GRUNTZ.ZZZ` and `*.FNT` from your own installation.
@@ -39,7 +39,7 @@ Python only through `uv run --no-project python -I <tool>`. Requirements: [docs/
 
 [docs/architecture.md](docs/architecture.md) shows layers, modules and data flow. Index of all documents: [docs/README.md](docs/README.md); plan and state in [docs/xp-build.md](docs/xp-build.md), one `docs/module-*.md` per module. Many of the older documents are in German.
 
-Shared code lives in [anvil](https://github.com/maluramichael/anvil), pulled by FetchContent on a fixed tag in `CMakeLists.txt`, never on master. Raise it with `uv run --no-project python -I tools/anvil_bump.py --to latest --cmd "pwsh -File tools/build.ps1"`. Changes to that code belong in anvil.
+Shared code lives in [anvil](https://github.com/maluramichael/anvil), pulled by FetchContent on a fixed tag in `CMakeLists.txt`, never on master. Raise it with `uv run --no-project python -I tools/anvil_bump.py --to latest --cmd "uv run --no-project python -I tools/build.py"`. Changes to that code belong in anvil.
 
 Other people's work (format descriptions, open rebuilds) is read and then written cleanly here, with the origin in a code comment or in `docs/`. Run nothing from a foreign clone without having read it. Known sources: Dizgruntled (MIT), OpenClaw (GPL, format knowledge only), gruntz-tomalla (derived from the EXE, read only), gruntz-unityverse (MIT), see [THIRD_PARTY.md](THIRD_PARTY.md).
 

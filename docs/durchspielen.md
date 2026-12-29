@@ -8,14 +8,14 @@ Der Routen-Autopilot ist `flow_autopilot_campaign`. Der Test `flow_load_all_leve
 
 ## Gezielt anspielen
 
-`pwsh -File tools/try.ps1 [name]` startet gruntz.exe direkt an einer Stelle (Level, Autopilot-Etappe), ohne Menü und Intro; die Stellen stehen in `tools/try.txt`, neues Merkmal gebaut heißt eine Zeile dazu. Mit `-Shot` läuft es unsichtbar und legt ein Bild nach `.local/shots` (mit `-Card <Nr>` zusätzlich unter `~/.claude/screenshots/re-gruntz/<Nr>/`), `alle` startet alle Stellen nacheinander.
+`uv run --no-project python -I tools/try.py [name]` startet gruntz.exe direkt an einer Stelle (Level, Autopilot-Etappe), ohne Menü und Intro; die Stellen stehen in `tools/try.txt`, neues Merkmal gebaut heißt eine Zeile dazu. Mit `--shot` läuft es unsichtbar und legt ein Bild nach `.local/shots` (mit `--card <Nr>` zusätzlich unter `~/.claude/screenshots/re-gruntz/<Nr>/`), `alle` startet alle Stellen.
 
 Hintergrund- und Testläufe liegen außerhalb aller Bildschirme. Ein Klick auf ihr Taskleistensymbol holt das Fenster auf den Hauptbildschirm (Test `display_background_reveal`), Schließen schickt es wieder weg und der Lauf geht weiter. Von selbst kommt es nie hervor.
 
 ## Aufruf
 
 ```
-pwsh -File tools/build.ps1 -NoTest
+uv run --no-project python -I tools/build.py --no-test
 $env:GRUNTZ_BACKGROUND='1'
 .local/bin/gruntz_test.exe .local/game flow_autopilot_campaign
 ```
@@ -164,5 +164,5 @@ Die Routen klicken genauer und öfter als ein Mensch (Nachklicken im Abstand von
 - Ein Klick ins Fenster holt den Fokus (für Esc und die Tempotasten), von selbst nimmt es ihn nie. Esc und Schließen beenden.
 - Logo und Vorspann laufen ohne Ton mindestens mit 16x.
 - Einblendung oben rechts: Level, Zahl der Hilfen, Tempo. Mit `-shot datei.bmp -shot-at s` speichert der Lauf das Bild samt Einblendung einmal (Beleg für Berichte). Als Hilfe zählt ein direkt gestartetes Level (die Kette über die Menüs ist dann unterbrochen). Level ohne Route zeigt das Fenster 1,5 Sekunden als "no route yet, skipped" (die Einblendungen sind englisch wie das Spiel), der Schlusstext nennt dann die Zahl der gewonnenen Level.
-- Die Routen liest die Exe aus `routes/` neben sich (`tools/build.ps1` kopiert sie dorthin).
+- Die Routen liest die Exe aus `routes/` neben sich (`tools/build.py` kopiert sie dorthin).
 - Im Launcher steht alles auf der Seite Workshop unter "Autopilot". Tests starten es nur außerhalb des Bildschirms (`-showcase-window -32000,-32000,660,520`), nie sichtbar.

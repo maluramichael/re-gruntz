@@ -1,7 +1,7 @@
 // gruntz_test.exe <spielverzeichnis> [filter]: führt alle registrierten Fälle aus (optional nur Namen mit filter).
 // Ohne Filter schreibt der Lauf test-results.json neben die Exe: Ergebnis je Fall, übersprungene Fälle und die
 // Fortschrittszahlen, Grundlage für tools/progress.py (re-playbook HANDBUCH.md Abschnitt 16, nach re-sacredgold).
-// Im Debug-Build (tools/check.ps1, RE_CHECK=leak) läuft jeder Fall zweimal; was beim zweiten Lauf liegen bleibt, ist
+// Im Debug-Build (tools/check.py, RE_CHECK=leak) läuft jeder Fall zweimal; was beim zweiten Lauf liegen bleibt, ist
 // ein Fehler (anvil include/re/leak_check.h). Fälle müssen deshalb wiederholbar sein.
 // Ein Lauf ohne einen einzigen Fall ist ein Fehler (HANDBUCH.md Abschnitt 26).
 // Läuft ein Fall länger als GRUNTZ_TEST_TIMEOUT_S Sekunden (Vorgabe 1800, 0 aus), nennt der Lauf ihn und endet mit 124.
@@ -249,7 +249,7 @@ int main(int argc, char** argv) {
             continue;
         }
         std::printf("== %s\n", e.name);
-        std::fflush(stdout);  // bricht die Zeitgrenze oder build.ps1 den Lauf ab, steht der Name schon in der Ausgabe
+        std::fflush(stdout);  // bricht die Zeitgrenze oder build.py den Lauf ab, steht der Name schon in der Ausgabe
 #ifdef _WIN32
         HANDLE timer = nullptr;
         if (limit)

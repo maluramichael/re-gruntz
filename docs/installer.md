@@ -26,10 +26,10 @@ Volle Werte in `setup/game_check.cpp`, gemessen am 05.12.2026. Andere Sprachen u
 
 ## Bauen und veröffentlichen
 
-- `pwsh -File tools/build.ps1 [-Version 0.1.0]`: baut auch das Setup nach `.local/bin/re-gruntz-setup.exe`; ohne `-Version` bleibt die zuletzt gesetzte Nummer im CMake-Cache (`GRUNTZ_VERSION`).
-- `pwsh -File tools/build-setup.ps1 [-Version 0.1.0] [-Full]`: derselbe Ablauf wie auf GitHub, Tests gegen einen leeren Ordner (Fälle mit `GRUNTZ_TEST_DATA` werden übersprungen), mit `-Full` zusätzlich gegen `.local/game`.
+- `uv run --no-project python -I tools/build.py [--version 0.1.0]`: baut auch das Setup nach `.local/bin/re-gruntz-setup.exe`; ohne `--version` bleibt die zuletzt gesetzte Nummer im CMake-Cache (`GRUNTZ_VERSION`).
+- `uv run --no-project python -I tools/build_setup.py [--version 0.1.0] [--full]`: derselbe Ablauf wie auf GitHub, Tests gegen einen leeren Ordner (Fälle mit `GRUNTZ_TEST_DATA` werden übersprungen), mit `--full` zusätzlich gegen `.local/game`.
 - `.github/workflows/build.yml` (Vorlage aus dem Playbook): baut bei jedem Push nach `master` auf `windows-2022`, installiert v141_xp und SDK 7.1A nach, hängt das Setup als Artefakt an. Ein Tag `v*` legt ein GitHub-Release mit dem Setup an.
-- `pwsh -File tools/release.ps1 -Version 0.1.0`: prüft den Stand und setzt das Tag, den Rest macht der Workflow.
+- `uv run --no-project python -I tools/release.py 0.1.0 [--dry-run]`: prüft den Stand und setzt das Tag, den Rest macht der Workflow.
 
 ## Tests (06.12.2026, Windows 11)
 

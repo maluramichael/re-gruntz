@@ -245,7 +245,7 @@ GRUNTZ_TEST(display_typed_bar_keys) {
 //     fängt die Maus nie.
 GRUNTZ_TEST(display_background_never_foreground) {
     if (!background_mode()) {
-        check(true, "nur im Hintergrundmodus geprüft (tools/build.ps1 setzt GRUNTZ_BACKGROUND)");
+        check(true, "nur im Hintergrundmodus geprüft (tools/build.py setzt GRUNTZ_BACKGROUND)");
         return;
     }
     HWND before = GetForegroundWindow();
@@ -268,7 +268,7 @@ GRUNTZ_TEST(display_background_never_foreground) {
 //      schickt es wieder weg und beendet den Lauf nicht (HANDBUCH.md Abschnitt 18).
 GRUNTZ_TEST(display_background_reveal) {
     if (!background_mode()) {
-        check(true, "nur im Hintergrundmodus geprüft (tools/build.ps1 setzt GRUNTZ_BACKGROUND)");
+        check(true, "nur im Hintergrundmodus geprüft (tools/build.py setzt GRUNTZ_BACKGROUND)");
         return;
     }
     Window window("display_background_reveal", 320, 240, kVisible);

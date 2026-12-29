@@ -6,7 +6,7 @@
 |---|---|
 | `launcher/gruntz.cpp`, `gruntz.h` | theme, ini files, the controls, the game folder check, `-cam` and unattended runs |
 | `launcher/main.cpp`, `launcher.rc` | the program and its icon |
-| `launcher/art/` | `title.png` (left side of the start page), `lettering.png` (the logo), `spine.png` (the name on the settings pages), composed from the game's art; `icon.png` is our own (`tools/make-icon.ps1 -Png launcher/art/icon.png`) |
+| `launcher/art/` | `title.png` (left side of the start page), `lettering.png` (the logo), `spine.png` (the name on the settings pages), composed from the game's art; `icon.png` is our own (`tools/make_icon.py --png launcher/art/icon.png`, needs `--with pillow`) |
 
 The start page shows the title picture from edge to edge with Play on it, a page of settings only the spine of the case. All pictures are built into the program.
 

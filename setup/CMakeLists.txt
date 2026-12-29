@@ -1,6 +1,6 @@
 # re-gruntz-setup.exe: Setup für Tester ohne Build (docs/installer.md, Karte 3353). Bringt gruntz.exe als re-gruntz.exe
 # und den Launcher mit (RCDATA), keine Spieldateien. Gleiche XP-Bauweise wie die Engine (v141_xp, statische Runtime). Nach re-sacredgold setup/.
-set(GRUNTZ_VERSION "dev" CACHE STRING "Versionsnummer in Setup und Apps-Eintrag (tools/build.ps1 -Version)")
+set(GRUNTZ_VERSION "dev" CACHE STRING "Versionsnummer in Setup und Apps-Eintrag (tools/build.py --version)")
 
 # Prüfung der Spielfassung, auch für gruntz_test (tests/test_setup.cpp).
 add_library(gruntz_setup_check STATIC game_check.cpp game_check.h)
@@ -18,7 +18,7 @@ file(GENERATE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/payload-$<CONFIG>.rc"
 add_executable(re_gruntz_setup WIN32 setup.cpp setup.rc resource.h setup.manifest
                "${CMAKE_CURRENT_BINARY_DIR}/payload-$<CONFIG>.rc")
 add_dependencies(re_gruntz_setup gruntz re_gruntz_launcher)
-# setup.rc bettet das Manifest ein; Ninja (tools/check.ps1) nähme die Quelle sonst ein zweites Mal (CVT1100).
+# setup.rc bettet das Manifest ein; Ninja (tools/check.py) nähme die Quelle sonst ein zweites Mal (CVT1100).
 set_source_files_properties(setup.manifest PROPERTIES HEADER_FILE_ONLY ON)
 set_target_properties(re_gruntz_setup PROPERTIES OUTPUT_NAME re-gruntz-setup
                       LINK_FLAGS "/SUBSYSTEM:WINDOWS,5.01 /MANIFEST:NO /ENTRY:wWinMainCRTStartup")

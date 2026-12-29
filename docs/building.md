@@ -7,12 +7,12 @@ Building needs Windows 10 or 11; the result runs on XP, but the sources do not b
 ## Build and test
 
 ```
-pwsh -File tools/build.ps1     # configures Win32 / v141_xp, builds into .local/bin, runs the tests
+uv run --no-project python -I tools/build.py     # configures Win32 / v141_xp, builds into .local/bin, runs the tests
 ```
 
 Copy `GRUNTZ.REZ`, `GRUNTZ.VRZ`, `GRUNTZ.ZZZ` (if patched) and the `*.FNT` files of your installation to `.local/game/`. The test program checks all readers against these files; without them those cases are skipped.
 
-Before a pull request: `pwsh -File tools/check.ps1` (format, lint, tests with AddressSanitizer), on macOS `sh tools/check.sh`, and everywhere `uv run --no-project python -I tools/check_files.py`.
+Before a pull request: `uv run --no-project python -I tools/check.py` (format, lint, tests with AddressSanitizer), on macOS `sh tools/check.sh`, and everywhere `uv run --no-project python -I tools/check_files.py`.
 
 ### Broken files and sanitizers
 
@@ -46,5 +46,5 @@ Layers, modules, data flow and known debt: [architecture.md](architecture.md).
 
 <img src="images/icon.png" width="64" align="left" alt="re-gruntz icon">
 
-re-gruntz has its own icon with a red "re" badge, on the exe, the window and the taskbar, so it is not mistaken for the original game. It is drawn by [tools/make-icon.ps1](../tools/make-icon.ps1) and uses nothing from Gruntz.
+re-gruntz has its own icon with a red "re" badge, on the exe, the window and the taskbar, so it is not mistaken for the original game. It is drawn by [tools/make_icon.py](../tools/make_icon.py) and uses nothing from Gruntz.
 <br clear="left">

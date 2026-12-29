@@ -1,5 +1,5 @@
 // Niemand schummelt (Karte 3544): der Quelltext des Durchlaufs darf nichts aufrufen, was ein Spieler nicht hat. Läuft
-// ohne Spieldaten, also auch in tools/check.ps1 und auf GitHub. Der Wegsucher (tools/route) gehört nicht zum
+// ohne Spieldaten, also auch in tools/check.py und auf GitHub. Der Wegsucher (tools/route) gehört nicht zum
 // Durchlauf: er probiert auf Kopien des Spielstands, heraus kommen nur Routenzeilen.
 #include <fstream>
 #include <sstream>

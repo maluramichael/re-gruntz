@@ -110,7 +110,7 @@ Windows plays through `midiOut`, macOS through Apple's DLS synthesizer. Linux ha
 
 ## Prüfung
 
-`pwsh -File tools/build.ps1` baut mit `/W4 /WX` sauber und lässt alle Tests laufen. `tests/test_audio.cpp` hat 5 Fälle mit 47 Prüfungen, gegen die echten Archive und ohne Tongerät:
+`uv run --no-project python -I tools/build.py` baut mit `/W4 /WX` sauber und lässt alle Tests laufen. `tests/test_audio.cpp` hat 5 Fälle mit 47 Prüfungen, gegen die echten Archive und ohne Tongerät:
 
 - `audio_wav_formats`: alle 523 + 1517 WAV lesbar und nach 16 Bit gewandelt, Formatzählung wie oben, kaputte WAV wird abgelehnt.
 - `audio_xmi_to_smf`: alle 37 XMI zu gültigem SMF (Format 0, eine Spur, 60 PPQN, Endmarke), je Note On genau ein Note Off, Länge = Takte/120, alle zwischen 1 und 300 s, Intros unter 15 s, Themen über 2 min. Schreibt die AREA1- und Menüstücke als `.MID` nach `.local/audio/` zum Anhören.

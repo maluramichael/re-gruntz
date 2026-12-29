@@ -59,7 +59,7 @@ Gemeinsamer Code kennt nur `platform/os.h` und `platform/window.h`. Aufruf von `
 - Dasselbe Bild wie Windows: `-level 1 -headless -shot a.bmp -shot-at 5` ergibt auf dem Mac und mit der Windows-Exe byte-gleiche Dateien (SHA-256 gleich).
 - `gruntz_test` gegen die Spieldaten (15.12.2026, Apple Silicon): 329 Fälle, 0 Fehler, 0 übersprungen (nach dem Rebase auf die Musik-Commits mit dls.cpp). Darin laufen alle 36 Level mit den Routen durch.
 - Ton und Musik öffnen ihre Geräte (SDL 22050 Hz, Apple-DLS-Synthesizer); Position und Stopp sind im Test `device_silent_audio_and_music` belegt, ohne etwas auszugeben.
-- Der Windows-Pfad baut mit demselben Stand unter MSVC v141_xp mit `/W4 /WX` und besteht dort die Testsuite (355 Fälle; die Setup- und Launcher-Fälle brauchen die Exes neben `gruntz_test.exe`, wie `tools/build.ps1` sie ablegt, und bestehen dann).
+- Der Windows-Pfad baut mit demselben Stand unter MSVC v141_xp mit `/W4 /WX` und besteht dort die Testsuite (355 Fälle; die Setup- und Launcher-Fälle brauchen die Exes neben `gruntz_test.exe`, wie `tools/build.py` sie ablegt, und bestehen dann).
 
 ## Internes Menü (F10)
 
@@ -80,6 +80,6 @@ Das Menü im Spiel (Einstellungen, Save und Load) lässt sich auch mit der Maus 
 
 ## Checks before a push
 
-On macOS `.githooks/pre-push` runs `tools/check.sh` in place of `tools/check.ps1`: clang-format over all files, clang-tidy with the rules of `.clang-tidy` over the changed `.cpp`, a build with AddressSanitizer and its tests without game data, then `tools/sauber.py --gate`. Findings in code that Windows never compiles are counted in `.sauber-basis-posix.json` (`uv run --no-project python -I tools/sauber.py --only tidy --update` writes it). The tools come through `uvx` in fixed versions. `sh tools/check.sh --fix` formats, `--all` lints every file. A tree that passed is not checked twice.
+On macOS `.githooks/pre-push` runs `tools/check.sh` in place of `tools/check.py`: clang-format over all files, clang-tidy with the rules of `.clang-tidy` over the changed `.cpp`, a build with AddressSanitizer and its tests without game data, then `tools/sauber.py --gate`. Findings in code that Windows never compiles are counted in `.sauber-basis-posix.json` (`uv run --no-project python -I tools/sauber.py --only tidy --update` writes it). The tools come through `uvx` in fixed versions. `sh tools/check.sh --fix` formats, `--all` lints every file. A tree that passed is not checked twice.
 
 Only Windows and the CI check for leaks, 32 bit and the files that only the Windows build compiles. clang-tidy is 19.1.0.1 here and 19.1.5 in the CI, and a few checks that misfire on macOS are off (`TIDY_OFF` in the script), so the CI can still find something.

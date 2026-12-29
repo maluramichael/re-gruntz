@@ -33,7 +33,7 @@ Inhalt von `GRUNTZ.REZ` (gezählt): 19.953 PID, 660 ANI, 523 WAV, 54 WWD, 37 XMI
 
 ## Technik
 
-- C++17, CMake, Visual Studio 2022 mit Toolset v141_xp, Win32, statische Runtime, Windows SDK 7.1A, Mindestversion 5.01. Bauen: `pwsh -File tools/build.ps1`.
+- C++17, CMake, Visual Studio 2022 mit Toolset v141_xp, Win32, statische Runtime, Windows SDK 7.1A, Mindestversion 5.01. Bauen: `uv run --no-project python -I tools/build.py`.
 - Grafik: Software-Renderer in 32 Bit (`gfx/surface`), Ausgabe per GDI `StretchDIBits`. Begründung: Gruntz ist 2D in 640x480, fast jedes Bild trägt eine eigene 256-Farben-Palette, das Original mischt über DirectDraw in 8 Bit. In RGB zu mischen spart die Palettenverwaltung, GDI gibt es auf jedem XP ohne Geräteverlust. Direct3D 9 nur, falls Skalierung oder VSync später nötig werden.
 - Entpacken: eigenes Inflate nach RFC 1950/1951 (`core/inflate`), kein zlib.
 - Archive per Speicherabbild (`core/file` `MappedFile`), nichts wird vorab ganz gelesen.
@@ -90,7 +90,7 @@ Jeder Meilenstein endet mit einem Lauf auf dem XP-Testrechner.
 | 5 | technisch erledigt (30.11.2026): Paket audio, im Spiel Levelmusik, Menümusik, Stimmen, Werkzeug-, Tod- und Aufhebetöne, ANI-Ereignistöne, Ambient. DirectSound und MIDI öffnen auf Entwicklungsrechner und XP-Testrechner ohne Fehler, 0 Aussetzer im Log. Test `audio_*` 47 Prüfungen. Angehört wurde noch nichts (Hörprobe auf dem XP-Testrechner offen) |
 | 6 | erledigt (30.11.2026): Paket frontend, vom Titelbild über Hauptmenü, Questz, Gebiet, Stage ins Level und über Esc oder Booty zurück. Bilder `frontend-*.png`, `integration-attract.png`, `integration-menu-area1.png`, `integration-loading.png`, `integration-menu-level1.png`, `integration-esc-menu.png`, `integration-win-4-booty.png`. Test `frontend_*` 35 Prüfungen |
 
-Tests gesamt (Entwicklungsrechner, 30.11.2026): 42 Fälle, 321 Prüfungen, 0 Fehler (`pwsh -File tools/build.ps1`). `dumpbin /imports`: GDI32, USER32, KERNEL32, DSOUND (nach Ordinalzahl), WINMM (`midiOut*`, `timeBeginPeriod`/`timeEndPeriod`), nichts ab Vista.
+Tests gesamt (Entwicklungsrechner, 30.11.2026): 42 Fälle, 321 Prüfungen, 0 Fehler (`uv run --no-project python -I tools/build.py`). `dumpbin /imports`: GDI32, USER32, KERNEL32, DSOUND (nach Ordinalzahl), WINMM (`midiOut*`, `timeBeginPeriod`/`timeEndPeriod`), nichts ab Vista.
 
 Abnahme XP-Testrechner (XP SP3, Gruntz 1.00 ohne Patch, 30.11.2026): `-level 1 -script t=7500:grunt,1;+300:rtile,19,15;+700:shot,ri-walk.bmp;+2500:shot,ri-arrived.bmp"`. Level 1 lädt aus `C:/Games/Gruntz`, Ton und MIDI offen, der Grunt wird gewählt und läuft nach (19,15). Das Bildschirmfoto vom XP-Testrechner selbst schlug fehl (`BitBlt fehlgeschlagen`, vermutlich gesperrter Bildschirm), die Bilder der Engine kamen an.
 
@@ -110,4 +110,4 @@ Wie bei re-nfsu: ab dem Gerüst arbeiten Agenten in eigenen Worktrees (`.claude/
 
 - Neues Modul in eigenem Ordner unter `engine/` (Glob in `engine/CMakeLists.txt`, keine gemeinsame Dateiliste), Tests als eigene `tests/test_<modul>.cpp`.
 - Bestehende Dateien nur ändern, wo es nicht anders geht, und das in der Moduldoku `docs/module-<modul>.md` unter "Integration" nennen.
-- `tools/build.ps1` findet die Spieldaten aus Worktrees über den Hauptarbeitsbaum.
+- `tools/build.py` findet die Spieldaten aus Worktrees über den Hauptarbeitsbaum.

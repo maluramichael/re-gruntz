@@ -1,13 +1,13 @@
-# Gruntz-Engine für Windows XP und macOS (Apple Silicon, nativ). Bauen: pwsh -File tools/build.ps1 (Windows),
+# Gruntz-Engine für Windows XP und macOS (Apple Silicon, nativ). Bauen: uv run --no-project python -I tools/build.py (Windows),
 # sh tools/build-mac.sh (macOS, docs/macos.md).
 # Windows: Visual Studio 2022 mit Toolset v141_xp (C++17, Windows SDK 7.1A, XP SP3 als Mindestversion), Aufbau wie re-nfsu.
 # macOS: clang und SDL2 über anvil::sdl, ohne Setup, Launcher und Lobby-Server.
 cmake_minimum_required(VERSION 3.20)
 project(gruntz LANGUAGES CXX)
 
-# RE_CHECK: Prüf-Builds von tools/check.ps1 (Ninja, v143), siehe cmake/ReCheck.cmake.
+# RE_CHECK: Prüf-Builds von tools/check.py (Ninja, v143), siehe cmake/ReCheck.cmake.
 if(WIN32 AND NOT RE_CHECK AND (NOT CMAKE_GENERATOR_TOOLSET STREQUAL "v141_xp" OR NOT CMAKE_SIZEOF_VOID_P EQUAL 4))
-  message(FATAL_ERROR "Nur mit -A Win32 -T v141_xp konfigurieren (tools/build.ps1)")
+  message(FATAL_ERROR "Nur mit -A Win32 -T v141_xp konfigurieren (tools/build.py)")
 endif()
 
 set(CMAKE_CXX_STANDARD 17)
@@ -28,7 +28,7 @@ else()
 endif()
 
 # Gemeinsamer Code der Nachbauten: anvil (https://github.com/maluramichael/anvil), immer auf einem festen Tag, nie auf
-# master. Tag anheben: uv run --no-project python -I tools/anvil_bump.py --to latest --cmd "pwsh -File tools/build.ps1"
+# master. Tag anheben: uv run --no-project python -I tools/anvil_bump.py --to latest --cmd "uv run --no-project python -I tools/build.py"
 # (das Spiel hat kein ctest). Lokal live gegen einen Checkout: -DFETCHCONTENT_SOURCE_DIR_ANVIL=<pfad>.
 # lobby_server/Dockerfile liest den Tag aus der FetchContent_Declare-Zeile.
 include(FetchContent)

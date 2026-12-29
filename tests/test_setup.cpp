@@ -41,7 +41,7 @@ GRUNTZ_TEST_DATA(setup_known_version) {
 }
 
 namespace {
-// Startet eine Exe neben gruntz_test.exe (tools/build.ps1 legt Setup und Launcher dorthin) und liefert den Exitcode,
+// Startet eine Exe neben gruntz_test.exe (tools/build.py legt Setup und Launcher dorthin) und liefert den Exitcode,
 // -1 wenn sie nicht startet.
 int run_beside(const char* name, const std::string& args) {
     char self[MAX_PATH] = {};
@@ -55,7 +55,7 @@ int run_beside(const char* name, const std::string& args) {
     if (!CreateProcessA(exe.c_str(), &line[0], nullptr, nullptr, FALSE, CREATE_NO_WINDOW, nullptr, nullptr, &si, &pi))
         return -1;
     const DWORD started = GetTickCount();
-    // tools/check.ps1 runs the tests at BelowNormal priority: on a saturated machine a child that needs 1 s when idle
+    // tools/check.py runs the tests at BelowNormal priority: on a saturated machine a child that needs 1 s when idle
     // gets no CPU for well over 30 s (KOM-5623). A child still running after 5 min hangs; end it, do not orphan it.
     if (WaitForSingleObject(pi.hProcess, 300000) != WAIT_OBJECT_0) TerminateProcess(pi.hProcess, STILL_ACTIVE);
     DWORD code = 0;
