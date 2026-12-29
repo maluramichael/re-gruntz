@@ -12,8 +12,10 @@
 #include "core/background.h"
 #include "core/display_ini.h"
 #include "core/file.h"
+#include "core/game_options.h"
 #include "core/log.h"
 #include "flow/showcase.h"
+#include "mods/mod_set.h"
 
 namespace gruntz {
 namespace {
@@ -62,6 +64,15 @@ std::string remembered_game_dir() {
 
 bool performance_display_allowed(const Options& o, bool background) {
     return !background && !o.solve;
+}
+
+std::string mods_folder(const Options& o, bool background) {
+    if (o.mods == "none" || o.showcase || o.preview()) return {};
+    if (!o.mods.empty()) return o.mods;
+    if (background || o.solve || !o.record.empty() || !o.replay.empty()) return {};
+    GameOptions options;
+    read_game_options(path_join(program_directory(), "options.ini"), options);
+    return options.load_mods ? mods::default_mods_dir() : std::string();
 }
 
 void save_display_settings(const Options& o) {
@@ -157,6 +168,8 @@ Options parse_options(int argc, char** argv) {
             o.name = argv[++i];
         else if (a == "-lobby" && has1)
             o.lobby = argv[++i];
+        else if (a == "-mods" && has1)
+            o.mods = argv[++i];
         else if (a == "-matchreport")
             o.match_report = true;
         else if (a == "-showcase")

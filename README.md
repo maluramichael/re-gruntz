@@ -36,6 +36,7 @@ Bring your own copy of the game, the engine does the rest.
 - **The original feel**: start screens, sounds and first walks are compared level by level with the running original.
 - **Anonymous match report, off by default**: only if you tick it in the launcher, the host of a network game sends players, minutes, ping, how it ended, version and system, no names or addresses, only to find problems ([example and reason](docs/module-netz.md#anonymous-match-report-gru-7184)).
 - **Modern screens**: freely resizable window, fullscreen, more of the level on larger windows, sharp pixels.
+- **Mods**: replace pictures, sounds, levels and texts, or change the game with Lua scripts. Tick and sort them in the launcher ([how to make one](docs/modding.md)).
 - **A launcher** with a control for every setting. No admin rights needed.
 - **Windows XP and later**, and it builds natively for macOS on Apple Silicon and for Linux, launcher included.
 
@@ -62,7 +63,7 @@ This is our own engine, so we can build whatever we want. Tell us what you would
 
 The goal: as close to the original as we can get, with cool extras you can switch on if you like, and everything open to extend. What we are aiming for:
 
-- **Mods**: change and extend the game without touching the engine.
+- **More for mods**: tell us what your mod needs and cannot do yet.
 - **Modern systems**: today's screens, controls and hardware.
 - **Quality of life**: the small things you always missed back then.
 - **Runs everywhere**: from Windows XP up to current Windows, plus Linux and macOS.
@@ -108,6 +109,7 @@ The setup is not signed, so Windows SmartScreen warns: "More info", then "Run an
 | Document | What is in it |
 |---|---|
 | [Manual](docs/manual.md) | setup, launcher, keys, macOS, Linux |
+| [Making mods](docs/modding.md) | folders, files, Lua events and functions |
 | [Building](docs/building.md) | tools, command line, tests, folders |
 | [Architecture](docs/architecture.md) | how the engine is built |
 | [Installer](docs/installer.md), [macOS](docs/macos.md), [Linux](docs/linux.md) | setup and release, the Mac and the Linux build |

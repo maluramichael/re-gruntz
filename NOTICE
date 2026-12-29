@@ -7,5 +7,8 @@ redistribute this code, keep this notice and credit Michael Malura.
 The launcher draws its text with the Archivo fonts (SIL Open Font License 1.1,
 Copyright 2012-2025 The Archivo Project Authors), installed as OFL-Archivo.txt.
 
+The scripts of mods run in Lua 5.4 (MIT license, Copyright 1994-2026 Lua.org,
+PUC-Rio), see THIRD_PARTY.md.
+
 Game data and trademarks belong to their respective rights holders and are not
 covered by this license. No game data is included.

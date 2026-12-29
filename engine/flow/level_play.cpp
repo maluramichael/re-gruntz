@@ -196,6 +196,7 @@ void LevelPlay::start_ambient() {
 }
 
 LevelPlay::~LevelPlay() {
+    if (hook_ && hook_started_) hook_->level_left(*this);
     if (!sink_) return;
     for (const Ambient& a : ambient_)
         if (a.handle) sink_->stop(a.handle);
@@ -279,8 +280,22 @@ void LevelPlay::grunt_clicked(const SideBar::GruntClick& c) {
     if (c.cam && own) start_grunt_cam(c.id);
 }
 
+void LevelPlay::start_hook() {
+    if (!hook_ || hook_started_) return;
+    hook_started_ = true;
+    hook_->level_started(*this, hook_resumed_);
+}
+
+void LevelPlay::step_hook(const std::vector<int>& keys) {
+    if (!hook_) return;
+    std::vector<GameEvent> events;
+    events.swap(hook_events_);
+    hook_->step(*this, events, keys);
+}
+
 void LevelPlay::update(int ms, const LevelInput& in) {
     ms = (std::max)(0, ms);
+    start_hook();
     ui_ms_ += ms;
     last_pointer_ = in.pointer;
     frame_sounds_.clear();
@@ -310,6 +325,7 @@ void LevelPlay::update(int ms, const LevelInput& in) {
     advance(ms);
     follow_grunt();
     scroll_back();
+    step_hook(in.keys);
 }
 
 // In der Bildmitte (±15 %) läuft der Grunt frei, erst außerhalb zieht die Kamera mit abklingendem Tempo nach. Ein
@@ -589,6 +605,7 @@ void LevelPlay::restore_from(const SaveGame& s) {
     grunt_sounds_.clear();
     set_camera(s.cam_x, s.cam_y);
     update_poses();
+    hook_resumed_ = true;
     log_line("Spielstand geladen: %zu Befehle, Levelzeit %u ms", s.commands.size(), game_.time_ms());
 }
 
@@ -1042,6 +1059,7 @@ void LevelPlay::play_at(const std::string& path, int x, int y, uint32_t late_ms)
 void LevelPlay::handle_events() {
     for (const GameEvent& e : game_.take_events()) {
         if (e.only_team >= 0 && e.only_team != game_.local_team()) continue;  // Antwort an ein anderes Team
+        if (hook_ && hook_started_) hook_events_.push_back(e);
         switch (e.kind) {
             case GameEventKind::Sound:
                 play_at(e.sound, e.x, e.y);
@@ -1237,6 +1255,7 @@ void LevelPlay::draw(Surface& target) {
     if (game_.is_battle()) draw_curses(target);
     draw_notice(target);
     draw_range_line(target);
+    if (hook_) hook_->draw(*this, target);
     if (pointer_.dragging()) {
         int x0 = 0, y0 = 0, x1 = 0, y1 = 0;
         pointer_.drag_rect(x0, y0, x1, y1);
@@ -1361,6 +1380,9 @@ bool LevelPlay::restore_checkpoint() {
     for (Ambient& a : ambient_) a.handle = 0;
     start_ambient();  // stop_all hat auch die Dauerschleifen beendet
     update_poses();
+    hook_started_ = false;  // for a mod the level starts again from here
+    hook_resumed_ = true;
+    hook_events_.clear();
     log_line("zurück zum Kontrollpunkt (Levelzeit %u ms)", game_.time_ms());
     return true;
 }
@@ -1383,9 +1405,7 @@ void LevelPlay::draw_notice(Surface& target) {
 void LevelPlay::load_texts() {
     if (exe_read_) return;
     exe_read_ = true;
-    std::string dir = data_.rez().file_path();
-    const size_t cut = dir.find_last_of("/\\");
-    dir = cut == std::string::npos ? std::string(".") : dir.substr(0, cut);
+    const std::string dir = data_.folder();
     exe_ = read_game_exe(dir);
     try {
         help_font_ = std::make_unique<BitmapFont>(BitmapFont::load(path_join(dir, "SMALL.FNT")));
@@ -1397,7 +1417,7 @@ void LevelPlay::load_texts() {
 
 void LevelPlay::draw_pause(Surface& target) {
     load_texts();
-    const std::string text = exe_string(exe_, 33068);  // "Game Paused"
+    const std::string text = game_text(data_, exe_, 33068);  // "Game Paused"
     if (big_font_ && !text.empty()) {
         draw_prompt_line(target, *big_font_, text, play_x() + (play_w() - big_font_->text_width(text)) / 2,
                          (view_h_ - big_font_->height()) / 2 - 1);
@@ -1469,7 +1489,7 @@ void LevelPlay::draw_quit_dialog(Surface& target) {
 
 std::string LevelPlay::help_string(uint32_t id) {
     load_texts();
-    const std::string text = exe_string(exe_, id);
+    const std::string text = game_text(data_, exe_, id);
     if (text.empty()) log_line("Hilfetext %u fehlt in Gruntz.exe", id);
     return text;
 }

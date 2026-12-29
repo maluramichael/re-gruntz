@@ -5,6 +5,7 @@
 #include <stdexcept>
 
 #include "assets/image.h"
+#include "assets/png.h"
 #include "core/file.h"
 
 namespace gruntz {
@@ -60,6 +61,37 @@ Sprite Sprite::from_darken(const PidImage& img) {
     s.brighten = false;
     s.darken = true;
     return s;
+}
+
+Sprite Sprite::from_png(const PngImage& img, int offset_x, int offset_y) {
+    Sprite s;
+    s.width = img.width;
+    s.height = img.height;
+    s.offset_x = offset_x;
+    s.offset_y = offset_y;
+    const size_t count = img.rgba.size() / 4;
+    s.pixels.resize(count);
+    s.opaque.resize(count);
+    s.alpha.resize(count);
+    bool soft = false;
+    for (size_t i = 0; i < count; ++i) {
+        const uint8_t* const p = &img.rgba[i * 4];
+        s.pixels[i] = rgb(p[0], p[1], p[2]);
+        s.opaque[i] = p[3] > 0 ? 1 : 0;
+        s.alpha[i] = p[3];
+        soft = soft || (p[3] > 0 && p[3] < 255);
+    }
+    if (!soft) s.alpha.clear();
+    return s;
+}
+
+void Sprite::fade(int percent) {
+    if (percent >= 100) return;
+    if (alpha.empty()) {
+        alpha.resize(opaque.size());
+        for (size_t i = 0; i < alpha.size(); ++i) alpha[i] = opaque[i] ? 255 : 0;
+    }
+    for (uint8_t& a : alpha) a = uint8_t(a * percent / 100);
 }
 
 namespace {

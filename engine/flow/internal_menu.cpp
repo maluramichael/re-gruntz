@@ -166,7 +166,8 @@ std::string pretty(const std::string& upper) {
 }
 
 // Folder, name without digits, number: LEVEL9 comes before LEVEL10.
-std::tuple<std::string, std::string, int> level_order(const std::string& path) {
+using LevelOrder = std::tuple<std::string, std::string, int>;
+LevelOrder level_order(const std::string& path) {
     const std::size_t slash = path.find_last_of('/');
     const std::string stem = path.substr(slash + 1, path.size() - slash - 5);
     const std::size_t digit = stem.find_first_of("0123456789");
@@ -177,17 +178,14 @@ std::tuple<std::string, std::string, int> level_order(const std::string& path) {
 }  // namespace
 
 std::vector<TeleportLevel> teleport_levels(const GameData& data) {
-    std::set<std::string> paths;
-    for (const RezArchive* archive : {&data.rez(), data.patch()}) {
-        if (!archive) continue;
-        for (const RezEntry& e : archive->entries())
-            if (e.path.size() > 4 && e.path.compare(e.path.size() - 4, 4, ".WWD") == 0) paths.insert(e.path);
+    std::set<std::pair<LevelOrder, std::string>> sorted;
+    for (const std::vector<RezEntry>* files : data.file_lists()) {
+        for (const RezEntry& e : *files)
+            if (e.path.size() > 4 && e.path.compare(e.path.size() - 4, 4, ".WWD") == 0)
+                sorted.emplace(level_order(e.path), e.path);
     }
-    std::vector<std::string> sorted(paths.begin(), paths.end());
-    std::sort(sorted.begin(), sorted.end(),
-              [](const std::string& a, const std::string& b) { return level_order(a) < level_order(b); });
     std::vector<TeleportLevel> levels;
-    for (const std::string& path : sorted) {
+    for (const auto& [order, path] : sorted) {
         // "AREA3/WORLDZ/..." is the area, "GAME/BATTLEZ/..." the folder of the maps.
         std::string folder = path.substr(0, path.find_last_of('/'));
         if (folder.compare(0, 4, "AREA") == 0)

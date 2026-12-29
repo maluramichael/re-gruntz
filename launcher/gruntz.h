@@ -27,6 +27,11 @@ protected:
     re::launcher::FolderState check_folder(const std::string& folder) override;
     std::optional<std::string> read_value(const re::launcher::Control& control, const re::launcher::IniFile& ini,
                                           const re::launcher::IniRef& ref) override;
+    // As the engine sees them (mods/mod_set.h): only files and texts that both mods really replace.
+    std::vector<re::launcher::ModConflict> mod_conflicts() override;
+
+private:
+    void declare_mods();
 };
 
 }  // namespace gruntz::launcher

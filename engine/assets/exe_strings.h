@@ -10,8 +10,13 @@
 
 namespace gruntz {
 
+class GameData;
+
 // Text mit der Nummer id als Latin-1 (Zeichen über 255 werden '?'), "" wenn die Exe ihn nicht hat oder kein PE ist.
 std::string exe_string(const std::vector<uint8_t>& exe, uint32_t id);
+
+// The text with the number id as the game shows it: from an active mod (docs/modding.md), else from the exe.
+std::string game_text(const GameData& data, const std::vector<uint8_t>& exe, uint32_t id);
 
 // Dateiversion aus der Versionsressource (RT_VERSION, VS_FIXEDFILEINFO), z. B. {1, 0, 1, 77} bei Gruntz 1.01.
 // false, wenn die Exe keine hat. Das Original baut daraus "Gruntz v1.01" (Format "Gruntz v%d.%d%d").

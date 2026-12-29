@@ -7,6 +7,7 @@ namespace gruntz {
 
 struct Palette;
 struct PidImage;
+struct PngImage;
 
 // Fertiges Bild in 32 Bit (0x00RRGGBB) mit Deckmaske, Versatz wie im PID (Mittelpunkt relativ zum Ankerpunkt).
 struct Sprite {
@@ -30,6 +31,10 @@ struct Sprite {
     static Sprite from_brighten(const PidImage& img);
     // Regenwolke wie in Gruntz.exe: Zeichenmodus 7 mit der Tabelle der Farbe 0x202020 (FUN_0054f5f0).
     static Sprite from_darken(const PidImage& img);
+    // The picture of a mod (docs/modding.md), at the anchor of the one it replaces.
+    static Sprite from_png(const PngImage& img, int offset_x, int offset_y);
+    // Multiplies the opacity, in percent.
+    void fade(int percent);
 };
 
 // Bildspeicher in 32 Bit, in den die Szene per Software gezeichnet wird. Gruntz zeichnet im Original

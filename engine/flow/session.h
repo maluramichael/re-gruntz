@@ -8,6 +8,7 @@
 #include <string>
 #include <utility>
 
+#include "assets/rez_archive.h"
 #include "flow/internal_menu.h"
 #include "flow/level_play.h"
 #include "flow/match_reporter.h"
@@ -27,7 +28,6 @@ namespace net {
 struct ConnectError;
 }
 
-class GameData;
 class NetSim;
 class Surface;
 
@@ -124,6 +124,9 @@ public:
     void set_record_file(const std::string& path) { record_path_ = path; }
     bool load_game_from(const std::string& path);
     bool script_action(const ScriptStep& step);
+    // Mods (docs/modding.md): label names the active ones and goes into every saved game, hook looks on in every level
+    // except in a network game. It must outlive the session, nullptr for none.
+    void set_mods(std::string label, LevelHook* hook);
     // Filme (Karte 3265): aus <Spielordner>/MOVIEZ (find_movie_file). play_movies spielt die Namen ("LOGO", "INTRO",
     // "FINAL") nacheinander, Klick oder Esc überspringt einen. Moviez im Menü und das Finale nach Level 32 nutzen das.
     bool play_movies(const std::vector<std::string>& names);
@@ -196,6 +199,7 @@ private:
     void draw_scene(Surface& target);
 
     const GameData& data_;
+    const GameData original_data_;  // without the files of mods: a network game runs on them on every machine
     InternalMenu menu_;
     re::perf::Display perf_;
     bool menu_was_open_ = false;
@@ -227,6 +231,9 @@ private:
     std::string save_path_;
     std::string record_path_;
     void record();
+    SaveGame level_state() const;  // of the running level, to be written to a file
+    std::string mods_label_;
+    LevelHook* hook_ = nullptr;
     std::string movie_file_;
     std::unique_ptr<MoviePlay> movie_;
     std::vector<std::string> movie_queue_;

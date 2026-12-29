@@ -277,7 +277,8 @@ private:
     void click_join(const std::string& id, FrontendResult& r);
     void scan_custom_levels();
     void scan_battlez_levels();
-    void scan_maps(const char* dir, std::vector<std::string>& paths, std::vector<int>& areas);
+    static void scan_maps(const GameData& data, const char* dir, std::vector<std::string>& paths,
+                          std::vector<int>& areas);
     void type_text(const std::string& typed, bool backspace);
     void draw_battle_booty(Surface& s, int ox, int oy);
     void draw_options(Surface& s, int ox, int oy);

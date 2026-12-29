@@ -15,6 +15,7 @@
 
 #include "assets/animation.h"
 #include "assets/world.h"
+#include "flow/level_hook.h"
 #include "flow/level_totals.h"
 #include "flow/pointer.h"
 #include "flow/save_game.h"
@@ -71,6 +72,8 @@ public:
     void set_ticker(std::function<void(int)> ticker) { ticker_ = std::move(ticker); }
     bool networked() const { return bool(ticker_); }
     void idle_step(int ms);
+    // Mods (flow/level_hook.h), nullptr for none. The hook must outlive the level.
+    void set_hook(LevelHook* hook) { hook_ = hook; }
     // Namen der Plätze für Meldungen und Statistik; Meldung oben im Spielfeld für ms, Status steht bis zur Änderung.
     void set_team_name(int team, const std::string& name);
     void set_notice(const std::string& text, int ms);
@@ -81,6 +84,7 @@ public:
     void set_camera(int x, int y);
     // Neue Bildgröße (Fenster geändert), die Bildmitte bleibt an derselben Weltstelle.
     void set_view_size(int w, int h);
+    void center_on(int wx, int wy);  // beendet die Grunt-Kamera
     int cam_x() const { return int(cam_x_); }
     // Videoaufnahme (Karte 3915): die Kamera gleitet dem gewählten Grunt nach; ms: vergangene Videozeit.
     void ease_camera(int ms);
@@ -88,6 +92,7 @@ public:
     void set_scroll_speed(double px_per_s) { scroll_speed_ = px_per_s; }
     // Breite des Spielfelds in Bildpixeln (ohne Seitenleiste), seine linke Kante und die der Leiste. cam_x ist die
     // Weltstelle der linken Kante des Spielfelds.
+    int view_height() const { return view_h_; }
     int play_w() const { return bar_shown() ? (std::max)(0, view_w_ - SideBar::kWidth) : view_w_; }
     int play_x() const { return bar_shown() && bar_->pos() == SideBar::Pos::Left ? SideBar::kWidth : 0; }
     int bar_x() const { return bar_ && bar_->pos() == SideBar::Pos::Left ? 0 : view_w_ - SideBar::kWidth; }
@@ -311,8 +316,7 @@ private:
     void draw_range_line(Surface& target);
     void draw_cursor(Surface& target);
     void handle_keys(const LevelInput& in);
-    void center_on(int wx, int wy);  // beendet die Grunt-Kamera
-    int32_t ease_id_ = 0;            // ease_camera: Grunt im Blick und seit wann (Videozeit)
+    int32_t ease_id_ = 0;  // ease_camera: Grunt im Blick und seit wann (Videozeit)
     int ease_ms_ = 0;
     void center_on_selection();
     void assign_group(int n);
@@ -323,6 +327,11 @@ private:
     bool curse_music_ = false;
     void update_curses();
     std::function<void(int)> ticker_;
+    LevelHook* hook_ = nullptr;
+    bool hook_started_ = false, hook_resumed_ = false;
+    std::vector<GameEvent> hook_events_;  // since the last step
+    void start_hook();
+    void step_hook(const std::vector<int>& keys);
     std::string team_names_[4] = {"Player", "Zed", "Serra", "Jebediah"};  // Platznamen wie im Setup (FUN_00415dc0)
     std::string status_;
     int64_t armed_ms_ = 0;  // wann vorgemerkt wurde (im Netzspiel kommt die Auswahl erst später an)

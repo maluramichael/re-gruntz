@@ -30,7 +30,7 @@ std::string bundle_of(const std::string& exe_dir) {
 }  // namespace
 
 bool file_exists(const std::string& path) {
-    struct stat st;
+    struct stat st = {};
     return stat(path.c_str(), &st) == 0 && S_ISREG(st.st_mode);
 }
 
@@ -41,12 +41,30 @@ std::vector<std::string> list_files(const std::string& dir, const std::string& p
     while (const dirent* e = readdir(d)) {
         // Groß und klein egal wie unter Windows ("*.wwd" findet LEVEL1.WWD).
         if (fnmatch(pattern.c_str(), e->d_name, FNM_CASEFOLD) != 0) continue;
-        struct stat st;
+        struct stat st = {};
         if (stat(path_join(dir, e->d_name).c_str(), &st) == 0 && S_ISDIR(st.st_mode)) continue;
         out.push_back(e->d_name);
     }
     closedir(d);
     std::sort(out.begin(), out.end());
+    return out;
+}
+
+bool directory_exists(const std::string& path) {
+    struct stat st = {};
+    return stat(path.c_str(), &st) == 0 && S_ISDIR(st.st_mode);
+}
+
+std::vector<DirEntry> list_directory(const std::string& dir) {
+    std::vector<DirEntry> out;
+    DIR* d = opendir(dir.c_str());
+    if (!d) return out;
+    while (const dirent* e = readdir(d)) {
+        const std::string name = e->d_name;
+        if (name != "." && name != "..") out.push_back({name, directory_exists(path_join(dir, name))});
+    }
+    closedir(d);
+    std::sort(out.begin(), out.end(), [](const DirEntry& a, const DirEntry& b) { return a.name < b.name; });
     return out;
 }
 
@@ -96,7 +114,7 @@ std::string resource_directory() {
 MappedFile::MappedFile(const std::string& path) : path_(path) {
     const int fd = open(path.c_str(), O_RDONLY);
     if (fd < 0) throw std::runtime_error("Datei nicht lesbar: " + path);
-    struct stat st;
+    struct stat st = {};
     if (fstat(fd, &st) != 0 || st.st_size < 0) {
         close(fd);
         throw std::runtime_error("Dateigröße nicht nutzbar: " + path);

@@ -18,6 +18,7 @@ bool write_save_game(const std::string& path, const SaveGame& s) {
         << "time " << s.time_ms << "\n"
         << "camera " << s.cam_x << " " << s.cam_y << "\n";
     if (s.easy) out << "easy 1\n";
+    if (!s.mods.empty()) out << "mods " << s.mods << "\n";
     for (const GameCommand& c : s.commands)
         out << c.time_ms << " " << char(c.kind) << " " << c.a << " " << c.b << " " << c.c << " " << c.d << " "
             << (c.add ? 1 : 0) << "\n";
@@ -33,6 +34,10 @@ bool read_save_game(const std::string& path, SaveGame& s) {
         if (!line.empty() && line.back() == '\r') line.pop_back();
         if (line.compare(0, 6, "level ") == 0) {
             s.level_path = line.substr(6);
+            continue;
+        }
+        if (line.compare(0, 5, "mods ") == 0) {
+            s.mods = line.substr(5);
             continue;
         }
         std::istringstream ls(line);

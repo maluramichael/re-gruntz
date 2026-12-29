@@ -24,6 +24,8 @@
 #include "core/game_options.h"
 #include "flow/showcase.h"
 #include "gruntz.h"
+#include "mods/mod_set.h"
+#include "mods_fixture.h"
 #include "re/launcher/command.h"
 #include "re/launcher/system.h"
 
@@ -35,6 +37,7 @@ namespace {
 
 // list_dir: names of files or of folders
 constexpr bool kFiles = false, kFolders = true;
+constexpr bool kTicked = true;
 
 // The sources lie beside the test while it is built.
 std::string repo_dir() {
@@ -170,9 +173,10 @@ GRUNTZ_TEST(launcher_every_ini_key_has_a_control) {
 
     // Every place that reads keys is known. Exceptions: the saved game (save_game.cpp) and progress.ini (session.cpp)
     // are game state, nobody sets them. launcher.ini is read by app/options.cpp only, for the game folder.
+    // mod.ini belongs to the author of a mod, desktop.ini is a file of Windows that mods skip.
     const std::set<std::string> known_readers = {"engine/core/display_ini.cpp", "engine/core/game_options.cpp",
                                                  "engine/flow/save_game.cpp", "engine/flow/session.cpp"};
-    const std::set<std::string> known_files = {"gruntz", "launcher", "options", "progress"};
+    const std::set<std::string> known_files = {"desktop", "gruntz", "launcher", "mod", "options", "progress"};
     std::vector<std::string> files;
     source_files(root + "/engine", files);
     source_files(root + "/app", files);
@@ -206,6 +210,7 @@ GRUNTZ_TEST(launcher_command_line_reaches_the_engine) {
         {"port", "28801"},
         {"lobby_server", "example.org:4000"},
         {"match_report", "1"},
+        {"-mods", "my mods"},
         {"-host", "1"},
         {"-join", "192.0.2.20:28801"},
         {"-speed", "16x"},
@@ -261,6 +266,7 @@ GRUNTZ_TEST(launcher_command_line_reaches_the_engine) {
           "-name, -port, -host, -join");
     check(o.lobby == "example.org:4000", "-lobby");
     check(o.match_report, "-matchreport");
+    check(o.mods == "my mods", "-mods: " + o.mods);
 
     check(rig.launcher.set("skip_intro", "0") && rig.launcher.set("integer_scale", "1") &&
               rig.launcher.set("borders", "blur") && rig.launcher.set("window", "windowed"),
@@ -338,6 +344,49 @@ GRUNTZ_TEST(launcher_keeps_ini_files_of_players) {
     Rig beyond("beyond", {{"options.ini", "sound_volume = 20\r\n"}});
     check(beyond.value("sound_volume") == "10" && beyond.launcher.problems(false).empty(),
           "a number out of range is clamped like in the engine: " + beyond.value("sound_volume"));
+}
+
+// The list, the order and the conflicts of the Mods page are those of the engine (docs/modding.md).
+GRUNTZ_TEST(launcher_lists_mods_and_the_conflicts_of_the_engine) {
+    using gruntz::mods::ModSet;
+    const std::string dir = fresh_folder("mods-page"), mods = join_path(dir, "mods");
+    gruntz::test::remove_files(dir);
+    const std::string coin = "data/GAME/IMAGEZ/COIN.", ini = "[mod]\nname = ";
+    gruntz::test::write_mod(mods, "a", {{coin + "PID", "a"}, {"readme.txt", "a"}, {"mod.ini", ini + "Mod A\n"}});
+    gruntz::test::write_mod(mods, "b", {{coin + "PNG", "b"}, {"readme.txt", "b"}});
+    gruntz::test::write_mod(mods, "new", {{"mod.ini", ini + "New\ndescription = Just copied here.\n"}});
+    write_file(join_path(mods, "load_order.txt"), "b\na\n");
+
+    Rig rig("mods-page");
+    const std::vector<Mod>& list = rig.launcher.mods.list();
+    check(list.size() == 3 && list[0].folder == "b" && list[0].enabled && list[1].info.name == "Mod A",
+          "order and ticks of load_order.txt");
+    if (list.size() != 3) return;
+    check(!list[2].enabled && list[2].info.description == "Just copied here.", "a new folder is in the list, off");
+    const std::vector<ModConflict> conflicts = rig.launcher.conflicts();
+    check(conflicts.size() == 1 && conflicts[0].what == "GAME/IMAGEZ/COIN.PID" && conflicts[0].winner == "b" &&
+              conflicts[0].loser == "Mod A",
+          "the readme is no conflict, the picture in two formats is one");
+
+    rig.launcher.mods.move(1, -1);
+    rig.launcher.mods.enable(2, kTicked);
+    rig.launcher.set("load_mods", "0");
+    check(rig.launcher.save(), "save");
+    check(ModSet::load(mods).label() == "Mod A, b, New",
+          "the engine reads the new order: " + ModSet::load(mods).label());
+    gruntz::GameOptions options;
+    read_game_options(join_path(rig.dir, "options.ini"), options);
+    check(!options.load_mods, "and that mods are switched off");
+}
+
+// mods/ belongs to the player: the setup deletes the files it installed by name and the folder only when it is empty.
+GRUNTZ_TEST(launcher_mods_folder_survives_the_setup) {
+    const std::string setup = content(repo_dir() + "/setup/setup.cpp");
+    const size_t from = setup.find("bool uninstall("), to = setup.find("\n}\n", from);
+    check(from != std::string::npos && to != std::string::npos, "uninstall found");
+    const std::string body = setup.substr(from, to - from);
+    for (const char* const wide_delete : {"mods", "SHFileOperation", "FindFirstFile", "\\*", "rd /s"})
+        check(body.find(wide_delete) == std::string::npos, std::string("uninstall has no ") + wide_delete);
 }
 
 GRUNTZ_TEST(launcher_checks_the_game_folder) {

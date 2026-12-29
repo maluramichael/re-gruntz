@@ -4164,9 +4164,8 @@ struct Game::Impl {
     // ---- Aufbau ----
     void build_asset_index(const GameData& data) {
         auto waves = std::make_shared<std::set<std::string>>();
-        for (const RezArchive* a : {&data.rez(), data.voices()}) {
-            if (!a) continue;
-            for (const RezEntry& e : a->entries()) {
+        for (const std::vector<RezEntry>* files : data.file_lists()) {
+            for (const RezEntry& e : *files) {
                 const std::string& p = e.path;
                 if (p.size() > 4 && p.compare(p.size() - 4, 4, ".WAV") == 0) waves->insert(p);
             }
@@ -4820,6 +4819,7 @@ void Game::apply(const GameCommand& c) {
             resign();
             break;
         default:
+            apply_mod_command(c);
             break;
     }
     applying_ = false;

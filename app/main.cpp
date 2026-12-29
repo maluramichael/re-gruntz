@@ -5,7 +5,7 @@
 //              [-cam <x> <y>] [-quit <sekunden>] [-shot <datei.bmp> [-shot-at <sekunden>]]
 //              [-script "<schritte>"] [-grunts | -grunt-gallery] [-music <xmi>] [-sound <wav>]
 //              [-host | -join <adresse[:port]>] [-port 28800] [-name <spieler>]
-//              [-lobby <host[:port]>|none]
+//              [-lobby <host[:port]>|none] [-mods <ordner>|none]
 // Mehrspieler (docs/module-netz.md): -host öffnet gleich die Lobby (-level wählt die Karte, z. B.
 // GAME/MULTI/RUMBLE_IN_THE_ROCKZ), -join tritt einem Spiel bei, -port und -name gelten auch für HOST und JOIN im Menü.
 // Im Hintergrundmodus lauscht der Host nur auf 127.0.0.1. Im Netzspiel gilt -speed nicht.
@@ -57,6 +57,8 @@
 #include "flow/session.h"
 #include "gfx/dissolve.h"
 #include "gfx/surface.h"
+#include "mods/level_mods.h"
+#include "mods/mod_set.h"
 #include "platform/os.h"
 #include "platform/window.h"
 
@@ -65,7 +67,7 @@ namespace gruntz {
 // Schritt je Bild bei Skript und Bildaufnahme (feste Zeitbasis statt Uhr).
 constexpr int kAutomatedStepMs = 20;
 
-int run_session(const Options& opt, const GameData& data) {
+int run_session(const Options& opt, const GameData& data, const mods::ModSet& active_mods) {
     // Skript zuerst lesen: ein Schreibfehler soll vor dem Fenster auffallen.
     std::unique_ptr<ScriptPlayer> script;
     if (!opt.script.empty()) script = std::make_unique<ScriptPlayer>(parse_script(load_script_text(opt.script)));
@@ -97,7 +99,9 @@ int run_session(const Options& opt, const GameData& data) {
     std::unique_ptr<DeviceSink> sink;
     if (!background_mode() && opt.speed == 1)
         sink = std::make_unique<DeviceSink>(window.handle(), data);  // Zeitraffer stumm
+    mods::LevelMods level_mods(active_mods, data.folder());
     Session session(data, opt.width, opt.height, sink.get());
+    if (!active_mods.empty()) session.set_mods(active_mods.label(), &level_mods);
     // The F10 menu never opens in background mode or under the autopilot. A test may ask for it (GRUNTZ_MENU_TEST),
     // and gets the teleporter with it, as such a run reads no options.ini.
     const bool menu_test = background_mode() && std::getenv("GRUNTZ_MENU_TEST");
@@ -330,10 +334,13 @@ int run() {
     const Options opt = parse_options();
     log_open(path_join(program_directory(), "gruntz.log"));
     log_line("gruntz: Spielverzeichnis %s", opt.data_dir.c_str());
-    const GameData data(opt.data_dir);
+    const std::string mods_dir = mods_folder(opt, background_mode());
+    const mods::ModSet active_mods = mods_dir.empty() ? mods::ModSet() : mods::ModSet::load(mods_dir);
+    active_mods.log_summary();
+    const GameData data(opt.data_dir, active_mods.overlay());
     if (opt.preview()) return run_preview(opt, data);
     if (opt.showcase) return run_showcase(opt, data);
-    return run_session(opt, data);
+    return run_session(opt, data, active_mods);
 }
 
 }  // namespace

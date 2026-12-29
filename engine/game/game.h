@@ -64,7 +64,12 @@ struct GameCommand {
         Shred = 'H',
         Cast = 'W',
         Destruct = 'K',
-        Resign = 'Q'  // Battlez: das Team gibt auf (Netzspiel, ein Spieler geht)
+        Resign = 'Q',  // Battlez: das Team gibt auf (Netzspiel, ein Spieler geht)
+        // Changes by a mod (mod_commands.cpp), never accepted from the network
+        SetHealth = 'E',
+        SetTool = 'L',
+        SetToy = 'Y',
+        PutItem = 'I'
     };
     uint32_t time_ms = 0;
     Kind kind = Kind::Select;
@@ -265,6 +270,12 @@ public:
     bool give_tool(int32_t grunt_id, const std::string& tool);
     bool set_health(int32_t grunt_id, int health);  // 0 bis 20, für Tests (Anzeige der Seitenleiste)
     bool give_toy(int32_t grunt_id, const std::string& toy, int spell = 0);  // für Tests und Werkzeuge
+    // Changes a mod makes (docs/modding.md, mod_commands.cpp): like the helpers above, but checked and logged as
+    // commands. Health 1 to 20; tool "" takes it away; item names as in game/items.h, without the warpstone.
+    bool mod_set_health(int32_t grunt_id, int health);
+    bool mod_set_tool(int32_t grunt_id, const std::string& tool);
+    bool mod_set_toy(int32_t grunt_id, const std::string& toy, int spell = 0);
+    bool mod_put_item(TilePos p, const std::string& item);
     // Grunt-Maschine (Dizgruntled TeamController): 12 Plätze, Reihe 0 Werkzeuge, 1 Spielzeuge, 2 Rest; ein Megaphon
     // füllt den nächsten Gegenstand nach 1000 ms ein. give_slot gibt ihn einem ruhenden eigenen Grunt.
     // Alle Befehle seit dem Start (bzw. seit dem wiederhergestellten Zustand) und einen davon ausführen.
@@ -337,6 +348,7 @@ private:
     // Anfang jeder Befehlsfunktion: true = ausführen (und ins Protokoll), false = an die Senke gegeben.
     bool begin_command(GameCommand::Kind kind, int32_t a = 0, int32_t b = 0, int32_t c = 0, int32_t d = 0,
                        bool add = false);
+    void apply_mod_command(const GameCommand& c);
 
     std::unique_ptr<Impl> impl_;
     CommandSink sink_;

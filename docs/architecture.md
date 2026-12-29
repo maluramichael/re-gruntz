@@ -8,6 +8,8 @@ re-gruntz is a new engine for Gruntz (Monolith, 1999). It reads the original gam
 app/ (gruntz.exe)          window loop, command line, audio device sink
 launcher/, setup/          own executables, share setup/game_check and engine/core
         |
+engine/mods                mods: files over the archives, Lua scripts in a level
+        |
 engine/flow                a running session: menu, level, movies, save games, input
         |
 engine/frontend            menus, loading and booty screens (draws into a Surface)
@@ -38,6 +40,17 @@ There is one time source: the app loop counts milliseconds with `re::Timeline` (
 
 Because the game is deterministic, a save game is the level plus the command log (`flow/save_game`); loading replays the commands.
 
+## Mods
+
+[modding.md](modding.md) is the page for people who make mods. In the engine:
+
+1. `mods::ModSet` reads `mods/load_order.txt` and the folders in it. It gives a `GameOverlay`: archive path to file, and number to text. The launcher uses the same class for its list of conflicts.
+2. `GameData` takes the overlay and looks there first, so nothing above it knows about mods. `GameData::without_mods()` is the view for network games.
+3. `flow/level_hook.h` is the only thing a level knows of scripts: `LevelPlay` tells a `LevelHook` what happened after every step. `mods::LevelMods` implements it and passes the events to `mods::ModScripts`, one closed off Lua machine per mod (anvil).
+4. A script changes the game through `Game` commands only (`game/mod_commands.cpp`). They are in the command log, so a saved game replays them without the script. The hook is silent during the replay.
+
+`mods/mod_api.cpp` holds the list of Lua functions. A new one needs a line in `modding.md`, or the tests fail.
+
 ## Multiplayer
 
 The same determinism carries network games (`docs/module-netz.md`). Only commands travel, in turns of 100 ms ordered by the host:
@@ -62,6 +75,7 @@ Three notions of "team" are kept apart: the team of a command, whether a human p
 | Speed mode (`-speed`, `-headless`, autopilot, record/replay) | `app/main.cpp`, `engine/flow` (`autopilot`, `script`, `save_game`) |
 | Menus and screens | `engine/frontend` |
 | In-game settings menu (F10) | `engine/flow/internal_menu.*` on the shared `re::menu` (anvil), see `docs/internes-menue.md` |
+| Mods | `engine/mods`, `engine/assets/overlay.*`, `engine/game/mod_commands.cpp` |
 | Network games | `engine/net` (protocol, lockstep), `engine/flow` (`net_game`, `session_net`) |
 | List of open games | `engine/net` (`lobby_client`, `lan` for the home network, `udp`), `engine/flow` (`online_lobby`, `session_online`), `engine/frontend/join_page.cpp` |
 | Lobby server (list of hosted games) | `lobby_server/` (program, Dockerfile), `engine/net/lobby.*`, `lobby_protocol.*` (registry and protocol, no sockets) |

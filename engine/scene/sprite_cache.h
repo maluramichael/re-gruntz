@@ -6,6 +6,7 @@
 #include <vector>
 
 #include "anim/frame_timing.h"
+#include "core/bytes.h"
 #include "gfx/surface.h"
 
 namespace gruntz {
@@ -59,6 +60,10 @@ public:
 
 private:
     const TeamColorMap* color_map(const std::string& color);
+    // The bytes of a picture file as image() returns it.
+    Sprite decode(ByteView bytes, const std::string& path, const std::string& color);
+    Sprite tinted(ByteView pid, const std::string& tint);
+    Sprite from_mod(ByteView png, const std::string& path) const;
 
     const GameData& data_;
     std::map<std::string, std::unique_ptr<Sprite>> sprites_;  // Schlüssel Pfad#Farbe, nullptr = fehlt

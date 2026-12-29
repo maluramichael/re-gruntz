@@ -45,11 +45,15 @@ std::string find_level_path(const GameData& data, const std::string& level) {
 }
 
 Session::Session(const GameData& data, int width, int height, SoundSink* sink)
-    : data_(data), width_(width), height_(height), sink_(sink), sprites_(data), frontend_(data, sprites_) {
+    : data_(data),
+      original_data_(data.without_mods()),
+      width_(width),
+      height_(height),
+      sink_(sink),
+      sprites_(data),
+      frontend_(data, sprites_) {
     // Eigene Level wie im Original unter <Spielordner>/Custom (neben GRUNTZ.REZ).
-    std::string dir = data_.rez().file_path();
-    const size_t cut = dir.find_last_of("/\\");
-    const std::string game_dir = cut == std::string::npos ? std::string(".") : dir.substr(0, cut);
+    const std::string game_dir = data_.folder();
     frontend_.set_custom_dir(path_join(game_dir, "Custom"));
     menu_.load_font(game_dir);
     std::vector<TeleportLevel> levels = teleport_levels(data_);
@@ -102,9 +106,20 @@ void Session::set_save_file(const std::string& path) {
     frontend_.set_can_load(file_exists(path));
 }
 
+void Session::set_mods(std::string label, LevelHook* hook) {
+    mods_label_ = std::move(label);
+    hook_ = hook;
+}
+
+SaveGame Session::level_state() const {
+    SaveGame s = level_->save_state();
+    s.mods = mods_label_;
+    return s;
+}
+
 bool Session::save_game() {
     if (!level_ || level_->networked() || save_path_.empty()) return false;
-    const bool ok = write_save_game(save_path_, level_->save_state());
+    const bool ok = write_save_game(save_path_, level_state());
     log_line(ok ? "Spielstand gespeichert: %s" : "Spielstand nicht schreibbar: %s", save_path_.c_str());
     if (ok) frontend_.set_can_load(true);
     return ok;
@@ -122,6 +137,10 @@ bool Session::load_game_from(const std::string& path) {
     enter_level(s.level_path, s.easy ? 1 : 0);
     if (!level_) return false;
     level_->restore_from(s);
+    if (s.mods != mods_label_) {
+        log_line("Saved with mods \"%s\", now \"%s\"", s.mods.c_str(), mods_label_.c_str());
+        level_->set_notice("This game was saved with other mods.", 5000);
+    }
     set_paused(false);
     return true;
 }
@@ -226,7 +245,7 @@ void Session::apply_options() {
 }
 
 void Session::record() {
-    if (level_ && !level_->networked() && !record_path_.empty() && !write_save_game(record_path_, level_->save_state()))
+    if (level_ && !level_->networked() && !record_path_.empty() && !write_save_game(record_path_, level_state()))
         log_line("Aufnahme nicht schreibbar: %s", record_path_.c_str());
 }
 
@@ -367,6 +386,7 @@ void Session::enter_level(const std::string& level_path, int easy) {
         level_ = std::make_unique<LevelPlay>(data_, level_path, width_, height_, sink_, side_bar_, &setup, 0,
                                              easy < 0 ? opt.easy_mode : easy != 0);
         level_->set_scroll_speed(frontend_.options().scroll_speed());
+        level_->set_hook(hook_);
         if (bar_left_) level_->set_bar_pos(SideBar::Pos::Left);
         ++levels_started_;
     } catch (const std::exception& ex) {
