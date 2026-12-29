@@ -1,3 +1,10 @@
+> [!WARNING]
+> **Brand new and barely tested.** We are pushing hard to get this playable, so expect bugs, crashes and things that feel wrong.
+>
+> **How far can you play?** Probably all 36 levels. Our autopilot solves every one of them, but nobody has played them all by hand yet.
+>
+> **Testers and helpers wanted.** Do you remember how Gruntz played? Pick a level, play it next to the original and tell us what is off: the timing of tools and hazards, damage, enemies, or the texts and voices in your language. You need your copy of the game, no code. [How to help with testing](https://github.com/maluramichael/re-gruntz/blob/master/docs/testing.md), or come and say hi on [Discord](https://malura.de/go/discord?ref=re-gruntz).
+
 re-gruntz now has a teleporter into every level for testers, and it handles damaged game files safely.
 
 ![The launcher with its new art](https://raw.githubusercontent.com/maluramichael/re-gruntz/v0.9.0/docs/images/launcher.png)
@@ -24,3 +31,5 @@ re-gruntz now has a teleporter into every level for testers, and it handles dama
 - The code now builds on Linux with clang and plays music there. Linux is new, treat it as experimental.
 
 You need your own copy of Gruntz. No game data is included. The setup is not signed, so Windows SmartScreen warns on the first start.
+
+You can find all our games on [games.devnetik.de](https://games.devnetik.de).

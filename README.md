@@ -16,7 +16,7 @@
 Little clay creatures, tools, toys and traps, 32 levels and a battle for the goo.<br>
 Bring your own copy of the game, the engine does the rest.
 
-**[Download](https://github.com/maluramichael/re-gruntz/releases/latest)** · [Manual](docs/manual.md) · [Help test](docs/testing.md) · [Build it](docs/building.md) · [Progress](docs/progress.md)
+**[Download](https://github.com/maluramichael/re-gruntz/releases/latest)** · [Manual](docs/manual.md) · [Help test](docs/testing.md) · [Build it](docs/building.md) · [Progress](docs/progress.md) · [All our games](https://games.devnetik.de)
 
 </div>
 
@@ -25,11 +25,7 @@ Bring your own copy of the game, the engine does the rest.
 >
 > **How far can you play?** Probably all 36 levels. Our autopilot solves every one of them, but nobody has played them all by hand yet.
 >
-> **We need testers and helpers.** [Play a bit and tell us what breaks](docs/testing.md), or come and say hi on [Discord](https://malura.de/go/discord?ref=re-gruntz).
-
-## Testers wanted
-
-Do you remember how Gruntz played? Pick a level, play it next to the original and tell us what is off: the timing of tools and hazards, damage, enemies, or the texts and voices in your language. You need your copy of the game, no code. [How to help with testing](docs/testing.md)
+> **Testers and helpers wanted.** Do you remember how Gruntz played? Pick a level, play it next to the original and tell us what is off: the timing of tools and hazards, damage, enemies, or the texts and voices in your language. You need your copy of the game, no code. [How to help with testing](docs/testing.md), or come and say hi on [Discord](https://malura.de/go/discord?ref=re-gruntz).
 
 ## What you get
 
@@ -43,20 +39,30 @@ Do you remember how Gruntz played? Pick a level, play it next to the original an
 ## Status
 
 <!-- status:start -->
-**Features: 158 of 158 (100 %).** Data 3/3, Display 7/7, Interface 13/13, Menu 13/13, Rules 19/19, Objects 17/17, Tools 21/21, Toys 10/10, Powerups 7/7, Curses 4/4, Items 6/6, Combat 4/4, AI 16/16, Flow 8/8, Sound 5/5, Multiplayer 3/3, Extras 2/2. As of 2026-12-11 15:42, details in [docs/progress.md](docs/progress.md).
+**158 of 158 known features tested.** As of 11 Dec 2026, details in [docs/progress.md](docs/progress.md).
 
-**Same as the original (start screen and sound at level start): 36 of 36 levels.** See [docs/original-vergleich.md](docs/original-vergleich.md).
-
-**Same as the original (first walk order, tile reached and travel time): 35 of 36 levels.** See [docs/original-vergleich.md](docs/original-vergleich.md).
-
-**Autopilot solves 36 of 36 levels with real player commands (automated run, not played by hand).** See [docs/durchspielen.md](docs/durchspielen.md).
-
-![Progress](docs/progress.svg)
+<p align="center">
+<picture>
+<source media="(prefers-color-scheme: dark)" srcset="docs/progress-dark.svg">
+<img src="docs/progress.svg" alt="158 of 158 known features tested" width="100%">
+</picture>
+</p>
 <!-- status:end -->
 
-These numbers count features with a passing test, not how close the game feels to the original.
+Take these numbers with a grain of salt. "Known" is our own list of what the game can do, and we have surely missed things. "Tested" means an automated test passes, not that it feels like the original. Found something that is not on the list? Tell us.
 
-Not tried: a real Windows XP machine for every release. The setup only knows game versions 1.00 (CD) and 1.01 (patch). There is no macOS download yet.
+Still missing: a test on a real Windows XP machine for every release. The setup only knows game versions 1.00 (CD) and 1.01 (patch). There is no macOS download yet.
+
+## Your ideas wanted
+
+This is our own engine, so we can build whatever we want. Tell us what you would love to see, on [Discord](https://malura.de/go/discord?ref=re-gruntz) or as an [issue](https://github.com/maluramichael/re-gruntz/issues/new/choose). No idea is too weird.
+
+The goal: as close to the original as we can get, with cool extras you can switch on if you like, and everything open to extend. What we are aiming for:
+
+- **Mods**: change and extend the game without touching the engine.
+- **Modern systems**: today's screens, controls and hardware.
+- **Quality of life**: the small things you always missed back then.
+- **Runs everywhere**: from Windows XP up to current Windows, plus Linux and macOS.
 
 ## Screenshots
 
@@ -121,19 +127,9 @@ AI tools are welcome, for code, texts and research. The same rules hold as witho
 </tr>
 </table>
 
-## More reverse engineering projects
+## More games
 
-| Project | Game | What it is |
-|---|---|---|
-| [re-evermore](https://github.com/maluramichael/re-evermore) | Secret of Evermore (SNES, 1995) | A new C++ engine that converts your own ROM once and then runs on its own data. |
-| [secret-of-evermore-re](https://github.com/maluramichael/secret-of-evermore-re) | Secret of Evermore (SNES, 1995) | Reverse-engineering notes, labels and ROM extraction tools. |
-| [re-sacredgold](https://github.com/maluramichael/re-sacredgold) | Sacred Gold (2004) | A from-scratch C++ engine that reads the original game data. |
-| [re-silver](https://github.com/maluramichael/re-silver) | Silver (1999) | A from-scratch C++ engine that reads the original game data. |
-| [re-nfsu](https://github.com/maluramichael/re-nfsu) | Need for Speed Underground (2003) | A from-scratch C++ engine that reads the original game data. |
-| [re-stta](https://github.com/maluramichael/re-stta) | Starship Troopers: Terran Ascendancy (2000) | The game rebuilt function by function into a native executable. |
-| [stta-community-patch](https://github.com/maluramichael/stta-community-patch) | Starship Troopers: Terran Ascendancy (2000) | Unofficial patch that restores missing menu texts and fixes the mouse and the startup crash. |
-| [azeroth-survivors-re](https://github.com/maluramichael/azeroth-survivors-re) | World of Warcraft 1.12.1 | A survivors roguelite running on a from-scratch WoW 1.12.1 client engine (Rust + Bevy). |
-| [dll-proxy-generator](https://github.com/maluramichael/dll-proxy-generator) | Any Windows game | A tool that creates a proxy DLL sitting between a game and the original DLL. |
+Gruntz is one of the classics we are rebuilding. You can find all of them on [games.devnetik.de](https://games.devnetik.de).
 
 ## Legal
 
