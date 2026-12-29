@@ -103,11 +103,12 @@ uint16_t UdpSocket::port() const {
     return ntohs(addr.sin_port);
 }
 
-std::unique_ptr<UdpSocket> udp_open(uint16_t port, bool loopback_only, std::string& error) {
+std::unique_ptr<UdpSocket> udp_open(uint16_t port, Reach reach, std::string& error) {
     const SOCKET s = new_socket(error);
     if (s == INVALID_SOCKET) return nullptr;
     auto socket = std::make_unique<UdpSocket>(uintptr_t(s));
-    const sockaddr_in addr = socket_address(loopback_only || background_mode() ? INADDR_LOOPBACK : INADDR_ANY, port);
+    const sockaddr_in addr =
+        socket_address(reach == Reach::ThisComputer || background_mode() ? INADDR_LOOPBACK : INADDR_ANY, port);
     const int on = 1;
     if (bind(s, reinterpret_cast<const sockaddr*>(&addr), sizeof(addr)) != 0 ||
         setsockopt(s, SOL_SOCKET, SO_BROADCAST, reinterpret_cast<const char*>(&on), sizeof(on)) != 0) {

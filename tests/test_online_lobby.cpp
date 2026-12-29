@@ -171,7 +171,7 @@ private:
 // A UDP port of 127.0.0.1 that is free again, so tests never meet a real game or each other.
 uint16_t free_port() {
     std::string error;
-    const std::unique_ptr<UdpSocket> socket = udp_open(0, kLoopbackOnly, error);
+    const std::unique_ptr<UdpSocket> socket = udp_open(0, Reach::ThisComputer, error);
     return socket ? socket->port() : uint16_t(0);
 }
 

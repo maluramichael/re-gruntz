@@ -46,9 +46,12 @@ private:
     uintptr_t socket_;
 };
 
-// Bound to the port (0: any free one), may send to everyone. loopback_only: 127.0.0.1, always so in background mode.
+// Who reaches a socket. In background mode only this computer does, whatever the caller says.
+enum class Reach { Network, ThisComputer };
+
+// Bound to the port (0: any free one), may send to everyone.
 // nullptr with a message in error if it does not work.
-std::unique_ptr<UdpSocket> udp_open(uint16_t port, bool loopback_only, std::string& error);
+std::unique_ptr<UdpSocket> udp_open(uint16_t port, Reach reach, std::string& error);
 
 // Where a question to the home network goes: everyone, and the /24 of each own address, because a computer with
 // several adapters sends to everyone over one of them only.

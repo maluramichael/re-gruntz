@@ -25,7 +25,7 @@ uint32_t random_number() {
 }  // namespace
 
 std::unique_ptr<LanHost> LanHost::open(uint16_t port, std::string& error) {
-    std::unique_ptr<UdpSocket> socket = udp_open(port, false, error);
+    std::unique_ptr<UdpSocket> socket = udp_open(port, Reach::Network, error);
     if (!socket) return nullptr;
     return std::unique_ptr<LanHost>(new LanHost(std::move(socket)));
 }
@@ -58,7 +58,7 @@ void LanHost::update(const SessionInfo& game, uint32_t lobby_id) {
 }
 
 std::unique_ptr<LanSearch> LanSearch::open(uint16_t port, std::string& error) {
-    std::unique_ptr<UdpSocket> socket = udp_open(0, false, error);
+    std::unique_ptr<UdpSocket> socket = udp_open(0, Reach::Network, error);
     if (!socket) return nullptr;
     std::vector<NetAddress> everyone;
     if (background_mode())

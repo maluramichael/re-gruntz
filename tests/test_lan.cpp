@@ -21,7 +21,7 @@ constexpr uint32_t kThisVersion = pack_game_version(28800, kProtocolVersion);
 
 std::unique_ptr<UdpSocket> local_socket() {
     std::string error;
-    std::unique_ptr<UdpSocket> socket = udp_open(0, true, error);
+    std::unique_ptr<UdpSocket> socket = udp_open(0, Reach::ThisComputer, error);
     check(socket != nullptr, error);
     return socket;
 }
