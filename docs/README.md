@@ -34,6 +34,7 @@ Eine Zeile je Datei: was steht drin.
 
 ## Stand und Belege
 
+- [performance.md](performance.md): frame time at 3840x2160, drawing and showing, measured.
 - [progress.md](progress.md): Fortschritt je Bereich (erzeugt von `tools/progress.py`, englisch).
 - [original-vergleich.md](original-vergleich.md): Messung gegen das laufende Original.
 - [durchspielen.md](durchspielen.md): Autopilot, Routen, Stand je Level, offene Befunde, `-showcase`.
