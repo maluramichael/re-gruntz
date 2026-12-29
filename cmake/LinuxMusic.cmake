@@ -19,6 +19,13 @@ FetchContent_Declare(timgm6mb
   URL_HASH SHA256=af8f3a00e416dfb262bcaa904a1c84df04a51b72bbc1313aed012bc754bdf99b)
 FetchContent_MakeAvailable(timgm6mb)
 
-# The game and its tests look for the sounds next to themselves (engine/audio/sf2_synth_linux.cpp).
-file(COPY ${timgm6mb_SOURCE_DIR}/TimGM6mb.sf2 DESTINATION ${PROJECT_BINARY_DIR}/app)
-file(COPY ${timgm6mb_SOURCE_DIR}/TimGM6mb.sf2 DESTINATION ${PROJECT_BINARY_DIR}/tests)
+# The game and its tests look for the sounds next to themselves (engine/audio/sf2_synth_linux.cpp). tools/check.sh puts
+# all programs into one folder of its own.
+if(CMAKE_RUNTIME_OUTPUT_DIRECTORY)
+  set(program_folders ${CMAKE_RUNTIME_OUTPUT_DIRECTORY})
+else()
+  set(program_folders ${PROJECT_BINARY_DIR}/app ${PROJECT_BINARY_DIR}/tests)
+endif()
+foreach(folder IN LISTS program_folders)
+  file(COPY ${timgm6mb_SOURCE_DIR}/TimGM6mb.sf2 DESTINATION ${folder})
+endforeach()
