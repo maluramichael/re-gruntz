@@ -7,6 +7,8 @@
 
 namespace gruntz {
 
+class GameData;
+
 struct WwdRect {
     int32_t left = 0, top = 0, right = 0, bottom = 0;
 };
@@ -76,6 +78,10 @@ struct WwdTileDescription {
 //   Ebenenkopf 160 Byte (Name ab 0x10, Kachelmaße ab 0x50, Offsets für Kacheln, Bildersätze, Objekte ab 0x84).
 struct WwdLevel {
     static constexpr uint32_t kHeaderSize = 1524;
+    // A number of an object. The largest in the original levels is 1,200,000 (a time). Larger ones come from broken
+    // files and are cut off, so that the game can calculate with them.
+    static constexpr int32_t kMaxNumber = 1 << 24;
+    static constexpr int32_t kMaxTileNumber = 99999;  // 464 is the largest in the original levels
     enum Flags : uint32_t { kUseZ = 1, kCompressed = 2 };
 
     uint32_t flags = 0;
@@ -90,11 +96,15 @@ struct WwdLevel {
 
     // Die Hauptebene (Flag kMainPlane, sonst die letzte).
     const WwdPlane& main_plane() const;
+    WwdPlane& main_plane() { return const_cast<WwdPlane&>(static_cast<const WwdLevel&>(*this).main_plane()); }
 
     // Bildverweis eines Objekts ("LEVEL_TREE1", "GAME_CHECKPOINTFLAG") auf den Archivpfad des Bildersatzes
     // abbilden: Präfix durch den passenden Bildersatz ersetzen, '_' als Verzeichnistrenner
     // ("AREA1/IMAGEZ/TREE1"). Leer, wenn kein Präfix passt.
     std::string resolve_image_set(const std::string& ref) const;
 };
+
+// The level at an archive path, or a file on the disk that is not in the archive (custom levels).
+WwdLevel load_level(const GameData& data, const std::string& path);
 
 }  // namespace gruntz

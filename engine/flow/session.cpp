@@ -13,6 +13,7 @@
 #include "flow/keys.h"
 #include "flow/net_game.h"
 #include "flow/save_game.h"
+#include "flow/typed_text.h"
 #include "gfx/surface.h"
 #include "scene/sprite_cache.h"
 
@@ -47,9 +48,7 @@ std::string find_level_path(const GameData& data, const std::string& level) {
 Session::Session(const GameData& data, int width, int height, SoundSink* sink)
     : data_(data), width_(width), height_(height), sink_(sink), sprites_(data), frontend_(data, sprites_) {
     // Eigene Level wie im Original unter <Spielordner>/Custom (neben GRUNTZ.REZ).
-    std::string dir = data_.rez().file_path();
-    const size_t cut = dir.find_last_of("/\\");
-    const std::string game_dir = cut == std::string::npos ? std::string(".") : dir.substr(0, cut);
+    const std::string game_dir = data_.folder();
     frontend_.set_custom_dir(path_join(game_dir, "Custom"));
     menu_.load_font(game_dir);
     std::vector<TeleportLevel> levels = teleport_levels(data_);
@@ -148,26 +147,9 @@ FrontendResult Session::step_frontend(int ms, const SessionInput& in) {
         fi.up |= k == key::Up;
         fi.down |= k == key::Down;
         fi.enter |= k == key::Enter;
-        // Tasten zu Zeichen für die Felder im Mehrspieler (Windows-Tastencodes).
-        if (k == key::Back)
-            fi.backspace = true;
-        else if (k >= '0' && k <= '9')
-            fi.typed += char(k);
-        else if (k >= 'A' && k <= 'Z')
-            fi.typed += char(in.pointer.shift ? k : k - 'A' + 'a');
-        else if (k >= key::Num0 && k <= key::Num9)
-            fi.typed += char('0' + (k - key::Num0));
-        else if (k == 0xBE)  // VK_OEM_PERIOD, mit Umschalt ':' (deutsche Tastatur)
-            fi.typed += in.pointer.shift ? ':' : '.';
-        else if (k == 0xBA && in.pointer.shift)  // VK_OEM_1, US-Tastatur ':'
-            fi.typed += ':';
-        else if (k == key::NumDecimal)
-            fi.typed += '.';
-        else if (k == key::Minus || k == 0x6D)  // 0x6D VK_SUBTRACT
-            fi.typed += '-';
-        else if (k == key::Space)
-            fi.typed += ' ';
+        fi.backspace |= k == key::Back;
     }
+    fi.typed = typed_text(in.keys, in.pointer.shift);
     const FrontendResult r = frontend_.update(ms, fi);
     for (const std::string& s : frontend_.take_sounds())
         if (sink_) sink_->play(s, 1.0f, 0.0f, false);

@@ -14,4 +14,5 @@ constexpr int F1 = 0x70, F2 = 0x71, F3 = 0x72, F5 = 0x74, F8 = 0x77, F9 = 0x78;
 // platform/window.h take_keys). Die Zahlen sind die der US-Belegung: VK_OEM_4, VK_OEM_6, VK_OEM_MINUS, VK_OEM_PLUS.
 constexpr int BracketLeft = 0xDB, BracketRight = 0xDD, Minus = 0xBD, Plus = 0xBB;
 constexpr int NumAdd = 0x6B, NumSubtract = 0x6D;
+constexpr int Semicolon = 0xBA, Period = 0xBE;  // VK_OEM_1, VK_OEM_PERIOD
 }  // namespace gruntz::key
