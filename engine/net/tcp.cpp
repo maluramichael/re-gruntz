@@ -1,98 +1,14 @@
-// winsock2.h vor allem anderen, sonst zöge windows.h das alte winsock.h herein. Nur Funktionen, die XP hat: kein
-// WSAPoll, kein inet_pton. Unter macOS BSD-Sockets, mit denselben Namen über die kleine Schicht unten.
-#ifdef _WIN32
-#include <winsock2.h>
-#include <ws2tcpip.h>
-#else
-#include <arpa/inet.h>
-#include <fcntl.h>
-#include <netdb.h>
-#include <netinet/in.h>
-#include <netinet/tcp.h>
-#include <sys/select.h>
-#include <sys/socket.h>
-#include <unistd.h>
-
-#include <cerrno>
-#endif
-
 #include "net/tcp.h"
 
 #include <algorithm>
+
+#include "net/sockets.h"
 
 namespace gruntz::net {
 
 namespace {
 
-#ifdef _WIN32
-using SocketLen = int;
-int nfds_of(SOCKET) {
-    return 0;  // Winsock ignoriert das Argument
-}
-bool would_block() {
-    return WSAGetLastError() == WSAEWOULDBLOCK;
-}
-bool connect_pending() {
-    return WSAGetLastError() == WSAEWOULDBLOCK;
-}
-#else
-using SOCKET = int;
-using SocketLen = socklen_t;
-constexpr SOCKET INVALID_SOCKET = -1;
-constexpr int SOCKET_ERROR = -1;
-constexpr int SD_SEND = SHUT_WR;
-int closesocket(SOCKET s) {
-    return close(s);
-}
-int nfds_of(SOCKET s) {
-    return s + 1;
-}
-bool would_block() {
-    return errno == EWOULDBLOCK || errno == EAGAIN;
-}
-bool connect_pending() {
-    return errno == EINPROGRESS;
-}
-#endif
-
 constexpr size_t kMaxPending = 256 * 1024;  // so viel darf auf Senden oder Auswerten warten, dann ist Schluss
-
-#ifdef _WIN32
-// WSAStartup zählt selbst mit: jedes Objekt hält Winsock für seine Lebenszeit offen.
-bool wsa_start() {
-    WSADATA data;
-    return WSAStartup(MAKEWORD(2, 2), &data) == 0;
-}
-
-bool set_nonblocking(SOCKET s) {
-    u_long on = 1;
-    return ioctlsocket(s, FIONBIO, &on) == 0;
-}
-
-std::string socket_error(const char* what) {
-    return std::string(what) + " (Winsock " + std::to_string(WSAGetLastError()) + ")";
-}
-#else
-bool wsa_start() {
-    return true;
-}
-void WSACleanup() {}
-
-bool set_nonblocking(SOCKET s) {
-    const int flags = fcntl(s, F_GETFL, 0);
-    if (flags < 0 || fcntl(s, F_SETFL, flags | O_NONBLOCK) != 0) return false;
-    // Kein SIGPIPE, wenn das Gegenüber weg ist: send meldet dann nur einen Fehler.
-#ifdef __APPLE__
-    const int on = 1;
-    setsockopt(s, SOL_SOCKET, SO_NOSIGPIPE, &on, sizeof(on));
-#endif
-    return true;
-}
-
-std::string socket_error(const char* what) {
-    return std::string(what) + " (errno " + std::to_string(errno) + ")";
-}
-#endif
 
 void set_nodelay(SOCKET s) {
     // Züge sind klein und eilig: nicht auf volle Pakete warten.

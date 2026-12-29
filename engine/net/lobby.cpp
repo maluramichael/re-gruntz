@@ -2,15 +2,6 @@
 
 namespace gruntz::net {
 
-std::string ip_string(uint32_t ip) {
-    return std::to_string(ip >> 24) + "." + std::to_string((ip >> 16) & 255) + "." + std::to_string((ip >> 8) & 255) +
-           "." + std::to_string(ip & 255);
-}
-
-std::string address_string(const NetAddress& addr) {
-    return ip_string(addr.ip) + ":" + std::to_string(addr.port);
-}
-
 namespace {
 
 // Kürzt auf kMaxSessionNameBytes und wirft Steuerzeichen und Bytes ab 0x80 weg (die Liste wird ohne weitere Prüfung
