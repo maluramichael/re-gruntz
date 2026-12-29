@@ -10,6 +10,8 @@
 [![Join the Discord](https://malura.de/assets/badge/discord.svg)](https://malura.de/go/discord?ref=re-gruntz)
 <!-- links:end -->
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
+[![Listed on Decomp Buddy](https://decompbuddy.com/badge.svg)](https://decompbuddy.com/games/gruntz-re-gruntz-pc-windows)
+[![Listed on PlayPorted](https://playported.com/badge.svg)](https://playported.com/ports/3489-gruntz/)
 
 **An open-source engine for Gruntz (1999), written from scratch in C++.**
 
