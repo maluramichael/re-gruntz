@@ -530,7 +530,23 @@ void Frontend::show_multiplayer(const std::string& message) {
     enter_page(Page::Multiplayer);
 }
 
+void Frontend::show_join(const std::string& message) {
+    net_message_ = message;
+    input_armed_ = false;
+    focus_ = "ADDRESS";
+    enter_page(Page::NetJoin);
+}
+
+std::vector<std::string> Frontend::net_status_lines() const {
+    const std::string& status = page_ == Page::NetLobby                          ? lobby_.info
+                                : page_ == Page::NetJoin && net_message_.empty() ? net_games_.info
+                                                                                 : net_message_;
+    if (!font_small_ || status.empty()) return {};
+    return wrap_text(*font_small_, status, kTextWidth);
+}
+
 void Frontend::type_text(const std::string& typed, bool backspace) {
+    net_message_.clear();
     const bool address = focus_ == "ADDRESS";
     std::string& field = address ? net_address_ : net_name_;
     const size_t max = address ? 64 : 16;
@@ -879,6 +895,7 @@ FrontendResult Frontend::click(const Button& b) {
         case Page::NetJoin:
             if (id == "NAME" || id == "ADDRESS") {
                 focus_ = id;
+                net_message_.clear();
                 layout_page();
             } else if (page_ == Page::NetJoin) {
                 click_join(id, r);
@@ -1217,13 +1234,16 @@ void Frontend::draw_menu(Surface& s, int ox, int oy) {
     }
 
     // Mehrspieler: Statuszeile unten (warum eine Verbindung endete, was die Lobby meldet).
-    const std::string& status = page_ == Page::NetLobby  ? lobby_.info
-                                : page_ == Page::NetJoin ? net_games_.info
-                                                         : net_message_;
     const bool net_page =
         page_ == Page::Multiplayer || page_ == Page::NetHost || page_ == Page::NetJoin || page_ == Page::NetLobby;
-    if (net_page && font_small_ && !status.empty())
-        font_small_->draw_centered(s, ox + kScreenW / 2, oy + kScreenH - 34, status, rgb(255, 216, 0), 2);
+    if (net_page && font_small_) {
+        const std::vector<std::string> lines = net_status_lines();
+        int y = oy + kScreenH - 34 - (int(lines.size()) - 1) * kStatusLine;
+        for (const std::string& line : lines) {
+            font_small_->draw_centered(s, ox + kScreenW / 2, y, line, rgb(255, 216, 0), 2);
+            y += kStatusLine;
+        }
+    }
     if (page_ == Page::NetLobby && font_small_)
         font_small_->draw_centered(s, ox + kScreenW / 2, oy + kScreenH - 56, lobby_.note, rgb(255, 216, 0), 2);
 

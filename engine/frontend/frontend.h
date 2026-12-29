@@ -171,6 +171,8 @@ public:
     const NetGamesView& net_games() const { return net_games_; }
     // Zurück auf die Mehrspieler-Seite, mit Meldung darunter (z. B. warum die Verbindung weg ist).
     void show_multiplayer(const std::string& message);
+    // The JOIN page with its list, the message instead of the line about the list until the player does something.
+    void show_join(const std::string& message);
     const std::string& net_message() const { return net_message_; }
     // Karten aus GAME/MULTI, Reihenfolge wie bei Battlez.
     const std::vector<std::string>& net_maps();
@@ -267,6 +269,9 @@ private:
     void add_text_button(const std::string& id, const std::string& text, bool enabled);
     void layout_options();
     void layout_join();
+    // The line at the bottom of a network page, wrapped.
+    std::vector<std::string> net_status_lines() const;
+    static constexpr int kStatusLine = 22;
     void add_list_button(const std::string& id, const std::string& text, bool enabled, int y);
     int button_index(const std::string& id) const;  // -1: not on this page
     void click_join(const std::string& id, FrontendResult& r);
@@ -353,6 +358,7 @@ private:
     std::string focus_;  // Feld, in das getippt wird: "NAME" oder "ADDRESS"
     NetLobbyView lobby_;
     NetGamesView net_games_;
+    size_t net_games_shown_ = 0;  // rows with a game on the JOIN page
     size_t net_games_first_ = 0;  // first game shown, MORE goes on
     std::string battle_pending_;  // gewählte Karte auf der Seite Battlez Setup
     int battle_pending_area_ = 1;

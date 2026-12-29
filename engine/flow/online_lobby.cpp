@@ -68,7 +68,7 @@ void OnlineLobby::update_lan(int ms) {
     }
     if (lan_host_) lan_host_->update(*game_, client_ ? client_->listed_id() : 0);
     if (browsing_ && !lan_search_) lan_search_ = net::LanSearch::open(lan_port_, error);
-    if (lan_search_) lan_search_->update(ms);
+    if (lan_search_) lan_search_->update(ms, client_ ? client_->games() : std::vector<net::ListingEntry>());
 }
 
 void OnlineLobby::merge() {
@@ -77,12 +77,9 @@ void OnlineLobby::merge() {
         for (const net::LanSearch::Game& g : lan_search_->games()) games_.push_back(g.entry);
     if (!client_) return;
     for (const net::ListingEntry& e : client_->games()) {
-        // Number, name and version: another lobby server may give the same number to another game.
         const bool here =
-            lan_search_ &&
-            std::any_of(lan_search_->games().begin(), lan_search_->games().end(), [&e](const net::LanSearch::Game& g) {
-                return g.lobby_id == e.id && g.entry.name == e.name && g.entry.game_version == e.game_version;
-            });
+            lan_search_ && std::any_of(lan_search_->games().begin(), lan_search_->games().end(),
+                                       [&e](const net::LanSearch::Game& g) { return net::same_game(g, e); });
         if (!here) games_.push_back(e);
     }
 }

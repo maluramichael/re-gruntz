@@ -5,6 +5,7 @@
 #include <memory>
 #include <string>
 
+#include "net/address.h"
 #include "net/link.h"
 
 namespace gruntz::net {
@@ -29,8 +30,17 @@ private:
     uint16_t port_;
 };
 
+struct ConnectError {
+    std::string text;  // for the log, without the address
+    bool local_network_blocked = false;
+};
+
+// macOS keeps programs without the permission "Local Network" out of the home network. A connection then fails at once
+// with "no route to host"; a computer that is off gives "host is down" (measured on macOS 26.6, docs/macos.md).
+bool blocks_local_network(const NetAddress& to, int code);
+
 // Verbindung zu host (IPv4-Adresse oder Name) beginnen. Sie steht erst später; bis dahin sammelt send.
 // Die Namensauflösung blockiert kurz. nullptr mit Meldung in error, wenn schon der Anfang scheitert.
-std::unique_ptr<Link> tcp_connect(const std::string& host, uint16_t port, std::string& error);
+std::unique_ptr<Link> tcp_connect(const std::string& host, uint16_t port, ConnectError& error);
 
 }  // namespace gruntz::net

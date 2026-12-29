@@ -97,12 +97,13 @@ bool Session::join_game(const std::string& address) {
         port = std::atoi(host.c_str() + colon + 1);
         host.resize(colon);
     }
-    std::string error = "ungültige Adresse";
+    net::ConnectError error;
+    error.text = "ungültige Adresse";
     std::unique_ptr<net::Link> link;
     if (!host.empty() && port > 0 && port < 65536) link = net::tcp_connect(host, uint16_t(port), error);
     if (!link) {
-        log_line("Netz: Beitritt nicht möglich: %s", error.c_str());
-        frontend_.show_multiplayer("Cannot connect to that address.");
+        log_line("Netz: Beitritt nicht möglich: %s", error.text.c_str());
+        frontend_.show_join(connect_error_text(error, "Cannot connect to that address."));
         return false;
     }
     log_line("Netz: verbinde");  // no address of a player in the log
@@ -281,8 +282,7 @@ void Session::enter_net_level() {
 std::string Session::close_text() const {
     const net::Reason reason = match_->reason();
     // The host is in the list but its port is closed: the lobby server cannot see that.
-    const bool never_answered = match_->lobby().seats[0].name.empty() &&
-                                (reason == net::Reason::ConnectFailed || reason == net::Reason::Timeout);
+    const bool never_answered = joining() && (reason == net::Reason::ConnectFailed || reason == net::Reason::Timeout);
     if (listed_port_ != 0 && never_answered)
         return "No answer. The host has to forward TCP port " + std::to_string(listed_port_) + ".";
     return reason_text(reason);
@@ -306,6 +306,7 @@ void Session::update_net(int ms) {
         if (level_ && level_->state() != GameState::Running) return;
         const std::string text = close_text();
         log_line("Netz: beendet (%s, Zug %u)", text.c_str(), match_->desync_turn());
+        const bool stay_on_join = joining();
         close_match();
         if (level_) {
             level_.reset();
@@ -313,7 +314,10 @@ void Session::update_net(int ms) {
             music_.clear();
             input_armed_ = false;
         }
-        frontend_.show_multiplayer(text);
+        if (stay_on_join)
+            frontend_.show_join(text);
+        else
+            frontend_.show_multiplayer(text);
         return;
     }
     if (!level_) {

@@ -26,6 +26,9 @@ using SocketLen = int;
 inline int nfds_of(SOCKET) {
     return 0;  // Winsock ignoriert das Argument
 }
+inline int last_socket_error() {
+    return WSAGetLastError();
+}
 inline bool would_block() {
     return WSAGetLastError() == WSAEWOULDBLOCK;
 }
@@ -46,6 +49,9 @@ inline void WSACleanup() {}
 // NOLINTEND(readability-identifier-naming)
 inline int nfds_of(SOCKET s) {
     return s + 1;
+}
+inline int last_socket_error() {
+    return errno;
 }
 inline bool would_block() {
     return errno == EWOULDBLOCK || errno == EAGAIN;

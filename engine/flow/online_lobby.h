@@ -1,6 +1,6 @@
 #pragma once
 // The list of open games as the menu uses it (docs/module-netz.md): from the lobby server the player has set and from
-// the home network. Asks only while the list is on screen or an own game is open, never before.
+// the home network. Asks only while browse is on or an own game is open, never before.
 #include <cstdint>
 #include <memory>
 #include <optional>
@@ -31,6 +31,7 @@ public:
     void set_lan(uint16_t port);
     bool lan() const { return lan_port_ != 0; }
 
+    // The player looks at the list, or tries a game of it: if that fails, the list is still fresh.
     void browse(bool on) { browsing_ = on; }
     // Games of the home network (ids from net::kFirstLanId on), then those of the server that are not among them.
     const std::vector<net::ListingEntry>& games() const { return games_; }

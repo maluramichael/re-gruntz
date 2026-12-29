@@ -415,6 +415,23 @@ GRUNTZ_TEST_DATA(flow_online_lobby_closed_port) {
     check(o.guest.frontend().net_message() ==
               "No answer. The host has to forward TCP port " + std::to_string(closed) + ".",
           "message: " + o.guest.frontend().net_message());
+    const auto on_join_page = [&o] { return o.guest.frontend().page() == Frontend::Page::NetJoin; };
+    check(on_join_page(), "stays on the JOIN page");
+    check(o.until([&] {
+        stranger.update(20);
+        return o.list().games.size() == 1;
+    }),
+          "with the list");
+    shot(o.guest, "online-join-failed.bmp");
+    check(click(o.guest, "ADDRESS") && o.guest.frontend().net_message().empty() && on_join_page(),
+          "the message goes away with the next click");
+    check(!o.guest.join_game("127.0.0.1:0") && on_join_page() &&
+              o.guest.frontend().net_message() == "Cannot connect to that address.",
+          "a bad address stays on the page too");
+    o.guest.frontend().show_join(
+        "macOS blocks the local network for this game. Allow it in System Settings, Privacy & Security, "
+        "Local Network, then start the game again.");
+    shot(o.guest, "online-join-blocked.bmp");
 }
 
 // More games than rows: MORE turns the page, and the highlighted entry stays the same when the list changes.

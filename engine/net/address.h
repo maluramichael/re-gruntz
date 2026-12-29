@@ -26,4 +26,10 @@ inline std::string address_string(const NetAddress& addr) {
     return ip_string(addr.ip) + ":" + std::to_string(addr.port);
 }
 
+// Private and link-local addresses, the ones behind a home router.
+constexpr bool is_home_address(uint32_t ip) {
+    return ip >> 24 == 10 || ip >> 20 == (172u << 4 | 1) || ip >> 16 == (192u << 8 | 168) ||
+           ip >> 16 == (169u << 8 | 254);
+}
+
 }  // namespace gruntz::net

@@ -1,5 +1,6 @@
 // The search in the home network on 127.0.0.1: a host is found and forgotten, and neither side minds broken or foreign
 // packets. The flows through the menu are in test_online_lobby.cpp.
+#include <cerrno>
 #include <memory>
 #include <optional>
 #include <string>
@@ -9,6 +10,7 @@
 #include "net/lan.h"
 #include "net/lobby_client.h"
 #include "net/protocol.h"
+#include "net/tcp.h"
 #include "os_compat.h"
 
 using namespace gruntz::net;
@@ -18,6 +20,7 @@ namespace {
 
 constexpr uint32_t kThisComputer = 0x7f000001u;
 constexpr uint32_t kThisVersion = pack_game_version(28800, kProtocolVersion);
+const std::vector<ListingEntry> kNoServer;
 
 std::unique_ptr<UdpSocket> local_socket() {
     std::string error;
@@ -70,7 +73,7 @@ GRUNTZ_TEST(lan_search_finds_and_forgets_a_host) {
 
     const SessionInfo game = game_of_ann();
     const auto round = [&](uint32_t lobby_id) {
-        search->update(20);
+        search->update(20, kNoServer);
         if (host) host->update(game, lobby_id);
     };
     check(until([&] {
@@ -95,11 +98,102 @@ GRUNTZ_TEST(lan_search_finds_and_forgets_a_host) {
     check(search->games().size() == 1 && search->games()[0].entry.id == kFirstLanId, "one host, one stable entry");
 
     host.reset();
-    check(until([&] {
-              round(0);
-              return search->games().empty();
-          }),
-          "gone after the host left");
+    check(until(
+              [&] {
+                  search->update(1, kNoServer);
+                  return search->games().empty();
+              },
+              1000),
+          "gone at once: the host says that it closes");
+}
+
+namespace {
+
+// A search that has found one game, of a host the test answers for.
+struct SilentHost {
+    std::unique_ptr<UdpSocket> socket = local_socket();
+    std::unique_ptr<LanSearch> search;
+    bool found = false;
+
+    explicit SilentHost(uint32_t lobby_id) {
+        std::string error;
+        if (socket) search = LanSearch::open(socket->port(), error);
+        if (!search) {
+            check(false, error);
+            return;
+        }
+        until([&] {
+            search->update(20, kNoServer);
+            if (const std::optional<Datagram> question = socket->receive()) {
+                ByteReader reader(question->data.data(), question->data.size());
+                LobbyHeader header;
+                ListingMsg answer = answer_of("Ann, MAP ONE", kThisVersion);
+                answer.entries[0].id = lobby_id;
+                if (read_lobby_header(reader, &header))
+                    socket->send_to(question->addr, encode_listing(header.nonce, answer));
+            }
+            return !search->games().empty();
+        });
+        found = !search->games().empty();
+        check(found, "found");
+    }
+    void silence(int ms, const std::vector<ListingEntry>& listed) const {
+        for (int t = 0; t < ms; t += 20) search->update(20, listed);
+    }
+    int questions() const {
+        int count = 0;
+        until(
+            [&] {
+                while (socket->receive()) ++count;
+                return false;
+            },
+            20);
+        return count;
+    }
+};
+
+}  // namespace
+
+GRUNTZ_TEST(lan_search_keeps_a_silent_host_for_a_while) {
+    const SilentHost host(0);
+    if (!host.found) return;
+    host.questions();
+    host.silence(1000, kNoServer);
+    check(host.questions() == 2, "a known host is asked directly as well as by broadcast");
+    host.silence(9000, kNoServer);
+    check(host.search->games().size() == 1 && host.search->games()[0].entry.ip == kThisComputer,
+          "10 s without an answer: still there with its address");
+    host.silence(3000, kNoServer);
+    check(host.search->games().empty(), "then forgotten");
+}
+
+GRUNTZ_TEST(lan_search_keeps_what_the_lobby_server_lists) {
+    const SilentHost host(7);
+    if (!host.found) return;
+    ListingEntry listed = answer_of("Ann, MAP TWO", kThisVersion).entries.front();
+    listed.id = 7;
+    listed.ip = (203u << 24) | 7u;
+    host.silence(60000, {listed});
+    check(host.search->games().size() == 1 && host.search->games()[0].entry.ip == kThisComputer,
+          "silent, but listed: keeps the local address, also with another map");
+    listed.name = "Eve, MAP TWO";
+    host.silence(20, {listed});
+    check(host.search->games().empty(), "the same number on another lobby server is another game");
+}
+
+GRUNTZ_TEST(net_home_addresses) {
+    const auto ip = [](uint32_t a, uint32_t b, uint32_t c, uint32_t d) { return a << 24 | b << 16 | c << 8 | d; };
+    for (const uint32_t home :
+         {ip(10, 1, 2, 3), ip(172, 16, 0, 1), ip(172, 31, 9, 9), ip(192, 168, 2, 1), ip(169, 254, 1, 1)})
+        check(is_home_address(home), "home: " + ip_string(home));
+    for (const uint32_t other :
+         {ip(127, 0, 0, 1), ip(172, 15, 0, 1), ip(172, 32, 0, 1), ip(192, 169, 0, 1), ip(203, 0, 113, 7)})
+        check(!is_home_address(other), "not home: " + ip_string(other));
+#ifdef __APPLE__
+    check(blocks_local_network({ip(192, 168, 2, 1), 28800}, EHOSTUNREACH), "macOS blocks");
+    check(!blocks_local_network({ip(192, 168, 2, 1), 28800}, EHOSTDOWN), "a computer that is off");
+    check(!blocks_local_network({ip(203, 0, 113, 7), 28800}, EHOSTUNREACH), "not in the home network");
+#endif
 }
 
 GRUNTZ_TEST(lan_host_ignores_broken_packets) {
@@ -142,7 +236,7 @@ GRUNTZ_TEST(lan_search_ignores_broken_answers) {
 
     std::optional<Datagram> question;
     until([&] {
-        search->update(20);
+        search->update(20, kNoServer);
         question = fake->receive();
         return question.has_value();
     });
@@ -166,7 +260,7 @@ GRUNTZ_TEST(lan_search_ignores_broken_answers) {
         fake->send_to(question->addr, packet);
     until(
         [&] {
-            search->update(1);
+            search->update(1, kNoServer);
             return false;
         },
         100);

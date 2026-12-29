@@ -21,6 +21,10 @@
 
 namespace gruntz {
 
+namespace net {
+struct ConnectError;
+}
+
 class GameData;
 class NetSim;
 class Surface;
@@ -166,6 +170,10 @@ private:
     NetGamesView games_view() const;
     std::string online_note() const;  // line for the host: is the game in the list?
     std::string close_text() const;
+    // What the player reads when a connection cannot even begin.
+    static std::string connect_error_text(const net::ConnectError& error, const std::string& otherwise);
+    // Still trying to get into a game: the host has not let us into its lobby.
+    bool joining() const { return match_ && !host_ && match_->lobby().seats[0].name.empty(); }
     NetLobbyView lobby_view() const;
 
     void update_menu_actions(const InternalMenu::Result& m);

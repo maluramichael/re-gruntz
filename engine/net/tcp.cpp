@@ -182,9 +182,19 @@ std::unique_ptr<Link> TcpListener::accept() {
     return std::make_unique<TcpLink>(s, false);
 }
 
-std::unique_ptr<Link> tcp_connect(const std::string& host, uint16_t port, std::string& error) {
+#ifdef __APPLE__
+bool blocks_local_network(const NetAddress& to, int code) {
+    return code == EHOSTUNREACH && is_home_address(to.ip);
+}
+#else
+bool blocks_local_network(const NetAddress&, int) {
+    return false;
+}
+#endif
+
+std::unique_ptr<Link> tcp_connect(const std::string& host, uint16_t port, ConnectError& error) {
     if (!wsa_start()) {
-        error = "Winsock 2 nicht verfügbar";
+        error.text = "Winsock 2 nicht verfügbar";
         return nullptr;
     }
     addrinfo hints = {};
@@ -193,20 +203,24 @@ std::unique_ptr<Link> tcp_connect(const std::string& host, uint16_t port, std::s
     hints.ai_protocol = IPPROTO_TCP;
     addrinfo* found = nullptr;
     if (host.empty() || getaddrinfo(host.c_str(), std::to_string(port).c_str(), &hints, &found) != 0 || !found) {
-        error = "unknown address";  // without the address: this goes into the log
+        error.text = "unknown address";  // without the address: this goes into the log
         WSACleanup();
         return nullptr;
     }
     const SOCKET s = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
     bool ok = s != INVALID_SOCKET && set_nonblocking(s);
     if (ok && connect(s, found->ai_addr, int(found->ai_addrlen)) != 0) ok = connect_pending();
-    freeaddrinfo(found);
     if (!ok) {
-        error = socket_error("Verbindung nicht möglich");
+        const int code = last_socket_error();
+        const NetAddress to{ntohl(reinterpret_cast<const sockaddr_in*>(found->ai_addr)->sin_addr.s_addr), port};
+        error.text = socket_error("Verbindung nicht möglich");
+        error.local_network_blocked = blocks_local_network(to, code);
+        freeaddrinfo(found);
         if (s != INVALID_SOCKET) closesocket(s);
         WSACleanup();
         return nullptr;
     }
+    freeaddrinfo(found);
     set_nodelay(s);
     return std::make_unique<TcpLink>(s, true);
 }

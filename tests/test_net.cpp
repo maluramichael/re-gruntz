@@ -461,8 +461,9 @@ GRUNTZ_TEST(net_tcp_loopback) {
     t.host = owned.get();
     t.add(std::move(owned));
     for (const char* name : {"Bob", "Cid"}) {
-        std::unique_ptr<Link> link = tcp_connect("127.0.0.1", port, error);
-        check(link != nullptr, "Verbindung " + error);
+        ConnectError failure;
+        std::unique_ptr<Link> link = tcp_connect("127.0.0.1", port, failure);
+        check(link != nullptr, "Verbindung " + failure.text);
         if (!link) return;
         t.add(std::make_unique<MatchClient>(std::move(link), name));
     }
@@ -509,7 +510,9 @@ GRUNTZ_TEST(net_tcp_loopback) {
     check(t.until([&] { return t.match[1]->phase() == Phase::Closed; }), "Ende kommt beim Mitspieler an");
 
     // Niemand lauscht: die Verbindung scheitert, ohne zu hängen.
-    std::unique_ptr<Link> nobody = tcp_connect("127.0.0.1", port, error);
+    ConnectError refused;
+    std::unique_ptr<Link> nobody = tcp_connect("127.0.0.1", port, refused);
+    check(!refused.local_network_blocked, "a closed port is not the local network permission");
     if (nobody) {
         MatchClient lonely(std::move(nobody), "Bob");
         for (int i = 0; i < 3000 && lonely.phase() != Phase::Closed; ++i) {

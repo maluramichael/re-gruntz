@@ -30,8 +30,9 @@ std::string list_info(const OnlineLobby& online) {
 }  // namespace
 
 void Session::update_online(int ms) {
-    online_.browse(!level_ && frontend_.state() == Frontend::State::Menu &&
-                   frontend_.page() == Frontend::Page::NetJoin);
+    const bool on_join_page =
+        !level_ && frontend_.state() == Frontend::State::Menu && frontend_.page() == Frontend::Page::NetJoin;
+    online_.browse(on_join_page || (match_ && !host_ && match_->phase() == net::Phase::Connecting));
     online_.show(own_open_game());
     online_.update(ms);
     frontend_.set_net_games(games_view());
@@ -52,6 +53,12 @@ std::optional<net::SessionInfo> Session::own_open_game() const {
     game.game_version = net::pack_game_version(host_port_, net::kProtocolVersion);
     game.name = net::clean_session_name(lobby.seats[0].name + ", " + map_title(lobby.map));
     return game;
+}
+
+std::string Session::connect_error_text(const net::ConnectError& error, const std::string& otherwise) {
+    if (!error.local_network_blocked) return otherwise;
+    return "macOS blocks the local network for this game. Allow it in System Settings, Privacy & Security, "
+           "Local Network, then start the game again.";
 }
 
 NetGamesView Session::games_view() const {
@@ -78,15 +85,15 @@ void Session::join_listed(uint32_t id) {
     const std::vector<net::ListingEntry>& games = online_.games();
     const auto game = std::find_if(games.begin(), games.end(), [id](const net::ListingEntry& e) { return e.id == id; });
     if (game == games.end()) {
-        frontend_.show_multiplayer("That game is gone.");
+        frontend_.show_join("That game is gone.");
         return;
     }
     const uint16_t port = net::tcp_port_of(game->game_version);
-    std::string error;
+    net::ConnectError error;
     std::unique_ptr<net::Link> link = net::tcp_connect(net::ip_string(game->ip), port, error);
     if (!link) {
-        log_line("Net: cannot join a game of the list: %s", error.c_str());
-        frontend_.show_multiplayer("Cannot connect to that game.");
+        log_line("Net: cannot join a game of the list: %s", error.text.c_str());
+        frontend_.show_join(connect_error_text(error, "Cannot connect to that game."));
         return;
     }
     log_line("Net: joining a game of the list");

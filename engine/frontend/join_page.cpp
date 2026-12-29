@@ -17,8 +17,8 @@ constexpr int kListTop = 204, kListStep = 23;
 constexpr size_t kRows = 8;  // with more games the last row is MORE
 constexpr int kBackTop = 390;
 
-size_t games_on_page(size_t total) {
-    return total > kRows ? kRows - 1 : kRows;
+size_t games_on_page(size_t total, size_t rows) {
+    return total > rows ? rows - 1 : rows;
 }
 
 }  // namespace
@@ -43,6 +43,9 @@ void Frontend::layout_join() {
     add_text_button("NAME", "NAME: " + net_name_, kEnabled);
     add_text_button("ADDRESS", "ADDRESS: " + net_address_, kEnabled);
     add_text_button("CONNECT", "CONNECT", !net_address_.empty());
+    // A long message at the bottom moves BACK up and takes the place of the last rows.
+    const size_t more_lines = (std::max)(net_status_lines().size(), size_t(1)) - 1;
+    const size_t rows = kRows - (std::min)(more_lines, kRows - 2);
     int y = kFieldTop;
     for (Button& b : buttons_) {
         b.r.y = y;
@@ -51,14 +54,16 @@ void Frontend::layout_join() {
 
     const std::vector<NetGamesView::Game>& games = net_games_.games;
     if (net_games_first_ >= games.size()) net_games_first_ = 0;
-    const size_t end = (std::min)(games.size(), net_games_first_ + games_on_page(games.size()));
+    const size_t end = (std::min)(games.size(), net_games_first_ + games_on_page(games.size(), rows));
     y = kListTop;
     for (size_t i = net_games_first_; i < end; ++i, y += kListStep)
         add_list_button("GAME" + std::to_string(games[i].id), games[i].text, games[i].open, y);
-    if (games.size() > kRows) add_list_button("MORE", "MORE GAMES", kEnabled, kListTop + int(kRows - 1) * kListStep);
+    if (games.size() > rows) add_list_button("MORE", "MORE GAMES", kEnabled, kListTop + int(rows - 1) * kListStep);
+    net_games_shown_ = end - net_games_first_;
 
     add_button("BACK", kEnabled);
-    if (!buttons_.empty() && buttons_.back().id == "BACK") buttons_.back().r.y = kBackTop;
+    if (!buttons_.empty() && buttons_.back().id == "BACK")
+        buttons_.back().r.y = kBackTop - int(more_lines) * kStatusLine;
     for (Button& b : buttons_) b.r.x = (kScreenW - b.r.w) / 2;
 }
 
@@ -78,7 +83,8 @@ void Frontend::click_join(const std::string& id, FrontendResult& r) {
         r.action = FrontendResult::Action::JoinGame;
         r.level_path = net_address_;
     } else if (id == "MORE") {
-        net_games_first_ += games_on_page(net_games_.games.size());
+        net_games_first_ += net_games_shown_;
+        net_message_.clear();
         layout_page();
     } else if (id.compare(0, 4, "GAME") == 0) {
         r.action = FrontendResult::Action::JoinListed;
