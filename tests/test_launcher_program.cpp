@@ -25,18 +25,18 @@ constexpr int kOk = 0, kNoGameFolder = 3;  // exit codes of the launcher (docs/l
 // Its exit code, -1 if it did not start or hung.
 int run_launcher(std::vector<std::string> args) {
     args.insert(args.begin(), "-background");
-    Run run;
+    Run start;
 #ifdef _WIN32
-    run.exe = join_path(executable_dir(), "re-gruntz-launcher.exe");
+    start.exe = join_path(executable_dir(), "re-gruntz-launcher.exe");
 #else
-    run.exe = join_path(executable_dir(), "re-gruntz-launcher");
+    start.exe = join_path(executable_dir(), "re-gruntz-launcher");
 #endif
-    run.args = args;
-    run.capture = true;
+    start.args = args;
+    start.capture = true;
     // tools/check.py runs the tests at BelowNormal priority: on a saturated machine a child that needs 1 s when idle
     // gets no CPU for well over 30 s (KOM-5623).
-    run.timeout_ms = 300000;
-    const RunResult result = re::launcher::run(run);
+    start.timeout_ms = 300000;
+    const RunResult result = run(start);
     std::string line;
     for (const std::string& arg : args) line += " " + arg;
     std::printf("     re-gruntz-launcher%s: exit %d %s%s\n", line.c_str(), result.exit_code, result.error.c_str(),
