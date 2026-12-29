@@ -135,17 +135,29 @@ Ein kleiner UDP-Server zeigt an, wer gerade ein Netzspiel hostet. Er leitet nie 
 
 **TCP port in the list:** the server lists the UDP port a host reports from, which is of no use for TCP. The packets stay as they are, so `game_version`, which the server passes on unread, carries the TCP port in the upper and `kProtocolVersion` in the lower 16 bits (`pack_game_version` in `engine/net/lobby_client.h`).
 
-Two players behind the same router see each other in the list with the public address, which many routers do not lead back inside. They use the address in the local network.
+## Games in the home network (GRU-7095)
+
+Two players behind the same router see each other on the lobby server with the public address, which many routers do not lead back inside (reasoned, not measured). So the game also looks in the local network itself, with or without a lobby server (`engine/net/lan.*`).
+
+- **Port:** UDP 28801, next to the TCP port 28800 of a game. It is fixed, also when the host uses another TCP port. A second host on the same computer gets no port and is not found this way.
+- **Question:** while the JOIN page is shown, the player sends the `List` packet of the lobby protocol once a second to 255.255.255.255 and to the /24 broadcast of each own address (a computer with several adapters sends the first over one of them only).
+- **Answer:** while the lobby is open, the host answers with a `Listing` of one entry, the same data as on the lobby server. Two fields mean something else here: `id` is the number of the game on the lobby server (0: not listed), `ip` a random number of the host, so a host heard over two ways is listed once. The address to connect to is the sender of the answer. No packet of the lobby server changed.
+- **One list:** games of the home network come first and are marked LAN. A game of the server with the same number, name and version is left out. A game is forgotten after 3.5 s without an answer.
+- **Untrusted:** questions shorter than 128 bytes get nothing, so the answer is smaller than the question. Answers need the number of the question, and at most 32 games are kept.
+- **Firewall:** the host takes packets from others, as it does for TCP. The player only gets answers to its own broadcast, which the Windows firewall lets through by default (not tried on two computers).
+- **Background mode** searches only once a test sets a port, then only on 127.0.0.1.
+
 
 | File | |
 |---|---|
 | `engine/core/lobby_setting.*` | checks the setting, for engine and launcher |
-| `engine/net/udp.*`, `host_lookup.*` | socket connected to the server; name lookup in a thread, as it may take seconds |
+| `engine/net/udp.*`, `host_lookup.*` | socket connected to the server and open socket for the home network; name lookup in a thread, as it may take seconds |
+| `engine/net/lan.*` | host and search in the home network |
 | `engine/net/lobby_client.*` | list, report, refresh, withdraw, silent server |
 | `engine/flow/online_lobby.*` | from the setting to the list, asks only when needed |
 | `engine/flow/session_online.cpp`, `engine/frontend/join_page.cpp` | own game, texts, JOIN page |
 
-Tests: `tests/test_online_lobby.cpp`, the client against the real server logic in memory, and two sessions with a server on 127.0.0.1 (listed, joined from the list, gone, server silent, port closed). By hand with programs: `gruntz-lobby -bind 127.0.0.1 -port 26299`, then `gruntz -background -host -lobby 127.0.0.1:26299` and `gruntz -background -menu join -lobby 127.0.0.1:26299 -script "t=3000:button GAME1"`.
+Tests: `tests/test_lan.cpp` (found, forgotten, broken and foreign packets), and `tests/test_online_lobby.cpp`, the client against the real server logic in memory, and two sessions with a server on 127.0.0.1 (listed, joined from the list, gone, server silent, port closed). By hand with programs: `gruntz-lobby -bind 127.0.0.1 -port 26299`, then `gruntz -background -host -lobby 127.0.0.1:26299` and `gruntz -background -menu join -lobby 127.0.0.1:26299 -script "t=3000:button GAME1"`.
 
 ## Offen
 

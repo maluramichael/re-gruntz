@@ -1,6 +1,7 @@
 #include "flow/online_lobby.h"
 
-#include "core/background.h"
+#include <algorithm>
+
 #include "core/log.h"
 
 namespace gruntz {
@@ -33,9 +34,11 @@ OnlineLobby::State OnlineLobby::state() const {
     return client_->state() == net::LobbyClient::State::Online ? State::Online : State::Down;
 }
 
-const std::vector<net::ListingEntry>& OnlineLobby::games() const {
-    static const std::vector<net::ListingEntry> none;
-    return client_ ? client_->games() : none;
+void OnlineLobby::set_lan(uint16_t port) {
+    lan_port_ = port;
+    lan_host_.reset();
+    lan_search_.reset();
+    lan_host_failed_ = false;
 }
 
 void OnlineLobby::show(const std::optional<net::SessionInfo>& game) {
@@ -45,6 +48,46 @@ void OnlineLobby::show(const std::optional<net::SessionInfo>& game) {
 }
 
 void OnlineLobby::update(int ms) {
+    update_server(ms);
+    update_lan(ms);
+    merge();
+}
+
+void OnlineLobby::update_lan(int ms) {
+    if (!game_) {
+        lan_host_.reset();
+        lan_host_failed_ = false;
+    }
+    if (!browsing_) lan_search_.reset();
+    if (lan_port_ == 0) return;
+    std::string error;
+    if (game_ && !lan_host_ && !lan_host_failed_) {
+        lan_host_ = net::LanHost::open(lan_port_, error);
+        lan_host_failed_ = !lan_host_;
+        if (lan_host_failed_) log_line("Lobby: not found in the home network: %s", error.c_str());
+    }
+    if (lan_host_) lan_host_->update(*game_, client_ ? client_->listed_id() : 0);
+    if (browsing_ && !lan_search_) lan_search_ = net::LanSearch::open(lan_port_, error);
+    if (lan_search_) lan_search_->update(ms);
+}
+
+void OnlineLobby::merge() {
+    games_.clear();
+    if (lan_search_)
+        for (const net::LanSearch::Game& g : lan_search_->games()) games_.push_back(g.entry);
+    if (!client_) return;
+    for (const net::ListingEntry& e : client_->games()) {
+        // Number, name and version: another lobby server may give the same number to another game.
+        const bool here =
+            lan_search_ &&
+            std::any_of(lan_search_->games().begin(), lan_search_->games().end(), [&e](const net::LanSearch::Game& g) {
+                return g.lobby_id == e.id && g.entry.name == e.name && g.entry.game_version == e.game_version;
+            });
+        if (!here) games_.push_back(e);
+    }
+}
+
+void OnlineLobby::update_server(int ms) {
     if (!server_) return;
     if (!browsing_ && !game_) {
         client_.reset();  // takes the own game out of the list

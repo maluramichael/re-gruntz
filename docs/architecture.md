@@ -24,7 +24,7 @@ engine/assets              REZ/VRZ/ZZZ archives, PID images, ANI, WWD levels, Sm
 engine/core                files, bytes, inflate, logging, ini files, options
 ```
 
-Dependencies point downward. `engine/game` does not include anything from `scene`, `flow`, `frontend` or the platform layer, so tests run the rules without a window. `engine/net` depends on nothing but Winsock; `engine/flow` connects it to the game.
+Dependencies point downward. `engine/game` does not include anything from `scene`, `flow`, `frontend` or the platform layer, so tests run the rules without a window. `engine/net` depends on nothing but `core` and Winsock; `engine/flow` connects it to the game.
 
 There is one time source: the app loop counts milliseconds with `re::Timeline` ([anvil](https://github.com/maluramichael/anvil), shared code of the re projects, fetched by CMake) and hands them to `Session::update`. Anything that keeps its own position (movie audio, ambient loops) realigns after jumps; the picture of a movie follows its audio.
 
@@ -63,7 +63,7 @@ Three notions of "team" are kept apart: the team of a command, whether a human p
 | Menus and screens | `engine/frontend` |
 | In-game settings menu (F10) | `engine/flow/internal_menu.*` on the shared `re::menu` (anvil), see `docs/internes-menue.md` |
 | Network games | `engine/net` (protocol, lockstep), `engine/flow` (`net_game`, `session_net`) |
-| List of open games | `engine/net` (`lobby_client`, `udp`), `engine/flow` (`online_lobby`, `session_online`), `engine/frontend/join_page.cpp` |
+| List of open games | `engine/net` (`lobby_client`, `lan` for the home network, `udp`), `engine/flow` (`online_lobby`, `session_online`), `engine/frontend/join_page.cpp` |
 | Lobby server (list of hosted games) | `lobby_server/` (program, Dockerfile), `engine/net/lobby.*`, `lobby_protocol.*` (registry and protocol, no sockets) |
 | Settings files (`gruntz.ini`, `options.ini`) | `engine/core` (`display_ini`, `game_options`), shared with the launcher |
 | Installer and game-folder check | `setup/` (the check is reused by the launcher) |

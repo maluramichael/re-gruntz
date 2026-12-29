@@ -12,9 +12,11 @@ namespace gruntz {
 namespace {
 
 std::string list_info(const OnlineLobby& online) {
+    if (!online.games().empty()) return "Pick a game or type an address.";
     switch (online.state()) {
         case OnlineLobby::State::Off:
-            return "No lobby server is set. Type an address.";
+            return online.lan() ? "No game in your network yet. Type an address."
+                                : "No lobby server is set. Type an address.";
         case OnlineLobby::State::Asking:
             return "Looking for open games...";
         case OnlineLobby::State::Down:
@@ -22,7 +24,7 @@ std::string list_info(const OnlineLobby& online) {
         case OnlineLobby::State::Online:
             break;
     }
-    return online.games().empty() ? "No open games right now." : "Pick a game or type an address.";
+    return "No open games right now.";
 }
 
 }  // namespace
@@ -57,7 +59,9 @@ NetGamesView Session::games_view() const {
     if (frontend_.page() != Frontend::Page::NetJoin) return view;
     view.info = list_info(online_);
     for (const net::ListingEntry& e : online_.games())
-        view.games.push_back({e.id, e.name + "  " + std::to_string(e.players) + " of " + std::to_string(e.max_players),
+        view.games.push_back({e.id,
+                              e.name + "  " + std::to_string(e.players) + " of " + std::to_string(e.max_players) +
+                                  (e.id >= net::kFirstLanId ? "  LAN" : ""),
                               e.players < e.max_players});
     return view;
 }
@@ -87,7 +91,8 @@ void Session::join_listed(uint32_t id) {
     }
     log_line("Net: joining a game of the list");
     join_game(std::move(link));
-    listed_port_ = port;
+    // In the home network no router is in the way, so no hint about forwarding.
+    if (id < net::kFirstLanId) listed_port_ = port;
 }
 
 }  // namespace gruntz

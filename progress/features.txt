@@ -204,6 +204,7 @@ Sound | Object and tool sounds | feature_object_sounds
 # Mehrspieler
 Multiplayer | Network game (LAN) | flow_net_game_memory,flow_net_game_tcp,net_lockstep_memory,net_tcp_loopback,rules_multiplayer_local_team
 Multiplayer | List of open games from a lobby server | online_lobby_lists_refreshes_and_withdraws,online_lobby_silent_server,flow_online_lobby_join_from_list,flow_online_lobby_leaves_the_list,flow_online_lobby_unreachable
+Multiplayer | Games in the home network without an address | lan_search_finds_and_forgets_a_host,lan_host_ignores_broken_packets,lan_search_ignores_broken_answers,flow_lan_join_without_lobby_server,flow_lan_and_lobby_server_list_once
 Multiplayer | Battlez maps with computer players | feature_menu_battlez,rules_battlez_start,rules_battlez_goo_well,rules_battlez_conquer_fort,rules_battlez_win,rules_battlez_ai,flow_battlez_booty
 Multiplayer | Team colours per player | display_battlez_conquer_recolor
 

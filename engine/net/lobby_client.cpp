@@ -106,6 +106,7 @@ void LobbyClient::handle(const Bytes& packet) {
         state_ = State::Online;
         report_question_.reset();
         listed_ = true;
+        id_ = msg.id;
         next_report_ = now_ + int64_t(std::clamp(int(msg.refresh_seconds), kMinRefreshS, kMaxRefreshS)) * 1000;
     } else if (header.type == LobbyMsg::Refused && answers(report_question_)) {
         state_ = State::Online;

@@ -1,9 +1,10 @@
 #pragma once
-// Datagrams to and from one server. Never waits, asked from the main loop like net/tcp.h.
+// Datagrams. Never waits, asked from the main loop like net/tcp.h.
 #include <cstdint>
 #include <memory>
 #include <optional>
 #include <string>
+#include <vector>
 
 #include "net/address.h"
 #include "net/link.h"
@@ -23,6 +24,35 @@ public:
     virtual void send(const Bytes& data) = 0;
     [[nodiscard]] virtual std::optional<Bytes> receive() = 0;
 };
+
+// A socket that takes datagrams from anyone, for the home network (net/lan.h).
+class UdpSocket {
+public:
+    // Takes over the socket and one open Winsock reference.
+    explicit UdpSocket(uintptr_t socket) : socket_(socket) {}
+    ~UdpSocket();
+    UdpSocket(const UdpSocket&) = delete;
+    UdpSocket& operator=(const UdpSocket&) = delete;
+    UdpSocket(UdpSocket&&) = delete;
+    UdpSocket& operator=(UdpSocket&&) = delete;
+
+    // An error counts as a lost datagram. In background mode only 127.0.0.1 gets anything.
+    void send_to(const NetAddress& to, const Bytes& data) const;
+    // Also for a connected socket, then from is always the server.
+    [[nodiscard]] std::optional<Datagram> receive() const;
+    uint16_t port() const;
+
+private:
+    uintptr_t socket_;
+};
+
+// Bound to the port (0: any free one), may send to everyone. loopback_only: 127.0.0.1, always so in background mode.
+// nullptr with a message in error if it does not work.
+std::unique_ptr<UdpSocket> udp_open(uint16_t port, bool loopback_only, std::string& error);
+
+// Where a question to the home network goes: everyone, and the /24 of each own address, because a computer with
+// several adapters sends to everyone over one of them only.
+std::vector<uint32_t> broadcast_addresses();
 
 // A socket connected to the server: the system drops what others send, and nothing listens for strangers, so the
 // Windows firewall has no reason to ask. nullptr with a message in error if it does not work.

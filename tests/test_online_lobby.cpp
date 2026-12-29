@@ -1,5 +1,5 @@
 // The list of open games: the client of the lobby server against the real server logic, first in memory, then two
-// sessions and a server on 127.0.0.1. Nothing here ever asks a server outside.
+// sessions and a server on 127.0.0.1, with and without the search in the home network. Nothing here ever asks outside.
 #include <cstdio>
 #include <cstdlib>
 #include <memory>
@@ -15,6 +15,7 @@
 #include "flow/online_lobby.h"
 #include "flow/session.h"
 #include "gfx/surface.h"
+#include "net/lan.h"
 #include "net/lobby.h"
 #include "net/lobby_client.h"
 #include "net/protocol.h"
@@ -122,6 +123,8 @@ public:
 
     std::string setting() const { return "127.0.0.1:" + std::to_string(port_); }
     const std::vector<LobbySession>& games() const { return registry_.sessions(); }
+    // The server sees everybody under this address instead of 127.0.0.1, like the public one behind a router.
+    void see_everybody_as(uint32_t ip) { seen_ip_ = ip; }
 
     void pump(int ms) {
         now_ += ms / 1000.0;
@@ -132,13 +135,13 @@ public:
             size();
             const auto n = recvfrom(socket_, buffer, sizeof(buffer), 0, reinterpret_cast<sockaddr*>(&from), &size_);
             if (n <= 0) return;
-            const NetAddress sender{ntohl(from.sin_addr.s_addr), ntohs(from.sin_port)};
+            const NetAddress sender{seen_ip_ ? seen_ip_ : ntohl(from.sin_addr.s_addr), ntohs(from.sin_port)};
             std::vector<Datagram> out;
             registry_.handle(sender, reinterpret_cast<const uint8_t*>(buffer), size_t(n), now_, &out);
             for (const Datagram& d : out) {
                 sockaddr_in to = {};
                 to.sin_family = AF_INET;
-                to.sin_addr.s_addr = htonl(d.addr.ip);
+                to.sin_addr.s_addr = htonl(d.addr.ip == seen_ip_ ? INADDR_LOOPBACK : d.addr.ip);
                 to.sin_port = htons(d.addr.port);
                 sendto(socket_, reinterpret_cast<const char*>(d.data.data()), int(d.data.size()), 0,
                        reinterpret_cast<const sockaddr*>(&to), sizeof(to));
@@ -162,7 +165,15 @@ private:
     uint16_t port_ = 0;
     LobbyRegistry registry_;
     double now_ = 100;
+    uint32_t seen_ip_ = 0;
 };
+
+// A UDP port of 127.0.0.1 that is free again, so tests never meet a real game or each other.
+uint16_t free_port() {
+    std::string error;
+    const std::unique_ptr<UdpSocket> socket = udp_open(0, kLoopbackOnly, error);
+    return socket ? socket->port() : uint16_t(0);
+}
 
 struct Online {
     explicit Online(const std::string& dir) : data(dir), host(data, 640, 480, nullptr), guest(data, 640, 480, nullptr) {
@@ -449,4 +460,50 @@ GRUNTZ_TEST_DATA(flow_online_lobby_long_list) {
     const FrontendResult r = f.update(16, enter);
     check(r.action == FrontendResult::Action::JoinListed && r.game == 4, "the highlighted game stays the same");
     check(f.button_center("ADDRESS", x, y) && f.button_center("CONNECT", x, y), "the address field stays");
+}
+
+GRUNTZ_TEST_DATA(flow_lan_join_without_lobby_server) {
+    Online o(game_dir);
+    const uint16_t lan = free_port();
+    for (Session* s : {&o.host, &o.guest}) {
+        s->set_lobby(kNoLobby);
+        s->set_lan(lan);
+    }
+    o.guest.jump_to("join");
+    check(o.until([&] { return o.list().info == "No game in your network yet. Type an address."; }),
+          "empty list: " + o.list().info);
+    check(o.open_game() && o.until([&] { return o.list().games.size() == 1; }), "found in the home network");
+    if (o.list().games.empty()) return;
+    const NetGamesView::Game game = o.list().games[0];
+    check(game.open && game.text == "Ann, RUMBLE IN THE ROCKZ  1 of 4  LAN", "entry: " + game.text);
+    shot(o.guest, "online-join-lan.bmp");
+    check(click(o.guest, "GAME" + std::to_string(game.id)), "click on the game");
+    check(o.until([&] { return o.guest.match() && o.guest.match()->phase() == Phase::Lobby; }), "joined from the list");
+
+    check(click(o.guest, "BACK") && !o.guest.match(), "the guest leaves again");
+    o.guest.jump_to("join");
+    check(o.until([&] { return o.list().games.size() == 1; }), "found again");
+    check(click(o.host, "BACK") && !o.host.match(), "the host goes back");
+    check(o.until([&] { return o.list().games.empty(); }), "the entry disappears");
+}
+
+GRUNTZ_TEST_DATA(flow_lan_and_lobby_server_list_once) {
+    Online o(game_dir);
+    const uint16_t lan = free_port();
+    o.server.see_everybody_as(kHost.ip);  // nobody can connect to the listed address
+    for (Session* s : {&o.host, &o.guest}) {
+        s->set_lobby(o.server.setting());
+        s->set_lan(lan);
+    }
+    o.guest.jump_to("join");
+    check(o.open_game() && o.until([&] { return o.host.frontend().net_lobby().note.find("Listed online") == 0; }),
+          "on the server");
+    // Longer than the list of the server and the search take to ask again.
+    o.until([] { return false; }, 400);
+    check(o.list().games.size() == 1, "listed once: " + std::to_string(o.list().games.size()));
+    if (o.list().games.size() != 1) return;
+    check(o.list().games[0].id >= kFirstLanId, "the entry of the home network");
+    check(click(o.guest, "GAME" + std::to_string(o.list().games[0].id)), "click on the game");
+    check(o.until([&] { return o.guest.match() && o.guest.match()->phase() == Phase::Lobby; }),
+          "joined over the local address");
 }

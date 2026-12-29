@@ -130,6 +130,7 @@ public:
     void set_net(const std::string& name, int port, bool loopback);
     // Lobby server with the list of open games, "host[:port]" or "none" (the default here, for the tests).
     void set_lobby(const std::string& setting) { online_.set_server(setting); }
+    void set_lan(uint16_t port) { online_.set_lan(port); }
     bool host_game(const std::string& map);
     bool host_game(std::unique_ptr<net::Acceptor> door, const std::string& map);
     bool join_game(const std::string& address);

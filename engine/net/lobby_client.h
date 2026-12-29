@@ -50,6 +50,8 @@ public:
     void offer(const SessionInfo& game);
     void withdraw();
     bool listed() const { return listed_; }
+    // Number of the own game in the list, 0 while it is not listed.
+    uint32_t listed_id() const { return listed_ ? id_ : 0; }
 
     State state() const { return state_; }
     // Once per frame, ms since the last call.
@@ -83,6 +85,7 @@ private:
     std::optional<Question> report_question_;
     int64_t next_report_ = 0;
     bool listed_ = false;
+    uint32_t id_ = 0;
 };
 
 }  // namespace gruntz::net
