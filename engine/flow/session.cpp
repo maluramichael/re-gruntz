@@ -117,6 +117,10 @@ bool Session::load_game_from(const std::string& path) {
     if (match_) return false;  // im Netzspiel wird nicht geladen
     SaveGame s;
     if (!read_save_game(path, s)) return false;
+    if (s.mods != diff_fingerprint(mods_.level_diff(s.level_path))) {
+        log_line("Saved game not loaded: %s was played with other mods", s.level_path.c_str());
+        return false;
+    }
     jumped_ = false;
     enter_level(s.level_path, s.easy ? 1 : 0);
     if (!level_) return false;
@@ -347,7 +351,7 @@ void Session::enter_level(const std::string& level_path, int easy) {
         }
         for (int& m : setup.max_gruntz) m = opt.battle_max_gruntz;
         level_ = std::make_unique<LevelPlay>(data_, level_path, width_, height_, sink_, side_bar_, &setup, 0,
-                                             easy < 0 ? opt.easy_mode : easy != 0);
+                                             easy < 0 ? opt.easy_mode : easy != 0, mods_.level_diff(level_path));
         level_->set_scroll_speed(frontend_.options().scroll_speed());
         if (bar_left_) level_->set_bar_pos(SideBar::Pos::Left);
         ++levels_started_;

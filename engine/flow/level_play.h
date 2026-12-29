@@ -23,6 +23,7 @@
 #include "frontend/font.h"
 #include "frontend/frontend.h"
 #include "game/game.h"
+#include "mods/level_diff.h"
 #include "scene/level_view.h"
 #include "scene/sprite_cache.h"
 
@@ -59,7 +60,8 @@ public:
     // side_bar: Seitenleiste rechts und eigener Mauszeiger (Karte 3263); das Spielfeld ist dann 160 Pixel schmaler.
     // local_team: das Team, das hier spielt und angezeigt wird (Netzspiel, sonst 0).
     LevelPlay(const GameData& data, const std::string& level_path, int view_w, int view_h, SoundSink* sink,
-              bool side_bar = false, const Game::BattleSetup* battle = nullptr, int local_team = 0, bool easy = false);
+              bool side_bar = false, const Game::BattleSetup* battle = nullptr, int local_team = 0, bool easy = false,
+              const LevelDiff& mods = LevelDiff());
     ~LevelPlay();
     LevelPlay(const LevelPlay&) = delete;
     LevelPlay& operator=(const LevelPlay&) = delete;
@@ -255,6 +257,7 @@ private:
     const GameData& data_;
     std::string path_;
     WwdLevel level_;
+    uint32_t mods_ = 0;  // SaveGame::mods
     SpriteCache sprites_;
     std::unique_ptr<LevelView> view_;
     Game game_;

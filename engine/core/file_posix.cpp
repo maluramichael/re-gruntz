@@ -34,6 +34,11 @@ bool file_exists(const std::string& path) {
     return stat(path.c_str(), &st) == 0 && S_ISREG(st.st_mode);
 }
 
+bool make_directory(const std::string& dir) {
+    struct stat st = {};
+    return mkdir(dir.c_str(), 0777) == 0 || (stat(dir.c_str(), &st) == 0 && S_ISDIR(st.st_mode));
+}
+
 std::vector<std::string> list_files(const std::string& dir, const std::string& pattern) {
     std::vector<std::string> out;
     DIR* d = opendir(dir.c_str());

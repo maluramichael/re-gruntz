@@ -44,6 +44,17 @@ std::string last_component(const std::string& path) {
     return slash == std::string::npos ? path : path.substr(slash + 1);
 }
 
+WwdLevel load_modded_level(const GameData& data, const std::string& path, const LevelDiff& mods) {
+    WwdLevel original = load_level(data, path);
+    if (mods.empty()) return original;
+    if (mods.original != level_checksum(original))
+        log_line("Mods: %s differs from the level the changes were made for", path.c_str());
+    PatchedLevel patched = apply_diff(original, mods);
+    log_line("Mods: %zu tiles and %zu objects of %s changed, %zu changes do not fit", mods.tiles.size(),
+             mods.objects.size(), path.c_str(), patched.skipped);
+    return std::move(patched.level);
+}
+
 constexpr int kPassStartMs = 100;  // longer than one step of the game, shorter than any pass with a sound
 }  // namespace
 
@@ -75,10 +86,11 @@ float ambient_rect_volume(float base, const WwdRect& rect, int mid_x, int mid_y)
 }
 
 LevelPlay::LevelPlay(const GameData& data, const std::string& level_path, int view_w, int view_h, SoundSink* sink,
-                     bool side_bar, const Game::BattleSetup* battle, int local_team, bool easy)
+                     bool side_bar, const Game::BattleSetup* battle, int local_team, bool easy, const LevelDiff& mods)
     : data_(data),
       path_(level_path),
-      level_(load_level(data, level_path)),
+      level_(load_modded_level(data, level_path, mods)),
+      mods_(diff_fingerprint(mods)),
       sprites_(data),
       sink_(sink),
       view_w_(view_w),
@@ -551,6 +563,7 @@ SaveGame LevelPlay::save_state() const {
     s.cam_x = cam_x();
     s.cam_y = cam_y();
     s.easy = game_.easy();
+    s.mods = mods_;
     s.commands = game_.commands();
     return s;
 }

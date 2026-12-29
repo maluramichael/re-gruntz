@@ -205,10 +205,10 @@ WwdLevel WwdLevel::decode(ByteView data) {
     return w;
 }
 
-const WwdPlane& WwdLevel::main_plane() const {
-    for (const WwdPlane& p : planes)
-        if (p.flags & WwdPlane::kMainPlane) return p;
-    return planes.back();
+size_t WwdLevel::main_plane_index() const {
+    for (size_t i = 0; i < planes.size(); ++i)
+        if (planes[i].flags & WwdPlane::kMainPlane) return i;
+    return planes.size() - 1;
 }
 
 std::string WwdLevel::resolve_image_set(const std::string& ref) const {
