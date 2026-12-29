@@ -13,9 +13,9 @@ std::string typed_text(const std::vector<int>& keys, bool shift) {
             text += char(shift ? k : k - 'A' + 'a');
         else if (k >= key::Num0 && k <= key::Num9)
             text += char('0' + (k - key::Num0));
-        else if (k == key::Period)  // with shift ':' on a German keyboard
+        else if (k == key::kPeriod)  // with shift ':' on a German keyboard
             text += shift ? ':' : '.';
-        else if (k == key::Semicolon && shift)  // ':' on a US keyboard
+        else if (k == key::kSemicolon && shift)  // ':' on a US keyboard
             text += ':';
         else if (k == key::NumDecimal)
             text += '.';

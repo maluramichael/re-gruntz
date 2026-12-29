@@ -95,8 +95,9 @@ struct WwdLevel {
     static WwdLevel decode(ByteView data);
 
     // Die Hauptebene (Flag kMainPlane, sonst die letzte).
-    const WwdPlane& main_plane() const;
-    WwdPlane& main_plane() { return const_cast<WwdPlane&>(static_cast<const WwdLevel&>(*this).main_plane()); }
+    const WwdPlane& main_plane() const { return planes[main_plane_index()]; }
+    WwdPlane& main_plane() { return planes[main_plane_index()]; }
+    size_t main_plane_index() const;
 
     // Bildverweis eines Objekts ("LEVEL_TREE1", "GAME_CHECKPOINTFLAG") auf den Archivpfad des Bildersatzes
     // abbilden: Präfix durch den passenden Bildersatz ersetzen, '_' als Verzeichnistrenner

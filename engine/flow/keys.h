@@ -4,6 +4,7 @@
 // Buchstaben und Ziffern gelten als ihr Großbuchstabe bzw. Ziffernzeichen ('A', '1').
 namespace gruntz::key {
 constexpr int Back = 0x08, Tab = 0x09, Enter = 0x0D, Esc = 0x1B, Space = 0x20;
+constexpr int kDelete = 0x2E;
 constexpr int Up = 0x26, Down = 0x28;  // Pfeiltasten (Menü)
 constexpr int kArrowLeft = 0x25, kArrowRight = 0x27;
 constexpr int kFKeyBase = 0x6F;  // F1 = kFKeyBase + 1 ... F12
@@ -14,5 +15,5 @@ constexpr int F1 = 0x70, F2 = 0x71, F3 = 0x72, F5 = 0x74, F8 = 0x77, F9 = 0x78;
 // platform/window.h take_keys). Die Zahlen sind die der US-Belegung: VK_OEM_4, VK_OEM_6, VK_OEM_MINUS, VK_OEM_PLUS.
 constexpr int BracketLeft = 0xDB, BracketRight = 0xDD, Minus = 0xBD, Plus = 0xBB;
 constexpr int NumAdd = 0x6B, NumSubtract = 0x6D;
-constexpr int Semicolon = 0xBA, Period = 0xBE;  // VK_OEM_1, VK_OEM_PERIOD
+constexpr int kSemicolon = 0xBA, kPeriod = 0xBE;  // VK_OEM_1, VK_OEM_PERIOD
 }  // namespace gruntz::key

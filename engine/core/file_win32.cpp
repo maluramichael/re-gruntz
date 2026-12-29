@@ -13,6 +13,12 @@ bool file_exists(const std::string& path) {
     return a != INVALID_FILE_ATTRIBUTES && !(a & FILE_ATTRIBUTE_DIRECTORY);
 }
 
+bool make_directory(const std::string& dir) {
+    if (CreateDirectoryA(dir.c_str(), nullptr)) return true;
+    const DWORD a = GetFileAttributesA(dir.c_str());
+    return a != INVALID_FILE_ATTRIBUTES && (a & FILE_ATTRIBUTE_DIRECTORY) != 0;
+}
+
 std::vector<std::string> list_files(const std::string& dir, const std::string& pattern) {
     std::vector<std::string> out;
     WIN32_FIND_DATAA fd;

@@ -7,10 +7,12 @@
 
 #include "assets/rez_archive.h"
 #include "check.h"
+#include "core/file.h"
 #include "flow/keys.h"
 #include "flow/net_game.h"
 #include "flow/session.h"
 #include "gfx/surface.h"
+#include "mods/mod_set.h"
 #include "net/memory_link.h"
 #include "net/tcp.h"
 #include "net_bot.h"
@@ -415,6 +417,30 @@ GRUNTZ_TEST_DATA(flow_net_game_desync_and_leaving) {
 }
 
 // Die Karte des Hosts muss zur eigenen passen, und nur Battlez-Karten aus dem Archiv werden geladen.
+// A mod of one player must never reach a network game, the others do not have it.
+GRUNTZ_TEST_DATA(flow_net_game_without_mods) {
+    const char* temp = std::getenv("TEMP");
+    const std::string dir = path_join(temp ? temp : ".", "mods-net");
+    Two t(game_dir);
+    LevelDiff diff;
+    diff.level = kNetMap;
+    diff.tiles[{0, 0}] = 1;
+    diff.tiles[{0, 1}] = 45;
+    write_level_diff(dir, "mine", diff);
+    const ModSet mods = ModSet::load(dir);
+    check(!mods.level_diff(kNetMap).empty(), "the mod changes the map");
+    t.host.set_mods(mods);
+    auto door = std::make_unique<net::MemoryAcceptor>();
+    net::MemoryAcceptor* d = door.get();
+    t.host.host_game(std::move(door), kNetMap);
+    t.guest.join_game(d->connect());
+    check(t.in_lobby() && t.host.start_net_game() && t.playing(), "host with a mod, guest without");
+    if (!t.host.level() || !t.guest.level()) return;
+    check(level_checksum(t.host.level()->level()) == level_checksum(load_level(t.data, kNetMap)), "original map");
+    play(t, 50);
+    check(t.same_state(), "same state after 50 turns");
+}
+
 GRUNTZ_TEST_DATA(flow_net_map_checks) {
     const GameData data(game_dir);
     uint32_t size = 0, hash = 0;

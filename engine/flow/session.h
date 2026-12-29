@@ -17,6 +17,7 @@
 #include "flow/script.h"
 #include "flow/sound_sink.h"
 #include "frontend/frontend.h"
+#include "mods/mod_set.h"
 #include "net/match.h"
 #include "re/perf.h"
 #include "scene/sprite_cache.h"
@@ -71,6 +72,8 @@ public:
     void set_size(int width, int height);
     // Ränder ums 640x480-Menü in breiten Fenstern: unscharfe, abgedunkelte Kopie (true) oder schwarz.
     void set_blur_borders(bool on) { blur_borders_ = on; }
+    // The mods for all levels that start from now on. Network games never use them, all players need the same level.
+    void set_mods(ModSet mods) { mods_ = std::move(mods); }
     // Seitenleiste und eigener Mauszeiger in jedem Level (LevelPlay side_bar), Vorgabe an; gilt ab dem nächsten Level.
     void set_side_bar(bool on) { side_bar_ = on; }
     // Internes Menü (F-Taste, Karte 3797): im Hintergrundmodus und im Autopiloten false, es öffnet dann nie.
@@ -196,6 +199,7 @@ private:
     void draw_scene(Surface& target);
 
     const GameData& data_;
+    ModSet mods_;
     InternalMenu menu_;
     re::perf::Display perf_;
     bool menu_was_open_ = false;
