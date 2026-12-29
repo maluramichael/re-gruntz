@@ -165,14 +165,18 @@ struct ReportServer {
     }
 };
 
+enum class Consent { Off, On };
+enum class Leaver { Host, Guest };
+constexpr bool kLoopbackOnly = true;
+
 // One match of two over TCP on 127.0.0.1, left by the guest or by the host, and what reached the server afterwards
 // (long enough for every retry of the sender).
-std::vector<re::match::Record> match_reports(const std::string& game_dir, bool consent, bool guest_leaves) {
+std::vector<re::match::Record> match_reports(const std::string& game_dir, Consent consent, Leaver who) {
     ReportServer server;
     Two t(game_dir);
     t.sockets = true;
     std::string error;
-    std::unique_ptr<net::TcpListener> door = net::TcpListener::open(0, true, error);
+    std::unique_ptr<net::TcpListener> door = net::TcpListener::open(0, kLoopbackOnly, error);
     if (!server.open() || !door) {
         check(false, "server and host listen on 127.0.0.1 " + error);
         return {};
@@ -180,7 +184,7 @@ std::vector<re::match::Record> match_reports(const std::string& game_dir, bool c
     const uint16_t port = door->port();
     t.host.set_lobby(server.setting());
     t.guest.set_lobby(server.setting());
-    t.host.set_match_report(consent);
+    t.host.set_match_report(consent == Consent::On);
     t.guest.set_match_report(true);  // only the host ever reports
     t.host.host_game(std::move(door), kNetMap);
     t.guest.join_game("127.0.0.1:" + std::to_string(port));
@@ -199,7 +203,7 @@ std::vector<re::match::Record> match_reports(const std::string& game_dir, bool c
         return {};
     }
     play(t, 100);
-    Session& leaver = guest_leaves ? t.guest : t.host;
+    Session& leaver = who == Leaver::Guest ? t.guest : t.host;
     SessionInput esc;
     esc.escape = true;
     leaver.update(20, SessionInput());
@@ -217,10 +221,10 @@ std::vector<re::match::Record> match_reports(const std::string& game_dir, bool c
 
 GRUNTZ_TEST_DATA(flow_net_match_report) {
     const FineSleep fine;
-    check(match_reports(game_dir, false, false).empty(), "setting off: no report");
-    const std::vector<re::match::Record> left = match_reports(game_dir, true, false);
+    check(match_reports(game_dir, Consent::Off, Leaver::Host).empty(), "setting off: no report");
+    const std::vector<re::match::Record> left = match_reports(game_dir, Consent::On, Leaver::Host);
     check(left.size() == 1, "host leaves early: exactly one report (" + std::to_string(left.size()) + ")");
-    const std::vector<re::match::Record> done = match_reports(game_dir, true, true);
+    const std::vector<re::match::Record> done = match_reports(game_dir, Consent::On, Leaver::Guest);
     check(done.size() == 1, "match decided: exactly one report (" + std::to_string(done.size()) + ")");
     if (left.size() != 1 || done.size() != 1) return;
     check(left[0].ending == re::match::Ending::HostLeft && done[0].ending == re::match::Ending::Finished,

@@ -14,7 +14,8 @@ std::string trimmed(const std::string& text) {
 }
 
 // The two keys of the performance display (anvil re/perf.h), literal here for test_launcher.
-void read_performance(const std::string& key, const std::string& value, GameOptions& o) {
+void read_other(const std::string& key, const std::string& value, GameOptions& o) {
+    if (key == "match_report") o.match_report = value == "1";
     if (key == "performance_display") o.performance_display = re::perf::level_from(value);
     if (key == "performance_corner") o.performance_corner = re::perf::corner_from(value);
 }
@@ -71,12 +72,10 @@ void read_game_options(const std::string& path, GameOptions& o) {
             o.menu_key = v;
         else if (key == "cheats")
             o.cheats = v != 0;
-        else if (key == "match_report")
-            o.match_report = v != 0;
         else if (key == "lobby_server")
             o.lobby_server = trimmed(line.substr(eq + 1));
         else
-            read_performance(key, trimmed(line.substr(eq + 1)), o);
+            read_other(key, trimmed(line.substr(eq + 1)), o);
     }
     o.clamp();
 }

@@ -46,6 +46,11 @@ std::string reason_text(net::Reason r) {
     }
 }
 
+int humans(const net::LobbyInfo& lobby) {
+    return int(std::count_if(std::begin(lobby.seats), std::end(lobby.seats),
+                             [](const net::Seat& s) { return s.kind == net::SeatKind::Human; }));
+}
+
 }  // namespace
 
 void Session::set_net(const std::string& name, int port, bool loopback) {
@@ -284,9 +289,7 @@ void Session::enter_net_level() {
         if (match_ && level_ && level_->game().valid_command(c)) match_->command(to_net(c));
     });
     ++levels_started_;
-    if (host_)
-        report_.begin(int(std::count_if(std::begin(lobby.seats), std::end(lobby.seats),
-                                        [](const net::Seat& s) { return s.kind == net::SeatKind::Human; })));
+    report_.begin(humans(lobby));  // a player's session collects too, only the host sends (end_report)
     input_armed_ = false;
     escape_was_down_ = false;
     paused_ = false;
@@ -326,7 +329,7 @@ void Session::leave_closed_match() {
 void Session::report_network() {
     for (const net::Latency& l : match_->take_latencies()) {
         perf_.peer(match_->lobby().seats[l.seat].name, l.ms);
-        if (host_) report_.ping(l.ms);
+        report_.ping(l.ms);
     }
     perf_.packets(match_->messages_sent(), match_->messages_received());
 }
