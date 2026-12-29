@@ -20,6 +20,7 @@ bool same_game(const net::SessionInfo& a, const net::SessionInfo& b) {
 void OnlineLobby::set_server(const std::string& setting) {
     client_.reset();
     lookup_.reset();
+    address_.reset();
     failed_ = false;
     server_ = parse_lobby(setting);
     if (!is_lobby_setting(setting)) log_line("Lobby: \"%s\" is no server, playing without a list", setting.c_str());
@@ -117,6 +118,7 @@ void OnlineLobby::connect() {
         failed_ = true;
         return;
     }
+    address_ = net::NetAddress{*lookup_->ip(), server_->port};
     client_ = std::make_unique<net::LobbyClient>(std::move(line));
     game_changed_ = game_.has_value();
 }

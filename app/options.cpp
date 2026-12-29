@@ -157,6 +157,8 @@ Options parse_options(int argc, char** argv) {
             o.name = argv[++i];
         else if (a == "-lobby" && has1)
             o.lobby = argv[++i];
+        else if (a == "-matchreport")
+            o.match_report = true;
         else if (a == "-showcase")
             o.showcase = true;
         else if (a == "-showcase-window" && has1)

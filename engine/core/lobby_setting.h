@@ -10,6 +10,10 @@ namespace gruntz {
 constexpr uint16_t kLobbyPort = 26201;  // UDP
 constexpr const char* kNoLobby = "none";
 constexpr const char* kDefaultLobby = "games.devnetik.de:26201";
+// The anonymous match report (flow/match_reporter.h): the names it carries and the page that explains it.
+constexpr const char* kReportGame = "gruntz";  // the lobby server counts only reports of this name
+constexpr const char* kReportMode = "battlez";
+constexpr const char* kReportPage = "https://games.devnetik.de/match-report";
 
 struct LobbyAddress {
     std::string host;

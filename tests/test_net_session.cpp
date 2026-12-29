@@ -15,6 +15,8 @@
 #include "net/tcp.h"
 #include "net_bot.h"
 #include "os_compat.h"
+#include "re/lobby_server.h"
+#include "re/match_report.h"
 
 using namespace gruntz;
 using gruntz::test::check;
@@ -144,7 +146,90 @@ void shot(Session& s, const char* name) {
     screen.save_bmp(std::string(dir) + "/" + name);
 }
 
+// Stands in for the lobby server on 127.0.0.1: takes and answers the match reports, ignores the list.
+struct ReportServer {
+    re::lobby::UdpSocket socket;
+    std::vector<re::match::Record> reports;
+    bool open() { return socket.open(0x7f000001, 0, nullptr); }
+    std::string setting() const { return "127.0.0.1:" + std::to_string(socket.local_port()); }
+    void serve() {
+        uint32_t ip = 0;
+        uint16_t port = 0;
+        std::vector<uint8_t> in;
+        while (socket.receive(&ip, &port, &in, 0)) {
+            re::match::Record r;
+            if (!re::match::decode(in.data(), in.size(), &r)) continue;
+            reports.push_back(r);
+            socket.send(ip, port, re::match::answer());
+        }
+    }
+};
+
+// One match of two over TCP on 127.0.0.1, left by the guest or by the host, and what reached the server afterwards
+// (long enough for every retry of the sender).
+std::vector<re::match::Record> match_reports(const std::string& game_dir, bool consent, bool guest_leaves) {
+    ReportServer server;
+    Two t(game_dir);
+    t.sockets = true;
+    std::string error;
+    std::unique_ptr<net::TcpListener> door = net::TcpListener::open(0, true, error);
+    if (!server.open() || !door) {
+        check(false, "server and host listen on 127.0.0.1 " + error);
+        return {};
+    }
+    const uint16_t port = door->port();
+    t.host.set_lobby(server.setting());
+    t.guest.set_lobby(server.setting());
+    t.host.set_match_report(consent);
+    t.guest.set_match_report(true);  // only the host ever reports
+    t.host.host_game(std::move(door), kNetMap);
+    t.guest.join_game("127.0.0.1:" + std::to_string(port));
+    if (!t.in_lobby()) {
+        check(false, "guest in the lobby");
+        return {};
+    }
+    // The name of the server is looked up in a thread of its own.
+    for (int i = 0; i < 200; ++i) {
+        t.step();
+        server.serve();
+        Sleep(1);
+    }
+    if (!click(t.host, "START") || !t.playing()) {
+        check(false, "match runs");
+        return {};
+    }
+    play(t, 100);
+    Session& leaver = guest_leaves ? t.guest : t.host;
+    SessionInput esc;
+    esc.escape = true;
+    leaver.update(20, SessionInput());
+    leaver.update(20, esc);
+    check(click(leaver, "YES"), "leaves the match");
+    for (int i = 0; i < 400; ++i) {
+        t.step(50);
+        server.serve();
+        Sleep(0);
+    }
+    return server.reports;
+}
+
 }  // namespace
+
+GRUNTZ_TEST_DATA(flow_net_match_report) {
+    const FineSleep fine;
+    check(match_reports(game_dir, false, false).empty(), "setting off: no report");
+    const std::vector<re::match::Record> left = match_reports(game_dir, true, false);
+    check(left.size() == 1, "host leaves early: exactly one report (" + std::to_string(left.size()) + ")");
+    const std::vector<re::match::Record> done = match_reports(game_dir, true, true);
+    check(done.size() == 1, "match decided: exactly one report (" + std::to_string(done.size()) + ")");
+    if (left.size() != 1 || done.size() != 1) return;
+    check(left[0].ending == re::match::Ending::HostLeft && done[0].ending == re::match::Ending::Finished,
+          "host left, then finished");
+    const re::match::Record& r = left[0];
+    check(r.game == "gruntz" && r.mode == "battlez" && r.players == 2 && r.lost_percent == 0 && r.ping_ms < 500 &&
+              r.ping95_ms >= r.ping_ms && r.duration_seconds == 0,
+          "plausible values: " + re::match::to_text(r));
+}
 
 // Lobby über die Menüknöpfe, Partie mit Befehlen beider Seiten und Computern, gleiche Stände, dann Aufgabe: beide
 // kommen auf die Statistik und von dort zurück zur Mehrspieler-Seite.

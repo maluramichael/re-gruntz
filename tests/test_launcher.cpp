@@ -205,6 +205,7 @@ GRUNTZ_TEST(launcher_command_line_reaches_the_engine) {
         {"name", "Zed Two"},
         {"port", "28801"},
         {"lobby_server", "example.org:4000"},
+        {"match_report", "1"},
         {"-host", "1"},
         {"-join", "192.0.2.20:28801"},
         {"-speed", "16x"},
@@ -259,6 +260,7 @@ GRUNTZ_TEST(launcher_command_line_reaches_the_engine) {
     check(o.name == "Zed Two" && o.port == 28801 && o.host && o.join == "192.0.2.20:28801",
           "-name, -port, -host, -join");
     check(o.lobby == "example.org:4000", "-lobby");
+    check(o.match_report, "-matchreport");
 
     check(rig.launcher.set("skip_intro", "0") && rig.launcher.set("integer_scale", "1") &&
               rig.launcher.set("borders", "blur") && rig.launcher.set("window", "windowed"),

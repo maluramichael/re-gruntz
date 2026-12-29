@@ -1,7 +1,5 @@
 # re-gruntz-setup.exe: Setup für Tester ohne Build (docs/installer.md, Karte 3353). Bringt gruntz.exe als re-gruntz.exe
 # und den Launcher mit (RCDATA), keine Spieldateien. Gleiche XP-Bauweise wie die Engine (v141_xp, statische Runtime). Nach re-sacredgold setup/.
-set(GRUNTZ_VERSION "dev" CACHE STRING "Versionsnummer in Setup und Apps-Eintrag (tools/build.py --version)")
-
 # Prüfung der Spielfassung, auch für gruntz_test (tests/test_setup.cpp).
 add_library(gruntz_setup_check STATIC game_check.cpp game_check.h)
 target_include_directories(gruntz_setup_check PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})

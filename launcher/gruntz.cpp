@@ -375,6 +375,9 @@ void Launcher::declare() {
     declare_picture(model);
     declare_sound_and_controls(model, options);
     declare_online(model, options);
+    add_match_report("online", kReportGame, REGRUNTZ_VERSION, kReportMode, kReportPage)
+        .stored("game", "", "match_report")
+        .as_flag({"-matchreport"});
 
     model.add_page("workshop", "Workshop", kDeveloperPage);
     declare_testing(model);

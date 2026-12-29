@@ -71,6 +71,8 @@ void read_game_options(const std::string& path, GameOptions& o) {
             o.menu_key = v;
         else if (key == "cheats")
             o.cheats = v != 0;
+        else if (key == "match_report")
+            o.match_report = v != 0;
         else if (key == "lobby_server")
             o.lobby_server = trimmed(line.substr(eq + 1));
         else
@@ -100,6 +102,8 @@ bool write_game_options(const std::string& path, const GameOptions& o) {
         << "cheats = " << (o.cheats ? 1 : 0) << "\n"
         << "# Server with the list of open network games, host:port or none\n"
         << "lobby_server = " << o.lobby_server << "\n"
+        << "# Anonymous match report after a network game you host (1), off by default\n"
+        << "match_report = " << (o.match_report ? 1 : 0) << "\n"
         << "# Performance display (Ctrl+F11): off, small, detailed, and its corner top_left ... bottom_right\n"
         << re::perf::kLevelKey << " = " << re::perf::kLevelNames[int(o.performance_display)] << "\n"
         << re::perf::kCornerKey << " = " << re::perf::kCornerNames[int(o.performance_corner)] << "\n";

@@ -298,6 +298,7 @@ void MatchHost::drop(Client& c, Reason r) {
     c.link->close();
     if (c.seat < 0) return;
     left_.push_back(c.seat);
+    if (phase_ != Phase::Lobby && r != Reason::Left && r != Reason::Kicked) broke_ = true;
     if (phase_ == Phase::Lobby) {
         lobby_.seats[c.seat] = Seat();
         broadcast_lobby();
@@ -399,6 +400,7 @@ void MatchHost::fail(Reason r) {
 
 void MatchHost::shut(Reason bye_reason, Reason own) {
     if (phase_ == Phase::Closed) return;
+    if (phase_ != Phase::Lobby && own != Reason::Left) broke_ = true;
     phase_ = Phase::Closed;
     reason_ = own;
     for (auto& c : clients_) {

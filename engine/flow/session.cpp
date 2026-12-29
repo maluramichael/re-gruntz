@@ -410,6 +410,7 @@ void Session::leave_level(bool booty) {
             frontend_.show_menu();
     }
     if (net && booty) {
+        end_report();
         // Die Verbindung bleibt bis zum Verlassen der Statistik (update_net).
         net_finished_ = true;
         net_sim_.reset();
@@ -443,6 +444,7 @@ void Session::update(int ms, const SessionInput& input) {
     if (quit_) return;
     const SessionInput in = take_performance_key(input);
     if (match_) update_net(ms);
+    report_.update(ms);
     update_online(ms);
     if (!movie_ && pending_level_.empty()) {
         // Internes Menü: solange es offen ist, steht das Spiel (im Netzspiel läuft es weiter, wie bei Optionz).

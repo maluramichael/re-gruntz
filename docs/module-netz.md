@@ -172,6 +172,31 @@ Tests: `tests/test_lan.cpp` (found, silent, closed, forgotten, broken and foreig
 
 Every 500 ms the host pings each player and each player pings the host; the other side answers when it next polls, so the figure includes up to one frame on each side. Pings do not reset the silence timeout of a player. The display (anvil `re/perf.h`) shows it per player, with the messages per second (`engine/flow/session_net.cpp`, `report_network`).
 
+## Anonymous match report (GRU-7184)
+
+We do this only to find problems: connections that break off, high ping, a version or a system that fails. **Off unless the player ticks "Send an anonymous match report"** on the Online page of the launcher (`match_report = 1` in `options.ini`, switch `-matchreport`). Only the host of a network game sends it, once, over UDP to the lobby server. Games alone, against the computer only, hidden runs (except to a server on the same computer) and `lobby = none` send nothing. The record also goes to the log of the game.
+
+```
+game: gruntz
+game version: 0.3.0
+mode: battlez
+players: 2
+duration: 7 min
+average ping: 45 ms
+worst ping (95 %): 90 ms
+lost packets: 0 %
+ended: finished
+system: Windows
+report format: 1
+```
+
+- `ended`: `connection lost` if a connection broke or the match failed (timeout, out of sync, another version or map) after the start, else `finished` if the result stood, else `host left`. A player who just leaves does not count.
+- `lost packets` is always 0: the game runs over TCP and cannot see them.
+- Ping is what the performance display measures, so it includes up to a frame on each side.
+- No names, no addresses, no identifier. The lobby server sees the sender's address as with every packet, does not store it and only counts. What the record holds and what the server does with it: <https://games.devnetik.de/match-report> and [anvil docs/match-report.md](https://github.com/maluramichael/anvil/blob/master/docs/match-report.md).
+
+Code: `engine/flow/match_reporter.*` (what is sent), `Session::end_report` (when), `tests/test_net_session.cpp` `flow_net_match_report`.
+
 ## Offen
 
 - Test mit zwei Rechnern, Test unter Windows XP.

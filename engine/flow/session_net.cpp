@@ -118,8 +118,20 @@ void Session::join_game(std::unique_ptr<net::Link> link) {
     frontend_.set_net_lobby(lobby_view());
 }
 
+void Session::end_report() {
+    if (!host_) return;
+    // level_ is still the one of the match; a decided game counts as finished even if the host leaves at once.
+    const bool finished = level_ && level_->state() != GameState::Running;
+    const re::match::Ending ending = host_->connection_broke() ? re::match::Ending::ConnectionLost
+                                     : finished                ? re::match::Ending::Finished
+                                                               : re::match::Ending::HostLeft;
+    report_.end(ending, int(host_->turns_done()) * net::kTurnMs / 1000,
+                report_switch_ || frontend_.options().match_report, online_.server_address());
+}
+
 void Session::close_match() {
     if (!match_) return;
+    end_report();
     match_->leave();
     // Das Level darf die Verbindung nicht mehr benutzen.
     if (level_ && level_->networked()) {
@@ -272,6 +284,9 @@ void Session::enter_net_level() {
         if (match_ && level_ && level_->game().valid_command(c)) match_->command(to_net(c));
     });
     ++levels_started_;
+    if (host_)
+        report_.begin(int(std::count_if(std::begin(lobby.seats), std::end(lobby.seats),
+                                        [](const net::Seat& s) { return s.kind == net::SeatKind::Human; })));
     input_armed_ = false;
     escape_was_down_ = false;
     paused_ = false;
@@ -309,7 +324,10 @@ void Session::leave_closed_match() {
 }
 
 void Session::report_network() {
-    for (const net::Latency& l : match_->take_latencies()) perf_.peer(match_->lobby().seats[l.seat].name, l.ms);
+    for (const net::Latency& l : match_->take_latencies()) {
+        perf_.peer(match_->lobby().seats[l.seat].name, l.ms);
+        if (host_) report_.ping(l.ms);
+    }
     perf_.packets(match_->messages_sent(), match_->messages_received());
 }
 

@@ -111,6 +111,7 @@ int run_session(const Options& opt, const GameData& data) {
     }
     session.set_blur_borders(opt.blur_borders);
     session.set_net(opt.name, opt.port, background_mode());
+    session.set_match_report(opt.match_report);
     // Freigeschaltete Level in progress.ini neben der Exe; Prüfläufe (Hintergrundmodus) haben alles frei.
     if (!background_mode()) session.set_progress_file(path_join(program_directory(), "progress.ini"));
     // Optionen aus dem Menü (Lautstärke, Scrollgeschwindigkeit) in options.ini neben der Exe, ebenso nicht im Prüflauf.

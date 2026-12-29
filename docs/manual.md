@@ -38,6 +38,7 @@ Every start switch and every setting has a control, developer switches are on th
 - **In the same home network** the host's game shows up in the list by itself, marked LAN, also with the lobby server off. No address and no router setting is needed. If Windows asks whether the game may use the network, allow it. On a Mac allow it under System Settings, Privacy & Security, Local Network; if it is on there and the game still says that macOS blocks it, quit and restart the app you started the game from.
 - **Hosting over the internet:** forward TCP port 28800 (or the port you set in the launcher) to your computer in your router. Without it your game is in the list, but nobody can connect. Players who join have nothing to set up.
 - The list comes from a small server that only shows who hosts, the match runs directly between the players. While you host, the server passes your internet address on to the games of players who open the list; the game does not show it. The launcher, page Online, has the server as a setting, `none` turns the online list off.
+- **Anonymous match report**, off unless you tick it on the Online page: after a network game you host, a small record (players, minutes, ping, how it ended, version, system, no names or addresses) goes to that server, only to find problems. [Example and reason](module-netz.md#anonymous-match-report-gru-7184).
 
 The full list of mouse actions, keys, tools and toys: [handbuch-steuerung.md](handbuch-steuerung.md) (German).
 

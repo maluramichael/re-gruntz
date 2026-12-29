@@ -142,6 +142,8 @@ public:
     void set_seat(int seat, SeatKind kind);
     void kick(int seat);
     bool can_start() const;  // Karte gewählt und mindestens ein Gegner
+    // In the started game a connection broke or the match failed; a player who just leaves does not count.
+    bool connection_broke() const { return broke_; }
     // Offene Plätze werden None, alle bekommen Karte und Plätze. Danach ready().
     bool start(uint32_t map_size, uint32_t map_hash);
 
@@ -185,6 +187,7 @@ private:
     uint32_t sums_base_ = 0;
     uint32_t sent_ = 0;  // erzeugte Züge
     bool host_ready_ = false;
+    bool broke_ = false;
     uint32_t initial_ = 0;
 };
 

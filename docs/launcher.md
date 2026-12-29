@@ -35,6 +35,7 @@ All three lie beside the launcher, where the engine reads them. Only changed val
 | Controls | key of the in-game menu | stored in `options.ini` |
 | Online | player name, port, open a lobby, join an address | `-name`, `-port`, `-host`, `-join` |
 | Online | lobby server | stored in `options.ini` (`lobby_server`) |
+| Online | anonymous match report (off), an example of it, the page that explains it | `match_report` in `options.ini`, `-matchreport` |
 | Workshop, "Testing" | teleporter for testers | stored in `options.ini` (`cheats`) |
 | Workshop, "For one start" | speed, start level, menu page, camera, autopilot wins, hidden, background, quit after | `-speed`, `-level`, `-menu`, `-cam`, `-solve`, `-headless`, `-background`, `-quit` |
 | Workshop, "Pictures, scripts and tests" | screenshot, input script, record, replay, sound previews, galleries, "pass display and intro settings" | `-shot`, `-shot-at`, `-script`, `-record`, `-replay`, `-music`, `-sound`, `-grunts`, `-grunt-gallery`, and `-mode -integer -borders -skipintro/-intro -lobby` |

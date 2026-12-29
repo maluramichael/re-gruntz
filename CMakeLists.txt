@@ -53,6 +53,8 @@ endif()
 # Errors of MSVC that clang reports only on request.
 include(cmake/ReWarnings.cmake)
 
+set(GRUNTZ_VERSION "dev" CACHE STRING "Version in setup, apps entry, launcher and match report (tools/build.py --version)")
+
 add_subdirectory(engine)
 add_subdirectory(app)
 add_subdirectory(setup)  # outside Windows only the check of the game folder

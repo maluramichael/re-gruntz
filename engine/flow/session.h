@@ -10,6 +10,7 @@
 
 #include "flow/internal_menu.h"
 #include "flow/level_play.h"
+#include "flow/match_reporter.h"
 #include "flow/movie_play.h"
 #include "flow/online_lobby.h"
 #include "flow/pointer.h"
@@ -140,6 +141,8 @@ public:
     // Lobby server with the list of open games, "host[:port]" or "none" (the default here, for the tests).
     void set_lobby(const std::string& setting) { online_.set_server(setting); }
     void set_lan(uint16_t port) { online_.set_lan(port); }
+    // -matchreport: like the tick box in options.ini, the host reports the match (flow/match_reporter.h).
+    void set_match_report(bool on) { report_switch_ = on; }
     bool host_game(const std::string& map);
     bool host_game(std::unique_ptr<net::Acceptor> door, const std::string& map);
     bool join_game(const std::string& address);
@@ -174,6 +177,7 @@ private:
     void enter_net_level();
     void net_action(const FrontendResult& r);
     void close_match();
+    void end_report();  // the hosted game is over, one way or the other
     // The list of open games (session_online.cpp).
     void join_listed(uint32_t id);
     void update_online(int ms);
@@ -240,6 +244,8 @@ private:
     int net_port_ = 28800;
     bool net_loopback_ = false;
     OnlineLobby online_;
+    MatchReporter report_;
+    bool report_switch_ = false;
     uint16_t host_port_ = 0;    // TCP port the own game listens on, 0: not reachable over the network
     uint16_t listed_port_ = 0;  // joining a game of the list: its TCP port, otherwise 0
     BootyStats last_booty_;

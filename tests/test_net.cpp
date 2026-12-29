@@ -265,6 +265,7 @@ GRUNTZ_TEST(net_lockstep_memory) {
     check(t.until([&] { return t.match[1]->phase() == Phase::Closed; }) && t.match[1]->reason() == Reason::HostLeft,
           "Mitspieler merkt das Ende des Hosts");
     check(t.common() > 3000, "auch die letzten Züge gleich");
+    check(!t.host->connection_broke(), "wer geht, ist keine abgerissene Verbindung");
 }
 
 GRUNTZ_TEST(net_lockstep_desync) {
@@ -286,6 +287,7 @@ GRUNTZ_TEST(net_lockstep_desync) {
     check(t.match[0]->desync_turn() >= at && t.match[0]->desync_turn() <= at + 1 &&
               t.match[1]->desync_turn() == t.match[0]->desync_turn(),
           "erkannt im Zug der Abweichung (" + std::to_string(t.match[0]->desync_turn()) + ")");
+    check(t.host->connection_broke(), "Out of sync zählt als gescheiterte Partie");
 
     // Schon ein anderer Anfang (andere Fassung) trennt den Mitspieler vor dem ersten Zug.
     Table u;
@@ -421,6 +423,7 @@ GRUNTZ_TEST(net_flow_control) {
         t.match[0]->run(100, *t.sim[0]);
     }
     check(t.host->take_left() == std::vector<int>{1} && t.host->phase() == Phase::Running, "getrennt, Host spielt");
+    check(t.host->connection_broke(), "die Verbindung ist abgerissen");
 }
 
 // Ein Mitspieler lädt lange: wer schon bereit ist, wartet mit und gibt nicht vorher auf.

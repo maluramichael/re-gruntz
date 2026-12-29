@@ -38,6 +38,8 @@ public:
     // Own open game, or empty when there is none (any more).
     void show(const std::optional<net::SessionInfo>& game);
     bool listed() const { return client_ && client_->listed(); }
+    // Of the lobby server, once it was asked; stays known while a match runs and nothing is asked.
+    const std::optional<net::NetAddress>& server_address() const { return address_; }
 
     // Once per frame, ms since the last call.
     void update(int ms);
@@ -50,6 +52,7 @@ private:
 
     std::optional<LobbyAddress> server_;
     std::unique_ptr<net::HostLookup> lookup_;
+    std::optional<net::NetAddress> address_;
     std::unique_ptr<net::LobbyClient> client_;
     bool failed_ = false;
     bool browsing_ = false;
