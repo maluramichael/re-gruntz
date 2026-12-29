@@ -1,6 +1,6 @@
 # Launcher
 
-`re-gruntz-launcher` (`.exe` on Windows) is the window the Start menu opens. Logic and look come from [anvil](https://github.com/maluramichael/anvil) (`anvil::launcher` and `anvil::launcher_ui`, `docs/launcher.md` and `docs/launcher-ui.md` there). This repo only holds what is specific to the game. Built like the engine: on Windows v141_xp, static runtime, subsystem 5.01, on macOS and Linux with SDL2 ([macos.md](macos.md), [linux.md](linux.md)). There are no mods, Gruntz has no mod interface.
+`re-gruntz-launcher` (`.exe` on Windows) is the window the Start menu opens. Logic and look come from [anvil](https://github.com/maluramichael/anvil) (`anvil::launcher` and `anvil::launcher_ui`, `docs/launcher.md` and `docs/launcher-ui.md` there). This repo only holds what is specific to the game. Built like the engine: on Windows v141_xp, static runtime, subsystem 5.01, on macOS and Linux with SDL2 ([macos.md](macos.md), [linux.md](linux.md)). It has no list of mods yet, see [editor.md](editor.md).
 
 | File | What it holds |
 |---|---|
@@ -43,7 +43,7 @@ All three lie beside the launcher, where the engine reads them. Only changed val
 
 Apart from "Testing", Workshop values are never stored. The engine ignores `gruntz.ini` and `options.ini` in its background mode, which is why "pass display and intro settings" exists. Volumes, scroll speed and Battlez have no switch.
 
-A new switch in `app/options.cpp` or a new ini key needs a control in `gruntz.cpp` in the same commit, or the tests fail.
+A new switch in `app/options.cpp` or a new ini key needs a control in `gruntz.cpp` in the same commit, or the tests fail. The exceptions are tools for people who build mods, `-editor` and `-mods` ([editor.md](editor.md)). They stand in `command_line_only` in `tests/test_launcher.cpp`.
 
 ## Switches of the launcher
 

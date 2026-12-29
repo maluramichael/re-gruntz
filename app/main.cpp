@@ -5,7 +5,10 @@
 //              [-cam <x> <y>] [-quit <sekunden>] [-shot <datei.bmp> [-shot-at <sekunden>]]
 //              [-script "<schritte>"] [-grunts | -grunt-gallery] [-music <xmi>] [-sound <wav>]
 //              [-host | -join <adresse[:port]>] [-port 28800] [-name <spieler>]
-//              [-lobby <host[:port]>|none]
+//              [-lobby <host[:port]>|none] [-mods <folder>] [-editor [mod]]
+// -editor opens the level of -level in the editor and saves the changes as a mod (docs/editor.md, engine/editor). -mods
+// names another folder than mods beside the program; hidden runs, -solve and -showcase only use mods with it, network
+// games never.
 // Mehrspieler (docs/module-netz.md): -host öffnet gleich die Lobby (-level wählt die Karte, z. B.
 // GAME/MULTI/RUMBLE_IN_THE_ROCKZ), -join tritt einem Spiel bei, -port und -name gelten auch für HOST und JOIN im Menü.
 // Im Hintergrundmodus lauscht der Host nur auf 127.0.0.1. Im Netzspiel gilt -speed nicht.
@@ -110,6 +113,8 @@ int run_session(const Options& opt, const GameData& data) {
         session.frontend().set_options(o);
     }
     session.set_blur_borders(opt.blur_borders);
+    const std::string mods = mods_folder(opt, background_mode());
+    if (!mods.empty()) session.set_mods(ModSet::load(mods));
     session.set_net(opt.name, opt.port, background_mode());
     session.set_match_report(opt.match_report);
     // Freigeschaltete Level in progress.ini neben der Exe; Prüfläufe (Hintergrundmodus) haben alles frei.
@@ -259,6 +264,7 @@ int run_session(const Options& opt, const GameData& data) {
                 in.pointer = sf.pointer;
                 in.escape = sf.escape;
                 in.keys = sf.keys;
+                in.pointer.ctrl = in.ctrl = sf.ctrl;
                 for (const std::string& m : sf.messages) log_line("%s", m.c_str());
                 if (sf.camera && session.level()) session.level()->set_camera(sf.cam_x, sf.cam_y);
                 for (const ScriptStep& a : sf.actions)
@@ -332,6 +338,7 @@ int run() {
     log_line("gruntz: Spielverzeichnis %s", opt.data_dir.c_str());
     const GameData data(opt.data_dir);
     if (opt.preview()) return run_preview(opt, data);
+    if (opt.editor) return run_editor(opt, data);
     if (opt.showcase) return run_showcase(opt, data);
     return run_session(opt, data);
 }

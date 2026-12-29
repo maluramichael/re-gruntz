@@ -55,17 +55,25 @@ struct Options {
     bool match_report = false;  // -matchreport: anonymous report after a hosted network game
     std::string lobby;          // -lobby <host[:port]>|none, empty: lobby_server of options.ini
 
+    std::string mods_dir;    // -mods <folder>, empty: see mods_folder
+    bool editor = false;     // -editor [mod]: level editor (docs/editor.md) instead of the game
+    std::string editor_mod;  // the folder below mods it saves to
+
     // Vorschau ohne Spiellogik und Menü (Prüfoptionen der Pakete anim und audio).
     bool preview() const { return preview_grunts || grunt_gallery || !music.empty() || !sound.empty(); }
 };
 
 // Ohne Argumente die Kommandozeile des Prozesses (__argc, __argv); mit Argumenten für tests/test_launcher.cpp.
-// Jeder Schalter hier braucht ein Bedienelement im Launcher (launcher/gruntz.cpp), der Test prüft das.
+// Jeder Schalter hier braucht ein Bedienelement im Launcher (launcher/gruntz.cpp), der Test prüft das; Ausnahmen stehen
+// dort in command_line_only.
 Options parse_options();
 Options parse_options(int argc, char** argv);
 // May this run show the performance display (re/perf.h)? Not in test screenshots, comparison pictures (both run in the
 // background) or under the autopilot. The showcase and its recording never set it up at all.
 bool performance_display_allowed(const Options& o, bool background);
+// Where this run reads its mods: -mods, else the folder mods beside the program. Empty in hidden runs and under the
+// autopilot, which play the original levels unless they are told otherwise.
+std::string mods_folder(const Options& o, bool background);
 // Anzeige-Einstellungen nach gruntz.ini schreiben (nach Alt+Enter). Fehler werden nur geloggt.
 void save_display_settings(const Options& o);
 
@@ -103,6 +111,8 @@ void set_command_line(int argc, char** argv);
 int run_session(const Options& opt, const GameData& data);
 // Schaufenster: die Kampagne mit Spielerbefehlen (flow/campaign_player.h), Routen aus <exe>/routes.
 int run_showcase(const Options& opt, const GameData& data);
+// Level editor (engine/editor, docs/editor.md).
+int run_editor(const Options& opt, const GameData& data);
 // Level ohne Spiellogik mit Vorschau-Grunts (-grunts, -grunt-gallery) und Tonproben (-music, -sound).
 int run_preview(const Options& opt, const GameData& data);
 

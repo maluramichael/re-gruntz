@@ -62,7 +62,7 @@ Write simple, direct code that reads from top to bottom, and leave every place y
 ## Conventions the compiler does not tell you
 
 - The original behaviour is the default or stays selectable. An improvement is an option.
-- A new switch in `app/options.cpp` or a new ini key gets its control in `launcher/gruntz.cpp` in the same commit, or the tests fail.
+- A new switch in `app/options.cpp` or a new ini key gets its control in `launcher/gruntz.cpp` in the same commit, or the tests fail. Only tools for mod authors (`-editor`, `-mods`) have none, listed in `command_line_only` in `tests/test_launcher.cpp`.
 - Platform code only in `*_sdl`, `*_mac`, `*_posix` (Mac and Linux), `*_linux` (Linux only) and `window.cpp`, `*_win32`, `*_dsound` (Windows); everything else goes through `platform/os.h`. Windows XP has to keep working: 32 bit, no newer imports.
 - Windows, tests and `-shot` run unseen and silent (`GRUNTZ_BACKGROUND=1`). A test never opens a visible window.
 - Never name a variable `near` or `far`: the Windows headers define both.

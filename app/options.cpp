@@ -64,6 +64,11 @@ bool performance_display_allowed(const Options& o, bool background) {
     return !background && !o.solve;
 }
 
+std::string mods_folder(const Options& o, bool background) {
+    if (!o.mods_dir.empty()) return o.mods_dir;
+    return background || o.solve ? std::string() : path_join(program_directory(), "mods");
+}
+
 void save_display_settings(const Options& o) {
     if (background_mode()) return;
     if (!write_display_ini(o.ini_path, display_of(o)))
@@ -182,7 +187,12 @@ Options parse_options(int argc, char** argv) {
             o.autopilot_from = argv[++i];
         else if (a == "-autopilot-to" && has1)
             o.autopilot_to = argv[++i];
-        else if (a == "-skipintro")
+        else if (a == "-mods" && has1)
+            o.mods_dir = argv[++i];
+        else if (a == "-editor") {
+            o.editor = true;
+            if (has1 && argv[i + 1][0] != '-') o.editor_mod = argv[++i];
+        } else if (a == "-skipintro")
             o.skip_intro = 1;
         else if (a == "-intro")
             o.skip_intro = 0;
