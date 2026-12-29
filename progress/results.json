@@ -178,6 +178,7 @@
   "flow_net_game_memory",
   "flow_net_game_tcp",
   "flow_net_map_checks",
+  "flow_net_match_report",
   "flow_net_menu",
   "flow_online_lobby_closed_port",
   "flow_online_lobby_join_from_list",
