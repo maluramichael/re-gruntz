@@ -43,6 +43,7 @@ const Command kCommands[] = {
     {"cam", ScriptStep::Kind::Camera, 2, false},        {"shot", ScriptStep::Kind::Shot, 0, true},
     {"quit", ScriptStep::Kind::Quit, 0, false},         {"teleport", ScriptStep::Kind::Teleport, 2, false},
     {"give", ScriptStep::Kind::Give, 0, true},          {"key", ScriptStep::Kind::Key, 1, false},
+    {"ckey", ScriptStep::Kind::CtrlKey, 1, false},
 };
 
 }  // namespace
@@ -189,6 +190,7 @@ void ScriptPlayer::expand(const ScriptStep& s, std::deque<Micro>& out) const {
             out.push_back(m);
             break;
         case ScriptStep::Kind::Key:
+        case ScriptStep::Kind::CtrlKey:
             m.op = Micro::Op::Key;
             m.step = s;
             out.push_back(m);
@@ -243,6 +245,7 @@ ScriptFrame ScriptPlayer::frame(int32_t now_ms, const Locator& locate) {
             f.quit = true;
         } else if (m.op == Micro::Op::Key) {
             f.keys.push_back(m.step.v[0]);
+            f.ctrl = m.step.kind == ScriptStep::Kind::CtrlKey;
         } else if (m.op == Micro::Op::Action) {
             f.actions.push_back(m.step);
         }

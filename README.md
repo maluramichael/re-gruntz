@@ -62,7 +62,7 @@ This is our own engine, so we can build whatever we want. Tell us what you would
 
 The goal: as close to the original as we can get, with cool extras you can switch on if you like, and everything open to extend. What we are aiming for:
 
-- **Mods**: change and extend the game without touching the engine.
+- **Mods**: change and extend the game without touching the engine. The start is made: a [level editor](docs/editor.md) that saves your changes as a mod.
 - **Modern systems**: today's screens, controls and hardware.
 - **Quality of life**: the small things you always missed back then.
 - **Runs everywhere**: from Windows XP up to current Windows, plus Linux and macOS.

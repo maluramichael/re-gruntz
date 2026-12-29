@@ -56,6 +56,11 @@ std::set<std::string> matches(const std::string& code, const char* pattern) {
     return out;
 }
 
+// Switches without a control on purpose: tools for people who build mods (docs/launcher.md, docs/editor.md).
+std::set<std::string> command_line_only() {
+    return {"-editor", "-mods"};
+}
+
 const char* const kSwitchPattern = "a == \"(-[a-z0-9-]+)\"";
 const char* const kKeyPattern = "key == \"([a-z0-9_]+)\"";
 
@@ -141,7 +146,12 @@ GRUNTZ_TEST(launcher_every_switch_has_a_control) {
     const std::set<std::string> read = matches(content(repo_dir() + "/app/options.cpp"), kSwitchPattern);
     check(read.size() >= 25, "switches of app/options.cpp found: " + std::to_string(read.size()));
     Rig rig("switches");
-    const std::vector<std::string> missing = rig.launcher.model.uncovered_switches({read.begin(), read.end()});
+    const std::set<std::string> exceptions = command_line_only();
+    std::vector<std::string> with_control;
+    std::set_difference(read.begin(), read.end(), exceptions.begin(), exceptions.end(),
+                        std::back_inserter(with_control));
+    check(with_control.size() + exceptions.size() == read.size(), "every exception is a switch of the engine");
+    const std::vector<std::string> missing = rig.launcher.model.uncovered_switches(with_control);
     check(missing.empty(), "no control for" + listed(missing));
     for (const Control& control : rig.launcher.model.controls()) {
         if (!control.has_arg) continue;
@@ -151,6 +161,13 @@ GRUNTZ_TEST(launcher_every_switch_has_a_control) {
     }
     // Counter-check: a new switch without a control turns the run red.
     check(rig.launcher.model.uncovered_switches({"-neu"}) == std::vector<std::string>{"-neu"}, "counter-check");
+}
+
+GRUNTZ_TEST(launcher_leaves_the_editor_to_the_command_line) {
+    const gruntz::Options named = parse_command_line({"-editor", "my-mod", "-mods", "folder", "-level", "3"});
+    check(named.editor && named.editor_mod == "my-mod" && named.mods_dir == "folder" && named.level == "3", "both");
+    const gruntz::Options plain = parse_command_line({"-editor", "-level", "3"});
+    check(plain.editor && plain.editor_mod.empty() && plain.level == "3", "-editor without a name");
 }
 
 GRUNTZ_TEST(launcher_every_ini_key_has_a_control) {
@@ -172,7 +189,8 @@ GRUNTZ_TEST(launcher_every_ini_key_has_a_control) {
     // are game state, nobody sets them. launcher.ini is read by app/options.cpp only, for the game folder.
     const std::set<std::string> known_readers = {"engine/core/display_ini.cpp", "engine/core/game_options.cpp",
                                                  "engine/flow/save_game.cpp", "engine/flow/session.cpp"};
-    const std::set<std::string> known_files = {"gruntz", "launcher", "options", "progress"};
+    // mod.ini belongs to a mod, its author writes it.
+    const std::set<std::string> known_files = {"gruntz", "launcher", "mod", "options", "progress"};
     std::vector<std::string> files;
     source_files(root + "/engine", files);
     source_files(root + "/app", files);
@@ -273,6 +291,8 @@ GRUNTZ_TEST(launcher_command_line_reaches_the_engine) {
     // Between the two lines every switch of the engine appears (-showcase-record implies -showcase).
     std::set<std::string> used(line.begin(), line.end());
     used.insert(other.begin(), other.end());
+    const std::set<std::string> exceptions = command_line_only();
+    used.insert(exceptions.begin(), exceptions.end());
     std::string absent;
     for (const std::string& name : matches(content(repo_dir() + "/app/options.cpp"), kSwitchPattern))
         if (!used.count(name)) absent += " " + name;

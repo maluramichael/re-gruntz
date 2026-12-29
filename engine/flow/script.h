@@ -13,6 +13,7 @@
 //   drag x0 y0 x1 y1    Rahmen mit links aufziehen
 //   esc                 Esc drücken und loslassen
 //   key CODE            Taste im Level (Windows-Tastencode als Zahl, flow/keys.h; 219 '[', 221 ']', 189 '-', 187 '+')
+//   ckey CODE           the same key with Ctrl held
 //   button ID           Linksklick auf einen Menüknopf ("SINGLEPLAYER", "QUICKSTART", "STAGE1" ...)
 //                       oder im Level auf die Seitenleiste ("PAUSE", "QUIT", Reiter "TAB:GAMETAB" ...)
 //   grunt N             Linksklick auf den N-ten eigenen Grunt (1 = erster)
@@ -52,7 +53,8 @@ struct ScriptStep {
         Quit,
         Teleport,
         Give,
-        Key
+        Key,
+        CtrlKey
     };
     int32_t time_ms = 0;
     Kind kind = Kind::Move;
@@ -70,6 +72,7 @@ struct ScriptFrame {
     PointerInput pointer;
     bool escape = false;
     std::vector<int> keys;  // in diesem Bild gedrückt
+    bool ctrl = false;      // with Ctrl
     bool camera = false;
     int cam_x = 0, cam_y = 0;
     std::vector<std::string> shots;     // nach dem Zeichnen speichern

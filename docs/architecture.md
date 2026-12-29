@@ -8,6 +8,8 @@ re-gruntz is a new engine for Gruntz (Monolith, 1999). It reads the original gam
 app/ (gruntz.exe)          window loop, command line, audio device sink
 launcher/, setup/          own executables, share setup/game_check and engine/core
         |
+engine/editor              level editor without the game running in it
+        |
 engine/flow                a running session: menu, level, movies, save games, input
         |
 engine/frontend            menus, loading and booty screens (draws into a Surface)
@@ -20,6 +22,7 @@ engine/game                game rules: no drawing, no Windows headers
         |
 engine/audio               mixer, XMI music, sound lookup
 engine/gfx, engine/platform  software surface; window and presentation (Win32 GDI, or SDL2 on macOS)
+engine/mods                what mods change in a level, folders and load order
 engine/assets              REZ/VRZ/ZZZ archives, PID images, ANI, WWD levels, Smacker
 engine/core                files, bytes, inflate, logging, ini files, options
 ```
@@ -36,7 +39,7 @@ There is one time source: the app loop counts milliseconds with `re::Timeline` (
 4. `Game` reports what changed: tile changes, object changes, events (sounds, deaths, messages). `LevelPlay` applies them to `LevelView` and the sound sink.
 5. `LevelPlay::draw` renders the view, the overlays and the side bar into a `Surface`; `platform::Window` puts the surface on screen.
 
-Because the game is deterministic, a save game is the level plus the command log (`flow/save_game`); loading replays the commands.
+Because the game is deterministic, a save game is the level plus the command log (`flow/save_game`); loading replays the commands. Mods change the level before `Game` sees it (`LevelPlay`), so a save also notes which changes it was played with.
 
 ## Multiplayer
 
@@ -62,6 +65,7 @@ Three notions of "team" are kept apart: the team of a command, whether a human p
 | Speed mode (`-speed`, `-headless`, autopilot, record/replay) | `app/main.cpp`, `engine/flow` (`autopilot`, `script`, `save_game`) |
 | Menus and screens | `engine/frontend` |
 | In-game settings menu (F10) | `engine/flow/internal_menu.*` on the shared `re::menu` (anvil), see `docs/internes-menue.md` |
+| Level editor and mods | `engine/editor`, `engine/mods`, `app/editor.cpp`, see `docs/editor.md` |
 | Network games | `engine/net` (protocol, lockstep), `engine/flow` (`net_game`, `session_net`) |
 | List of open games | `engine/net` (`lobby_client`, `lan` for the home network, `udp`), `engine/flow` (`online_lobby`, `session_online`), `engine/frontend/join_page.cpp` |
 | Lobby server (list of hosted games) | `lobby_server/` (program, Dockerfile), `engine/net/lobby.*`, `lobby_protocol.*` (registry and protocol, no sockets) |
