@@ -27,6 +27,7 @@ One line per file: what is in it.
 - [handbuch-steuerung.md](handbuch-steuerung.md): mouse, keys, tools and toys as in the manual, the help file and the original texts, checked against our rebuild (German).
 - [internes-menue.md](internes-menue.md): the settings menu in the game (F10) (German and English).
 - [editor.md](editor.md): level editor (`-editor`), format and folder of level mods.
+- [modding.md](modding.md): how to make a mod: folders, files, `mod.ini`, Lua events and functions.
 - [launcher.md](launcher.md): the launcher (anvil), its pages, files and switches.
 - [installer.md](installer.md): setup, known editions of the game, building and publishing (German).
 - [macos.md](macos.md): native macOS build (SDL2 through anvil, DLS music), structure of the platform layer, state (German and English).

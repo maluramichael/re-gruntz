@@ -13,6 +13,7 @@
 #include "core/file.h"
 #include "flow/session.h"
 #include "made_up_files.h"
+#include "mods/level_files.h"
 #include "mods/mod_set.h"
 #include "mods/object_fields.h"
 
@@ -127,6 +128,17 @@ GRUNTZ_TEST(mods_merge_top_wins) {
     check(diff_fingerprint(both) != diff_fingerprint(top) && diff_fingerprint(LevelDiff()) == 0, "fingerprints");
 }
 
+GRUNTZ_TEST(mods_diffs_that_collide) {
+    const LevelDiff diff = diff_of("tile 1 0 = 7\nobject 1 y = 7\nremove 2\nadd 1000000\n");
+    for (const char* line : {"tile 1 0 = 8", "object 1 y = 8", "object 2 x = 8", "remove 1"})
+        check(diffs_collide(diff, diff_of(line)) && diffs_collide(diff_of(line), diff), std::string("yes: ") + line);
+    for (const char* line : {"tile 1 0 = 7", "tile 0 1 = 8", "object 1 x = 8", "remove 2", "add 1000000"})
+        check(!diffs_collide(diff, diff_of(line)), std::string("no: ") + line);
+    LevelDiff other = diff_of("tile 1 0 = 8");
+    other.level = "AREA1/WORLDZ/LEVEL2.WWD";
+    check(!diffs_collide(diff, other), "another level");
+}
+
 GRUNTZ_TEST(mods_folder_and_load_order) {
     const std::string dir = mods_folder_for("mods-order", {"one", "two", "off", "broken"});
     check(ModSet::load(dir).mods().empty(), "no load order, no mods");
@@ -140,10 +152,12 @@ GRUNTZ_TEST(mods_folder_and_load_order) {
 
     const ModSet set = ModSet::load(dir);
     check(set.mods().size() == 3, "off, outside, missing and twice are left out: " + std::to_string(set.mods().size()));
-    check(set.mods()[1].info.name == "two", "mod.ini is read");
+    check(set.mods()[1].name == "two", "mod.ini is read");
     const LevelDiff diff = set.level_diff("area1/worldz/level1.wwd");
     check(diff.tiles == diff_of("tile 0 0 = 1\ntile 1 0 = 2\n").tiles, "top wins, a broken diff is skipped");
     check(set.level_diff("AREA1/WORLDZ/LEVEL2.WWD").empty(), "other levels stay original");
+    check(set.conflicts().size() == 1 && set.conflicts()[0].file == kLevel && set.conflicts()[0].winner == "two",
+          "the launcher names the level both change");
 
     write_level_diff(dir, "off", diff_of("tile 2 0 = 4\n"));
     check(text_of(path_join(dir, "load_order.txt")).compare(0, 5, "# off") == 0, "saving does not switch a mod on");

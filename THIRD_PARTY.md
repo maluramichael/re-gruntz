@@ -17,6 +17,33 @@ Linux has no synthesizer of the system, so the Linux build fetches one and its s
 
 `re-gruntz-launcher.exe` comes from anvil's `launcher_ui`. It embeds the [Archivo](https://github.com/Omnibus-Type/Archivo) fonts (SIL Open Font License 1.1, the setup installs the license text as `OFL-Archivo.txt`) and draws them with [stb_truetype](https://github.com/nothings/stb) (public domain).
 
+## Lua
+
+The scripts of mods ([docs/modding.md](docs/modding.md)) run in [Lua](https://www.lua.org/) 5.4, built into the engine from the copy in anvil (`third_party/lua`). Licensed under MIT:
+
+```
+Copyright (C) 1994-2026 Lua.org, PUC-Rio.
+
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of this software and associated documentation files (the
+"Software"), to deal in the Software without restriction, including
+without limitation the rights to use, copy, modify, merge, publish,
+distribute, sublicense, and/or sell copies of the Software, and to
+permit persons to whom the Software is furnished to do so, subject to
+the following conditions:
+
+The above copyright notice and this permission notice shall be
+included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
+TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
+SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+```
+
 ## Dizgruntled
 
 <https://github.com/Dizgruntled/Dizgruntled>, an open-source TypeScript remake of Gruntz. Its tile tables, tile toggle rules, grunt values, level names, sound and voice tables served as the reference for the C++ tables in `engine/game/`, `engine/audio/sound_table.*`, `engine/anim/` and `engine/frontend/`. Licensed under MIT:

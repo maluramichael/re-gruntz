@@ -12,6 +12,7 @@
 #include "flow/script.h"
 #include "flow/session.h"
 #include "gfx/surface.h"
+#include "mods/level_files.h"
 #include "mods/mod_set.h"
 #include "platform/window.h"
 
@@ -65,6 +66,12 @@ void run_script(const Options& opt, LevelEditor& editor, Surface& screen) {
     while (!editor.quit() && script_frame(script, run_ms, editor, screen)) run_ms += kScriptStepMs;
 }
 
+// Also with mods switched off: this is where the work of the player is saved. A hidden run has to name a folder.
+std::string mods_to_edit(const Options& opt) {
+    if (!opt.mods_dir.empty()) return opt.mods_dir;
+    return background_mode() ? std::string() : default_mods_dir();
+}
+
 }  // namespace
 
 int run_editor(const Options& opt, const GameData& data) {
@@ -72,7 +79,7 @@ int run_editor(const Options& opt, const GameData& data) {
     if (!valid_mod_folder(mod))
         throw std::runtime_error("-editor: a mod name has only letters, digits, - and _: " + mod);
     const std::string path = find_level_path(data, opt.level.empty() ? std::string("1") : opt.level);
-    LevelEditor editor(data, path, {mods_folder(opt, background_mode()), mod}, {opt.width, opt.height});
+    LevelEditor editor(data, path, {mods_to_edit(opt), mod}, {opt.width, opt.height});
     if (opt.cam_set) editor.set_camera(opt.cam_x, opt.cam_y);
 
     Surface screen(opt.width, opt.height);

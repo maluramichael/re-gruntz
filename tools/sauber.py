@@ -49,7 +49,7 @@ LAYERS: list[str] = [
     "anim",
     "scene|net|frontend",
     "flow",
-    "editor",
+    "editor|scripting",
 ]
 SKIP = r"third_party"  # ohne Prüfung (anvil kommt per FetchContent, nicht ins Repo)
 MAX_LINES_CPP = 800  # code/02-aufbau.md

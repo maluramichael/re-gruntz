@@ -12,6 +12,7 @@
 #include "flow/net_game.h"
 #include "flow/session.h"
 #include "gfx/surface.h"
+#include "mods/level_files.h"
 #include "mods/mod_set.h"
 #include "net/memory_link.h"
 #include "net/tcp.h"

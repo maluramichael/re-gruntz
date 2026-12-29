@@ -16,6 +16,7 @@ std::string trimmed(const std::string& text) {
 // The two keys of the performance display (anvil re/perf.h), literal here for test_launcher.
 void read_other(const std::string& key, const std::string& value, GameOptions& o) {
     if (key == "match_report") o.match_report = value == "1";
+    if (key == "load_mods") o.load_mods = value != "0";
     if (key == "performance_display") o.performance_display = re::perf::level_from(value);
     if (key == "performance_corner") o.performance_corner = re::perf::corner_from(value);
 }
@@ -103,6 +104,8 @@ bool write_game_options(const std::string& path, const GameOptions& o) {
         << "lobby_server = " << o.lobby_server << "\n"
         << "# Anonymous match report after a network game you host (1), off by default\n"
         << "match_report = " << (o.match_report ? 1 : 0) << "\n"
+        << "# Mods of mods/load_order.txt: load them (1) or play the plain game (0)\n"
+        << "load_mods = " << (o.load_mods ? 1 : 0) << "\n"
         << "# Performance display (Ctrl+F11): off, small, detailed, and its corner top_left ... bottom_right\n"
         << re::perf::kLevelKey << " = " << re::perf::kLevelNames[int(o.performance_display)] << "\n"
         << re::perf::kCornerKey << " = " << re::perf::kCornerNames[int(o.performance_corner)] << "\n";

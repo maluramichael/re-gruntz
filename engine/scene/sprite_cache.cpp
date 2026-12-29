@@ -7,6 +7,7 @@
 #include "anim/team_color.h"
 #include "assets/animation.h"
 #include "assets/image.h"
+#include "assets/png.h"
 #include "assets/rez_archive.h"
 #include "core/log.h"
 
@@ -47,6 +48,33 @@ const TeamColorMap* SpriteCache::color_map(const std::string& color) {
     return result;
 }
 
+Sprite SpriteCache::tinted(ByteView pid, const std::string& tint) {
+    PidImage img = PidImage::decode(pid);
+    if (tint == "brighten") return Sprite::from_brighten(img);
+    if (tint == "darken") return Sprite::from_darken(img);
+    if (tint.size() == 7 && tint[0] == '#')
+        return Sprite::from_light(img, uint32_t(std::strtoul(tint.c_str() + 1, nullptr, 16)));
+    if (!tint.empty() && img.has_palette)
+        if (const TeamColorMap* map = color_map(tint)) map->apply(img.palette);
+    return Sprite::from_pid(img, nullptr);
+}
+
+Sprite SpriteCache::decode(ByteView bytes, const std::string& path, const std::string& color) {
+    // "@NN" am Ende: Deckkraft in Prozent (UFO 50, Gruntz.exe FUN_004b4a80).
+    const size_t at = color.find('@');
+    const int opacity = at == std::string::npos ? 100 : std::atoi(color.c_str() + at + 1);
+    Sprite sprite = is_png(bytes) ? from_mod(bytes, path) : tinted(bytes, color.substr(0, at));
+    sprite.fade(opacity);
+    return sprite;
+}
+
+// A PNG has no anchor and no palette: it takes the anchor of the picture it replaces, team colours do not reach it.
+Sprite SpriteCache::from_mod(ByteView png, const std::string& path) const {
+    const RezEntry* const original = data_.find_original(path);
+    const PidImage replaced = original ? PidImage::decode(data_.data(*original)) : PidImage();
+    return Sprite::from_png(decode_png(png), replaced.offset_x, replaced.offset_y);
+}
+
 const Sprite* SpriteCache::image(const std::string& pid_path, const std::string& color) {
     const std::string path = normalize_rez_path(pid_path);
     const std::string key = color.empty() ? path : path + "#" + color;
@@ -55,32 +83,7 @@ const Sprite* SpriteCache::image(const std::string& pid_path, const std::string&
     std::unique_ptr<Sprite> sprite;
     if (const RezEntry* e = data_.find(path)) {
         try {
-            PidImage img = PidImage::decode(data_.data(*e));
-            // "@NN" am Ende: Deckkraft in Prozent (UFO 50, Gruntz.exe FUN_004b4a80).
-            std::string tint = color;
-            int opacity = 100;
-            const size_t at = tint.find('@');
-            if (at != std::string::npos) {
-                opacity = std::atoi(tint.c_str() + at + 1);
-                tint.resize(at);
-            }
-            if (tint == "brighten") {
-                sprite = std::make_unique<Sprite>(Sprite::from_brighten(img));
-            } else if (tint == "darken") {
-                sprite = std::make_unique<Sprite>(Sprite::from_darken(img));
-            } else if (tint.size() == 7 && tint[0] == '#') {
-                const uint32_t c = uint32_t(std::strtoul(tint.c_str() + 1, nullptr, 16));
-                sprite = std::make_unique<Sprite>(Sprite::from_light(img, c));
-            } else if (!tint.empty() && img.has_palette)
-                if (const TeamColorMap* map = color_map(tint)) map->apply(img.palette);
-            if (!sprite) sprite = std::make_unique<Sprite>(Sprite::from_pid(img, nullptr));
-            if (opacity < 100) {
-                if (sprite->alpha.empty()) {
-                    sprite->alpha.resize(sprite->opaque.size());
-                    for (size_t i = 0; i < sprite->alpha.size(); ++i) sprite->alpha[i] = sprite->opaque[i] ? 255 : 0;
-                }
-                for (uint8_t& a : sprite->alpha) a = uint8_t(a * opacity / 100);
-            }
+            sprite = std::make_unique<Sprite>(decode(data_.data(*e), path, color));
         } catch (const std::exception& ex) {
             ++failures_;
             log_line("Bild nicht lesbar: %s (%s)", path.c_str(), ex.what());

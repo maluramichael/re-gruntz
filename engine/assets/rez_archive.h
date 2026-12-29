@@ -5,19 +5,12 @@
 #include <string>
 #include <vector>
 
+#include "assets/overlay.h"
+#include "assets/rez_entry.h"
 #include "core/bytes.h"
 #include "core/file.h"
 
 namespace gruntz {
-
-// Eine Datei in einem REZ-Archiv.
-struct RezEntry {
-    std::string path;  // normalisiert: Großbuchstaben, '/' als Trenner, mit Endung ("AREA1/WORLDZ/LEVEL1.WWD")
-    std::string name;  // nur Dateiname mit Endung ("LEVEL1.WWD")
-    uint32_t offset = 0;
-    uint32_t size = 0;
-    uint32_t id = 0;  // Nummer im Verzeichniseintrag (bei Kacheln gleich dem Dateinamen, sonst 10000000 + n)
-};
 
 // REZ-Archiv der Monolith-Engine WAP32 ("RezMgr Version 1", GRUNTZ.REZ, GRUNTZ.VRZ, GRUNTZ.ZZZ).
 // Aufbau (belegt an allen drei Dateien, Herkunft: OpenClaw libwap/RezArchiveFile.cpp und
@@ -53,17 +46,18 @@ private:
     std::map<std::string, std::vector<std::string>> dirs_in_dir_;
 };
 
-// Normalisiert einen Archivpfad: Großbuchstaben, '/' als Trenner, ohne führenden oder doppelten Trenner.
-std::string normalize_rez_path(const std::string& path);
-
 // Die Spieldaten einer Installation: GRUNTZ.REZ, darüber GRUNTZ.ZZZ (Patch 1.01, ersetzt einzelne Level)
-// und daneben GRUNTZ.VRZ (Sprachausgabe unter VOICES/).
+// und daneben GRUNTZ.VRZ (Sprachausgabe unter VOICES/). Over all of them lie the files of the active mods (overlay).
 class GameData {
 public:
-    explicit GameData(const std::string& game_dir);
+    explicit GameData(const std::string& game_dir, const GameOverlay& overlay = {});
+    // The same archives without what the mods bring: a network game plays by the original files on every machine.
+    GameData without_mods() const;
 
-    // Sucht zuerst im Patch, dann in REZ, dann in VRZ.
+    // Sucht zuerst in den Mods, dann im Patch, dann in REZ, dann in VRZ.
     const RezEntry* find(const std::string& path) const;
+    // As find, but never the file of a mod.
+    const RezEntry* find_original(const std::string& path) const;
     ByteView data(const RezEntry& e) const;
     // Wie find, wirft mit Pfad, wenn die Datei fehlt.
     ByteView load(const std::string& path) const;
@@ -75,13 +69,20 @@ public:
     const RezArchive& rez() const { return *rez_; }
     const RezArchive* patch() const { return patch_.get(); }
     const RezArchive* voices() const { return voices_.get(); }
+    // All files there are, one list per archive and one for the mods. A path can be in more than one of them.
+    std::vector<const std::vector<RezEntry>*> file_lists() const;
+    // The text a mod puts in the place of number `id` of Gruntz.exe, nullptr without one.
+    const std::string* mod_text(uint32_t id) const;
 
 private:
+    GameData() = default;
     const RezArchive* owner(const RezEntry& e) const;
 
-    std::unique_ptr<RezArchive> rez_;
-    std::unique_ptr<RezArchive> patch_;
-    std::unique_ptr<RezArchive> voices_;
+    std::shared_ptr<const RezArchive> rez_;
+    std::shared_ptr<const RezArchive> patch_;
+    std::shared_ptr<const RezArchive> voices_;
+    std::shared_ptr<const OverlayFiles> mods_;
+    std::map<uint32_t, std::string> mod_texts_;
 };
 
 }  // namespace gruntz

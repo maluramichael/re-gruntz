@@ -8,7 +8,8 @@
 //   time <ms>
 //   camera <x> <y>
 //   easy 1                                nur im Easy Mode
-//   mods <number>                         only with changes by mods, diff_fingerprint (mods/level_diff.h)
+//   mods <number>                         only with levels changed by mods, diff_fingerprint (mods/level_diff.h)
+//   mod_names <name version>, ...         only with active mods (docs/modding.md)
 //   <ms> <art> <a> <b> <c> <d> <add>     je Befehl, art ist der Buchstabe aus GameCommand::Kind
 #include <cstdint>
 #include <string>
@@ -22,8 +23,9 @@ struct SaveGame {
     std::string level_path;
     uint32_t time_ms = 0;
     int cam_x = 0, cam_y = 0;
-    bool easy = false;  // Level lief im Easy Mode: so muss es auch nachgespielt werden
-    uint32_t mods = 0;  // the commands only fit a level with the same changes
+    bool easy = false;      // Level lief im Easy Mode: so muss es auch nachgespielt werden
+    uint32_t mods = 0;      // the commands only fit a level with the same changes
+    std::string mod_names;  // all active mods, empty without
     std::vector<GameCommand> commands;
 };
 

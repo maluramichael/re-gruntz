@@ -11,7 +11,7 @@
 #include "flow/keys.h"
 #include "flow/typed_text.h"
 #include "gfx/surface.h"
-#include "mods/mod_set.h"
+#include "mods/level_files.h"
 #include "mods/object_fields.h"
 
 namespace gruntz {

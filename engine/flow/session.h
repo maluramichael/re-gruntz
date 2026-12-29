@@ -8,6 +8,7 @@
 #include <string>
 #include <utility>
 
+#include "assets/rez_archive.h"
 #include "flow/internal_menu.h"
 #include "flow/level_play.h"
 #include "flow/match_reporter.h"
@@ -28,7 +29,6 @@ namespace net {
 struct ConnectError;
 }
 
-class GameData;
 class NetSim;
 class Surface;
 
@@ -72,8 +72,12 @@ public:
     void set_size(int width, int height);
     // Ränder ums 640x480-Menü in breiten Fenstern: unscharfe, abgedunkelte Kopie (true) oder schwarz.
     void set_blur_borders(bool on) { blur_borders_ = on; }
-    // The mods for all levels that start from now on. Network games never use them, all players need the same level.
-    void set_mods(ModSet mods) { mods_ = std::move(mods); }
+    // The mods for all levels that start from now on (docs/modding.md). Network games never use them, all players need
+    // the same level. hook runs their scripts and must outlive the session, nullptr for none.
+    void set_mods(ModSet mods, LevelHook* hook = nullptr) {
+        mods_ = std::move(mods);
+        hook_ = hook;
+    }
     // Seitenleiste und eigener Mauszeiger in jedem Level (LevelPlay side_bar), Vorgabe an; gilt ab dem nächsten Level.
     void set_side_bar(bool on) { side_bar_ = on; }
     // Internes Menü (F-Taste, Karte 3797): im Hintergrundmodus und im Autopiloten false, es öffnet dann nie.
@@ -200,6 +204,7 @@ private:
 
     const GameData& data_;
     ModSet mods_;
+    const GameData original_data_;  // without the files of mods: a network game runs on them on every machine
     InternalMenu menu_;
     re::perf::Display perf_;
     bool menu_was_open_ = false;
@@ -231,6 +236,8 @@ private:
     std::string save_path_;
     std::string record_path_;
     void record();
+    SaveGame level_state() const;  // of the running level, to be written to a file
+    LevelHook* hook_ = nullptr;
     std::string movie_file_;
     std::unique_ptr<MoviePlay> movie_;
     std::vector<std::string> movie_queue_;

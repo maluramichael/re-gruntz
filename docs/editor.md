@@ -10,7 +10,7 @@ The editor changes the original levels and saves what is different as a mod. It 
 gruntz -editor my-mod -level 5
 ```
 
-`-editor` takes the name of the mod (letters, digits, `-` and `_`, without a name `my-mod`), `-level` a number or a path in the archive like `GAME/BATTLEZ/FANTASY ISLANDZ`. A mod that already changes this level is continued. There is no control for it in the launcher, it is a tool for people who build mods.
+`-editor` takes the name of the mod (letters, digits, `-` and `_`, without a name `my-mod`), `-level` a number or a path in the archive like `GAME/BATTLEZ/FANTASY ISLANDZ`. A mod that already changes this level is continued. There is no control for it in the launcher, it is a tool for people who build mods. It always shows the level of the original game with the changes of this one mod, files that other mods replace do not count. What else a mod can hold is in [modding.md](modding.md).
 
 | Input | |
 |---|---|
@@ -26,7 +26,7 @@ gruntz -editor my-mod -level 5
 
 Orange boxes are objects the game does not draw: triggers, switches, way points, starting points. Green values differ from the original. The names of the values are those of the WWD format as [engine/assets/world.h](../engine/assets/world.h) reads it. What a value means depends on the object, see [module-game.md](module-game.md).
 
-The game is not running in the editor. To try a change, save and start the game normally: a new mod is switched on at once.
+The game is not running in the editor. To try a change, save and start the game normally: a new mod is switched on at once, unless mods as a whole are switched off on the page Mods of the [launcher](launcher.md).
 
 ## Files
 
@@ -62,12 +62,12 @@ object 1000000 logic = InGameIcon
 
 Ids are not unique in the original: 46 of the 61 levels use some of them for up to four objects. `123#2` is the second object with the id 123 in the order of the file.
 
-Several mods can change the same level. Where they change the same tile or value, the one further up in `load_order.txt` wins. New objects of all mods are kept. A file with a mistake is left out as a whole and named with its line in `gruntz.log`.
+Several mods can change the same level. Where they change the same tile or value, the one further up in `load_order.txt` wins. New objects of all mods are kept. The launcher lists such levels as a conflict. A file with a mistake is left out as a whole and named with its line in `gruntz.log`.
 
 ## Where mods do not count
 
 - **Network games** always use the original level, because all players have to calculate the same.
-- **Hidden runs** (`-script`, `-shot`, `-headless`, `-background`), `-solve` and `-showcase` play the original. For the first ones `-mods` switches the mods on again, the showcase never uses any.
+- **Hidden runs** (`-script`, `-shot`, `-headless`, `-background`), `-record`, `-replay`, `-solve` and `-showcase` play the original. `-mods` switches the mods on again, except in the showcase, which never uses any.
 - **Saved games** replay your commands, so they only load with the same changes in the level. With other mods "Load Game" does nothing and the reason stands in `gruntz.log`.
 
 ## In the code
@@ -76,7 +76,8 @@ Several mods can change the same level. Where they change the same tile or value
 |---|---|
 | `engine/mods/object_fields.*` | the values of an object by name, for the diff and the inspector |
 | `engine/mods/level_diff.*` | read, write, merge and apply a diff |
-| `engine/mods/mod_set.*` | folders, `load_order.txt`, `mod.ini` |
+| `engine/mods/level_files.*` | the files of the diffs in the folder of a mod |
+| `engine/mods/mod_set.*` | folders, `load_order.txt`, `mod.ini`, all mods together |
 | `engine/editor/level_document.*` | original, diff, undo and redo. Every change goes through it |
 | `engine/editor/inspector.*`, `level_editor.*` | the panel, and mouse, keys and picture of the editor |
 | `app/editor.cpp` | window, and hidden runs with `-script` (`ckey 83` is Ctrl+S) |

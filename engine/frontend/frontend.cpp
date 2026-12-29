@@ -205,7 +205,7 @@ Frontend::Frontend(const GameData& data, SpriteCache& sprites) : data_(data), sp
 Frontend::~Frontend() = default;
 
 std::string Frontend::exe_text(uint32_t id) const {
-    return exe_string(exe_, id);
+    return game_text(data_, exe_, id);
 }
 
 void Frontend::open_over_level(bool help) {
@@ -503,11 +503,12 @@ void Frontend::scan_custom_levels() {
 }
 
 void Frontend::scan_battlez_levels() {
-    scan_maps("GAME/BATTLEZ", battlez_paths_, battlez_areas_);
+    scan_maps(data_, "GAME/BATTLEZ", battlez_paths_, battlez_areas_);
 }
 
 const std::vector<std::string>& Frontend::net_maps() {
-    if (net_maps_.empty()) scan_maps("GAME/MULTI", net_maps_, net_map_areas_);
+    // The maps of the archives alone: the other machine does not have the mods.
+    if (net_maps_.empty()) scan_maps(data_.without_mods(), "GAME/MULTI", net_maps_, net_map_areas_);
     return net_maps_;
 }
 
@@ -556,7 +557,8 @@ void Frontend::type_text(const std::string& typed, bool backspace) {
     layout_page();
 }
 
-void Frontend::scan_maps(const char* dir, std::vector<std::string>& paths, std::vector<int>& areas) {
+void Frontend::scan_maps(const GameData& data, const char* dir, std::vector<std::string>& paths,
+                         std::vector<int>& areas) {
     // Die Übungskarte zuerst, dann nach der Zahl im Kopf ("Gruntz - Battlez n"); GAME/MULTI hat dieselben Karten.
     struct Entry {
         int order;
@@ -566,10 +568,10 @@ void Frontend::scan_maps(const char* dir, std::vector<std::string>& paths, std::
     std::vector<Entry> found;
     paths.clear();
     areas.clear();
-    for (const RezEntry* e : data_.list(dir)) {
+    for (const RezEntry* e : data.list(dir)) {
         if (e->path.size() < 4 || e->path.compare(e->path.size() - 4, 4, ".WWD") != 0) continue;
         try {
-            const ByteView bytes = data_.data(*e);
+            const ByteView bytes = data.data(*e);
             const WwdLevel w = WwdLevel::decode(bytes);
             int n = 0;
             const size_t at = w.name.find("Battlez");

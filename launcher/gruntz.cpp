@@ -14,6 +14,7 @@
 #include "core/display_ini.h"
 #include "core/game_options.h"
 #include "game_check.h"
+#include "mods/mod_set.h"
 
 extern const unsigned char gruntz_title[], gruntz_lettering[], gruntz_spine[], gruntz_icon[];
 extern const unsigned int gruntz_title_size, gruntz_lettering_size, gruntz_spine_size, gruntz_icon_size;
@@ -289,6 +290,8 @@ void declare_one_start(const Once& once) {
             return v.empty() || (xy.size() == 2 && number(xy[0]) && number(xy[1])) ? std::string()
                                                                                    : "Camera: two numbers, x y.";
         });
+    once(Kind::Text, "-mods", "Mods folder")
+        .with_help("Mods of this folder instead of mods/, also in a hidden run. none: without mods.");
     once(Kind::Check, "-solve", "Autopilot wins the level").disabled_when([](const re::launcher::Model& m) {
         return m.value("-level").empty() && m.value("-replay").empty() ? "Needs a start level or a replay file." : "";
     });
@@ -351,6 +354,29 @@ ui::Theme theme() {
     return t;
 }
 
+void Launcher::declare_mods() {
+    model.add_page("mods", "Mods");
+    const std::string folder = join_path(dir(), "mods");
+    use_mods(folder, kEngineVersion, kLuaApiVersion);
+    stored(model.add("mods", Kind::Check, "load_mods", "Play with mods"), "game", GameOptions().load_mods ? "1" : "0")
+        .with_help("Off: the game as it is on the CD. Network games never use mods.");
+    model.add("mods", Kind::List, "mods", "Load order")
+        .with_help("The upper one wins. Put mod folders into " + folder + ".")
+        .disabled_when([](const re::launcher::Model& m) {
+            return std::string(m.checked("load_mods") ? "" : "Mods are switched off.");
+        });
+}
+
+std::vector<re::launcher::ModConflict> Launcher::mod_conflicts() {
+    std::vector<LoadLine> lines;
+    for (const re::launcher::Mod& mod : mods.list())
+        if (mod.exists) lines.push_back({mod.folder, mod.enabled});
+    std::vector<re::launcher::ModConflict> out;
+    const ModSet set = ModSet::build(mods.dir(), lines);
+    for (const ModConflict& c : set.conflicts()) out.push_back({c.file, c.winner, c.loser});
+    return out;
+}
+
 void Launcher::declare() {
     texts.language = "en";  // the labels of this game have no other language yet, a mix of two reads badly
     // The engine reads all three beside its exe only. gruntz.ini comes first: the one -ini names.
@@ -378,6 +404,7 @@ void Launcher::declare() {
     add_match_report("online", kReportGame, REGRUNTZ_VERSION, kReportMode, kReportPage)
         .stored("game", "", "match_report")
         .as_flag({"-matchreport"});
+    declare_mods();
 
     model.add_page("workshop", "Workshop", kDeveloperPage);
     declare_testing(model);

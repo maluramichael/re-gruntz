@@ -46,7 +46,13 @@ std::string find_level_path(const GameData& data, const std::string& level) {
 }
 
 Session::Session(const GameData& data, int width, int height, SoundSink* sink)
-    : data_(data), width_(width), height_(height), sink_(sink), sprites_(data), frontend_(data, sprites_) {
+    : data_(data),
+      original_data_(data.without_mods()),
+      width_(width),
+      height_(height),
+      sink_(sink),
+      sprites_(data),
+      frontend_(data, sprites_) {
     // Eigene Level wie im Original unter <Spielordner>/Custom (neben GRUNTZ.REZ).
     const std::string game_dir = data_.folder();
     frontend_.set_custom_dir(path_join(game_dir, "Custom"));
@@ -101,9 +107,15 @@ void Session::set_save_file(const std::string& path) {
     frontend_.set_can_load(file_exists(path));
 }
 
+SaveGame Session::level_state() const {
+    SaveGame s = level_->save_state();
+    s.mod_names = mods_.label();
+    return s;
+}
+
 bool Session::save_game() {
     if (!level_ || level_->networked() || save_path_.empty()) return false;
-    const bool ok = write_save_game(save_path_, level_->save_state());
+    const bool ok = write_save_game(save_path_, level_state());
     log_line(ok ? "Spielstand gespeichert: %s" : "Spielstand nicht schreibbar: %s", save_path_.c_str());
     if (ok) frontend_.set_can_load(true);
     return ok;
@@ -125,6 +137,10 @@ bool Session::load_game_from(const std::string& path) {
     enter_level(s.level_path, s.easy ? 1 : 0);
     if (!level_) return false;
     level_->restore_from(s);
+    if (s.mod_names != mods_.label()) {
+        log_line("Saved with mods \"%s\", now \"%s\"", s.mod_names.c_str(), mods_.label().c_str());
+        level_->set_notice("This game was saved with other mods.", 5000);
+    }
     set_paused(false);
     return true;
 }
@@ -212,7 +228,7 @@ void Session::apply_options() {
 }
 
 void Session::record() {
-    if (level_ && !level_->networked() && !record_path_.empty() && !write_save_game(record_path_, level_->save_state()))
+    if (level_ && !level_->networked() && !record_path_.empty() && !write_save_game(record_path_, level_state()))
         log_line("Aufnahme nicht schreibbar: %s", record_path_.c_str());
 }
 
@@ -353,6 +369,7 @@ void Session::enter_level(const std::string& level_path, int easy) {
         level_ = std::make_unique<LevelPlay>(data_, level_path, width_, height_, sink_, side_bar_, &setup, 0,
                                              easy < 0 ? opt.easy_mode : easy != 0, mods_.level_diff(level_path));
         level_->set_scroll_speed(frontend_.options().scroll_speed());
+        level_->set_hook(hook_);
         if (bar_left_) level_->set_bar_pos(SideBar::Pos::Left);
         ++levels_started_;
     } catch (const std::exception& ex) {

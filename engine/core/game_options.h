@@ -42,6 +42,10 @@ struct GameOptions {
     // The host sends an anonymous report after a network game (flow/match_reporter.h). Set in the launcher.
     bool match_report = false;
 
+    // Play with the mods of mods/load_order.txt (docs/modding.md). Off: the game as it is on the CD. Set in the
+    // launcher.
+    bool load_mods = true;
+
     // Performance display of all games (anvil re/perf.h): frames per second and latency over the window picture.
     re::perf::Level performance_display = re::perf::kDefaultLevel;
     re::perf::Corner performance_corner = re::perf::kDefaultCorner;
@@ -58,7 +62,7 @@ struct GameOptions {
                battle_opponent[0] == o.battle_opponent[0] && battle_opponent[1] == o.battle_opponent[1] &&
                battle_opponent[2] == o.battle_opponent[2] && battle_max_gruntz == o.battle_max_gruntz &&
                skip_intro == o.skip_intro && menu_key == o.menu_key && easy_mode == o.easy_mode && cheats == o.cheats &&
-               lobby_server == o.lobby_server && match_report == o.match_report &&
+               lobby_server == o.lobby_server && match_report == o.match_report && load_mods == o.load_mods &&
                performance_display == o.performance_display && performance_corner == o.performance_corner;
     }
 };

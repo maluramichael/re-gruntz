@@ -78,7 +78,7 @@ bool Session::host_game(std::unique_ptr<net::Acceptor> door, const std::string& 
     close_match();
     const std::vector<std::string>& maps = frontend_.net_maps();
     const std::string path = map.empty() && !maps.empty() ? maps.front() : map;
-    if (!net_map_allowed(data_, path)) {
+    if (!net_map_allowed(original_data_, path)) {
         log_line("Netz: keine Karte für das Netzspiel: %s", path.c_str());
         frontend_.show_multiplayer("That map is not a multiplayer map.");
         return false;
@@ -240,7 +240,7 @@ void Session::net_action(const FrontendResult& r) {
 
 bool Session::start_net_game() {
     uint32_t size = 0, hash = 0;
-    if (!host_ || !net_map_identity(data_, host_->lobby().map, size, hash)) return false;
+    if (!host_ || !net_map_identity(original_data_, host_->lobby().map, size, hash)) return false;
     return host_->start(size, hash);
 }
 
@@ -248,7 +248,7 @@ void Session::enter_net_level() {
     const net::LobbyInfo lobby = match_->lobby();
     uint32_t size = 0, hash = 0;
     // Die Karte kommt aus dem eigenen Archiv und muss zu der des Hosts passen; vom Host wird nichts übernommen.
-    if (!net_map_identity(data_, lobby.map, size, hash) || size != lobby.map_size || hash != lobby.map_hash) {
+    if (!net_map_identity(original_data_, lobby.map, size, hash) || size != lobby.map_size || hash != lobby.map_hash) {
         log_line("Netz: eigene Karte weicht ab oder fehlt: %s", lobby.map.c_str());
         match_->reject(net::Reason::Map);
         return;  // die Phase ist Closed, update_net meldet es
@@ -267,8 +267,8 @@ void Session::enter_net_level() {
         level_.reset();
         if (sink_) sink_->stop_all();
         music_.clear();
-        level_ =
-            std::make_unique<LevelPlay>(data_, lobby.map, width_, height_, sink_, side_bar_, &setup, match_->seat());
+        level_ = std::make_unique<LevelPlay>(original_data_, lobby.map, width_, height_, sink_, side_bar_, &setup,
+                                             match_->seat());
     } catch (const std::exception& ex) {
         log_line("Netz: Karte %s nicht ladbar: %s", lobby.map.c_str(), ex.what());
         level_.reset();

@@ -7,6 +7,7 @@
 namespace gruntz {
 
 class GameData;
+class ModSet;
 
 struct Options {
     std::string data_dir;
@@ -55,7 +56,9 @@ struct Options {
     bool match_report = false;  // -matchreport: anonymous report after a hosted network game
     std::string lobby;          // -lobby <host[:port]>|none, empty: lobby_server of options.ini
 
-    std::string mods_dir;    // -mods <folder>, empty: see mods_folder
+    // -mods <folder>|none: the mods of this folder (with its load_order.txt), also in a hidden run; empty: mods/ beside
+    // the program, if load_mods of options.ini says so
+    std::string mods_dir;
     bool editor = false;     // -editor [mod]: level editor (docs/editor.md) instead of the game
     std::string editor_mod;  // the folder below mods it saves to
 
@@ -71,8 +74,8 @@ Options parse_options(int argc, char** argv);
 // May this run show the performance display (re/perf.h)? Not in test screenshots, comparison pictures (both run in the
 // background) or under the autopilot. The showcase and its recording never set it up at all.
 bool performance_display_allowed(const Options& o, bool background);
-// Where this run reads its mods: -mods, else the folder mods beside the program. Empty in hidden runs and under the
-// autopilot, which play the original levels unless they are told otherwise.
+// The folder whose mods this run loads, empty for none. Hidden, solved, recorded and played back runs only have the
+// mods they ask for with -mods: they are compared with others. The showcase has none.
 std::string mods_folder(const Options& o, bool background);
 // Anzeige-Einstellungen nach gruntz.ini schreiben (nach Alt+Enter). Fehler werden nur geloggt.
 void save_display_settings(const Options& o);
@@ -108,7 +111,7 @@ void set_command_line(int argc, char** argv);
 #endif
 
 // Spiel: Menü, Level, Bootybildschirm (engine/flow/session.h).
-int run_session(const Options& opt, const GameData& data);
+int run_session(const Options& opt, const GameData& data, const ModSet& active_mods);
 // Schaufenster: die Kampagne mit Spielerbefehlen (flow/campaign_player.h), Routen aus <exe>/routes.
 int run_showcase(const Options& opt, const GameData& data);
 // Level editor (engine/editor, docs/editor.md).

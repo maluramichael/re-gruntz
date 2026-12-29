@@ -8,7 +8,7 @@ re-gruntz is a new engine for Gruntz (Monolith, 1999). It reads the original gam
 app/ (gruntz.exe)          window loop, command line, audio device sink
 launcher/, setup/          own executables, share setup/game_check and engine/core
         |
-engine/editor              level editor without the game running in it
+engine/editor, engine/scripting  level editor without the game running in it; Lua scripts of mods in a level
         |
 engine/flow                a running session: menu, level, movies, save games, input
         |
@@ -22,7 +22,7 @@ engine/game                game rules: no drawing, no Windows headers
         |
 engine/audio               mixer, XMI music, sound lookup
 engine/gfx, engine/platform  software surface; window and presentation (Win32 GDI, or SDL2 on macOS)
-engine/mods                what mods change in a level, folders and load order
+engine/mods                folders and load order of mods, what they change in a level
 engine/assets              REZ/VRZ/ZZZ archives, PID images, ANI, WWD levels, Smacker
 engine/core                files, bytes, inflate, logging, ini files, options
 ```
@@ -40,6 +40,17 @@ There is one time source: the app loop counts milliseconds with `re::Timeline` (
 5. `LevelPlay::draw` renders the view, the overlays and the side bar into a `Surface`; `platform::Window` puts the surface on screen.
 
 Because the game is deterministic, a save game is the level plus the command log (`flow/save_game`); loading replays the commands. Mods change the level before `Game` sees it (`LevelPlay`), so a save also notes which changes it was played with.
+
+## Mods
+
+[modding.md](modding.md) is the page for people who make mods. In the engine:
+
+1. `ModSet` reads `mods/load_order.txt` and the folders in it. It gives a `GameOverlay` (archive path to file, and number to text) and per level a `LevelDiff` with the changes from the level editor. The launcher uses the same class for its list of conflicts.
+2. `GameData` takes the overlay and looks there first, so nothing above it knows about replaced files. `LevelPlay` gets the `LevelDiff` and applies it before `Game` sees the level. `GameData::without_mods()` is the view for network games.
+3. `flow/level_hook.h` is the only thing a level knows of scripts: `LevelPlay` tells a `LevelHook` what happened after every step. `scripting::LevelMods` implements it and passes the events to `scripting::ModScripts`, one closed off Lua machine per mod (anvil).
+4. A script changes the game through `Game` commands only (`game/mod_commands.cpp`). They are in the command log, so a saved game replays them without the script. The hook is silent during the replay.
+
+`scripting/mod_api.cpp` holds the list of Lua functions. A new one needs a line in `modding.md`, or the tests fail.
 
 ## Multiplayer
 
@@ -65,7 +76,8 @@ Three notions of "team" are kept apart: the team of a command, whether a human p
 | Speed mode (`-speed`, `-headless`, autopilot, record/replay) | `app/main.cpp`, `engine/flow` (`autopilot`, `script`, `save_game`) |
 | Menus and screens | `engine/frontend` |
 | In-game settings menu (F10) | `engine/flow/internal_menu.*` on the shared `re::menu` (anvil), see `docs/internes-menue.md` |
-| Level editor and mods | `engine/editor`, `engine/mods`, `app/editor.cpp`, see `docs/editor.md` |
+| Mods | `engine/mods` (folders, load order, level changes), `engine/scripting` (Lua), `engine/assets/overlay.*`, `engine/game/mod_commands.cpp`, see `docs/modding.md` |
+| Level editor | `engine/editor`, `app/editor.cpp`, see `docs/editor.md` |
 | Network games | `engine/net` (protocol, lockstep), `engine/flow` (`net_game`, `session_net`) |
 | List of open games | `engine/net` (`lobby_client`, `lan` for the home network, `udp`), `engine/flow` (`online_lobby`, `session_online`), `engine/frontend/join_page.cpp` |
 | Lobby server (list of hosted games) | `lobby_server/` (program, Dockerfile), `engine/net/lobby.*`, `lobby_protocol.*` (registry and protocol, no sockets) |

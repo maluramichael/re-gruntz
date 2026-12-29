@@ -18,6 +18,8 @@ target_include_directories(gruntz_engine PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(gruntz_engine PUBLIC anvil::core)
 # anvil::lobby: the sender of the anonymous match report (flow/match_reporter.h).
 target_link_libraries(gruntz_engine PUBLIC anvil::lobby)
+# anvil::lua: the scripts of the mods (scripting/mod_scripts.h). Lua itself: THIRD_PARTY.md.
+target_link_libraries(gruntz_engine PUBLIC anvil::lua)
 target_compile_definitions(gruntz_engine PRIVATE REGRUNTZ_VERSION="${GRUNTZ_VERSION}")
 if(WIN32)
   # gdi32: Bildausgabe per StretchDIBits (engine/platform/window.cpp), auf jedem XP vorhanden.

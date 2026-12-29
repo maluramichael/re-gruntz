@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <exception>
 
+#include "assets/rez_archive.h"
 #include "core/file.h"
 #include "core/log.h"
 
@@ -107,6 +108,11 @@ std::vector<uint8_t> read_game_exe(const std::string& game_dir) {
         log_line("Texte aus Gruntz.exe nicht lesbar: %s", ex.what());
         return std::vector<uint8_t>();
     }
+}
+
+std::string game_text(const GameData& data, const std::vector<uint8_t>& exe, uint32_t id) {
+    const std::string* const text = data.mod_text(id);
+    return text ? *text : exe_string(exe, id);
 }
 
 }  // namespace gruntz

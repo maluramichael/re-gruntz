@@ -33,7 +33,7 @@ Python only through `uv run --no-project python -I <tool>`. Requirements: [docs/
 
 | Folder | |
 |---|---|
-| `engine/` | library: `core`, `assets`, `gfx`, `platform`, `scene`, `anim`, `game`, `audio`, `frontend` |
+| `engine/` | library: `core`, `assets`, `mods`, `gfx`, `platform`, `scene`, `anim`, `game`, `audio`, `frontend`, `flow`, `scripting` |
 | `app/`, `launcher/`, `setup/` | `gruntz.exe`, the launcher, the installer |
 | `tests/` | `gruntz_test.exe`, checks against the real data |
 | `routes/` | autopilot routes, one per level |

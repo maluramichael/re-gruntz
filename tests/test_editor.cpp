@@ -13,6 +13,7 @@
 #include "flow/keys.h"
 #include "gfx/surface.h"
 #include "made_up_files.h"
+#include "mods/level_files.h"
 #include "mods/mod_set.h"
 
 using namespace gruntz;

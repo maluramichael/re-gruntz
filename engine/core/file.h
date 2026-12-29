@@ -17,6 +17,13 @@ std::vector<std::string> list_files(const std::string& dir, const std::string& p
 
 // Creates the folder dir, whose parent has to exist. true when it is there afterwards.
 bool make_directory(const std::string& dir);
+bool directory_exists(const std::string& path);
+struct DirEntry {
+    std::string name;  // without the path
+    bool is_directory = false;
+};
+// Everything in dir except "." and "..", sorted by name; empty without the folder.
+std::vector<DirEntry> list_directory(const std::string& dir);
 
 // Verbindet zwei Pfadteile mit genau einem Backslash.
 std::string path_join(const std::string& a, const std::string& b);

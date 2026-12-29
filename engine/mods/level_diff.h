@@ -62,6 +62,9 @@ LevelDiff parse_diff(const std::string& text);
 // Both changes together, where both change the same tile or value `top` wins. New objects of both stay apart.
 LevelDiff merge_diffs(const LevelDiff& bottom, const LevelDiff& top);
 
+// Do both change the same tile or the same value of an object, or does one remove what the other changes?
+bool diffs_collide(const LevelDiff& a, const LevelDiff& b);
+
 struct PatchedLevel {
     WwdLevel level;
     std::vector<ObjectKey> keys;  // of level.main_plane().objects, in the same order

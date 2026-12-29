@@ -32,6 +32,25 @@ std::vector<std::string> list_files(const std::string& dir, const std::string& p
     return out;
 }
 
+bool directory_exists(const std::string& path) {
+    const DWORD a = GetFileAttributesA(path.c_str());
+    return a != INVALID_FILE_ATTRIBUTES && (a & FILE_ATTRIBUTE_DIRECTORY);
+}
+
+std::vector<DirEntry> list_directory(const std::string& dir) {
+    std::vector<DirEntry> out;
+    WIN32_FIND_DATAA fd;
+    HANDLE h = FindFirstFileA(path_join(dir, "*").c_str(), &fd);
+    if (h == INVALID_HANDLE_VALUE) return out;
+    do {
+        const std::string name = fd.cFileName;
+        if (name != "." && name != "..") out.push_back({name, (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0});
+    } while (FindNextFileA(h, &fd));
+    FindClose(h);
+    std::sort(out.begin(), out.end(), [](const DirEntry& a, const DirEntry& b) { return a.name < b.name; });
+    return out;
+}
+
 std::string path_join(const std::string& a, const std::string& b) {
     if (a.empty()) return b;
     const char last = a.back();

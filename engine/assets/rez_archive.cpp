@@ -20,6 +20,19 @@ std::string decode_extension(uint32_t v) {
     return ext;
 }
 
+// Entries of `over` take the place of those with the same name in `out`, the others join them.
+void lay_over(std::vector<const RezEntry*>& out, const std::vector<const RezEntry*>& over) {
+    if (over.empty()) return;
+    for (const RezEntry* p : over) {
+        auto it = std::find_if(out.begin(), out.end(), [&](const RezEntry* e) { return e->name == p->name; });
+        if (it != out.end())
+            *it = p;
+        else
+            out.push_back(p);
+    }
+    std::sort(out.begin(), out.end(), [](const RezEntry* a, const RezEntry* b) { return a->name < b->name; });
+}
+
 }  // namespace
 
 std::string normalize_rez_path(const std::string& path) {
@@ -117,15 +130,30 @@ ByteView RezArchive::data(const RezEntry& e) const {
     return file_.view().sub(e.offset, e.size);
 }
 
-GameData::GameData(const std::string& game_dir) {
-    rez_ = std::make_unique<RezArchive>(path_join(game_dir, "GRUNTZ.REZ"));
+GameData::GameData(const std::string& game_dir, const GameOverlay& overlay) : mod_texts_(overlay.texts) {
+    rez_ = std::make_shared<const RezArchive>(path_join(game_dir, "GRUNTZ.REZ"));
     const std::string zzz = path_join(game_dir, "GRUNTZ.ZZZ");
-    if (file_exists(zzz)) patch_ = std::make_unique<RezArchive>(zzz);
+    if (file_exists(zzz)) patch_ = std::make_shared<const RezArchive>(zzz);
     const std::string vrz = path_join(game_dir, "GRUNTZ.VRZ");
-    if (file_exists(vrz)) voices_ = std::make_unique<RezArchive>(vrz);
+    if (file_exists(vrz)) voices_ = std::make_shared<const RezArchive>(vrz);
+    if (!overlay.files.empty()) mods_ = std::make_shared<const OverlayFiles>(overlay.files);
+}
+
+GameData GameData::without_mods() const {
+    GameData out;
+    out.rez_ = rez_;
+    out.patch_ = patch_;
+    out.voices_ = voices_;
+    return out;
 }
 
 const RezEntry* GameData::find(const std::string& path) const {
+    if (mods_)
+        if (const RezEntry* e = mods_->find(path)) return e;
+    return find_original(path);
+}
+
+const RezEntry* GameData::find_original(const std::string& path) const {
     if (patch_)
         if (const RezEntry* e = patch_->find(path)) return e;
     if (const RezEntry* e = rez_->find(path)) return e;
@@ -142,13 +170,27 @@ const RezArchive* GameData::owner(const RezEntry& e) const {
     throw std::logic_error("RezEntry gehört zu keinem Archiv");
 }
 
+std::vector<const std::vector<RezEntry>*> GameData::file_lists() const {
+    std::vector<const std::vector<RezEntry>*> out;
+    for (const RezArchive* a : {rez_.get(), patch_.get(), voices_.get()})
+        if (a) out.push_back(&a->entries());
+    if (mods_) out.push_back(&mods_->entries());
+    return out;
+}
+
 std::string GameData::folder() const {
     const std::string& path = rez_->file_path();
     const size_t cut = path.find_last_of("/\\");
     return cut == std::string::npos ? std::string(".") : path.substr(0, cut);
 }
 
+const std::string* GameData::mod_text(uint32_t id) const {
+    const auto it = mod_texts_.find(id);
+    return it == mod_texts_.end() ? nullptr : &it->second;
+}
+
 ByteView GameData::data(const RezEntry& e) const {
+    if (mods_ && mods_->owns(e)) return mods_->data(e);
     return owner(e)->data(e);
 }
 
@@ -160,23 +202,15 @@ ByteView GameData::load(const std::string& path) const {
 
 std::vector<const RezEntry*> GameData::list(const std::string& directory) const {
     std::vector<const RezEntry*> out = rez_->list(directory);
-    if (patch_) {
-        for (const RezEntry* p : patch_->list(directory)) {
-            auto it = std::find_if(out.begin(), out.end(), [&](const RezEntry* e) { return e->name == p->name; });
-            if (it != out.end())
-                *it = p;
-            else
-                out.push_back(p);
-        }
-        std::sort(out.begin(), out.end(), [](const RezEntry* a, const RezEntry* b) { return a->name < b->name; });
-    }
+    if (patch_) lay_over(out, patch_->list(directory));
     if (out.empty() && voices_) out = voices_->list(directory);
+    if (mods_) lay_over(out, mods_->list(directory));
     return out;
 }
 
 bool GameData::has_directory(const std::string& path) const {
     return rez_->has_directory(path) || (patch_ && patch_->has_directory(path)) ||
-           (voices_ && voices_->has_directory(path));
+           (voices_ && voices_->has_directory(path)) || (mods_ && mods_->has_directory(path));
 }
 
 }  // namespace gruntz

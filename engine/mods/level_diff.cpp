@@ -191,6 +191,25 @@ LevelDiff merge_diffs(const LevelDiff& bottom, const LevelDiff& top) {
     return both;
 }
 
+bool diffs_collide(const LevelDiff& a, const LevelDiff& b) {
+    if (a.level != b.level) return false;
+    const auto other_value = [](const auto& in, const auto& entry) {
+        const auto same = in.find(entry.first);
+        return same != in.end() && same->second != entry.second;
+    };
+    for (const auto& tile : a.tiles)
+        if (other_value(b.tiles, tile)) return true;
+    for (const auto& [key, change] : a.objects) {
+        const auto same = b.objects.find(key);
+        // Two new objects with the same number stay apart, see merge_diffs.
+        if (same == b.objects.end() || change.kind == ObjectDiff::Kind::Added) continue;
+        if (same->second.kind != change.kind) return true;
+        for (const auto& field : change.fields)
+            if (other_value(same->second.fields, field)) return true;
+    }
+    return false;
+}
+
 PatchedLevel apply_diff(const WwdLevel& original, const LevelDiff& diff) {
     PatchedLevel out;
     out.level = original;

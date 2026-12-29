@@ -142,6 +142,10 @@ ItemType item_type(const std::string& item) {
     return ItemType::Reward;
 }
 
+bool mod_may_give(const std::string& item, ItemType type) {
+    return pickup_index(item) > 0 && item != "WARPSTONE" && item_type(item) == type;
+}
+
 std::string tool_from_index(int32_t index) {
     if (index < 1 || index > int32_t(sizeof(kTools) / sizeof(kTools[0]))) return "";
     return kTools[index - 1];
