@@ -1,7 +1,7 @@
-// re-gruntz-launcher.exe: the launcher of anvil ("Big Box", docs/launcher.md there) with the controls of gruntz.h.
-// Play writes what was changed to gruntz.ini, options.ini and launcher.ini beside the program and starts gruntz.exe
-// (installed: re-gruntz.exe). Switches for runs without a mouse: -data, -ini, -set <id>=<value>, -save, -play,
-// -tab <page or number>, -shot <png>, -quit, -background, -size WxH, -scale N.
+// re-gruntz-launcher (.exe on Windows): the launcher of anvil ("Big Box", docs/launcher.md there) with the controls of
+// gruntz.h. Play writes what was changed to gruntz.ini, options.ini and launcher.ini beside the program and starts
+// gruntz.exe (installed: re-gruntz.exe). Switches for runs without a mouse: -data, -ini, -set <id>=<value>, -save,
+// -play, -tab <page or number>, -shot <png>, -quit, -background, -size WxH, -scale N.
 #ifdef _WIN32
 #include <windows.h>
 

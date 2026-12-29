@@ -6,8 +6,9 @@ set(GRUNTZ_VERSION "dev" CACHE STRING "Versionsnummer in Setup und Apps-Eintrag 
 add_library(gruntz_setup_check STATIC game_check.cpp game_check.h)
 target_include_directories(gruntz_setup_check PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 if(NOT WIN32)
+  target_sources(gruntz_setup_check PRIVATE sha256.cpp sha256.h)
   target_link_libraries(gruntz_setup_check PRIVATE anvil::launcher_ui)  # UTF-8
-  return()  # the Mac needs only the check of the game folder, for the launcher
+  return()  # macOS and Linux need only the check of the game folder, for the launcher
 endif()
 target_link_libraries(gruntz_setup_check PUBLIC advapi32)
 

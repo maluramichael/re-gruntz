@@ -86,7 +86,7 @@ Das Menü im Spiel (Einstellungen, Save und Load) lässt sich auch mit der Maus 
 
 ## Tests
 
-`gruntz_test` läuft auf dem Mac ohne die Fälle, die Win32 selbst prüfen: `test_display`, `test_hotkeys` (Fensternachrichten), `test_launcher`, `test_setup`, `test_showcase` und der Vergleich mit den Aufnahmen des Originals (`test_original*`, die Aufnahmen gibt es nur auf dem Windows-Rechner).
+`gruntz_test` läuft auf dem Mac ohne die Fälle, die Win32 selbst prüfen: `test_display`, `test_hotkeys` (Fensternachrichten), `test_setup`, `test_showcase` und der Vergleich mit den Aufnahmen des Originals (`test_original*`, die Aufnahmen gibt es nur auf dem Windows-Rechner).
 
 ## Offen
 

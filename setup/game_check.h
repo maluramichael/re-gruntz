@@ -1,7 +1,6 @@
 #pragma once
-// Erkennt die Gruntz-Installation des Spielers für re-gruntz-setup.exe (docs/installer.md). Nur Windows-API
-// (CryptoAPI), damit Setup und gruntz_test dieselbe Prüfung benutzen (tests/test_setup.cpp).
-// Nach re-sacredgold setup/game_check.h.
+// Recognises the player's Gruntz installation, for the setup (docs/installer.md) and for the launcher on every system
+// (docs/launcher.md). Tests: tests/test_game_check.cpp. After re-sacredgold setup/game_check.h.
 #include <string>
 #include <vector>
 
@@ -23,7 +22,8 @@ struct FolderCheck {
 
 FolderCheck check_game_dir(const std::wstring& dir);
 
-// SHA256 einer Datei als Hex (klein), leer bei Lesefehler. CryptoAPI mit PROV_RSA_AES, ab XP SP3.
+// SHA-256 of a file in lower case hex, empty if it cannot be read. Windows: CryptoAPI with PROV_RSA_AES, from XP SP3
+// on; elsewhere sha256.h.
 std::string sha256_file(const std::wstring& path);
 
 // Filme (Karte 3265): erste vorhandene <Ort>\MOVIEZ\GRUNTZ.FEC, sonst GRUNTZLO.FEC. Orte: zuerst roots (z. B. der

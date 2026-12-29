@@ -1,6 +1,6 @@
 # Launcher
 
-`re-gruntz-launcher.exe` is the window the Start menu opens. Logic and look come from [anvil](https://github.com/maluramichael/anvil) (`anvil::launcher` and `anvil::launcher_ui`, `docs/launcher.md` and `docs/launcher-ui.md` there). This repo only holds what is specific to the game. Built like the engine (v141_xp, static runtime, subsystem 5.01). Windows only. There are no mods, Gruntz has no mod interface.
+`re-gruntz-launcher` (`.exe` on Windows) is the window the Start menu opens. Logic and look come from [anvil](https://github.com/maluramichael/anvil) (`anvil::launcher` and `anvil::launcher_ui`, `docs/launcher.md` and `docs/launcher-ui.md` there). This repo only holds what is specific to the game. Built like the engine: on Windows v141_xp, static runtime, subsystem 5.01, on macOS and Linux with SDL2 ([macos.md](macos.md), [linux.md](linux.md)). There are no mods, Gruntz has no mod interface.
 
 | File | What it holds |
 |---|---|
@@ -12,7 +12,7 @@ The start page shows the title picture from edge to edge with Play on it, a page
 
 ## Game folder
 
-`-data`, else the folder stored in `launcher.ini`, else `GruntzDir` from the uninstall entry of our setup, else the launcher's own folder. `setup/game_check` (the same code as the setup) checks it: without `GRUNTZ.REZ` and `GRUNTZ.VRZ` Play is off, an unknown version starts with a warning. A relative folder counts from the launcher's folder.
+`-data`, else the folder stored in `launcher.ini`, else `GruntzDir` from the uninstall entry of our setup (Windows), else the launcher's own folder. `setup/game_check` (the same code as the setup) checks it: without `GRUNTZ.REZ` and `GRUNTZ.VRZ` Play is off, an unknown version starts with a warning. A relative folder counts from the launcher's folder.
 
 ## Files
 
@@ -51,6 +51,9 @@ Those of every anvil launcher: `-data`, `-ini`, `-set <id>=<value>`, `-save`, `-
 ## Tests
 
 - `tests/test_launcher.cpp`: every switch of `app/options.cpp` and every ini key has a control (with a counter-check), the command line is read back with the engine's parser, files written by the engine and by the older launcher stay readable and are only changed where a value changed, wrong values are refused, the game folder messages, the art of the launcher.
-- `tests/test_setup.cpp`: the window opens, closes and writes a picture of itself, Play without a game folder fails, Play with game data starts the engine, the setup carries the licence texts.
+- `tests/test_launcher_program.cpp`: the window opens, closes and writes a picture of itself, Play without a game folder fails, Play with game data starts the engine.
+- `tests/test_game_check.cpp`: the check of the game folder, its SHA-256 and the known version.
+
+All three run on Windows, macOS and Linux. The setup has `tests/test_setup.cpp` (Windows).
 
 Not checked: the launcher on Windows XP.

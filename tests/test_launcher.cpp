@@ -1,9 +1,11 @@
 // Launcher (launcher/gruntz.h on anvil::launcher, HANDBUCH.md Abschnitt 11, docs/launcher.md): a control for every
 // switch of the engine and every ini key, the ini files as the engine reads them, and the command line as the engine
 // reads it. The model runs without a window, in a folder of its own.
+#ifdef _WIN32
 #include <windows.h>
 
 #include <shellapi.h>
+#endif
 
 #include <algorithm>
 #include <cstdio>
@@ -95,8 +97,9 @@ struct Rig {
     std::string ini(const char* name) const { return content(join_path(dir, name)); }
 };
 
-// Split the way Windows does and read with the parser of the engine. In background mode, so that no ini takes part.
-gruntz::Options parse_command_line(const std::vector<std::string>& args) {
+// What the engine gets as argv: Windows passes one line and splits it, elsewhere the arguments arrive as they are.
+std::vector<std::string> as_received(const std::vector<std::string>& args) {
+#ifdef _WIN32
     const std::string line = "gruntz.exe " + join_command_line(args);  // test values are ASCII
     int argc = 0;
     wchar_t** wide = CommandLineToArgvW(std::wstring(line.begin(), line.end()).c_str(), &argc);
@@ -106,13 +109,23 @@ gruntz::Options parse_command_line(const std::vector<std::string>& args) {
         for (const wchar_t* c = wide[i]; *c; ++c) parts.back() += static_cast<char>(*c);
     }
     LocalFree(wide);  // NOLINT(bugprone-multi-level-implicit-pointer-conversion): LocalFree takes void*
+#else
+    std::vector<std::string> parts = {"gruntz"};
+    parts.insert(parts.end(), args.begin(), args.end());
+#endif
+    return parts;
+}
+
+// Read with the parser of the engine. In background mode, so that no ini takes part.
+gruntz::Options parse_command_line(const std::vector<std::string>& args) {
+    std::vector<std::string> parts = as_received(args);
     std::vector<char*> argv;
     argv.reserve(parts.size());
     for (std::string& p : parts) argv.push_back(&p[0]);
     const std::string before = env_value("GRUNTZ_BACKGROUND");
     gruntz::set_background_mode();
     const gruntz::Options o = gruntz::parse_options(int(argv.size()), argv.data());
-    _putenv_s("GRUNTZ_BACKGROUND", before.c_str());
+    set_env("GRUNTZ_BACKGROUND", before);
     return o;
 }
 

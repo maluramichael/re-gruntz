@@ -1,4 +1,4 @@
-# re-gruntz-launcher.exe (docs/launcher.md): the launcher of anvil with the controls of this game. Added after setup/
+# re-gruntz-launcher, on every system (docs/launcher.md): the launcher of anvil with the controls of this game. Added after setup/
 # (GRUNTZ_VERSION, gruntz_setup_check). What the game adds is a library, so that the tests have it.
 add_library(gruntz_launcher_model STATIC gruntz.cpp gruntz.h)
 target_include_directories(gruntz_launcher_model PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})

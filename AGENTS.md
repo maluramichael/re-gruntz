@@ -1,6 +1,6 @@
 # For coding agents
 
-re-gruntz is a new engine in C++ for Gruntz (Monolith Productions, 1999), for Windows XP and later and natively for macOS (Apple Silicon, never through Wine). It reads the data files of the player's own copy and rebuilds the game: no code from the original EXE, no hooks, no original DLLs. People read [CONTRIBUTING.md](CONTRIBUTING.md); this file is the short version for you, plus what you would otherwise search for.
+re-gruntz is a new engine in C++ for Gruntz (Monolith Productions, 1999), for Windows XP and later and natively for macOS (Apple Silicon) and Linux (never through Wine). It reads the data files of the player's own copy and rebuilds the game: no code from the original EXE, no hooks, no original DLLs. People read [CONTRIBUTING.md](CONTRIBUTING.md); this file is the short version for you, plus what you would otherwise search for.
 
 ## Hard limits
 
@@ -23,10 +23,11 @@ re-gruntz is a new engine in C++ for Gruntz (Monolith Productions, 1999), for Wi
 |---|---|
 | Windows: build and test | `uv run --no-project python -I tools/build.py` (CMake, VS 2022, `-A Win32 -T v141_xp`) builds to `.local/bin/`, then runs the test against `.local/game` |
 | macOS | `sh tools/build-mac.sh -t` builds and tests, `-i` installs to `~/Games/gruntz`, `-a` builds `Gruntz.app` into `/Applications` |
+| Linux | `sh tools/build-linux.sh -t` builds and tests, `-i` installs game and launcher to `~/Games/gruntz` ([docs/linux.md](docs/linux.md)) |
 | Before a pull request | Windows `uv run --no-project python -I tools/check.py`, macOS `sh tools/check.sh`; everywhere `uv run --no-project python -I tools/check_files.py` |
 | Run | `.local/bin/gruntz.exe -data .local/game -level 1 [-shot picture.bmp -shot-at 2]`; without switches it opens the menu |
 
-Python only through `uv run --no-project python -I <tool>`. Requirements: [docs/building.md](docs/building.md), [docs/macos.md](docs/macos.md). Tests that need game data skip themselves without it, so report the number of skipped cases. Game data in `.local/game/`: `GRUNTZ.REZ`, `GRUNTZ.VRZ`, `GRUNTZ.ZZZ` and `*.FNT` from your own installation.
+Python only through `uv run --no-project python -I <tool>`. Requirements: [docs/building.md](docs/building.md), [docs/macos.md](docs/macos.md), [docs/linux.md](docs/linux.md). Tests that need game data skip themselves without it, so report the number of skipped cases. Game data in `.local/game/`: `GRUNTZ.REZ`, `GRUNTZ.VRZ`, `GRUNTZ.ZZZ` and `*.FNT` from your own installation.
 
 ## Where things are
 

@@ -1,6 +1,6 @@
 # Manual
 
-You need Windows XP SP3 (32 bit) or newer and your own copy of Gruntz. Nothing else has to be installed.
+You need Windows XP SP3 (32 bit) or newer and your own copy of Gruntz. Nothing else has to be installed. For [macOS](#macos) and [Linux](#linux) see below.
 
 ## Setup
 
@@ -49,3 +49,13 @@ re-gruntz also builds natively for macOS on Apple Silicon (clang and SDL2 throug
 3. Start `gruntz`: without arguments it opens the main menu.
 
 `sh tools/build-mac.sh -a` builds `Gruntz.app` with its own icon and SDL inside and puts it into `/Applications`. Details: [macos.md](macos.md).
+
+## Linux
+
+Game and launcher build natively on Linux too, there is no download yet:
+
+1. Install cmake, a C++ compiler and SDL2 with its headers, then `sh tools/build-linux.sh`.
+2. Copy the data files of your installation to `~/Games/gruntz` (the same as on macOS, spelled exactly like that), and `sh tools/build-linux.sh -i` installs the programs beside them.
+3. Start `re-gruntz-launcher` and press Play.
+
+Details: [linux.md](linux.md).

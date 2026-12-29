@@ -1,7 +1,7 @@
-# Gruntz-Engine für Windows XP und macOS (Apple Silicon, nativ). Bauen: uv run --no-project python -I tools/build.py (Windows),
-# sh tools/build-mac.sh (macOS, docs/macos.md).
+# Gruntz-Engine für Windows XP, macOS (Apple Silicon, nativ) und Linux. Bauen: uv run --no-project python -I tools/build.py (Windows),
+# sh tools/build-mac.sh (macOS, docs/macos.md), sh tools/build-linux.sh (Linux, docs/linux.md).
 # Windows: Visual Studio 2022 mit Toolset v141_xp (C++17, Windows SDK 7.1A, XP SP3 als Mindestversion), Aufbau wie re-nfsu.
-# macOS: clang und SDL2 über anvil::sdl, ohne Setup, Launcher und Lobby-Server.
+# macOS und Linux: clang und SDL2 über anvil::sdl, ohne Setup.
 cmake_minimum_required(VERSION 3.20)
 project(gruntz LANGUAGES CXX)
 
@@ -55,9 +55,7 @@ include(cmake/ReWarnings.cmake)
 
 add_subdirectory(engine)
 add_subdirectory(app)
-if(WIN32 OR APPLE)
-  add_subdirectory(setup)  # on the Mac only the check of the game folder
-  add_subdirectory(launcher)
-endif()
+add_subdirectory(setup)  # outside Windows only the check of the game folder
+add_subdirectory(launcher)
 add_subdirectory(lobby_server)  # Lobby-Server (Container auf dem Game-Master-Server, docs/module-netz.md)
 add_subdirectory(tests)

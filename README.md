@@ -34,7 +34,7 @@ Bring your own copy of the game, the engine does the rest.
 - **The original feel**: start screens, sounds and first walks are compared level by level with the running original.
 - **Modern screens**: freely resizable window, fullscreen, more of the level on larger windows, sharp pixels.
 - **A launcher** with a control for every setting. No admin rights needed.
-- **Windows XP and later**, and it builds natively for macOS on Apple Silicon.
+- **Windows XP and later**, and it builds natively for macOS on Apple Silicon and for Linux, launcher included.
 
 ## Status
 
@@ -51,7 +51,7 @@ Bring your own copy of the game, the engine does the rest.
 
 Take these numbers with a grain of salt. "Known" is our own list of what the game can do, and we have surely missed things. "Tested" means an automated test passes, not that it feels like the original. Found something that is not on the list? Tell us.
 
-Still missing: a test on a real Windows XP machine for every release. The setup only knows game versions 1.00 (CD) and 1.01 (patch). There is no macOS download yet.
+Still missing: a test on a real Windows XP machine for every release. The setup only knows game versions 1.00 (CD) and 1.01 (patch). There is no download for macOS and Linux yet, you build it yourself.
 
 ## Your ideas wanted
 
@@ -104,10 +104,10 @@ The setup is not signed, so Windows SmartScreen warns: "More info", then "Run an
 
 | Document | What is in it |
 |---|---|
-| [Manual](docs/manual.md) | setup, launcher, keys, macOS |
+| [Manual](docs/manual.md) | setup, launcher, keys, macOS, Linux |
 | [Building](docs/building.md) | tools, command line, tests, folders |
 | [Architecture](docs/architecture.md) | how the engine is built |
-| [Installer](docs/installer.md), [macOS](docs/macos.md) | setup and release, the Mac build |
+| [Installer](docs/installer.md), [macOS](docs/macos.md), [Linux](docs/linux.md) | setup and release, the Mac and the Linux build |
 | [Documentation index](docs/README.md) | plan, modules, comparison with the original (mostly German) |
 | [Sources](THIRD_PARTY.md) | other projects and their licenses |
 

@@ -26,6 +26,7 @@ Eine Zeile je Datei: was steht drin.
 - [launcher.md](launcher.md): the launcher (anvil), its pages, files and switches.
 - [installer.md](installer.md): Setup, bekannte Spielfassungen, Bauen und Veröffentlichen.
 - [macos.md](macos.md): nativer macOS-Build (SDL2 über anvil, DLS-Musik), Aufbau der Plattformschicht, Stand.
+- [linux.md](linux.md): native Linux build (SDL2 through anvil) with the launcher, what is tested.
 
 ## Stand und Belege
 
