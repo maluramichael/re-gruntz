@@ -13,6 +13,7 @@ int main(int argc, char** argv) {
                                             "GRUNTZ_LOBBY",
                                             gruntz::net::kDefaultLobbyPort,
                                             300,
-                                            "gzlb-1"};
+                                            "gzlb-1",
+                                            "gruntz"};
     return re::lobby::serve<gruntz::net::LobbyProtocol>(spec, argc, argv);
 }
