@@ -21,10 +21,10 @@ class BitmapFont;
 class GameData;
 class Surface;
 
-// Maus über dem Menü: Zustand in Bildpixeln und die Größe des Bildes (view_w x view_h).
+// Mouse over the menu: state in picture pixels and the area the window is centred in (the playfield in a level).
 struct MenuPointer {
     PointerInput pointer;
-    int view_w = 0, view_h = 0;
+    re::menu::Rect area;
 };
 
 // Darstellung (gruntz.ini), Reiter Graphics: mode 0 Fenster, 1 randlos, 2 Vollbild. Das Fenster gehört der App, das
@@ -83,20 +83,21 @@ public:
     // keys: in diesem Bild neu gedrückte Tasten (flow/keys.h). Die Menütaste öffnet und schließt, offen gelten Pfeile,
     // Tab (nächster Reiter), Enter und Leertaste (wählen) und Esc (zu).
     Result update(const std::vector<int>& keys, GameOptions& options);
-    // Mit Maus (Bildpixel, view_w x view_h in mouse ist die Bildgröße): ein Linksklick auf eine Zeile wählt sie; in
+    // Mit Maus (Bildpixel, Fenster in mouse.area): ein Linksklick auf eine Zeile wählt sie; in
     // der rechten Fensterhälfte schaltet er weiter (wie Enter), in der linken zurück (wie Pfeil links), Aktionen (Save,
     // Load) löst er immer aus. Ein Rechtsklick schaltet immer zurück. Ein Klick auf einen Reiter wechselt ihn, ein
     // Klick neben das Fenster schließt das Menü. Die Maus über einer Zeile wählt sie. Ohne Maus ist pointer.x < 0.
     Result update(const std::vector<int>& keys, const MenuPointer& mouse, GameOptions& options);
-    void draw(Surface& target) const;
+    void draw(Surface& target, const re::menu::Rect& area) const;
 
 private:
     re::menu::Hooks hooks();
     re::menu::Canvas canvas(Surface* target) const;
+    re::menu::Style style(const re::menu::Rect& area) const;
 
 public:
     // Rechtecke des Fensters, der Reiter und der Zeilen im Bild (leer, solange das Menü zu ist oder die Schrift fehlt).
-    re::menu::Layout layout(int view_w, int view_h) const;
+    re::menu::Layout layout(const re::menu::Rect& area) const;
 
 private:
     void load_from(const GameOptions& o);

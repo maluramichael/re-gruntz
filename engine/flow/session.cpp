@@ -452,7 +452,7 @@ void Session::update(int ms, const SessionInput& input) {
     if (!movie_ && pending_level_.empty()) {
         // Internes Menü: solange es offen ist, steht das Spiel (im Netzspiel läuft es weiter, wie bei Optionz).
         GameOptions o = frontend_.options();
-        const InternalMenu::Result m = menu_.update(in.keys, {in.pointer, width_, height_}, o);
+        const InternalMenu::Result m = menu_.update(in.keys, {in.pointer, menu_area()}, o);
         if (m.options_changed) keep_options(o);
         if (menu_was_open_ && !m.open) input_armed_ = false;  // Esc oder Klick, der das Menü schloss, gilt nicht weiter
         menu_was_open_ = m.open;
@@ -649,7 +649,13 @@ void Session::update_menu_actions(const InternalMenu::Result& m) {
 
 void Session::draw(Surface& target) {
     draw_scene(target);
-    menu_.draw(target);
+    menu_.draw(target, menu_area());
+}
+
+re::menu::Rect Session::menu_area() const {
+    if (!movie_ && level_ && pending_level_.empty() && !frontend_.over_level())
+        return {level_->play_x(), 0, level_->play_w(), height_};
+    return {0, 0, width_, height_};
 }
 
 void Session::draw_scene(Surface& target) {

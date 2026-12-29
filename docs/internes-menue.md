@@ -1,6 +1,6 @@
 # Internes Menü (Karte 3797, Playbook Handbuch 37)
 
-Eine Taste öffnet im Level und auf den Menüseiten ein Fenster mit den Einstellungen und den Spielständen. Es ist das Menü aller Nachbauten: das Gerüst (`re::menu`, `re/menu.h`) kommt aus anvil, hier stehen nur die Einträge und der Anschluss an die Engine.
+Eine Taste öffnet im Level und auf den Menüseiten ein Fenster mit den Einstellungen und den Spielständen. Im Level liegt es mittig auf dem Spielfeld, neben der Seitenleiste; auf den Menüseiten mittig im Bild. Es ist das Menü aller Nachbauten: das Gerüst (`re::menu`, `re/menu.h`) kommt aus anvil, hier stehen nur die Einträge und der Anschluss an die Engine.
 
 ## Bedienung
 
@@ -31,15 +31,14 @@ Tests: `tests/test_teleporter.cpp` (every level loads, jumps from the main menu 
 - `engine/flow/internal_menu.*`: Einträge als Tabelle, Beschriftungen (Englisch wie das Spiel), Übergabe an `GameOptions`, Zeichnen mit `TINY.FNT` über ein halbdurchsichtiges Rechteck. Fehlt die Schrift, bleibt das Menü unsichtbar, geöffnet wird es trotzdem (der Test ohne Spieldaten braucht keine).
 - `Session` ruft `InternalMenu::update` mit den neu gedrückten Tasten des Bilds, hält das Spiel an, wendet die Optionen an (`apply_options`), schreibt die Datei und führt Save Game und Load Game aus. Gezeichnet wird nach dem Level bzw. der Menüseite.
 - `app/main.cpp` ruft `set_menu_allowed(false)` im Hintergrundmodus und im Autopiloten (`-solve`): dort öffnet das Menü nie (Handbuch 18 und 30).
-- Das Gerüst zeichnet in virtuellen Pixeln mit einem Maßstab; die Bitmap-Schrift hat feste Größe. Deshalb gilt Maßstab 3 und eine entsprechend kleinere Zeilenhöhe (`char_h`), damit Zeilen und Schrift zusammenpassen.
+- Die Bitmap-Schrift hat feste Größe, deshalb füllt `InternalMenu::style` den `re::menu::Style` selbst: Zeilenhöhe `line` ist Schrifthöhe plus 3.
 
 ## Tests
 
-`tests/test_internal_menu.cpp`: `menu_keys_values_and_actions` (Taste, Pfeile, Reiter, Menütaste ändern, Aktionen, nicht erlaubt), `menu_graphics_tab` (Darstellung ändern und melden, Stand der App gilt beim Öffnen), `menu_mouse` (mit Spieldaten: Zeilen, Reiter, Klick daneben), `menu_key_option_roundtrip` (`menu_key` in der Datei, ungültige Werte), `menu_in_session` (mit Spieldaten: Spiel steht, Menü ist gezeichnet, Wert steht in der Datei, Save Game schreibt den Spielstand, Esc ohne Rückfrage, nicht erlaubt). Der Launcher-Test deckt `menu_key` über die Tabellen in `launcher/launcher_logic.cpp` ab.
+`tests/test_internal_menu.cpp`: `menu_keys_values_and_actions` (Taste, Pfeile, Reiter, Menütaste ändern, Aktionen, nicht erlaubt), `menu_graphics_tab` (Darstellung ändern und melden, Stand der App gilt beim Öffnen), `menu_mouse` (mit Spieldaten: Zeilen, Reiter, Klick daneben), `menu_beside_side_bar` (mit Spieldaten: Leiste rechts und links, Fenster auf dem Spielfeld, Klicks treffen die Zeile), `menu_key_option_roundtrip` (`menu_key` in der Datei, ungültige Werte), `menu_in_session` (mit Spieldaten: Spiel steht, Menü ist gezeichnet, Wert steht in der Datei, Save Game schreibt den Spielstand, Esc ohne Rückfrage, nicht erlaubt). Der Launcher-Test deckt `menu_key` über die Tabellen in `launcher/gruntz.cpp` ab.
 
 ## Offen
 
 - Cheats und Entwicklerschalter außer dem Teleporter: Das Spiel hat sie heute nur als Startschalter (`-script`, `-grunts`).
-- Die Sprache fehlt (das Spiel ist nur englisch). Grafik (Fenstermodus, Skalierung, Ränder) gibt es als Reiter Graphics, die App wechselt die Anzeige (`Session::take_display_change`).
-- Das Fenster liegt mittig über dem ganzen Bild, auch über der Seitenleiste.
+- Die Sprache fehlt (das Spiel ist nur englisch).
 - Das fertige Aussehen kommt mit dem Neuentwurf in evermore (#3769); `Menu::draw` ist dort noch eine einfache Fassung.

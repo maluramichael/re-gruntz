@@ -201,6 +201,7 @@ private:
     void update_menu_actions(const InternalMenu::Result& m);
     void teleport(const std::string& level_path);
     void draw_scene(Surface& target);
+    re::menu::Rect menu_area() const;  // of the internal menu: the playfield in a level, else the picture
 
     const GameData& data_;
     ModSet mods_;

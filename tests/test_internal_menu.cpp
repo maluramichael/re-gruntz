@@ -13,6 +13,7 @@
 #include "core/game_options.h"
 #include "flow/internal_menu.h"
 #include "flow/keys.h"
+#include "flow/level_play.h"
 #include "flow/session.h"
 #include "gfx/surface.h"
 #include "os_compat.h"
@@ -141,13 +142,13 @@ GRUNTZ_TEST_DATA(menu_mouse) {
     auto mouse = [&](int x, int y, bool left, bool right) {
         PointerInput p;
         p.x = x, p.y = y, p.left = left, p.right = right;
-        const InternalMenu::Result r = m.update({}, {p, kW, kH}, o);
+        const InternalMenu::Result r = m.update({}, {p, {0, 0, kW, kH}}, o);
         p.left = p.right = false;  // loslassen, damit der nächste Klick eine frische Flanke ist
-        m.update({}, {p, kW, kH}, o);
+        m.update({}, {p, {0, 0, kW, kH}}, o);
         return r;
     };
     check(press(m, o, {kF10}).open, "F10 öffnet");
-    const re::menu::Layout l = m.layout(kW, kH);
+    const re::menu::Layout l = m.layout({0, 0, kW, kH});
     check(l.rows.size() == 3 && l.tabs.size() == 5, "Audio-Reiter: drei Zeilen, fünf Reiter");
     auto center = [](const re::menu::Rect& r) { return std::pair<int, int>(r.x + r.w / 2, r.y + r.h / 2); };
     auto left_of = [](const re::menu::Rect& r) { return std::pair<int, int>(r.x + r.w / 4, r.y + r.h / 2); };
@@ -160,7 +161,7 @@ GRUNTZ_TEST_DATA(menu_mouse) {
     check(r.options_changed && o.voice == 9 && o.sound == 10, "Rechtsklick senkt die gewählte Zeile (Voices)");
     r = at(center(l.tabs[1]), true, false);
     check(!r.options_changed && r.open, "Klick auf den Reiter Controls ändert nichts");
-    const re::menu::Layout controls = m.layout(kW, kH);
+    const re::menu::Layout controls = m.layout({0, 0, kW, kH});
     check(controls.rows.size() == 2, "Controls hat zwei Zeilen");
     r = at(center(controls.rows[0]), true, false);
     check(r.options_changed && o.scroll == 4, "Linksklick rechts in Scroll Speed hebt auf 4");
@@ -169,6 +170,58 @@ GRUNTZ_TEST_DATA(menu_mouse) {
     check(!r.open, "Klick neben das Fenster schließt");
     r = at(center(l.rows[0]), true, false);
     check(!r.open && !r.options_changed, "geschlossen reagiert die Maus nicht");
+}
+
+// With game data: in a level the window stays on the playfield, with the side bar on either side. The clicks sit at the
+// edges of the rows, so a window anywhere else would miss them.
+GRUNTZ_TEST_DATA(menu_beside_side_bar) {
+    const GameData data(game_dir);
+    const std::string options = path_join(temp_dir("re-gruntz-test-menu-bar"), "options.ini");
+    std::remove(options.c_str());
+    Session s(data, 640, 480, nullptr);
+    s.set_options_file(options);
+    s.start_level("AREA1/WORLDZ/LEVEL1.WWD");
+    InternalMenu reference;
+    check(reference.load_font(game_dir), "font loaded");
+    GameOptions unused;
+    press(reference, unused, {kF10});
+    s.update(20, SessionInput{});
+    for (const SideBar::Pos pos : {SideBar::Pos::Right, SideBar::Pos::Left}) {
+        s.level()->set_bar_pos(pos);
+        const re::menu::Rect field{s.level()->play_x(), 0, s.level()->play_w(), 480};
+        check(field.w == 640 - SideBar::kWidth, "the bar takes its width off the playfield");
+        const re::menu::Layout l = reference.layout(field);
+        check(l.window.x >= field.x && l.window.x + l.window.w <= field.x + field.w, "window inside the playfield");
+
+        Surface closed(640, 480), open(640, 480);
+        s.draw(closed);
+        SessionInput key;
+        key.keys = {kF10};
+        s.update(20, key);
+        s.draw(open);
+        int on_bar = 0;
+        for (int y = 0; y < 480; ++y)
+            for (int x = s.level()->bar_x(); x < s.level()->bar_x() + SideBar::kWidth; ++x)
+                on_bar += closed.pixels()[y * 640 + x] != open.pixels()[y * 640 + x];
+        check(on_bar == 0, "nothing drawn over the side bar");
+        if (const char* shots = std::getenv("GRUNTZ_TEST_SHOTS"))
+            open.save_bmp(path_join(shots, pos == SideBar::Pos::Left ? "menu-bar-left.bmp" : "menu-bar-right.bmp"));
+
+        auto click = [&](int x) {
+            SessionInput in;
+            in.pointer.x = x, in.pointer.y = l.rows[0].y + l.rows[0].h / 2, in.pointer.left = true;
+            s.update(20, in);
+            in.pointer.left = false;
+            s.update(20, in);
+            GameOptions saved;
+            read_game_options(options, saved);
+            return saved.sound;
+        };
+        check(click(l.rows[0].x + 5) == 9, "click at the left end of the first row lowers the sound");
+        check(click(l.rows[0].x + l.rows[0].w - 5) == 10, "click at the right end raises it");
+        s.update(20, key);
+        check(!s.menu_open(), "closed again");
+    }
 }
 
 // Mit Spieldaten: das Menü hält das Spiel an, ändert Einstellungen mit Datei, speichert, schließt ohne Esc-Rückfrage,

@@ -104,10 +104,6 @@ std::string label_of(std::string_view id) {
     return std::string(id);
 }
 
-struct Rect {
-    int x, y, w, h;
-};
-
 // Farbe front (argb) halbdurchsichtig über back (0x00RRGGBB).
 std::uint32_t blend_pixel(std::uint32_t back, std::uint32_t argb) {
     const int alpha = int(argb >> 24);
@@ -120,7 +116,7 @@ std::uint32_t blend_pixel(std::uint32_t back, std::uint32_t argb) {
 }
 
 // Halbdurchsichtiges Rechteck (Menü über dem Spiel).
-void fill_blend(Surface& s, const Rect& r, std::uint32_t argb) {
+void fill_blend(Surface& s, const re::menu::Rect& r, std::uint32_t argb) {
     const int x0 = std::max(0, r.x), x1 = std::min(s.width(), r.x + r.w);
     for (int py = std::max(0, r.y); py < std::min(s.height(), r.y + r.h); ++py) {
         std::uint32_t* row = s.pixels() + std::size_t(py) * std::size_t(s.width());
@@ -368,15 +364,14 @@ InternalMenu::Result InternalMenu::update(const std::vector<int>& keys, const Me
 // Maus: Klicks gelten bei einer frischen Flanke, die Maus über einer Zeile wählt sie.
 void InternalMenu::update_pointer(const MenuPointer& mouse, GameOptions& options, Result& r) {
     const PointerInput& pointer = mouse.pointer;
-    const int view_w = mouse.view_w, view_h = mouse.view_h;
     const bool press_left = pointer.left && !was_left_, press_right = pointer.right && !was_right_;
     const bool moved = pointer.x != last_x_ || pointer.y != last_y_;
     was_left_ = pointer.left;
     was_right_ = pointer.right;
     last_x_ = pointer.x;
     last_y_ = pointer.y;
-    if (!menu_.is_open() || pointer.x < 0 || view_w <= 0 || view_h <= 0) return;
-    const re::menu::Layout l = layout(view_w, view_h);
+    if (!menu_.is_open() || pointer.x < 0 || mouse.area.w <= 0 || mouse.area.h <= 0) return;
+    const re::menu::Layout l = layout(mouse.area);
     const re::menu::Hit hit = re::menu::hit(l, pointer.x, pointer.y);
     if (moved && hit.area == re::menu::Hit::Area::Row) menu_.select(menu_.tab(), hit.index);
     if (!press_left && !press_right) return;
@@ -401,12 +396,7 @@ void InternalMenu::click(const re::menu::Hit& hit, const re::menu::Layout& l, bo
     }
 }
 
-namespace {
-constexpr int kScale = 3;
-}
-
-// Zeichenflächen für draw (mit target) und layout (ohne, braucht nur die Schriftbreite). Das Gerüst rechnet Zeilen und
-// Abstände mit scale mal (char_h + 2); die Schrift hat ihre feste Höhe.
+// Drawing surfaces for draw (with a target) and layout (without, needs only the text width).
 re::menu::Canvas InternalMenu::canvas(Surface* target) const {
     re::menu::Canvas canvas;
     if (target) {
@@ -418,19 +408,27 @@ re::menu::Canvas InternalMenu::canvas(Surface* target) const {
         };
     }
     canvas.text_width = [this](const std::string& text) { return font_->text_width(text); };
-    canvas.char_h = std::max(1, font_->height() / kScale - 1);
     return canvas;
 }
 
-re::menu::Layout InternalMenu::layout(int view_w, int view_h) const {
-    if (!font_) return {};
-    const re::menu::Canvas c = canvas(nullptr);
-    return menu_.layout(c, re::menu::Menu::style(c, view_w, view_h, kScale));
+// The shared style is filled by hand: Menu::style scales a virtual font, TINY.FNT has a fixed size in picture pixels.
+re::menu::Style InternalMenu::style(const re::menu::Rect& area) const {
+    re::menu::Style s;
+    s.area = area;
+    s.width = 480;
+    s.line = font_->height() + 3;
+    s.pad = 12;
+    return s;
 }
 
-void InternalMenu::draw(Surface& target) const {
+re::menu::Layout InternalMenu::layout(const re::menu::Rect& area) const {
+    if (!font_) return {};
+    return menu_.layout(canvas(nullptr), style(area));
+}
+
+void InternalMenu::draw(Surface& target, const re::menu::Rect& area) const {
     if (!menu_.is_open() || !font_) return;
-    menu_.draw(canvas(&target), target.width(), target.height(), kScale);
+    menu_.draw(canvas(&target), style(area));
 }
 
 }  // namespace gruntz
