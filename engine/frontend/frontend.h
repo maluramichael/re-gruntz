@@ -37,8 +37,9 @@ struct FrontendResult {
         Quit,
         LoadGame,
         PlayMovie,
-        HostGame,  // level_path: Karte
-        JoinGame,  // level_path: Adresse
+        HostGame,    // level_path: Karte
+        JoinGame,    // level_path: Adresse
+        JoinListed,  // game: a game of the list
         NetStart,
         NetLeave,
         NetSeat,  // value: Platz 0 bis 3
@@ -49,6 +50,20 @@ struct FrontendResult {
     std::string
         level_path;  // bei StartLevel: Archivpfad mit Endung, z. B. "AREA1/WORLDZ/LEVEL1.WWD"; bei PlayMovie der Film
     int value = 0;
+    uint32_t game = 0;
+};
+
+// The open games on the JOIN page (the session gets them from the lobby server).
+struct NetGamesView {
+    struct Game {
+        uint32_t id = 0;
+        std::string text;
+        bool open = false;  // has a free seat
+        bool operator==(const Game& o) const { return id == o.id && text == o.text && open == o.open; }
+    };
+    std::vector<Game> games;
+    std::string info;  // line at the bottom
+    bool operator==(const NetGamesView& o) const { return games == o.games && info == o.info; }
 };
 
 // Was die Lobby-Seite zeigt (die Session füllt es aus der Verbindung).
@@ -58,10 +73,11 @@ struct NetLobbyView {
     std::string map;       // Anzeigename der Karte
     std::string seats[4];  // eine Zeile je Platz
     std::string info;      // Zeile unter den Knöpfen
+    std::string note;      // second line, for the host: is the game in the online list?
     bool operator==(const NetLobbyView& o) const {
         return host == o.host && can_start == o.can_start && connecting == o.connecting && max_gruntz == o.max_gruntz &&
                map == o.map && seats[0] == o.seats[0] && seats[1] == o.seats[1] && seats[2] == o.seats[2] &&
-               seats[3] == o.seats[3] && info == o.info;
+               seats[3] == o.seats[3] && info == o.info && note == o.note;
     }
 };
 
@@ -151,6 +167,8 @@ public:
     const std::string& net_address() const { return net_address_; }
     void set_net_lobby(const NetLobbyView& v);  // zeigt die Lobby bzw. frischt sie auf
     const NetLobbyView& net_lobby() const { return lobby_; }
+    void set_net_games(const NetGamesView& v);
+    const NetGamesView& net_games() const { return net_games_; }
     // Zurück auf die Mehrspieler-Seite, mit Meldung darunter (z. B. warum die Verbindung weg ist).
     void show_multiplayer(const std::string& message);
     const std::string& net_message() const { return net_message_; }
@@ -248,6 +266,10 @@ private:
     void add_button(const std::string& id, bool enabled, const std::string& dir = std::string());
     void add_text_button(const std::string& id, const std::string& text, bool enabled);
     void layout_options();
+    void layout_join();
+    void add_list_button(const std::string& id, const std::string& text, bool enabled, int y);
+    int button_index(const std::string& id) const;  // -1: not on this page
+    void click_join(const std::string& id, FrontendResult& r);
     void scan_custom_levels();
     void scan_battlez_levels();
     void scan_maps(const char* dir, std::vector<std::string>& paths, std::vector<int>& areas);
@@ -330,6 +352,8 @@ private:
     std::string net_name_ = "Player", net_address_, net_message_;
     std::string focus_;  // Feld, in das getippt wird: "NAME" oder "ADDRESS"
     NetLobbyView lobby_;
+    NetGamesView net_games_;
+    size_t net_games_first_ = 0;  // first game shown, MORE goes on
     std::string battle_pending_;  // gewählte Karte auf der Seite Battlez Setup
     int battle_pending_area_ = 1;
     bool can_load_ = false;

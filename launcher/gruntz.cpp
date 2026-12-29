@@ -224,12 +224,21 @@ void declare_sound_and_controls(re::launcher::Model& model, const GameOptions& o
     menu.with_help("The key that opens the menu while you play.");
 }
 
-void declare_online(re::launcher::Model& model) {
+void declare_online(re::launcher::Model& model, const GameOptions& options) {
     model.add_page("online", "Online");
     stored(model.add("online", Kind::Text, "name", "Player name"), "own", "").as_switch("-name");
     Control& port = stored(model.add("online", Kind::Number, "port", "Port"), "own", "");
-    port.with_range(1, 65535).with_help("Empty: 28800. The host needs it open in the firewall.").as_switch("-port");
+    port.with_range(1, 65535)
+        .with_help("Empty: 28800. To host over the internet, forward this TCP port in your router.")
+        .as_switch("-port");
     port.whole = true;
+    stored(model.add("online", Kind::Text, "lobby_server", "Lobby server"), "game", options.lobby_server)
+        .with_help("Server with the list of open games under JOIN. none: only direct addresses.")
+        .with_check([](const re::launcher::Model&, const std::string& value) {
+            return std::string(is_lobby_setting(value) ? "" : "Lobby server: a name like example.org:26201, or none.");
+        })
+        .as_switch("-lobby")
+        .passed_when(pass_switches);
     model.add("online", Kind::Check, "-host", "Open a game lobby right away").as_flag({"-host"});
     model.add("online", Kind::Text, "-join", "Join the game at this address")
         .with_help("address or address:port")
@@ -362,7 +371,7 @@ void Launcher::declare() {
     declare_game(model, options);
     declare_picture(model);
     declare_sound_and_controls(model, options);
-    declare_online(model);
+    declare_online(model, options);
 
     model.add_page("workshop", "Workshop", kDeveloperPage);
     declare_testing(model);

@@ -151,6 +151,8 @@ Options parse_options(int argc, char** argv) {
             o.port = std::atoi(argv[++i]);
         else if (a == "-name" && has1)
             o.name = argv[++i];
+        else if (a == "-lobby" && has1)
+            o.lobby = argv[++i];
         else if (a == "-showcase")
             o.showcase = true;
         else if (a == "-showcase-window" && has1)

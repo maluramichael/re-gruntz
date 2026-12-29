@@ -422,6 +422,7 @@ void Session::update_music() {
 void Session::update(int ms, const SessionInput& in) {
     if (quit_) return;
     if (match_) update_net(ms);
+    update_online(ms);
     if (!movie_ && pending_level_.empty()) {
         // Internes Menü: solange es offen ist, steht das Spiel (im Netzspiel läuft es weiter, wie bei Optionz).
         GameOptions o = frontend_.options();

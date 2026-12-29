@@ -31,5 +31,7 @@ private:
 bool net_map_allowed(const GameData& data, const std::string& path);
 // Größe und Prüfsumme der eigenen Kartendatei; false, wenn net_map_allowed nein sagt.
 bool net_map_identity(const GameData& data, const std::string& path, uint32_t& size, uint32_t& hash);
+// "GAME/MULTI/RUMBLE IN THE ROCKZ.WWD" is RUMBLE IN THE ROCKZ.
+std::string map_title(const std::string& path);
 
 }  // namespace gruntz

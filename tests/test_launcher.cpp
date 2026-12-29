@@ -191,6 +191,7 @@ GRUNTZ_TEST(launcher_command_line_reaches_the_engine) {
         {"scale", "3x"},
         {"name", "Zed Two"},
         {"port", "28801"},
+        {"lobby_server", "example.org:4000"},
         {"-host", "1"},
         {"-join", "192.0.2.20:28801"},
         {"-speed", "16x"},
@@ -244,6 +245,7 @@ GRUNTZ_TEST(launcher_command_line_reaches_the_engine) {
     check(o.headless && o.preview_grunts && o.grunt_gallery, "-headless, -grunts, -grunt-gallery");
     check(o.name == "Zed Two" && o.port == 28801 && o.host && o.join == "192.0.2.20:28801",
           "-name, -port, -host, -join");
+    check(o.lobby == "example.org:4000", "-lobby");
 
     check(rig.launcher.set("skip_intro", "0") && rig.launcher.set("integer_scale", "1") &&
               rig.launcher.set("borders", "blur") && rig.launcher.set("window", "windowed"),
@@ -268,9 +270,9 @@ GRUNTZ_TEST(launcher_command_line_reaches_the_engine) {
 
 GRUNTZ_TEST(launcher_refuses_what_the_engine_would_misread) {
     Rig rig("refused");
-    const std::pair<const char*, const char*> wrong[] = {{"-speed", "0"},    {"res", "640"},  {"res", "100x100"},
-                                                         {"-cam", "5"},      {"-cam", "a b"}, {"-quit", "0"},
-                                                         {"-menu", "-shot"}, {"port", "0"},   {"port", "70000"}};
+    const std::pair<const char*, const char*> wrong[] = {
+        {"-speed", "0"}, {"res", "640"},     {"res", "100x100"}, {"-cam", "5"},     {"-cam", "a b"},
+        {"-quit", "0"},  {"-menu", "-shot"}, {"port", "0"},      {"port", "70000"}, {"lobby_server", "a b"}};
     for (const auto& [id, value] : wrong) {
         rig.launcher.model.reset("*");
         rig.launcher.set(id, value);

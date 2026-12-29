@@ -105,7 +105,7 @@ Zustände: `Attract` (Titelbilder) → `Menu` (Seiten) → `Loading` → Ergebni
 | Attract | TITLE1 bis TITLE14 wechseln alle 5 s, Klick oder Esc: Hauptmenü |
 | Hauptmenü | Single Player, Multiplayer, Optionz, Moviez, Help, Quit aktiv; unten links auf allen Menüseiten "Gruntz v1.01" (Versionsressource der `Gruntz.exe`, `TINY.FNT`) |
 | Single Player | Quick Start, Questz, Battlez, Load Game (mit Spielstand), Custom Levelz, Back (Reihenfolge wie im Original) |
-| Multiplayer | HOST, JOIN, BACK (Karte 3440). HOST: Feld Name und die Karten aus `GAME/MULTI`; JOIN: Felder Name und Adresse, CONNECT; Lobby: Karte, vier Plätze, MaxGruntz, START. Die drei Seiten sind eigene Gestaltung (das Original nutzt Dialoge), Sprungziele `host` und `join`; Näheres in `docs/module-netz.md` |
+| Multiplayer | HOST, JOIN, BACK (Karte 3440). HOST: Feld Name und die Karten aus `GAME/MULTI`; JOIN: Felder Name und Adresse, CONNECT, darunter die Liste offener Spiele (`join_page.cpp`); Lobby: Karte, vier Plätze, MaxGruntz, START. Die drei Seiten sind eigene Gestaltung (das Original nutzt Dialoge), Sprungziele `host` und `join`; Näheres in `docs/module-netz.md` |
 | Optionz | Sound Effectz, Voicez und Music 0 bis 10, Scroll Speed 1 bis 5, je mit "-" und "+", fünfte Zeile "Skip Intro Movies" ON/OFF (Karte 3424); jede Änderung gilt sofort (Ton über `SoundSink::set_levels` und `set_voice_level`, Scrollen über `LevelPlay::set_scroll_speed`) und steht in `options.ini` neben der Exe (`core/game_options.h`) |
 | Custom Levelz | Questz-Level aus `<Spielordner>/Custom/*.wwd` als Schriftknöpfe mit dem Dateinamen (höchstens 8), Klick startet über den Ladebildschirm; Esc und Booty führen zurück auf diese Seite, Booty mit `CUSTOMLEVEL.PCX` |
 | Questz | Training und 8 Gebiete |

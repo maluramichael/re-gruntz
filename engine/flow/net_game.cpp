@@ -49,4 +49,10 @@ bool net_map_identity(const GameData& data, const std::string& path, uint32_t& s
     return true;
 }
 
+std::string map_title(const std::string& path) {
+    std::string name = path.substr(path.find_last_of('/') + 1);
+    if (name.size() > 4) name.resize(name.size() - 4);
+    return name;
+}
+
 }  // namespace gruntz

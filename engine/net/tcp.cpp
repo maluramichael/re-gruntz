@@ -193,7 +193,7 @@ std::unique_ptr<Link> tcp_connect(const std::string& host, uint16_t port, std::s
     hints.ai_protocol = IPPROTO_TCP;
     addrinfo* found = nullptr;
     if (host.empty() || getaddrinfo(host.c_str(), std::to_string(port).c_str(), &hints, &found) != 0 || !found) {
-        error = "Adresse unbekannt: " + host;
+        error = "unknown address";  // without the address: this goes into the log
         WSACleanup();
         return nullptr;
     }

@@ -33,6 +33,7 @@ inline bool connect_pending() {
     return WSAGetLastError() == WSAEWOULDBLOCK;
 }
 #else
+// The names of Winsock. NOLINTBEGIN(readability-identifier-naming)
 using SOCKET = int;
 using SocketLen = socklen_t;
 constexpr SOCKET INVALID_SOCKET = -1;
@@ -41,6 +42,8 @@ constexpr int SD_SEND = SHUT_WR;
 inline int closesocket(SOCKET s) {
     return close(s);
 }
+inline void WSACleanup() {}
+// NOLINTEND(readability-identifier-naming)
 inline int nfds_of(SOCKET s) {
     return s + 1;
 }
@@ -71,7 +74,6 @@ inline std::string socket_error(const char* what) {
 inline bool wsa_start() {
     return true;
 }
-inline void WSACleanup() {}
 
 inline bool set_nonblocking(SOCKET s) {
     const int flags = fcntl(s, F_GETFL, 0);

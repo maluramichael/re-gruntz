@@ -63,7 +63,8 @@ Three notions of "team" are kept apart: the team of a command, whether a human p
 | Menus and screens | `engine/frontend` |
 | In-game settings menu (F10) | `engine/flow/internal_menu.*` on the shared `re::menu` (anvil), see `docs/internes-menue.md` |
 | Network games | `engine/net` (protocol, lockstep), `engine/flow` (`net_game`, `session_net`) |
-| Lobby server (list of hosted games) | `lobby_server/` (program, Dockerfile), `engine/net/lobby*` (registry and protocol, no sockets) |
+| List of open games | `engine/net` (`lobby_client`, `udp`), `engine/flow` (`online_lobby`, `session_online`), `engine/frontend/join_page.cpp` |
+| Lobby server (list of hosted games) | `lobby_server/` (program, Dockerfile), `engine/net/lobby.*`, `lobby_protocol.*` (registry and protocol, no sockets) |
 | Settings files (`gruntz.ini`, `options.ini`) | `engine/core` (`display_ini`, `game_options`), shared with the launcher |
 | Installer and game-folder check | `setup/` (the check is reused by the launcher) |
 | Launcher | `launcher/` on `anvil::launcher` and `anvil::launcher_ui` (`gruntz.cpp` declares one control per engine switch and ini key; tests enforce it) |

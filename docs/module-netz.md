@@ -8,17 +8,18 @@ Geprüft ist es unter Windows 11 in einem Prozess und mit zwei Prozessen auf 127
 
 - Hauptmenü MULTIPLAYER, dann HOST oder JOIN.
 - HOST: Name tippen, Karte anklicken (die acht Karten aus `GAME/MULTI`, byteidentisch zu `GAME/BATTLEZ` ohne die Übung). Es folgt die Lobby.
-- JOIN: Name und Adresse tippen (`192.0.2.20` oder `192.0.2.20:28800`), CONNECT oder Enter. Tippen geht mit Buchstaben, Ziffern, Punkt, Minus, Doppelpunkt (Adresse) bzw. Leerzeichen (Name) und Rückschritt.
+- JOIN: ein offenes Spiel aus der Liste anklicken (siehe [Open games](#open-games-the-list-in-the-game-gru-7082)), oder Name und Adresse tippen (`192.0.2.20` oder `192.0.2.20:28800`), CONNECT oder Enter. Tippen geht mit Buchstaben, Ziffern, Punkt, Minus, Doppelpunkt (Adresse) bzw. Leerzeichen (Name) und Rückschritt.
 - Lobby: Der Host wechselt mit Klick die Karte, MaxGruntz und die Plätze 2 bis 4 (OPEN, COMPUTER EASY, NORMAL, DIFFICULT, NONE). Klick auf einen Mitspieler wirft ihn raus. START geht, sobald mindestens ein Gegner da ist; offene Plätze bleiben leer.
-- Startschalter: `-host` (mit `-level GAME/MULTI/<Karte>`, Unterstrich statt Leerzeichen), `-join <adresse[:port]>`, `-port`, `-name`. Im Launcher auf der Seite Online.
-- Der Host braucht den TCP-Port (Vorgabe 28800) offen. Windows fragt beim ersten Mal nach.
+- Startschalter: `-host` (mit `-level GAME/MULTI/<Karte>`, Unterstrich statt Leerzeichen), `-join <adresse[:port]>`, `-port`, `-name`, `-lobby`. Im Launcher auf der Seite Online.
+- Der Host braucht den TCP-Port (Vorgabe 28800) offen, Windows fragt beim ersten Mal nach. Für Spieler aus dem Internet muss der Router des Hosts diesen TCP-Port weiterleiten.
 
 ## Aufbau
 
 ```
 engine/net     Link (TCP oder Speicher), Protokoll, MatchHost und MatchClient (Lobby und Lockstep)
                kennt weder Spiel noch Fenster
-engine/flow    net_game (Befehle übersetzen, Spiel als net::Simulation), session_net (Menü, Start, Ende)
+engine/flow    net_game (Befehle übersetzen, Spiel als net::Simulation), session_net (Menü, Start, Ende),
+               online_lobby and session_online (list of open games)
 engine/game    Befehle mit Team, Befehlssenke, Prüfsumme, mehrere Menschen
 ```
 
@@ -113,13 +114,38 @@ Die Tests lauschen nur auf 127.0.0.1. Die Engine tut das im Hintergrundmodus ebe
 Ein kleiner UDP-Server zeigt an, wer gerade ein Netzspiel hostet. Er leitet nie Spielverkehr weiter; die Spieler verbinden sich danach direkt per IP (TCP, wie oben). Er speichert nichts auf der Platte.
 
 - **Ablauf:** Der Host meldet seine Sitzung an (`Register`) und frischt sie alle 10 s auf, nach 30 s ohne Lebenszeichen fällt sie aus der Liste. Spieler holen die Liste in Seiten zu 8 (`List`, `Listing`) und lassen sich beim Beitreten vermitteln (`Join`, `JoinInfo`, `Introduce`: der Host bekommt die Adresse des Spielers und schickt ihm ein Paket, damit hinter NAT das Loch aufgeht).
-- **Protokoll:** `engine/net/lobby_protocol.h`, ein Datagramm bis 1200 Byte, little-endian, Kennung `GZLB`, Vorgabeport UDP 26201. Eigenes Protokoll, kein Nachbau des abgeschalteten Online-Dienstes des Originals. `SessionInfo` trägt Schlüssel, Spielerzahl, Höchstzahl, Spielart (`mode`, Zahl, Festlegung mit der Anbindung im Spiel), Programmfassung und Namen.
+- **Protokoll:** `engine/net/lobby_protocol.h`, ein Datagramm bis 1200 Byte, little-endian, Kennung `GZLB`, Vorgabeport UDP 26201. Eigenes Protokoll, kein Nachbau des abgeschalteten Online-Dienstes des Originals. `SessionInfo` trägt Schlüssel, Spielerzahl, Höchstzahl, Spielart (`mode`, 1 = Battlez), Programmfassung und Namen.
 - **Schutz:** Rate-Limit je Adresse (Vorgabe 10 je Sekunde, 30 auf einmal), höchstens 512 Sitzungen und 4 je Adresse, Namen auf 32 Byte gekürzt und von Steuerzeichen befreit, Listenanfragen mindestens 128 Byte (kleiner Verstärkungsfaktor bei gefälschtem Absender), ändern oder abmelden nur mit dem Schlüssel und von derselben Adresse. Adressen stehen im Protokoll mit unkenntlich gemachtem letzten Teil.
 - **Logik und Programm:** Anmelden, Ablauf, Seiten, Vermittlung, Schutz und die Serverschleife (Optionen, `-health`, `-help`) stammen aus dem gemeinsamen Lobby-Kern in anvil (`re/lobby.h`, `re/lobby_server.h`, Handbuch 40, Karte 3814). Das Spiel liefert nur sein Protokoll als Adapter `LobbyProtocol` in `engine/net/lobby.h` und `lobby.cpp` (Kennung prüfen, Pakete lesen und schreiben, Namen säubern) und `lobby_server/main.cpp` (`re::lobby::serve`). Die Pakete sind seit dem Umbau unverändert.
 - **Container:** `lobby_server/Dockerfile` (Alpine, statisch gelinkt, gestrippt, Laufstufe `FROM ${BASE}` auf dem gemeinsamen Base-Image der Lobby-Server, nur das Programm, Benutzer 65534). Einstellungen nur über Umgebungsvariablen `GRUNTZ_LOBBY_*` (Liste in `lobby_server/main.cpp` und `gruntz-lobby -help`). Image 219 kB, auf dem Game-Master-Server gemessen. Der Baukontext enthält zusätzlich `CMakeLists.txt`: daraus liest die Baustufe den anvil-Tag und klont anvil von GitHub.
 - **Betrieb:** Auf dem Game-Master-Server gehört der Dienst `gruntz-lobby` in dessen gemeinsame compose-Datei (Image `gruntz-lobby`, UDP 26201, wie die anderen Dienste mit `read_only`, `cap_drop: ALL`, Speicher- und CPU-Grenze) und das Spiel in `games/re-gruntz/game.env` (`SERVICE=gruntz-lobby`, `IMAGE=gruntz-lobby`, `DOCKERFILE=lobby_server/Dockerfile`, `CONTEXT_PATHS="lobby_server engine/net CMakeLists.txt"`, `BASE_ARG=BASE`, `PORT=26201`). Die Firewall des Servers braucht UDP 26201. Ausprobieren allein: `docker compose -f lobby_server/compose.yaml up -d --build` aus der Wurzel des Repos.
 - **HTTP port (optional):** `GRUNTZ_LOBBY_HTTP=8080` (or `-http [ip:]port`) opens a small TCP port for the internal network of the server, not to be published: `GET /health` (JSON with the version, `gzlb-1`, set in `lobby_server/main.cpp`), `GET /metrics` (Prometheus text, names `gm_lobby_*`), `GET /hosts` (the list without addresses). `LobbyProtocol::describe` (`engine/net/lobby.cpp`) decides which fields a host shows in `/hosts`: name, game type, players, maximum; never address, port or key (test `lobby_hosts_page_without_addresses`).
 - **Prüfung:** `tests/test_lobby.cpp` prüft die ganze Logik ohne Socket (Anmelden, Auffrischen, Ablauf, Seiten, Vermittlung, Missbrauch, Kennung); gegen den laufenden Server `uv run --no-project python -I lobby_server/probe.py <host> [port]` (anmelden, Liste, vermitteln, abmelden). Der Probelauf gegen den Server fand einen Fehler, den die Tests nicht sahen: Die Kennung stand noch auf der des Vorbilds, Client und Server im Test sprachen sie gleich. Seitdem prüft ein Test die Bytes.
+
+## Open games: the list in the game (GRU-7082)
+
+- **Host:** as long as the lobby is open, the game is on the lobby server with name ("player, map"), players, maximum (players and open seats) and mode. A change goes out at once, the refresh follows the interval of the server. The game leaves the list when the match starts, when the host goes back or when the program ends. If that last packet gets lost, the server drops the entry after 30 s.
+- **JOIN:** the list is below the address field and refreshes every 3 s, 8 rows, with more games the last one is MORE GAMES. Full games are grey. Games with another version of the game protocol are not shown.
+- **Setting:** `lobby_server` in `options.ini` (launcher, page Online), default `games.devnetik.de:26201`, `none` asks no server. The switch `-lobby <host[:port]>|none` goes first. The server is asked only while the JOIN page or an own lobby is open.
+- **Background mode** asks no server, unless `-lobby` names one on `127.0.0.1` (enforced in `OnlineLobby::set_server`).
+- **No answer:** after 4 questions (about 4 s) the JOIN page and the lobby of the host say so, and the game asks on every 5 s. Joining by address does not need the server.
+- **Addresses of players** appear neither on screen nor in the log, also not when somebody types one.
+
+**Behind a router the introduction of the server does not help.** `Join` and `Introduce` open a way for UDP: the server knows the UDP port of the host, and the host sends a UDP packet to the player. A router keeps UDP and TCP mappings apart, so the TCP connection to the host still finds a closed port. This follows from how routers work, it was not measured with two routers. So the game does not use `Join`, which would only hand the address of the player to the host. The host has to forward the TCP port; the lobby of the host says so, and so does the message when a game of the list does not answer.
+
+**TCP port in the list:** the server lists the UDP port a host reports from, which is of no use for TCP. The packets stay as they are, so `game_version`, which the server passes on unread, carries the TCP port in the upper and `kProtocolVersion` in the lower 16 bits (`pack_game_version` in `engine/net/lobby_client.h`).
+
+Two players behind the same router see each other in the list with the public address, which many routers do not lead back inside. They use the address in the local network.
+
+| File | |
+|---|---|
+| `engine/core/lobby_setting.*` | checks the setting, for engine and launcher |
+| `engine/net/udp.*`, `host_lookup.*` | socket connected to the server; name lookup in a thread, as it may take seconds |
+| `engine/net/lobby_client.*` | list, report, refresh, withdraw, silent server |
+| `engine/flow/online_lobby.*` | from the setting to the list, asks only when needed |
+| `engine/flow/session_online.cpp`, `engine/frontend/join_page.cpp` | own game, texts, JOIN page |
+
+Tests: `tests/test_online_lobby.cpp`, the client against the real server logic in memory, and two sessions with a server on 127.0.0.1 (listed, joined from the list, gone, server silent, port closed). By hand with programs: `gruntz-lobby -bind 127.0.0.1 -port 26299`, then `gruntz -background -host -lobby 127.0.0.1:26299` and `gruntz -background -menu join -lobby 127.0.0.1:26299 -script "t=3000:button GAME1"`.
 
 ## Offen
 
@@ -129,4 +155,3 @@ Ein kleiner UDP-Server zeigt an, wer gerade ein Netzspiel hostet. Er leitet nie 
 - Name und letzte Adresse merkt sich nur der Launcher (Name und Port), nicht das Spielmenü.
 - Hello trägt keine Programmfassung, nur die Protokollversion (`kProtocolVersion`). Sie wird bei Regeländerungen von Hand hochgezählt (2 seit Karte 3537); vergisst das jemand, fällt es erst als "Out of sync" auf.
 - Eigene Karten (`Custom`) stehen nicht zur Wahl.
-- Lobby-Anbindung im Spiel fehlt: Sitzung beim Hosten anmelden, Liste im Menü, Adresse des Lobby-Servers als Einstellung im Launcher (Standard auf den Game-Master-Server, direkte Verbindung per IP bleibt). Der Launcher-Test verlangt für jede Einstellung ein Bedienelement, deshalb kommt die Einstellung erst mit dem Client.

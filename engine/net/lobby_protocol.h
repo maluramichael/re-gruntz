@@ -22,6 +22,7 @@ constexpr size_t kMaxSessionNameBytes = 32;
 // die Anfrage, ein Angreifer mit gefälschtem Absender gewinnt wenig.
 constexpr size_t kListRequestBytes = 128;
 constexpr size_t kListPageSize = 8;
+constexpr uint8_t kModeBattlez = 1;  // SessionInfo::mode, so far the only kind of network game
 
 enum class LobbyMsg : uint8_t {
     Register = 1,    // Host -> Server: Sitzung anmelden oder auffrischen (Lebenszeichen)
@@ -47,8 +48,8 @@ struct SessionInfo {
     uint64_t key = 0;  // zufällig je Sitzung, nur Host und Server kennen ihn
     uint8_t players = 1;
     uint8_t max_players = 2;
-    uint8_t mode = 0;  // Spielart als Zahl (Festlegung mit dem Netzspiel, Karte 3440)
-    uint32_t game_version = 0;
+    uint8_t mode = 0;           // kModeBattlez
+    uint32_t game_version = 0;  // pack_game_version (net/lobby_client.h)
     std::string name;
 };
 
@@ -85,6 +86,8 @@ struct AddressMsg {
     uint16_t port = 0;
 };
 
+// Printable ASCII, at most kMaxSessionNameBytes: names are shown without any further check.
+std::string clean_session_name(const std::string& raw);
 const char* lobby_msg_name(LobbyMsg type);
 const char* lobby_refuse_text(LobbyRefuse reason);
 

@@ -17,12 +17,6 @@ namespace {
 
 const char* const kComputerNames[4] = {"Player", "Zed", "Serra", "Jebediah"};  // wie im Setup des Originals
 
-std::string map_title(const std::string& path) {
-    std::string name = path.substr(path.find_last_of('/') + 1);
-    if (name.size() > 4) name.resize(name.size() - 4);
-    return name;
-}
-
 std::string reason_text(net::Reason r) {
     switch (r) {
         case net::Reason::ConnectFailed:
@@ -84,10 +78,12 @@ bool Session::host_game(std::unique_ptr<net::Acceptor> door, const std::string& 
         frontend_.show_multiplayer("That map is not a multiplayer map.");
         return false;
     }
+    const uint16_t port = door->port();
     auto host = std::make_unique<net::MatchHost>(std::move(door), frontend_.net_name());
     host->set_map(path);
     host->set_max_gruntz(frontend_.options().battle_max_gruntz);
     host_ = host.get();
+    host_port_ = port;
     match_ = std::move(host);
     frontend_.set_net_lobby(lobby_view());
     return true;
@@ -105,11 +101,11 @@ bool Session::join_game(const std::string& address) {
     std::unique_ptr<net::Link> link;
     if (!host.empty() && port > 0 && port < 65536) link = net::tcp_connect(host, uint16_t(port), error);
     if (!link) {
-        log_line("Netz: Beitritt zu %s nicht möglich: %s", address.c_str(), error.c_str());
+        log_line("Netz: Beitritt nicht möglich: %s", error.c_str());
         frontend_.show_multiplayer("Cannot connect to that address.");
         return false;
     }
-    log_line("Netz: verbinde mit %s, Port %d", host.c_str(), port);
+    log_line("Netz: verbinde");  // no address of a player in the log
     frontend_.set_net_address(address);
     join_game(std::move(link));
     return true;
@@ -131,6 +127,7 @@ void Session::close_match() {
     }
     net_sim_.reset();
     host_ = nullptr;
+    host_port_ = listed_port_ = 0;
     match_.reset();
     net_finished_ = false;
 }
@@ -170,6 +167,7 @@ NetLobbyView Session::lobby_view() const {
     v.info = v.connecting ? "Connecting..."
              : v.host     ? "Click a seat to change or remove it."
                           : "Waiting for the host to start.";
+    v.note = online_note();
     return v;
 }
 
@@ -180,6 +178,9 @@ void Session::net_action(const FrontendResult& r) {
             break;
         case FrontendResult::Action::JoinGame:
             join_game(r.level_path);
+            break;
+        case FrontendResult::Action::JoinListed:
+            join_listed(r.game);
             break;
         case FrontendResult::Action::NetLeave:
             close_match();
@@ -277,6 +278,16 @@ void Session::enter_net_level() {
     match_->ready(level_->game().checksum());
 }
 
+std::string Session::close_text() const {
+    const net::Reason reason = match_->reason();
+    // The host is in the list but its port is closed: the lobby server cannot see that.
+    const bool never_answered = match_->lobby().seats[0].name.empty() &&
+                                (reason == net::Reason::ConnectFailed || reason == net::Reason::Timeout);
+    if (listed_port_ != 0 && never_answered)
+        return "No answer. The host has to forward TCP port " + std::to_string(listed_port_) + ".";
+    return reason_text(reason);
+}
+
 void Session::update_net(int ms) {
     match_->poll(ms);
     for (const int seat : match_->take_left()) {
@@ -293,7 +304,7 @@ void Session::update_net(int ms) {
     if (match_->phase() == net::Phase::Closed) {
         // Steht das Ergebnis schon, kommt gleich die Statistik; sonst zurück ins Menü mit dem Grund.
         if (level_ && level_->state() != GameState::Running) return;
-        const std::string text = reason_text(match_->reason());
+        const std::string text = close_text();
         log_line("Netz: beendet (%s, Zug %u)", text.c_str(), match_->desync_turn());
         close_match();
         if (level_) {

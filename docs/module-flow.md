@@ -16,6 +16,7 @@ Ordner `engine/flow/`, Test `tests/test_integration.cpp`. Führt die vier Pakete
 | `assets/exe_minimap.h/.cpp`, `assets/exe_minimap_table.inc` | Kachelfarben der Übersichtskarte aus der `Gruntz.exe` des Spielers: Positionstabelle und Leser (Karte 3493) |
 | `flow/session.h/.cpp` | `Session`: Frontend und Level im Wechsel, Musik, Esc, Sieg und Niederlage; `find_level_path` |
 | `flow/session_net.cpp` | Netzspiel in der `Session`: HOST, JOIN, Lobby, Start, laufende Partie, Ende (Karte 3440) |
+| `flow/session_online.cpp`, `flow/online_lobby.*` | List of open games: own game on the lobby server, JOIN page (GRU-7082, `docs/module-netz.md`) |
 | `flow/net_game.h/.cpp` | Befehle zwischen Spiel und Netz, Spiel als `net::Simulation`, Prüfung der Karte |
 | `app/main.cpp` | Fenster, Hauptschleife, Optionen an die Session, Skript, Bildaufnahmen |
 | `app/options.cpp`, `app/app.h` | Befehlszeile, Uhr |

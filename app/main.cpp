@@ -5,6 +5,7 @@
 //              [-cam <x> <y>] [-quit <sekunden>] [-shot <datei.bmp> [-shot-at <sekunden>]]
 //              [-script "<schritte>"] [-grunts | -grunt-gallery] [-music <xmi>] [-sound <wav>]
 //              [-host | -join <adresse[:port]>] [-port 28800] [-name <spieler>]
+//              [-lobby <host[:port]>|none]
 // Mehrspieler (docs/module-netz.md): -host öffnet gleich die Lobby (-level wählt die Karte, z. B.
 // GAME/MULTI/RUMBLE_IN_THE_ROCKZ), -join tritt einem Spiel bei, -port und -name gelten auch für HOST und JOIN im Menü.
 // Im Hintergrundmodus lauscht der Host nur auf 127.0.0.1. Im Netzspiel gilt -speed nicht.
@@ -114,6 +115,10 @@ int run_session(const Options& opt, const GameData& data) {
     if (!background_mode()) session.set_options_file(path_join(program_directory(), "options.ini"));
     // Spielstand (Seitenleiste Save/Load, Einzelspieler LOADGAME) in savegame.txt neben der Exe.
     if (!background_mode()) session.set_save_file(path_join(program_directory(), "savegame.txt"));
+
+    // A hidden run reads no options.ini and asks no lobby server, unless it is told to ask one on this computer.
+    const std::string& lobby = session.frontend().options().lobby_server;
+    session.set_lobby(!opt.lobby.empty() ? opt.lobby : background_mode() ? kNoLobby : lobby);
 
     std::string hover_button;
     // Beim normalen Start erst Logo und Intro (wie das Original; dort abschaltbar mit "Skip Logo Movies"), nicht im

@@ -59,6 +59,9 @@ inline int timeBeginPeriod(unsigned) {
 inline int timeEndPeriod(unsigned) {
     return 0;
 }
+inline int _putenv_s(const char* name, const char* value) {
+    return setenv(name, value, 1);
+}
 inline int _mkdir(const char* path) {
     return mkdir(path, 0755);
 }

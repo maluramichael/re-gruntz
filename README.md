@@ -30,7 +30,7 @@ Bring your own copy of the game, the engine does the rest.
 ## What you get
 
 - **The whole campaign**: four training levels and 32 levels in eight areas.
-- **Battlez and multiplayer**: matches against computer players and over the network, and custom levels from your `Custom` folder.
+- **Battlez and multiplayer**: matches against computer players and over the network, with a list of open games to join, and custom levels from your `Custom` folder.
 - **The original feel**: start screens, sounds and first walks are compared level by level with the running original.
 - **Modern screens**: freely resizable window, fullscreen, more of the level on larger windows, sharp pixels.
 - **A launcher** with a control for every setting. No admin rights needed.

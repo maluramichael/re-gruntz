@@ -30,6 +30,14 @@ Every start switch and every setting has a control, developer switches are on th
 - Alt+Enter switches between window and fullscreen, the choice is kept in `gruntz.ini` next to the program.
 - In a level, a click into the game keeps the mouse inside it so scrolling at the edge works in a window too. Alt+Tab and the menus release it.
 
+### Playing over the network
+
+- MULTIPLAYER, HOST: type your name and click a map. Your game is in the list of open games until the match starts.
+- MULTIPLAYER, JOIN: click a game in the list, or type the address of the host and press CONNECT.
+- **Hosting over the internet:** forward TCP port 28800 (or the port you set in the launcher) to your computer in your router. Without it your game is in the list, but nobody can connect. Players who join have nothing to set up.
+- In the same home network use the address of the host's computer, a game in the list may not answer from there.
+- The list comes from a small server that only shows who hosts, the match runs directly between the players. While you host, the server passes your internet address on to the games of players who open the list; the game does not show it. The launcher, page Online, has the server as a setting, `none` turns the list off.
+
 The full list of mouse actions, keys, tools and toys: [handbuch-steuerung.md](handbuch-steuerung.md) (German).
 
 ## macOS

@@ -4,12 +4,14 @@
 // Ton. Kennt kein Fenster: gruntz.exe gibt Eingaben in Bildpixeln und zeichnet in einen Surface, die Tests ebenso.
 #include <cstdint>
 #include <memory>
+#include <optional>
 #include <string>
 #include <utility>
 
 #include "flow/internal_menu.h"
 #include "flow/level_play.h"
 #include "flow/movie_play.h"
+#include "flow/online_lobby.h"
 #include "flow/pointer.h"
 #include "flow/script.h"
 #include "flow/sound_sink.h"
@@ -126,6 +128,8 @@ public:
     // (Hintergrundmodus). host_game: Karte aus GAME/MULTI, leer = die erste; join_game: "adresse[:port]". Die Fassungen
     // mit fertiger Verbindung sind für Tests.
     void set_net(const std::string& name, int port, bool loopback);
+    // Lobby server with the list of open games, "host[:port]" or "none" (the default here, for the tests).
+    void set_lobby(const std::string& setting) { online_.set_server(setting); }
     bool host_game(const std::string& map);
     bool host_game(std::unique_ptr<net::Acceptor> door, const std::string& map);
     bool join_game(const std::string& address);
@@ -154,6 +158,13 @@ private:
     void enter_net_level();
     void net_action(const FrontendResult& r);
     void close_match();
+    // The list of open games (session_online.cpp).
+    void join_listed(uint32_t id);
+    void update_online(int ms);
+    std::optional<net::SessionInfo> own_open_game() const;
+    NetGamesView games_view() const;
+    std::string online_note() const;  // line for the host: is the game in the list?
+    std::string close_text() const;
     NetLobbyView lobby_view() const;
 
     void update_menu_actions(const InternalMenu::Result& m);
@@ -207,6 +218,9 @@ private:
     bool net_finished_ = false;
     int net_port_ = 28800;
     bool net_loopback_ = false;
+    OnlineLobby online_;
+    uint16_t host_port_ = 0;    // TCP port the own game listens on, 0: not reachable over the network
+    uint16_t listed_port_ = 0;  // joining a game of the list: its TCP port, otherwise 0
     BootyStats last_booty_;
     int levels_started_ = 0;
 };

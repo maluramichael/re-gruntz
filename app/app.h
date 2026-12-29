@@ -52,6 +52,7 @@ struct Options {
     std::string join;
     int port = 0;  // 0: Vorgabe der Engine
     std::string name;
+    std::string lobby;  // -lobby <host[:port]>|none, empty: lobby_server of options.ini
 
     // Vorschau ohne Spiellogik und Menü (Prüfoptionen der Pakete anim und audio).
     bool preview() const { return preview_grunts || grunt_gallery || !music.empty() || !sound.empty(); }

@@ -21,7 +21,7 @@ public:
     TcpListener& operator=(const TcpListener&) = delete;
 
     std::unique_ptr<Link> accept() override;
-    uint16_t port() const { return port_; }
+    uint16_t port() const override { return port_; }
 
 private:
     TcpListener(uintptr_t socket, uint16_t port) : socket_(socket), port_(port) {}

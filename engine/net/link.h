@@ -39,6 +39,8 @@ public:
 
     // nullptr: niemand wartet.
     virtual std::unique_ptr<Link> accept() = 0;
+    // TCP port others connect to, 0 if there is none (memory).
+    virtual uint16_t port() const { return 0; }
 };
 
 }  // namespace gruntz::net

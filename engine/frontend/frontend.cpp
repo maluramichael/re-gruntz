@@ -12,6 +12,7 @@
 #include "core/file.h"
 #include "core/game_options.h"
 #include "core/log.h"
+#include "frontend/button.h"
 #include "frontend/pcx.h"
 #include "scene/sprite_cache.h"
 
@@ -24,19 +25,9 @@
 
 namespace gruntz {
 
-struct Frontend::Button {
-    std::string id;
-    std::string dir;   // Bildersatz im Archiv
-    std::string text;  // statt Bild: Schrift MEDIUM (Optionen, eigene Level)
-    bool enabled = false;
-    Rect r;
-};
-
 namespace {
 constexpr bool kEnabled = true;  // add_button, add_text_button: Eintrag wählbar
 
-constexpr int kScreenW = 640;
-constexpr int kScreenH = 480;
 constexpr int kTitleMs = 5000;  // Wechsel der Titelbilder (vermutet)
 // Lage der Überschrift und Abstände der Knöpfe (an fünf Seiten des Originals pixelgenau gemessen): Überschrift bei
 // y 8, erster Knopf 20 darunter, danach je 10 Abstand; Höhen zählen auf gerade Zahlen abgerundet.
@@ -648,10 +639,7 @@ void Frontend::layout_page() {
             break;
         }
         case Page::NetJoin:
-            add_text_button("NAME", "NAME: " + net_name_, kEnabled);
-            add_text_button("ADDRESS", "ADDRESS: " + net_address_, kEnabled);
-            add_text_button("CONNECT", "CONNECT", !net_address_.empty());
-            add_button("BACK", kEnabled);
+            layout_join();
             break;
         case Page::NetLobby:
             if (!lobby_.connecting) {
@@ -731,8 +719,10 @@ void Frontend::layout_page() {
     // Eigene Seiten (das Original nutzte Dialoge): Überschrift oben, Knöpfe als Spalte mittig im freien Raum.
     const int margin = 16;
     if (t) title_rect_ = Rect{(kScreenW - t->width) / 2, margin, t->width, t->height};
+    if (page_ == Page::NetJoin) return;  // layout_join has placed everything
     const int top = title_rect_.y + title_rect_.h + margin;
-    const int bottom = kScreenH - (net_page ? 36 : 16);  // Netzseiten: unten eine Statuszeile
+    // Netzseiten: unten eine Statuszeile, for the host two.
+    const int bottom = kScreenH - (page_ == Page::NetLobby && lobby_.host ? 58 : net_page ? 36 : 16);
     int total = 0;
     for (const Button& b : buttons_) total += b.r.h;
     const int n = int(buttons_.size());
@@ -890,9 +880,8 @@ FrontendResult Frontend::click(const Button& b) {
             if (id == "NAME" || id == "ADDRESS") {
                 focus_ = id;
                 layout_page();
-            } else if (id == "CONNECT") {
-                r.action = FrontendResult::Action::JoinGame;
-                r.level_path = net_address_;
+            } else if (page_ == Page::NetJoin) {
+                click_join(id, r);
             } else if (id.compare(0, 7, "HOSTMAP") == 0) {
                 const size_t n = size_t(std::atoi(id.c_str() + 7)) - 1;
                 if (n < net_maps_.size()) {
@@ -1214,7 +1203,8 @@ void Frontend::draw_menu(Surface& s, int ox, int oy) {
         if (!b.text.empty()) {
             // Schriftknopf: gelb wie die Levelnamen, unter der Maus weiß, gesperrt grau (eigene Wahl).
             const uint32_t c = !b.enabled ? rgb(128, 128, 128) : hot ? rgb(255, 255, 255) : rgb(255, 216, 0);
-            if (font_medium_) font_medium_->draw_shadowed(s, ox + b.r.x + shift, oy + b.r.y + shift, b.text, c);
+            const BitmapFont* font = b.small ? font_small_.get() : font_medium_.get();
+            if (font) font->draw_shadowed(s, ox + b.r.x + shift, oy + b.r.y + shift, b.text, c);
         } else {
             const Sprite* img = button_frame(b, !b.enabled ? 3 : hot ? 2 : 1);
             if (!img) continue;
@@ -1227,11 +1217,15 @@ void Frontend::draw_menu(Surface& s, int ox, int oy) {
     }
 
     // Mehrspieler: Statuszeile unten (warum eine Verbindung endete, was die Lobby meldet).
-    const std::string& status = page_ == Page::NetLobby ? lobby_.info : net_message_;
+    const std::string& status = page_ == Page::NetLobby  ? lobby_.info
+                                : page_ == Page::NetJoin ? net_games_.info
+                                                         : net_message_;
     const bool net_page =
         page_ == Page::Multiplayer || page_ == Page::NetHost || page_ == Page::NetJoin || page_ == Page::NetLobby;
     if (net_page && font_small_ && !status.empty())
         font_small_->draw_centered(s, ox + kScreenW / 2, oy + kScreenH - 34, status, rgb(255, 216, 0), 2);
+    if (page_ == Page::NetLobby && font_small_)
+        font_small_->draw_centered(s, ox + kScreenW / 2, oy + kScreenH - 56, lobby_.note, rgb(255, 216, 0), 2);
 
     // Versionsangabe unten links (Original: TINY.FNT, reines Gelb ohne Schatten bei 5, 453).
     if (font_tiny_ && !version_.empty()) font_tiny_->draw(s, ox + 5, oy + 453, version_, rgb(255, 255, 0));

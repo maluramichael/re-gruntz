@@ -5,6 +5,16 @@
 
 namespace gruntz {
 
+namespace {
+
+std::string trimmed(const std::string& text) {
+    const char* const blank = " \t\r";
+    const size_t first = text.find_first_not_of(blank);
+    return first == std::string::npos ? std::string() : text.substr(first, text.find_last_not_of(blank) - first + 1);
+}
+
+}  // namespace
+
 double GameOptions::scroll_speed() const {
     static const double kSpeeds[kScrollLevels] = {200, 300, 400, 550, 700};
     return kSpeeds[(scroll < 1 ? 1 : scroll > kScrollLevels ? kScrollLevels : scroll) - 1];
@@ -55,6 +65,8 @@ void read_game_options(const std::string& path, GameOptions& o) {
             o.menu_key = v;
         else if (key == "cheats")
             o.cheats = v != 0;
+        else if (key == "lobby_server")
+            o.lobby_server = trimmed(line.substr(eq + 1));
     }
     o.clamp();
 }
@@ -77,7 +89,9 @@ bool write_game_options(const std::string& path, const GameOptions& o) {
         << "menu_key = " << o.menu_key << "\n"
         << "easy_mode = " << (o.easy_mode ? 1 : 0) << "\n"
         << "# Teleporter for testers in the in-game menu (1)\n"
-        << "cheats = " << (o.cheats ? 1 : 0) << "\n";
+        << "cheats = " << (o.cheats ? 1 : 0) << "\n"
+        << "# Server with the list of open network games, host:port or none\n"
+        << "lobby_server = " << o.lobby_server << "\n";
     return bool(out);
 }
 

@@ -2,22 +2,6 @@
 
 namespace gruntz::net {
 
-namespace {
-
-// Kürzt auf kMaxSessionNameBytes und wirft Steuerzeichen und Bytes ab 0x80 weg (die Liste wird ohne weitere Prüfung
-// angezeigt).
-std::string clean_name(const std::string& raw) {
-    std::string out;
-    for (const char c : raw) {
-        const auto b = static_cast<unsigned char>(c);
-        if (b >= 0x20 && b < 0x7f) out.push_back(c);
-        if (out.size() >= kMaxSessionNameBytes) break;
-    }
-    return out;
-}
-
-}  // namespace
-
 re::lobby::Parsed<SessionInfo> LobbyProtocol::parse(const uint8_t* data, size_t size) {
     re::lobby::Parsed<SessionInfo> p;
     ByteReader reader(data, size);
@@ -32,7 +16,7 @@ re::lobby::Parsed<SessionInfo> LobbyProtocol::parse(const uint8_t* data, size_t 
     switch (header.type) {
         case LobbyMsg::Register:
             if (!decode_register(reader, &p.info)) return p;
-            p.info.name = clean_name(p.info.name);
+            p.info.name = clean_session_name(p.info.name);
             if (p.info.name.empty()) p.info.name = "Gruntz";
             p.kind = re::lobby::Kind::Register;
             return p;

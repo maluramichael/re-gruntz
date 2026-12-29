@@ -20,6 +20,16 @@ ByteWriter start(LobbyMsg type, uint32_t nonce) {
 
 }  // namespace
 
+std::string clean_session_name(const std::string& raw) {
+    std::string out;
+    for (const char c : raw) {
+        const auto b = static_cast<unsigned char>(c);
+        if (b >= 0x20 && b < 0x7f) out.push_back(c);
+        if (out.size() >= kMaxSessionNameBytes) break;
+    }
+    return out;
+}
+
 const char* lobby_msg_name(LobbyMsg type) {
     switch (type) {
         case LobbyMsg::Register:
