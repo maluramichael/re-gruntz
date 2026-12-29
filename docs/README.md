@@ -21,6 +21,9 @@ Eine Zeile je Datei: was steht drin.
 
 ## Bedienung und Auslieferung
 
+- [manual.md](manual.md): the manual for players: setup, launcher, controls, command line, macOS and Linux.
+- [testing.md](testing.md): what testers should look at and how to report it.
+- [building.md](building.md): building and running from source, checks, developer switches.
 - [handbuch-steuerung.md](handbuch-steuerung.md): Maus, Tasten, Werkzeuge und Spielzeuge laut Handbuch, Hilfedatei und Originaltexten, mit Prüfung des Nachbaus.
 - [internes-menue.md](internes-menue.md): Einstellungsmenü im Spiel (F10).
 - [launcher.md](launcher.md): the launcher (anvil), its pages, files and switches.
