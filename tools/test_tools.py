@@ -59,6 +59,10 @@ class Names(unittest.TestCase):
                 check_names.main(Path(folder))
         self.assertIn("a::Vertex: engine/a.h, engine/b.h", out.getvalue())
 
+    def test_a_nested_type_defined_outside_its_class_is_not_the_class(self):
+        text = "class Page {\nstruct Page::Button {\nstruct Page::Row : Base {\nclass Sheet final : Page {\n"
+        self.assertEqual(check_names.type_names(text), {"Page", "Sheet"})
+
 
 @unittest.skipUnless(machine.WINDOWS, "taskkill")
 class Build(unittest.TestCase):
