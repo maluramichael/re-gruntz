@@ -48,4 +48,4 @@ Einzelspieler BATTLEZ listet die Karten aus `GAME/BATTLEZ` (Übung zuerst, dann 
 - Werte am Original auf dem XP-Testrechner messen: Dauer der Ausgangs-Animation, GuardPoint-Wirkung, Rollenverteilung der KI, Ziegelfarben in der Grunt-Maschine.
 - `Team+0x20` und `Team+0x2c` der Exe (Bedeutung widersprüchlich bzw. nicht gefunden): wann ein Team ohne Fortverlust ausscheidet.
 - Speichern und Laden einer Battlez-Partie: der Spielstand trägt das Setup (Gegner, MaxGruntz) noch nicht.
-- Alarm "ALERT - Your Fort is under attack!" (`[Warlordz]`) und die Battlez-Seite der Seitenleiste fehlen.
+- The alert "ALERT - Your Fort is under attack!" (`[Warlordz]`) is missing.

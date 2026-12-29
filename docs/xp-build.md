@@ -98,12 +98,6 @@ Abnahme XP-Testrechner (XP SP3, Gruntz 1.00 ohne Patch, 30.11.2026): `-level 1 -
 
 Stand der ersten Pakete vom Dezember 2026, überholt: Die Listen zu game, frontend und Integration sind umgesetzt (Autopilot 36 von 36, Menüs, Optionen, Seitenleiste, Hilfetexte, Pause). Aktuelle Lücken stehen in den Moduldokus unter "Offene Punkte" und im Board.
 
-- anim: Pfützen ohne Durchsichtigkeit, FLYUP.ANI mit mehr Bildern als der Ordner, SPRINGGRUNT/ITEM fällt auf den Leerlauf zurück, Warlords der Gegner ohne Teamfarbe, z-Reihenfolge über Grunts vermutet.
-- game: Werkzeuge außer Gauntletz und Schaufel und alle Spielzeuge nur tragbar, nicht anwendbar; Kampf und KI vereinfacht (keine Fernwaffen, Teleporter, Rollkugeln, Fallen, UFOs, Schleim); schwarze und goldene Ziegel, Pfützen, Goober, Megafon, Zeitstopp, Kontrollpunkt speichern fehlen; Warpstein unter Fels immer Stufe 1; Toob ohne Ein- und Aussteigezeit.
-- audio: Hörprobe auf dem XP-Testrechner; Instrumente (TIMB, DLS) nicht ausgewertet; Pause zwischen Thema-Wiederholungen offen; Zuordnung der Menü- und Abspannmusik nach Namen vermutet.
-- frontend: Optionen, Laden/Speichern, eigene Level, Battlez, Mehrspieler, Filme (Smacker) gesperrt; kein Freischalten; Bootybildschirm ohne Geheimbuchstaben-Bilder und Glitzern; FNT-Werte als Deckkraft vermutet.
-- Integration: Tonlage nach Kamera eigene Festlegung; ANI-Ereignistöne nur für Grunts, nicht für Levelobjekte; kein Spiel-Mauszeiger, keine Seitenleiste, keine Hilfetexte, keine Pause; nach Niederlage kein "Nochmal"; Spielerfarbe ORANGE und viele Werte nach Dizgruntled, nicht am Original gesehen.
-
 ## Parallele Arbeit
 
 Wie bei re-nfsu: ab dem Gerüst arbeiten Agenten in eigenen Worktrees (`.claude/worktrees/`, gitignored) an getrennten Modulen, ein Integrations-Agent führt zusammen. Regeln für alle Pakete:

@@ -186,8 +186,7 @@ Level 1 ganz per Skript (nach der Reihenfolge von `game_win_level1`): `integrati
 ## Offene Punkte
 
 - Ton nur nach Lage zur Kamera, Werte eigene Festlegung. Hörprobe auf dem XP-Testrechner steht aus (dort lief der Ton, angehört wurde nichts).
-- ANI-Ereignisse der Levelobjekte (Vögel, Fallen, Warlord) werden nicht abgespielt, nur die der Grunts.
-- Seitenleiste ohne Statz-Werte; offene Punkte zur Maus unter "Linksklick und Mauszeiger".
+- Open points about the mouse: see "Linksklick und Mauszeiger".
 - Nach Niederlage gibt es kein "Nochmal", der Bootybildschirm kommt wie nach einem Sieg.
 - Laden blockiert die Schleife, ist aber kurz: `LevelPlay` samt erstem Bild braucht für das langsamste der 54 Level (AREA8 LEVEL32) 23 ms unter Windows 11 (gemessen 06.12.2026, Karte 3268). Der Ladebalken füllt sich vorher zeitgesteuert über 1500 ms; geladen wird erst nach dem Klick, das Original lädt davor. Ein Lade-Thread lohnt sich daher nicht; unter Windows XP ist die Zeit nicht gemessen.
 

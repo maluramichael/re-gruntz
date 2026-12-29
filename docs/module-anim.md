@@ -144,7 +144,6 @@ InGameIcon (mit Glitzern), InGameText, GruntPuddle, Teleporter und ExitTrigger z
 - BOMBGRUNT/ATTACK.ANI nutzt die Bilder 1 bis 5, einen ATTACK-Ordner gibt es nicht; genommen wird ITEM (13 Bilder, vermutet). SPRINGGRUNT hat keinen ITEM-Ordner (nur ATTACK, IDLE, STRUCK, WALK), ITEM.ANI zeigt Bilder 1 bis 9; Dizgruntled springt mit der Laufanimation, hier ebenso, ITEM fällt auf den Leerlauf zurück. USE-ITEM gibt es nur bei SHOVELGRUNT.
 - FLYUP.ANI zeigt Bilder 1 bis 21 (am Ende 20 21 20), der Ordner `GRUNTZ/IMAGEZ/DEATHZ/FLYUP` hat 16. Woher 17 bis 21 kommen, ist offen (gemessen 06.12.2026).
 - Spielerfarbe ORANGE und z-Reihenfolge über Grunts sind nach Dizgruntled bzw. vermutet, nicht am Original gesehen.
-- Ereignisse in ANIs (Töne wie `GRUNTZ_NORMALGRUNT_THUD1`) werden noch nicht ausgelöst; `Animation::frames[i].event` steht für das audio-Paket bereit.
 - Warlord der Gegnerteams ohne Teamfarbe (Dizgruntled kennt im Einzelspiel nur Team 0).
 
 ## Integration
