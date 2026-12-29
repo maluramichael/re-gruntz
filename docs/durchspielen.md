@@ -41,6 +41,8 @@ $env:GRUNTZ_BACKGROUND='1'
 
 After an intended change of rules (or of a route) record the list again with `GRUNTZ_FINGERPRINTS=write` and a run of the case, on each system that has lines. A write keeps the lines of the other system and of levels the run did not play. The same commit raises `kProtocolVersion` in `engine/net/protocol.h`, because old and new programs would go out of sync in a network game. A changed route alone needs no new protocol version.
 
+Windows (MSVC, x86) and Linux (clang, x86-64) give the same state in all 36 levels (2026-12-30), so no level is known to differ between systems. macOS (arm64) was not run; it compares the `posix` lines recorded on Linux.
+
 ## Zahl
 
 `autopilot_levels` = Level, die in diesem Lauf mit Spielerbefehlen von ihrer Startlage bis zum Sieg gewonnen wurden, direkt gestartete eingeschlossen.
