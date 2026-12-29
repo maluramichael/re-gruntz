@@ -66,7 +66,7 @@ void OnlineLobby::update_lan(int ms) {
         lan_host_failed_ = !lan_host_;
         if (lan_host_failed_) log_line("Lobby: not found in the home network: %s", error.c_str());
     }
-    if (lan_host_) lan_host_->update(*game_, client_ ? client_->listed_id() : 0);
+    if (lan_host_ && game_) lan_host_->update(*game_, client_ ? client_->listed_id() : 0);
     if (browsing_ && !lan_search_) lan_search_ = net::LanSearch::open(lan_port_, error);
     if (lan_search_) lan_search_->update(ms, client_ ? client_->games() : std::vector<net::ListingEntry>());
 }
