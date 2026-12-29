@@ -8,7 +8,7 @@ Der Routen-Autopilot ist `flow_autopilot_campaign`. Der Test `flow_load_all_leve
 
 ## Gezielt anspielen
 
-`uv run --no-project python -I tools/try.py [name]` startet gruntz.exe direkt an einer Stelle (Level, Autopilot-Etappe), ohne Menü und Intro; die Stellen stehen in `tools/try.txt`, neues Merkmal gebaut heißt eine Zeile dazu. Mit `--shot` läuft es unsichtbar und legt ein Bild nach `.local/shots` (mit `--card <Nr>` zusätzlich unter `~/.claude/screenshots/re-gruntz/<Nr>/`), `alle` startet alle Stellen.
+`uv run --no-project python -I tools/try.py [name]` startet gruntz.exe direkt an einer Stelle (Level, Autopilot-Etappe), ohne Menü und Intro (auf dem Mac den Bau aus `tools/build-mac.sh` mit dessen Spieldaten-Ordner); die Stellen stehen in `tools/try.txt`, neues Merkmal gebaut heißt eine Zeile dazu. Mit `--shot` läuft es unsichtbar und legt ein Bild nach `.local/shots` (mit `--card <Nr>` zusätzlich unter `~/.claude/screenshots/re-gruntz/<Nr>/`), `alle` startet alle Stellen.
 
 Hintergrund- und Testläufe liegen außerhalb aller Bildschirme. Ein Klick auf ihr Taskleistensymbol holt das Fenster auf den Hauptbildschirm (Test `display_background_reveal`), Schließen schickt es wieder weg und der Lauf geht weiter. Von selbst kommt es nie hervor.
 

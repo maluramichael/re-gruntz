@@ -19,9 +19,12 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from machine import REPO
+from machine import REPO, WINDOWS
 
 SHOT_LIMIT_S = 120
+# Elsewhere tools/build-mac.sh builds, and the game data is where that script looks for it.
+PROGRAM = REPO / (".local/bin/gruntz.exe" if WINDOWS else ".local/bin-mac/gruntz")
+GAME = REPO / ".local/game" if WINDOWS else Path(os.environ.get("GRUNTZ_GAME_DIR") or Path.home() / "Games/gruntz")
 
 
 def spots() -> dict[str, tuple[str, list[str]]]:
@@ -43,18 +46,17 @@ def choose(known: dict) -> str:
 
 
 def start(name: str, switches: list[str], shot: bool, card: str) -> None:
-    bin_ = REPO / ".local/bin"
-    command = [str(bin_ / "gruntz.exe"), "-data", str(REPO / ".local/game"), *switches]
+    command = [str(PROGRAM), "-data", str(GAME), *switches]
     if not shot:
         os.environ.pop("GRUNTZ_BACKGROUND", None)
-        subprocess.Popen(command, cwd=bin_)
+        subprocess.Popen(command, cwd=PROGRAM.parent)
         return
     os.environ["GRUNTZ_BACKGROUND"] = "1"
     picture = REPO / f".local/shots/try-{name}.bmp"
     picture.parent.mkdir(parents=True, exist_ok=True)
     command += ["-shot", picture.as_posix(), "-shot-at", "3"]
     try:
-        code = subprocess.run(command, cwd=bin_, timeout=SHOT_LIMIT_S).returncode
+        code = subprocess.run(command, cwd=PROGRAM.parent, timeout=SHOT_LIMIT_S).returncode
     except subprocess.TimeoutExpired:
         sys.exit(f"try: stopped after {SHOT_LIMIT_S} s")
     print(f"picture: {picture.as_posix()} (exit {code})")
