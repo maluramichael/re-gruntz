@@ -5378,7 +5378,7 @@ int32_t Game::drop_cooked_grunt(TilePos p, int from_oven) {
         if (o && !oven) oven = &o;
     if (!m.own_pad(p, team) || !oven) return 0;
     *oven = false;
-    m.start_cooking(0, p);  // ein voller Brunnen hat auf diesen Ofen gewartet
+    m.start_cooking(team, p);  // ein voller Brunnen hat auf diesen Ofen gewartet
     if (Grunt* there = m.grunt_on(p)) m.squash(*there);
     Grunt g;
     g.id = m.next_grunt_id();

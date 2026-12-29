@@ -45,6 +45,38 @@ Mini& goober_level(Mini& m) {
     return m;
 }
 
+// The goober grunt of `team` sucks 24 puddles: five cooked grunts and a full well behind them. Then one grunt is
+// dropped, so the waiting well has a free oven.
+void drop_with_full_well(const std::string& game_dir, int team) {
+    Mini m(game_dir, 16, 12);
+    m.grunt(2, 2, "GOOBER", team);
+    m.grunt(14, 10, "", 1 - team);  // the other side, so the level is not decided
+    std::vector<TilePos> puddles;
+    for (int y = 4; y <= 6; ++y)
+        for (int x = 3; x <= 10; ++x) puddles.push_back({x, y});
+    for (const TilePos& p : puddles) m.add("GruntPuddle", p.x, p.y);
+    m.add("GruntCreationPoint", 13, 2).points = team;
+    m.start();
+    m.game.set_local_team(team);
+    const int32_t g = m.ready(2, 2);
+    for (const TilePos& p : puddles) {
+        m.run_until(5000, [&] { return m.info(g).stamina == 20 && !m.info(g).busy; });
+        if (m.info(g).tile == p) m.walk(g, p.x, 2);  // the straw does not work on the grunt's own tile
+        m.order(g, p.x, p.y, kUse);
+        m.run_until(20000, [&] { return !has_puddle(m.game, p); });
+    }
+    m.run(2 * 5000);
+    const std::string who = "team " + std::to_string(team);
+    check(m.game.puddles().empty(), who + ": all puddles sucked up");
+    check(m.game.cooked_grunts() == Game::kOvens && m.game.goo() == 4,
+          who + ": five ovens and the well are full (" + num(m.game.cooked_grunts()) + ", " + num(m.game.goo()) + ")");
+    check(m.game.drop_cooked_grunt(TilePos{13, 2}) != 0, who + ": drops a cooked grunt");
+    check(m.game.cooked_grunts() == Game::kOvens - 1, who + ": one oven is free");
+    m.run(5000 + 100);
+    check(m.game.cooked_grunts() == Game::kOvens,
+          who + ": the waiting well cooks in the free oven (" + num(m.game.cooked_grunts()) + ")");
+}
+
 }  // namespace
 
 // Objects | Grunt puddles: Glibber-Tod hinterlässt eine Pfütze in der Farbe des Grunts; wird die Kachel zu einem
@@ -98,6 +130,12 @@ GRUNTZ_TEST_DATA(feature_creation_point) {
     check(m.info(fresh).action == GruntAction::Entrance && m.info(fresh).team == 0, "fällt als eigener Grunt herein");
     const long long ready = m.run_until(3000, [&] { return !m.info(fresh).busy; });
     check(ready >= 1830 && ready <= 1850, "nach 1840 ms bereit (" + num(ready) + ")");
+}
+
+// A full well has waited for the free oven, for every team and not only for team 0.
+GRUNTZ_TEST_DATA(feature_full_well_cooks_after_drop) {
+    drop_with_full_well(game_dir, 0);
+    drop_with_full_well(game_dir, 1);
 }
 
 // Objects | Rolling balls: während des Abwurfs trifft die Kugel nicht (Gruntz.exe: Auftritt-Beginn 0x467AA0 setzt

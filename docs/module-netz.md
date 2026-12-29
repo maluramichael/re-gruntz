@@ -203,5 +203,5 @@ Code: `engine/flow/match_reporter.*` (what is sent), `Session::end_report` (when
 - Die eigene Adresse zeigt die Lobby nicht an.
 - Kein Spielname, keine Suche im LAN, kein Chat (Original: Enter).
 - Name und letzte Adresse merkt sich nur der Launcher (Name und Port), nicht das Spielmenü.
-- Hello trägt keine Programmfassung, nur die Protokollversion (`kProtocolVersion`). Sie wird bei Regeländerungen von Hand hochgezählt (3 seit GRU-7137: Ping und Pong); vergisst das jemand, fällt es erst als "Out of sync" auf.
+- Hello trägt keine Programmfassung, nur die Protokollversion (`kProtocolVersion`). Sie wird bei Regeländerungen von Hand hochgezählt (4 seit GRU-7606: ein voller Goo-Brunnen kocht für jedes Team, sobald ein Ofen frei wird); vergisst das jemand, fällt es erst als "Out of sync" auf.
 - Eigene Karten (`Custom`) stehen nicht zur Wahl.

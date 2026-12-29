@@ -14,7 +14,8 @@ constexpr uint32_t kMagic = 0x315A4752;  // "RGZ1"
 // 2: Schrittzeit (Karte 3537) und Fallenpause (Karte 3536) wie in der Exe. Bei jeder Änderung der Spielregeln
 // hochzählen, sonst läuft der Stand auseinander.
 // 3: Ping and Pong for the latency of the performance display (GRU-7137).
-constexpr uint16_t kProtocolVersion = 3;
+// 4: A full goo well of every team cooks as soon as an oven is free, not only team 0 (GRU-7606).
+constexpr uint16_t kProtocolVersion = 4;
 constexpr int kSeats = 4;
 constexpr size_t kMaxName = 16;
 constexpr size_t kMaxMapPath = 80;
