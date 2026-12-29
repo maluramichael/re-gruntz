@@ -53,6 +53,7 @@ cat > "$app/Contents/Info.plist" <<PLIST
 	<key>LSMinimumSystemVersion</key><string>$minos</string>
 	<key>LSApplicationCategoryType</key><string>public.app-category.strategy-games</string>
 	<key>NSHighResolutionCapable</key><true/>
+	<key>NSLocalNetworkUsageDescription</key><string>Gruntz finds and joins games in your home network.</string>
 </dict>
 </plist>
 PLIST

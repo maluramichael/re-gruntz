@@ -32,6 +32,25 @@ Spieldaten (eigene Installation, nie im Repo): ein Ordner mit `GRUNTZ.REZ`, `GRU
 - **Signature:** ad hoc, which is enough on the Mac that built it. `CODESIGN_IDENTITY="Developer ID Application: ..."` signs with a certificate (not tried). There is no notarization.
 - **Not a download yet:** the Homebrew libraries need the macOS version they were built for, and the script writes that version into `LSMinimumSystemVersion`. An app for other Macs needs its own SDL build with an older target.
 
+## Local network
+
+macOS 15 and later lets a program into the home network only with the permission "Local Network" (System Settings, Privacy & Security). Measured on macOS 26.6 with a program that is blocked:
+
+| | Blocked |
+|---|---|
+| TCP to an address of the home network | fails at once, errno 65 (`EHOSTUNREACH`). A computer that is off gives errno 64 instead |
+| UDP to one computer, and to 255.255.255.255 | the first packet is accepted but does not arrive, then errno 65 |
+| UDP to the broadcast address of the network (x.x.x.255) | works, the answers arrive too |
+| The DNS server of the Mac | not blocked (one case, the reason is assumed) |
+
+So a blocked game still shows up in the JOIN list and cannot be joined.
+
+- **Who needs the permission** is the app that started the game, not the game. From `Gruntz.app` it is that app, from another terminal program that program. Apple exempts Terminal and ssh.
+- **How macOS recognises the app:** by its bundle identifier and the UUID of its running main program (seen in the system log, `log show --info --predicate 'subsystem == "com.apple.networkextension"'`). An ad hoc signature is enough for the question to appear (tried with an app of ours, which has a small main program that never changes). The stored permission names only the identifier, so a rebuilt `Gruntz.app` should keep it; that was not tried.
+- **An app replaced while it runs is blocked,** although the switch is on: macOS then knows only the UUID of the new file. Quit and start the app again. This was the cause in GRU-7148, the app was the terminal program.
+- **A shell script as the main program of an app** has no UUID, so the permission can never match.
+- `NSLocalNetworkUsageDescription` in `tools/make-app-mac.sh` is the sentence in the question of the system.
+
 ## Aufbau der Plattformschicht
 
 | Teil | Windows | macOS |

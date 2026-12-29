@@ -109,6 +109,12 @@ Die Tests lauschen nur auf 127.0.0.1. Die Engine tut das im Hintergrundmodus ebe
 
 
 
+## When joining fails (GRU-7148)
+
+The player stays on the JOIN page with the list. The reason stands at the bottom until the next click or key. A long one moves BACK up and takes the place of the last rows. Whoever was already in the lobby of the host goes back to MULTIPLAYER as before.
+
+On macOS an address of the home network that fails at once with errno 65 (`EHOSTUNREACH`) means that the system blocks the program, see [macos.md](macos.md#local-network). The game says so (`blocks_local_network` in `engine/net/tcp.h`).
+
 ## Lobby-Server (Sitzungsliste, Karte 3780)
 
 Ein kleiner UDP-Server zeigt an, wer gerade ein Netzspiel hostet. Er leitet nie Spielverkehr weiter; die Spieler verbinden sich danach direkt per IP (TCP, wie oben). Er speichert nichts auf der Platte.
@@ -140,9 +146,10 @@ Ein kleiner UDP-Server zeigt an, wer gerade ein Netzspiel hostet. Er leitet nie 
 Two players behind the same router see each other on the lobby server with the public address, which many routers do not lead back inside (reasoned, not measured). So the game also looks in the local network itself, with or without a lobby server (`engine/net/lan.*`).
 
 - **Port:** UDP 28801, next to the TCP port 28800 of a game. It is fixed, also when the host uses another TCP port. A second host on the same computer gets no port and is not found this way.
-- **Question:** while the JOIN page is shown, the player sends the `List` packet of the lobby protocol once a second to 255.255.255.255 and to the /24 broadcast of each own address (a computer with several adapters sends the first over one of them only).
+- **Question:** while the JOIN page is shown or a connection is being tried, the player sends the `List` packet of the lobby protocol once a second to 255.255.255.255 and to the /24 broadcast of each own address (a computer with several adapters sends the first over one of them only). A host that has answered once is also asked directly: a Wi-Fi does not repeat a lost broadcast, but it does repeat a lost packet to one computer.
 - **Answer:** while the lobby is open, the host answers with a `Listing` of one entry, the same data as on the lobby server. Two fields mean something else here: `id` is the number of the game on the lobby server (0: not listed), `ip` a random number of the host, so a host heard over two ways is listed once. The address to connect to is the sender of the answer. No packet of the lobby server changed.
-- **One list:** games of the home network come first and are marked LAN. A game of the server with the same number, name and version is left out. A game is forgotten after 3.5 s without an answer.
+- **One list:** games of the home network come first and are marked LAN. A game of the server with the same number, player and version is left out.
+- **Forgetting:** a host that closes its game tells the players who asked (a `Listing` without an entry; older versions ignore it). Without that word a game is forgotten after 12 s of silence, and not at all while the lobby server still lists it. Otherwise the entry would change to the public address, which does not work inside the home network.
 - **Untrusted:** questions shorter than 128 bytes get nothing, so the answer is smaller than the question. Answers need the number of the question, and at most 32 games are kept.
 - **Firewall:** the host takes packets from others, as it does for TCP. The player only gets answers to its own broadcast, which the Windows firewall lets through by default (not tried on two computers).
 - **Background mode** searches only once a test sets a port, then only on 127.0.0.1.
@@ -157,7 +164,7 @@ Two players behind the same router see each other on the lobby server with the p
 | `engine/flow/online_lobby.*` | from the setting to the list, asks only when needed |
 | `engine/flow/session_online.cpp`, `engine/frontend/join_page.cpp` | own game, texts, JOIN page |
 
-Tests: `tests/test_lan.cpp` (found, forgotten, broken and foreign packets), and `tests/test_online_lobby.cpp`, the client against the real server logic in memory, and two sessions with a server on 127.0.0.1 (listed, joined from the list, gone, server silent, port closed). By hand with programs: `gruntz-lobby -bind 127.0.0.1 -port 26299`, then `gruntz -background -host -lobby 127.0.0.1:26299` and `gruntz -background -menu join -lobby 127.0.0.1:26299 -script "t=3000:button GAME1"`.
+Tests: `tests/test_lan.cpp` (found, silent, closed, forgotten, broken and foreign packets), and `tests/test_online_lobby.cpp`, the client against the real server logic in memory, and two sessions with a server on 127.0.0.1 (listed, joined from the list, gone, server silent, port closed). By hand with programs: `gruntz-lobby -bind 127.0.0.1 -port 26299`, then `gruntz -background -host -lobby 127.0.0.1:26299` and `gruntz -background -menu join -lobby 127.0.0.1:26299 -script "t=3000:button GAME1"`.
 
 ## Offen
 
