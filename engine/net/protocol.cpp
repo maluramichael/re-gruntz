@@ -136,6 +136,10 @@ Bytes encode(const Message& m) {
         case MessageType::Bye:
             w.u8(uint32_t(m.reason));
             break;
+        case MessageType::Ping:
+        case MessageType::Pong:
+            w.u32(m.stamp);
+            break;
         default:
             break;
     }
@@ -197,6 +201,10 @@ bool decode(const Bytes& bytes, Message& m) {
             break;
         case MessageType::Bye:
             m.reason = Reason(r.below(r.u8(), uint32_t(Reason::Count)));
+            break;
+        case MessageType::Ping:
+        case MessageType::Pong:
+            m.stamp = r.u32();
             break;
         default:
             r.ok = false;

@@ -27,10 +27,43 @@ Message bye(Reason r) {
 void Match::poll(int ms) {
     if (phase_ == Phase::Closed) return;
     try {
-        do_poll(std::max(0, ms));
+        const int passed = std::max(0, ms);
+        clock_ms_ += uint32_t(passed);
+        since_ping_ms_ += passed;
+        do_poll(passed);
+        if (since_ping_ms_ >= kPingMs && phase_ != Phase::Closed) {
+            since_ping_ms_ = 0;
+            Message m = of(MessageType::Ping);
+            m.stamp = clock_ms_;
+            ping(m);
+        }
     } catch (const std::exception&) {
         fail(Reason::Protocol);
     }
+}
+
+void Match::post(Link& link, const Bytes& message) {
+    ++messages_sent_;
+    link.send(message);
+}
+
+bool Match::take(Link& link, Bytes& message) {
+    if (!link.receive(message)) return false;
+    ++messages_received_;
+    return true;
+}
+
+bool Match::handle_latency(Link& link, int seat, const Message& m) {
+    if (m.type == MessageType::Ping) {
+        Message pong = of(MessageType::Pong);
+        pong.stamp = m.stamp;
+        post(link, encode(pong));
+        return true;
+    }
+    if (m.type != MessageType::Pong) return false;
+    // A stamp from the future is made up.
+    if (m.stamp <= clock_ms_) latencies_.push_back({seat, int(clock_ms_ - m.stamp)});
+    return true;
 }
 
 void Match::run(int ms, Simulation& sim) {
@@ -136,7 +169,7 @@ bool MatchHost::start(uint32_t map_size, uint32_t map_hash) {
             continue;
         }
         c->age_ms = 0;
-        c->link->send(encode(m));
+        post(*c->link, encode(m));
     }
     return true;
 }
@@ -187,7 +220,7 @@ void MatchHost::do_poll(int ms) {
         Client& c = *entry;
         c.age_ms += ms;
         Bytes bytes;
-        for (int i = 0; i < 256 && !c.gone && phase_ != Phase::Closed && c.link->receive(bytes); ++i) {
+        for (int i = 0; i < 256 && !c.gone && phase_ != Phase::Closed && take(*c.link, bytes); ++i) {
             Message m;
             if (!decode(bytes, m))
                 drop(c, Reason::Protocol);
@@ -226,10 +259,11 @@ void MatchHost::handle(Client& c, const Message& m) {
         lobby_.seats[c.seat].name = clean_name(m.name, "Player " + std::to_string(c.seat + 1));
         Message w = of(MessageType::Welcome);
         w.seat = uint8_t(c.seat);
-        c.link->send(encode(w));
+        post(*c.link, encode(w));
         broadcast_lobby();
         return;
     }
+    if (handle_latency(*c.link, c.seat, m)) return;
     switch (m.type) {
         case MessageType::Ready:
             if (phase_ != Phase::Starting || c.ready) return drop(c, Reason::Protocol);
@@ -260,7 +294,7 @@ void MatchHost::handle(Client& c, const Message& m) {
 void MatchHost::drop(Client& c, Reason r) {
     if (c.gone) return;
     c.gone = true;
-    c.link->send(encode(bye(r)));
+    post(*c.link, encode(bye(r)));
     c.link->close();
     if (c.seat < 0) return;
     left_.push_back(c.seat);
@@ -278,7 +312,11 @@ void MatchHost::drop(Client& c, Reason r) {
 void MatchHost::broadcast(const Message& m) {
     const Bytes bytes = encode(m);
     for (auto& c : clients_)
-        if (!c->gone && c->seat >= 0) c->link->send(bytes);
+        if (!c->gone && c->seat >= 0) post(*c->link, bytes);
+}
+
+void MatchHost::ping(const Message& m) {
+    broadcast(m);
 }
 
 void MatchHost::broadcast_lobby() {
@@ -366,7 +404,7 @@ void MatchHost::shut(Reason bye_reason, Reason own) {
     for (auto& c : clients_) {
         if (c->gone) continue;
         c->gone = true;
-        c->link->send(encode(bye(bye_reason)));
+        post(*c->link, encode(bye(bye_reason)));
         c->link->close();
     }
     acceptor_.reset();
@@ -379,7 +417,7 @@ MatchClient::MatchClient(std::unique_ptr<Link> link, const std::string& name) : 
     seat_ = 1;
     Message m = of(MessageType::Hello);
     m.name = clean_name(name, "Player");
-    link_->send(encode(m));
+    post(*link_, encode(m));
 }
 
 MatchClient::~MatchClient() {
@@ -387,7 +425,11 @@ MatchClient::~MatchClient() {
 }
 
 void MatchClient::send(const Message& m) {
-    if (!gone_ && phase_ != Phase::Closed) link_->send(encode(m));
+    if (!gone_ && phase_ != Phase::Closed) post(*link_, encode(m));
+}
+
+void MatchClient::ping(const Message& m) {
+    if (phase_ != Phase::Connecting) send(m);
 }
 
 void MatchClient::command(const NetCommand& c) {
@@ -423,10 +465,11 @@ void MatchClient::do_poll(int ms) {
     if (gone_) return;
     silent_ms_ += ms;
     Bytes bytes;
-    for (int i = 0; i < 256 && !gone_ && phase_ != Phase::Closed && link_->receive(bytes); ++i) {
+    for (int i = 0; i < 256 && !gone_ && phase_ != Phase::Closed && take(*link_, bytes); ++i) {
         Message m;
         if (!decode(bytes, m)) return fail(Reason::Protocol);
-        silent_ms_ = 0;
+        // Pings come even when the host has no turns: they must not hold off the timeout.
+        if (m.type != MessageType::Ping && m.type != MessageType::Pong) silent_ms_ = 0;
         handle(m);
     }
     if (gone_ || phase_ == Phase::Closed) return;
@@ -442,6 +485,7 @@ void MatchClient::do_poll(int ms) {
 }
 
 void MatchClient::handle(const Message& m) {
+    if (handle_latency(*link_, 0, m)) return;
     switch (m.type) {
         case MessageType::Welcome:
             if (phase_ != Phase::Connecting || m.seat == 0) return fail(Reason::Protocol);

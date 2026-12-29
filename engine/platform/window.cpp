@@ -5,8 +5,10 @@
 #include <stdexcept>
 
 #include <re/background.h>
+#include <re/perf.h>
 #include "core/background.h"
 #include "gfx/surface.h"
+#include "platform/gdi_blit_win32.h"
 
 namespace gruntz {
 namespace {
@@ -247,17 +249,18 @@ void Window::present(const Surface& s, int x, int y, int w, int h) {
         w = width_;
         h = height_;
     }
-    BITMAPINFO bi = {};
-    bi.bmiHeader.biSize = sizeof(bi.bmiHeader);
-    bi.bmiHeader.biWidth = s.width();
-    bi.bmiHeader.biHeight = -s.height();  // oben nach unten
-    bi.bmiHeader.biPlanes = 1;
-    bi.bmiHeader.biBitCount = 32;
-    bi.bmiHeader.biCompression = BI_RGB;
+    const re::perf::Image* overlay = nullptr;
+    if (overlay_) {
+        overlay_->frame();
+        overlay = overlay_->image(width_, height_);
+    }
     HDC dc = GetDC(hwnd_);
-    SetStretchBltMode(dc, COLORONCOLOR);
-    StretchDIBits(dc, x, y, w, h, 0, 0, s.width(), s.height(), s.pixels(), &bi, DIB_RGB_COLORS, SRCCOPY);
+    gdi_blit(dc, s, RECT{x, y, x + w, y + h}, overlay);
     ReleaseDC(hwnd_, dc);
+}
+
+void Window::set_overlay(re::perf::Display* overlay) {
+    overlay_ = overlay;
 }
 
 LRESULT CALLBACK Window::window_proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {

@@ -60,6 +60,10 @@ std::string remembered_game_dir() {
 
 }  // namespace
 
+bool performance_display_allowed(const Options& o, bool background) {
+    return !background && !o.solve;
+}
+
 void save_display_settings(const Options& o) {
     if (background_mode()) return;
     if (!write_display_ini(o.ini_path, display_of(o)))

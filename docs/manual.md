@@ -28,6 +28,7 @@ Every start switch and every setting has a control, developer switches are on th
 - F10 opens the menu with the settings and saved games. For testers: with "Teleporter for testers" ticked in the launcher (page Workshop), its tab Teleporter jumps into any level.
 - The window can be resized freely: the picture keeps its proportions and a larger or wider window shows more of the level (at least 640x480 pixels). Pixels are scaled by whole factors where that does not shrink the picture much. Around the 640x480 menus the free space shows a blurred, darkened copy of the menu, or plain black.
 - Alt+Enter switches between window and fullscreen, the choice is kept in `gruntz.ini` next to the program.
+- Ctrl+F11 shows the frame rate, and in a network game the latency: small, detailed, off. Level and corner are also in the F10 menu (tab Graphics) and in the launcher (page Picture).
 - In a level, a click into the game keeps the mouse inside it so scrolling at the edge works in a window too. Alt+Tab and the menus release it.
 
 ### Playing over the network

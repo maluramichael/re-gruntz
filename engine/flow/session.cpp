@@ -62,6 +62,7 @@ Session::Session(const GameData& data, int width, int height, SoundSink* sink)
     if (movie_file_.empty()) movie_file_ = find_movie_file(program_directory());
     log_line("Filme: %s", movie_file_.empty() ? ("keine unter " + game_dir + "/MOVIEZ").c_str() : movie_file_.c_str());
     frontend_.set_movies_available(!movie_file_.empty());
+    perf_.set_allowed(false);
 }
 
 bool Session::play_movies(const std::vector<std::string>& names) {
@@ -191,13 +192,32 @@ void Session::toggle_sound(const std::string& what) {
     } else {
         v = saved > 0 ? saved : GameOptions::kSteps;
     }
+    keep_options(o);
+}
+
+void Session::keep_options(const GameOptions& o) {
     frontend_.set_options(o);
     apply_options();
-    if (!options_path_.empty()) write_game_options(options_path_, frontend_.options());
+    if (!options_path_.empty() && !write_game_options(options_path_, frontend_.options()))
+        log_line("Optionen nicht schreibbar: %s", options_path_.c_str());
+}
+
+SessionInput Session::take_performance_key(SessionInput in) {
+    const auto used =
+        std::remove_if(in.keys.begin(), in.keys.end(), [this, &in](int k) { return perf_.key(k, in.ctrl); });
+    if (used == in.keys.end()) return in;
+    in.keys.erase(used, in.keys.end());
+    GameOptions o = frontend_.options();
+    o.performance_display = perf_.level();
+    keep_options(o);
+    menu_.reload(o);
+    return in;
 }
 
 void Session::apply_options() {
     const GameOptions& o = frontend_.options();
+    perf_.set_level(o.performance_display);
+    perf_.set_corner(o.performance_corner);
     if (sink_) {
         sink_->set_levels(o.sound_volume(), o.music_volume());
         sink_->set_voice_level(o.voice_volume());
@@ -419,20 +439,16 @@ void Session::update_music() {
     if (sink_) sink_->music("", m);
 }
 
-void Session::update(int ms, const SessionInput& in) {
+void Session::update(int ms, const SessionInput& input) {
     if (quit_) return;
+    const SessionInput in = take_performance_key(input);
     if (match_) update_net(ms);
     update_online(ms);
     if (!movie_ && pending_level_.empty()) {
         // Internes Menü: solange es offen ist, steht das Spiel (im Netzspiel läuft es weiter, wie bei Optionz).
         GameOptions o = frontend_.options();
         const InternalMenu::Result m = menu_.update(in.keys, {in.pointer, width_, height_}, o);
-        if (m.options_changed) {
-            frontend_.set_options(o);
-            apply_options();
-            if (!options_path_.empty() && !write_game_options(options_path_, o))
-                log_line("Optionen nicht schreibbar: %s", options_path_.c_str());
-        }
+        if (m.options_changed) keep_options(o);
         if (menu_was_open_ && !m.open) input_armed_ = false;  // Esc oder Klick, der das Menü schloss, gilt nicht weiter
         menu_was_open_ = m.open;
         if (m.display_changed) display_dirty_ = true;

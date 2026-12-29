@@ -9,6 +9,8 @@
 #include <cstdlib>
 #include <functional>
 
+#include <re/launcher/performance.h>
+
 #include "core/display_ini.h"
 #include "core/game_options.h"
 #include "game_check.h"
@@ -181,6 +183,7 @@ void declare_picture(re::launcher::Model& model) {
         .with_default(screen.blur_borders ? "blur" : "black")
         .as_flag({"-borders", "blur"}, {"-borders", "black"})
         .passed_when(pass_switches);
+    add_performance_display(model, "picture", "game", "");  // options.ini, as the F10 menu
     Control& size = stored(model.add("picture", Kind::Choice, "res", "Picture size"), "own", "");
     size.editable = true;
     size.with_choices({{"", "640x480 (original)"},

@@ -76,6 +76,8 @@ public:
     void set_display(const DisplayChoice& d) { display_ = d; }
     const DisplayChoice& display() const { return display_; }
     bool is_open() const { return menu_.is_open(); }
+    // For options changed outside the menu: an open menu shows them and does not write its old values back.
+    void reload(const GameOptions& o);
     void close() { menu_.close(); }
 
     // keys: in diesem Bild neu gedrückte Tasten (flow/keys.h). Die Menütaste öffnet und schließt, offen gelten Pfeile,

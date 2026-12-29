@@ -102,6 +102,8 @@ int run_session(const Options& opt, const GameData& data) {
     // and gets the teleporter with it, as such a run reads no options.ini.
     const bool menu_test = background_mode() && std::getenv("GRUNTZ_MENU_TEST");
     session.set_menu_allowed((!background_mode() || menu_test) && !opt.solve);
+    session.performance().set_allowed(performance_display_allowed(opt, background_mode()));
+    window.set_overlay(&session.performance());
     if (menu_test) {
         GameOptions o = session.frontend().options();
         o.cheats = true;

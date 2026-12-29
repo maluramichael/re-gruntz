@@ -171,9 +171,9 @@ GRUNTZ_TEST(net_protocol) {
 
     // Jede Nachrichtenart: an jeder Stelle abgeschnitten oder mit Überhang ist sie kaputt.
     std::vector<Message> all = {m, l};
-    for (const MessageType type :
-         {MessageType::Hello, MessageType::Welcome, MessageType::Lobby, MessageType::Ready, MessageType::Input,
-          MessageType::Ack, MessageType::Desync, MessageType::Left, MessageType::Bye}) {
+    for (const MessageType type : {MessageType::Hello, MessageType::Welcome, MessageType::Lobby, MessageType::Ready,
+                                   MessageType::Input, MessageType::Ack, MessageType::Desync, MessageType::Left,
+                                   MessageType::Bye, MessageType::Ping, MessageType::Pong}) {
         Message x = type == MessageType::Lobby ? l : m;
         x.type = type;
         x.name = "Ann";

@@ -10,10 +10,13 @@
 #include <tuple>
 #include <vector>
 
+#include <re/perf.h>
+
 #include "check.h"
 #include "core/background.h"
 #include "flow/pointer.h"
 #include "gfx/surface.h"
+#include "platform/gdi_blit_win32.h"
 #include "platform/window.h"
 
 using namespace gruntz;
@@ -303,4 +306,51 @@ GRUNTZ_TEST(test_memory_limit_active) {
     check(ok && (info.BasicLimitInformation.LimitFlags & JOB_OBJECT_LIMIT_PROCESS_MEMORY) && got <= want &&
               want - got < 4096,
           "Job Object begrenzt den Prozess auf " + std::to_string(info.ProcessMemoryLimit / (1024 * 1024)) + " MB");
+}
+
+// The display is put on the presented picture only: inside its rectangle it shows, everywhere else and in the game's
+// picture nothing changes.
+GRUNTZ_TEST(display_performance_overlay) {
+    Surface frame(320, 240);
+    frame.clear(rgb(20, 120, 40));
+    re::perf::Display perf;
+    perf.set_level(re::perf::Level::Detailed);
+    for (int i = 0; i < 40; ++i) perf.frame(i / 60.0);
+    const re::perf::Image* image = perf.image(640, 480);
+    check(image != nullptr, "detailed: a picture");
+    if (!image) return;
+
+    Surface plain(640, 480), shown(640, 480);
+    const auto present = [&](Surface& out, const re::perf::Image* overlay) {
+        BITMAPINFO bi = {};
+        bi.bmiHeader.biSize = sizeof(bi.bmiHeader);
+        bi.bmiHeader.biWidth = out.width();
+        bi.bmiHeader.biHeight = -out.height();
+        bi.bmiHeader.biPlanes = 1;
+        bi.bmiHeader.biBitCount = 32;
+        void* bits = nullptr;
+        HDC dc = CreateCompatibleDC(nullptr);
+        HBITMAP bitmap = CreateDIBSection(dc, &bi, DIB_RGB_COLORS, &bits, nullptr, 0);
+        HGDIOBJ before = SelectObject(dc, bitmap);
+        gdi_blit(dc, frame, RECT{0, 0, 640, 480}, overlay);
+        GdiFlush();
+        for (int i = 0; i < out.width() * out.height(); ++i)
+            out.pixels()[i] = static_cast<uint32_t*>(bits)[i] & 0xFFFFFFu;
+        SelectObject(dc, before);
+        DeleteObject(bitmap);
+        DeleteDC(dc);
+    };
+    present(plain, nullptr);
+    present(shown, image);
+    const RECT box = {image->x, image->y, image->x + image->width * image->scale,
+                      image->y + image->height * image->scale};
+    int inside = 0, outside = 0;
+    for (int y = 0; y < 480; ++y)
+        for (int x = 0; x < 640; ++x) {
+            const bool differs = plain.pixels()[y * 640 + x] != shown.pixels()[y * 640 + x];
+            const POINT p = {x, y};
+            (PtInRect(&box, p) ? inside : outside) += differs ? 1 : 0;
+        }
+    check(inside > (box.right - box.left) * (box.bottom - box.top) / 2 && outside == 0,
+          "only the display's rectangle differs: " + n(inside) + " inside, " + n(outside) + " outside");
 }

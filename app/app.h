@@ -62,6 +62,9 @@ struct Options {
 // Jeder Schalter hier braucht ein Bedienelement im Launcher (launcher/gruntz.cpp), der Test prüft das.
 Options parse_options();
 Options parse_options(int argc, char** argv);
+// May this run show the performance display (re/perf.h)? Not in test screenshots, comparison pictures (both run in the
+// background) or under the autopilot. The showcase and its recording never set it up at all.
+bool performance_display_allowed(const Options& o, bool background);
 // Anzeige-Einstellungen nach gruntz.ini schreiben (nach Alt+Enter). Fehler werden nur geloggt.
 void save_display_settings(const Options& o);
 

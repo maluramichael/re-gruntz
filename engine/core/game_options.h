@@ -8,6 +8,7 @@
 #include <string>
 
 #include "core/lobby_setting.h"
+#include "re/perf.h"
 
 namespace gruntz {
 
@@ -38,6 +39,10 @@ struct GameOptions {
     // Server with the list of open network games (core/lobby_setting.h). Set in the launcher.
     std::string lobby_server = kDefaultLobby;
 
+    // Performance display of all games (anvil re/perf.h): frames per second and latency over the window picture.
+    re::perf::Level performance_display = re::perf::kDefaultLevel;
+    re::perf::Corner performance_corner = re::perf::kDefaultCorner;
+
     float sound_volume() const { return float(sound) / float(kSteps); }
     float voice_volume() const { return float(voice) / float(kSteps); }
     float music_volume() const { return float(music) / float(kSteps); }
@@ -50,7 +55,8 @@ struct GameOptions {
                battle_opponent[0] == o.battle_opponent[0] && battle_opponent[1] == o.battle_opponent[1] &&
                battle_opponent[2] == o.battle_opponent[2] && battle_max_gruntz == o.battle_max_gruntz &&
                skip_intro == o.skip_intro && menu_key == o.menu_key && easy_mode == o.easy_mode && cheats == o.cheats &&
-               lobby_server == o.lobby_server;
+               lobby_server == o.lobby_server && performance_display == o.performance_display &&
+               performance_corner == o.performance_corner;
     }
 };
 

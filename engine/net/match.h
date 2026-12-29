@@ -24,6 +24,13 @@ constexpr size_t kCommandsPerTurn = 32;  // je Spieler; der Rest kommt in den n√
 constexpr size_t kMaxQueuedCommands = 256;
 constexpr size_t kMaxStrangers = 8;  // Verbindungen ohne Anmeldung zugleich
 constexpr int kHandshakeMs = 5000, kConnectMs = 10000, kLoadMs = 60000, kStallMs = 20000, kSilentMs = 30000;
+constexpr int kPingMs = 500;  // how often the round trip is measured
+
+// Round trip to the player of a seat, as the game sees it: both sides answer when they next poll, once per frame.
+struct Latency {
+    int seat = 0;
+    int ms = 0;
+};
 
 // Das laufende Spiel aus Sicht des Netzes.
 class Simulation {
@@ -81,8 +88,24 @@ public:
         return out;
     }
 
+    // Round trips measured since the last call: the host has every player, a player only the host.
+    std::vector<Latency> take_latencies() {
+        std::vector<Latency> out;
+        out.swap(latencies_);
+        return out;
+    }
+    // Messages to and from all others since the start.
+    uint64_t messages_sent() const { return messages_sent_; }
+    uint64_t messages_received() const { return messages_received_; }
+
 protected:
     virtual void do_poll(int ms) = 0;
+    virtual void ping(const Message& m) = 0;  // to everyone whose round trip is measured
+    // Every message goes through these two, for the counters.
+    void post(Link& link, const Bytes& message);
+    bool take(Link& link, Bytes& message);
+    // Answers a Ping and notes the round trip of a Pong from seat. false: m is neither.
+    bool handle_latency(Link& link, int seat, const Message& m);
     // N√§chsten Zug in turns_ legen (Host: erzeugen). false: noch keiner da.
     virtual bool fetch_turn(Simulation& sim) = 0;
     virtual void turn_done(uint32_t turn, uint32_t sum) = 0;
@@ -101,6 +124,11 @@ private:
     int into_turn_ = 0;  // schon gerechnete ms des laufenden Zugs
     int budget_ = 0;
     int stalled_ms_ = 0;
+    uint32_t clock_ms_ = 0;  // sum of the polled time, the stamp of a Ping
+    int since_ping_ms_ = 0;
+    std::vector<Latency> latencies_;
+    uint64_t messages_sent_ = 0;
+    uint64_t messages_received_ = 0;
 };
 
 class MatchHost : public Match {
@@ -124,6 +152,7 @@ public:
 
 protected:
     void do_poll(int ms) override;
+    void ping(const Message& m) override;
     bool fetch_turn(Simulation& sim) override;
     void turn_done(uint32_t turn, uint32_t sum) override;
     void fail(Reason r) override;
@@ -171,6 +200,7 @@ public:
 
 protected:
     void do_poll(int ms) override;
+    void ping(const Message& m) override;
     bool fetch_turn(Simulation& sim) override;
     void turn_done(uint32_t turn, uint32_t sum) override;
     void fail(Reason r) override;

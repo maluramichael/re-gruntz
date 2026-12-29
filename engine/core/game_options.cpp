@@ -13,6 +13,12 @@ std::string trimmed(const std::string& text) {
     return first == std::string::npos ? std::string() : text.substr(first, text.find_last_not_of(blank) - first + 1);
 }
 
+// The two keys of the performance display (anvil re/perf.h), literal here for test_launcher.
+void read_performance(const std::string& key, const std::string& value, GameOptions& o) {
+    if (key == "performance_display") o.performance_display = re::perf::level_from(value);
+    if (key == "performance_corner") o.performance_corner = re::perf::corner_from(value);
+}
+
 }  // namespace
 
 double GameOptions::scroll_speed() const {
@@ -67,6 +73,8 @@ void read_game_options(const std::string& path, GameOptions& o) {
             o.cheats = v != 0;
         else if (key == "lobby_server")
             o.lobby_server = trimmed(line.substr(eq + 1));
+        else
+            read_performance(key, trimmed(line.substr(eq + 1)), o);
     }
     o.clamp();
 }
@@ -91,7 +99,10 @@ bool write_game_options(const std::string& path, const GameOptions& o) {
         << "# Teleporter for testers in the in-game menu (1)\n"
         << "cheats = " << (o.cheats ? 1 : 0) << "\n"
         << "# Server with the list of open network games, host:port or none\n"
-        << "lobby_server = " << o.lobby_server << "\n";
+        << "lobby_server = " << o.lobby_server << "\n"
+        << "# Performance display (Ctrl+F11): off, small, detailed, and its corner top_left ... bottom_right\n"
+        << re::perf::kLevelKey << " = " << re::perf::kLevelNames[int(o.performance_display)] << "\n"
+        << re::perf::kCornerKey << " = " << re::perf::kCornerNames[int(o.performance_corner)] << "\n";
     return bool(out);
 }
 

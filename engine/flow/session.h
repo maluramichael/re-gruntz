@@ -17,6 +17,7 @@
 #include "flow/sound_sink.h"
 #include "frontend/frontend.h"
 #include "net/match.h"
+#include "re/perf.h"
 #include "scene/sprite_cache.h"
 
 namespace gruntz {
@@ -83,6 +84,10 @@ public:
         display_dirty_ = false;
         return dirty;
     }
+
+    // The performance display (anvil re/perf.h, Ctrl+F11). The session feeds it settings and network figures, the app
+    // hands it to its window. Not allowed until the app says so: tests, autopilot runs and recordings never have it.
+    re::perf::Display& performance() { return perf_; }
 
     bool quit() const { return quit_; }
     Mode mode() const { return level_ ? Mode::Level : Mode::Frontend; }
@@ -153,6 +158,11 @@ private:
     void enter_level(const std::string& level_path, int easy = -1);  // easy -1: aus den Optionen
     void leave_level(bool booty);
     void update_music();
+    // Uses, applies and saves options changed while the game runs.
+    void keep_options(const GameOptions& o);
+    // Ctrl+F11 everywhere: the next level of the performance display. The game never sees that key press.
+    SessionInput take_performance_key(SessionInput in);
+    void report_network();
     // Ein Schritt des Frontends samt Tönen und geänderten Optionen (Menü, oder Optionz und Hilfe über dem Level).
     FrontendResult step_frontend(int ms, const SessionInput& in);
     void open_over_level(bool help);
@@ -183,6 +193,7 @@ private:
 
     const GameData& data_;
     InternalMenu menu_;
+    re::perf::Display perf_;
     bool menu_was_open_ = false;
     bool jumped_ = false;  // reached by teleport (GRU-6371): winning leaves the progress of the player alone
     bool display_dirty_ = false;

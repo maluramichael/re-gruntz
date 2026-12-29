@@ -12,6 +12,10 @@ class Window;
 }  // namespace re::sdl
 #endif
 
+namespace re::perf {
+class Display;
+}  // namespace re::perf
+
 namespace gruntz {
 
 class Surface;
@@ -56,6 +60,9 @@ public:
     bool pump_messages();
     // Streckt s auf das Rechteck (x, y, w, h) des Fensters (darf überstehen), w = 0: auf das ganze Fenster.
     void present(const Surface& s, int x = 0, int y = 0, int w = 0, int h = 0);
+    // The performance display present() counts the frame for and draws on top of the window picture, never into s.
+    // nullptr: none. It must live as long as it is presented with.
+    void set_overlay(re::perf::Display* overlay);
 
     // Darstellungsart wechseln. Vollbild stellt den Bildschirm des Fensters auf fullscreen_w x fullscreen_h um
     // (Farbtiefe bleibt); klappt das nicht, wird es randlos.
@@ -149,6 +156,7 @@ private:
     bool mouse_right_ = false;
     bool mouse_seen_ = false;
     bool escape_closes_ = true;
+    re::perf::Display* overlay_ = nullptr;
     int wheel_ = 0;  // WHEEL_DELTA-Einheiten
     Mode mode_ = Mode::Windowed;
     Mode fullscreen_mode_ = Mode::Borderless;

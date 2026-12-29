@@ -130,6 +130,7 @@ void Session::close_match() {
     host_ = nullptr;
     host_port_ = listed_port_ = 0;
     match_.reset();
+    perf_.no_network();
     net_finished_ = false;
 }
 
@@ -307,9 +308,16 @@ void Session::leave_closed_match() {
         frontend_.show_multiplayer(text);
 }
 
+void Session::report_network() {
+    for (const net::Latency& l : match_->take_latencies()) perf_.peer(match_->lobby().seats[l.seat].name, l.ms);
+    perf_.packets(match_->messages_sent(), match_->messages_received());
+}
+
 void Session::update_net(int ms) {
     match_->poll(ms);
+    report_network();
     for (const int seat : match_->take_left()) {
+        perf_.no_network();  // the next measurements name who is still there
         const std::string name = match_->lobby().seats[seat].name;
         log_line("Netz: Platz %d ist gegangen", seat + 1);
         if (level_ && !name.empty()) level_->set_notice(name + " left the game", 5000);

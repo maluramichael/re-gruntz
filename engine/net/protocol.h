@@ -13,7 +13,8 @@ namespace gruntz::net {
 constexpr uint32_t kMagic = 0x315A4752;  // "RGZ1"
 // 2: Schrittzeit (Karte 3537) und Fallenpause (Karte 3536) wie in der Exe. Bei jeder Änderung der Spielregeln
 // hochzählen, sonst läuft der Stand auseinander.
-constexpr uint16_t kProtocolVersion = 2;
+// 3: Ping and Pong for the latency of the performance display (GRU-7137).
+constexpr uint16_t kProtocolVersion = 3;
 constexpr int kSeats = 4;
 constexpr size_t kMaxName = 16;
 constexpr size_t kMaxMapPath = 80;
@@ -72,6 +73,8 @@ enum class MessageType : uint8_t {
     Desync,     // Host: Stände weichen ab (Zug)
     Left,       // Host: ein Platz ist gegangen
     Bye,        // beide: Ende mit Grund
+    Ping,       // both: the sender's clock, for the round trip
+    Pong,       // both: the stamp of a Ping, sent back at once
     Count
 };
 
@@ -83,6 +86,7 @@ struct Message {
     LobbyInfo lobby;
     uint32_t turn = 0;
     uint32_t sum = 0;
+    uint32_t stamp = 0;  // Ping, Pong
     Reason reason = Reason::None;
     std::vector<NetCommand> commands;
 };

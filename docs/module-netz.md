@@ -40,7 +40,7 @@ Eine Nachricht auf TCP ist 2 Byte Länge (little-endian, 1 bis 4096) und der Inh
 
 | Art | Richtung | Inhalt |
 |---|---|---|
-| 1 Hello | an den Host | u32 Kennung `RGZ1`, u16 Protokollversion (2), Name (bis 16) |
+| 1 Hello | an den Host | u32 Kennung `RGZ1`, u16 Protokollversion (3), Name (bis 16) |
 | 2 Welcome | vom Host | u8 eigener Platz |
 | 3 Lobby | vom Host | Karte (bis 80), u8 MaxGruntz (1 bis 15), je Platz u8 Art und Name |
 | 4 Start | vom Host | wie Lobby, dazu u32 Größe und u32 FNV-1a der Kartendatei |
@@ -51,6 +51,8 @@ Eine Nachricht auf TCP ist 2 Byte Länge (little-endian, 1 bis 4096) und der Inh
 | 9 Desync | vom Host | u32 Zugnummer |
 | 10 Left | vom Host | u8 Platz, der gegangen ist |
 | 11 Bye | beide | u8 Grund (voll, läuft schon, Version, rausgeworfen, Karte, Daten, Zeit ...) |
+| 12 Ping | both | u32 clock of the sender |
+| 13 Pong | both | u32 the stamp of the Ping, sent back at once |
 
 Die Befehlsart ist der Buchstabe aus `GameCommand::Kind` (S, R, C, M, U, T, G, D, X, Z, H, W, K, Q). Neu ist Q (Resign, aufgeben).
 
@@ -166,11 +168,15 @@ Two players behind the same router see each other on the lobby server with the p
 
 Tests: `tests/test_lan.cpp` (found, silent, closed, forgotten, broken and foreign packets), and `tests/test_online_lobby.cpp`, the client against the real server logic in memory, and two sessions with a server on 127.0.0.1 (listed, joined from the list, gone, server silent, port closed). By hand with programs: `gruntz-lobby -bind 127.0.0.1 -port 26299`, then `gruntz -background -host -lobby 127.0.0.1:26299` and `gruntz -background -menu join -lobby 127.0.0.1:26299 -script "t=3000:button GAME1"`.
 
+## Latency for the performance display (GRU-7137)
+
+Every 500 ms the host pings each player and each player pings the host; the other side answers when it next polls, so the figure includes up to one frame on each side. Pings do not reset the silence timeout of a player. The display (anvil `re/perf.h`) shows it per player, with the messages per second (`engine/flow/session_net.cpp`, `report_network`).
+
 ## Offen
 
 - Test mit zwei Rechnern, Test unter Windows XP.
 - Die eigene Adresse zeigt die Lobby nicht an.
 - Kein Spielname, keine Suche im LAN, kein Chat (Original: Enter).
 - Name und letzte Adresse merkt sich nur der Launcher (Name und Port), nicht das Spielmenü.
-- Hello trägt keine Programmfassung, nur die Protokollversion (`kProtocolVersion`). Sie wird bei Regeländerungen von Hand hochgezählt (2 seit Karte 3537); vergisst das jemand, fällt es erst als "Out of sync" auf.
+- Hello trägt keine Programmfassung, nur die Protokollversion (`kProtocolVersion`). Sie wird bei Regeländerungen von Hand hochgezählt (3 seit GRU-7137: Ping und Pong); vergisst das jemand, fällt es erst als "Out of sync" auf.
 - Eigene Karten (`Custom`) stehen nicht zur Wahl.

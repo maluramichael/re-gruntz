@@ -14,6 +14,7 @@
 #include "core/background.h"
 #include "gfx/surface.h"
 #include "platform/window.h"
+#include "re/perf.h"
 #include "re/sdl/window.h"
 
 namespace gruntz {
@@ -131,7 +132,13 @@ bool Window::pump_messages() {
     return open;
 }
 
+void Window::set_overlay(re::perf::Display* overlay) {
+    overlay_ = overlay;
+    sdl_->set_overlay(overlay);  // anvil draws it
+}
+
 void Window::present(const Surface& s, int x, int y, int w, int h) {
+    if (overlay_) overlay_->frame();
     const int fw = sdl_->width(), fh = sdl_->height();
     if (w <= 0 || h <= 0) {
         x = y = 0;

@@ -21,7 +21,7 @@ All three lie beside the launcher, where the engine reads them. Only changed val
 | File | Keys |
 |---|---|
 | `gruntz.ini` | `window`, `fullscreen`, `integer_scale`, `borders` |
-| `options.ini` | `skip_intro`, `sound_volume`, `voice_volume`, `music_volume`, `scroll_speed`, `easy_mode`, `menu_key`, `battle_opponent1..3`, `battle_max_gruntz`, `cheats`, `lobby_server` |
+| `options.ini` | `skip_intro`, `sound_volume`, `voice_volume`, `music_volume`, `scroll_speed`, `easy_mode`, `menu_key`, `battle_opponent1..3`, `battle_max_gruntz`, `cheats`, `lobby_server`, `performance_display`, `performance_corner` |
 | `launcher.ini`, section `[launcher]` | `game`, `res`, `scale`, `name`, `port` |
 
 ## Pages
