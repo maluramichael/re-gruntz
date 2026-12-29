@@ -24,6 +24,7 @@ $env:GRUNTZ_BACKGROUND='1'
 |---|---|
 | `GRUNTZ_PLAY_FROM`, `GRUNTZ_PLAY_TO` | Teilstrecke, Werte `T1` bis `T4` und `1` bis `32`. Ein Teillauf meldet keine Fortschrittszahl |
 | `GRUNTZ_PLAY_ROUTES` | Routen aus einem anderen Ordner lesen |
+| `GRUNTZ_FINGERPRINTS` | `write` records the pinned states again, see [Pinned states](#pinned-states) |
 
 ## Ablauf
 
@@ -33,6 +34,12 @@ $env:GRUNTZ_BACKGROUND='1'
 - Vor dem letzten Befehl eines Levels wird gespeichert und sofort geladen. Stimmen Levelzeit und Prüfsumme nicht, ist das Level durchgefallen. Ein Spielstand ist Level plus Befehlsliste, die gleiche Prüfsumme belegt also auch, dass nichts außer den Befehlen den Zustand geändert hat. Nach dem Sieg gibt es kein Level mehr zu speichern; den Fortschritt (freigeschaltete Level) schreibt das Spiel dann selbst.
 - Hängt eine Route, gibt der Läufer Gruntz, Gegenstände, Grunt-Maschine, Brunnen und Fort aus.
 - Fehlt eine Route oder scheitert sie, beginnt das nächste Level direkt (wie `-level`). Dort ist die Kette ab dem Hauptmenü unterbrochen, der Läufer sagt es je Level. Ein Level mit Route, das nicht gewonnen wird, lässt den Test fehlschlagen; ein Level ohne Route nicht.
+
+## Pinned states
+
+`flow_autopilot_campaign` reads the checksum of the rules (`Game::checksum`) and the level time before the last order of each route and compares them with `tests/data/campaign_fingerprints.txt`. A line is `<route file> <checksum> <time_ms> <system>`, `system` is `windows` or `posix` (macOS and Linux). A level that differs fails the test, so a change that shifts the order of random draws no longer passes just because the level is still won. A system without any line reports `not recorded` and does not fail. A partial run compares the levels it plays.
+
+After an intended change of rules (or of a route) record the list again with `GRUNTZ_FINGERPRINTS=write` and a run of the case, on each system that has lines. A write keeps the lines of the other system and of levels the run did not play. The same commit raises `kProtocolVersion` in `engine/net/protocol.h`, because old and new programs would go out of sync in a network game. A changed route alone needs no new protocol version.
 
 ## Zahl
 

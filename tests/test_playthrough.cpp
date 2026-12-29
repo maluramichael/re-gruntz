@@ -9,9 +9,15 @@
 //
 // GRUNTZ_PLAY_FROM und GRUNTZ_PLAY_TO (T1 bis T4, 1 bis 32) grenzen die Strecke ein, GRUNTZ_PLAY_ROUTES liest die
 // Routen aus einem anderen Ordner. Ein Teillauf meldet keine Fortschrittszahl.
+//
+// The state at the last order of each route (checksum and level time) is pinned in tests/data/campaign_fingerprints.txt,
+// one set of lines per system. GRUNTZ_FINGERPRINTS=write records the lines of this system again (docs/durchspielen.md).
 #include <cstdio>
 #include <cstdlib>
+#include <fstream>
+#include <map>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "assets/rez_archive.h"
@@ -39,6 +45,67 @@ int range_end(const char* variable, int fallback) {
     check(i >= 0, std::string(variable) + ": unbekanntes Level " + v);
     return i >= 0 ? i : fallback;
 }
+
+#ifdef _WIN32
+constexpr const char* kSystem = "windows";
+#else
+constexpr const char* kSystem = "posix";
+#endif
+
+std::string state_of(const Game& g) {
+    char text[32];
+    std::snprintf(text, sizeof text, "%08x %u", g.checksum(), g.time_ms());
+    return text;
+}
+
+// The list of pinned states. A line: <route file> <checksum> <time_ms> <system>.
+class Fingerprints {
+public:
+    Fingerprints() {
+        const char* mode = std::getenv("GRUNTZ_FINGERPRINTS");
+        write_ = mode && std::string(mode) == "write";
+        const std::string here = __FILE__;
+        path_ = here.substr(0, here.find_last_of("\\/") + 1) + "data/campaign_fingerprints.txt";
+        std::ifstream in(path_);
+        check(write_ || in.good(), path_ + " is readable");
+        std::string route, sum, time, system;
+        while (in >> route >> sum >> time >> system) {
+            lines_[{route, system}] = sum.append(" ").append(time);
+            known_system_ = known_system_ || system == kSystem;
+        }
+    }
+
+    void level_won(int level, const std::string& found) {
+        const std::pair<std::string, std::string> key{route_file(level), kSystem};
+        if (write_) {
+            lines_[key] = found;
+        } else if (!known_system_) {
+            std::printf("     Level %s: not recorded for %s\n", short_name(level).c_str(), kSystem);
+        } else {
+            const std::string expected = lines_[key];
+            check(found == expected, "Level " + short_name(level) + " state at the last order: expected '" +
+                                         expected + "', found '" + found + "'");
+            ++compared_;
+        }
+    }
+
+    void finish() const {
+        if (!write_) {
+            std::printf("     fingerprints compared: %d\n", compared_);
+            return;
+        }
+        std::ofstream out(path_, std::ios::binary);
+        for (const auto& [key, state] : lines_) out << key.first << ' ' << state << ' ' << key.second << '\n';
+        check(out.good(), path_ + " is written");
+    }
+
+private:
+    std::map<std::pair<std::string, std::string>, std::string> lines_;
+    std::string path_;
+    bool write_ = false;
+    bool known_system_ = false;
+    int compared_ = 0;
+};
 
 // Bei einem Hänger: was liegt wo, wer kann was.
 void dump(Session& s) {
@@ -77,6 +144,11 @@ GRUNTZ_TEST_DATA(flow_autopilot_campaign) {
     s.set_progress_file(progress_file);
     s.set_save_file(save_file);
     CampaignPlayer player(s);
+    Fingerprints fingerprints;
+    std::string last_state;
+    player.set_on_order([&](size_t order, size_t count, const std::string&) {
+        if (order == count && s.level()) last_state = state_of(s.level()->game());
+    });
 
     int won = 0, chain = 0, direct = 0;
     bool unbroken = from == 0;
@@ -97,11 +169,13 @@ GRUNTZ_TEST_DATA(flow_autopilot_campaign) {
             ++direct;
         }
         std::string why = "Level lädt nicht";
+        last_state.clear();
         const bool ok = started && player.play_level(i, route, CampaignPlayer::SaveCheck::Verify, why);
         check(ok, "Level " + short_name(i) + (by_menu ? "" : " (direkt gestartet)") +
                       (ok ? " gewonnen" : " nicht gewonnen: " + why));
         if (ok) {
             ++won;
+            fingerprints.level_won(i, last_state);
             if (unbroken && by_menu) ++chain;
         } else {
             unbroken = false;
@@ -113,6 +187,7 @@ GRUNTZ_TEST_DATA(flow_autopilot_campaign) {
     }
     std::remove(progress_file.c_str());
     std::remove(save_file.c_str());
+    fingerprints.finish();
     std::printf("     gewonnen %d von %d, davon %d am Stück ab dem Hauptmenü, %d direkt gestartet\n", won,
                 to - from + 1, chain, direct);
     if (!open.empty()) std::printf("     offen:%s\n", open.c_str());
