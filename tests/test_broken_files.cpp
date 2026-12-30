@@ -31,6 +31,7 @@
 #include "frontend/pcx.h"
 #include "gfx/surface.h"
 #include "made_up_files.h"
+#include "made_up_level.h"
 #include "net/lobby_protocol.h"
 #include "net/protocol.h"
 

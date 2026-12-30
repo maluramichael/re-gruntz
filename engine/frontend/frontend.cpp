@@ -141,6 +141,10 @@ void Frontend::enter_page(Page p, int area) {
     state_ = State::Menu;
     page_ = p;
     if (p == Page::Area) area_ = area;
+    if (p == Page::NetHost) {  // the player may have put a map into the Custom folder since the last visit
+        net_maps_.clear();
+        net_maps_first_ = 0;
+    }
     time_ms_ = 0;
     hover_ = pressed_ = -1;
     last_mouse_x_ = last_mouse_y_ = -100000;
@@ -320,8 +324,11 @@ void Frontend::add_text_button(const std::string& id, const std::string& text, b
     Button b;
     b.id = id;
     b.text = text;
+    // Custom levels can have long file names.
+    while (b.text.size() > 4 && font_medium_->text_width(b.text) > kTextWidth)
+        b.text.replace(b.text.size() - 4, 4, "...");
     b.enabled = enabled;
-    b.r.w = font_medium_->text_width(text);
+    b.r.w = font_medium_->text_width(b.text);
     b.r.h = font_medium_->height();
     buttons_.push_back(b);
 }
@@ -443,16 +450,9 @@ void Frontend::layout_page() {
             add_button("JOIN", !net_maps().empty());
             add_button("BACK", kEnabled);
             break;
-        case Page::NetHost: {
-            add_text_button("NAME", "NAME: " + net_name_, kEnabled);
-            for (size_t i = 0; i < net_maps().size(); ++i) {
-                std::string name = net_maps_[i].substr(net_maps_[i].find_last_of('/') + 1);
-                if (name.size() > 4) name.resize(name.size() - 4);
-                add_text_button("HOSTMAP" + std::to_string(i + 1), name, true);
-            }
-            add_button("BACK", kEnabled);
+        case Page::NetHost:
+            layout_host();
             break;
-        }
         case Page::NetJoin:
             layout_join();
             break;
@@ -537,7 +537,12 @@ void Frontend::layout_page() {
     if (page_ == Page::NetJoin) return;  // layout_join has placed everything
     const int top = title_rect_.y + title_rect_.h + margin;
     // Netzseiten: unten eine Statuszeile, for the host two.
-    const int bottom = kScreenH - (page_ == Page::NetLobby && lobby_.host ? 58 : net_page ? 36 : 16);
+    const int more_lines = net_page ? (std::max)(0, int(net_status_lines().size()) - 1) : 0;
+    const int bottom = kScreenH -
+                       (page_ == Page::NetLobby && lobby_.host ? 58
+                        : net_page                             ? 36
+                                                               : 16) -
+                       more_lines * kStatusLine;
     int total = 0;
     for (const Button& b : buttons_) total += b.r.h;
     const int n = int(buttons_.size());
@@ -640,12 +645,8 @@ FrontendResult Frontend::click(const Button& b) {
                 layout_page();
             } else if (page_ == Page::NetJoin) {
                 click_join(id, r);
-            } else if (id.compare(0, 7, "HOSTMAP") == 0) {
-                const size_t n = size_t(std::atoi(id.c_str() + 7)) - 1;
-                if (n < net_maps_.size()) {
-                    r.action = FrontendResult::Action::HostGame;
-                    r.level_path = net_maps_[n];
-                }
+            } else {
+                click_host(id, r);
             }
             break;
         case Page::NetLobby:

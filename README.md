@@ -32,7 +32,7 @@ Bring your own copy of the game, the engine does the rest.
 ## What you get
 
 - **The whole campaign**: four training levels and 32 levels in eight areas.
-- **Battlez and multiplayer**: matches against computer players and over the network, with a list of open games to join, and custom levels from your `Custom` folder.
+- **Battlez and multiplayer**: matches against computer players and over the network, with a list of open games to join, and custom levels from your `Custom` folder, Battlez maps also for network games.
 - **The original feel**: start screens, sounds and first walks are compared level by level with the running original.
 - **Anonymous match report, off by default**: only if you tick it in the launcher, the host of a network game sends players, minutes, ping, how it ended, version and system, no names or addresses, only to find problems ([example and reason](docs/module-netz.md#anonymous-match-report-gru-7184)).
 - **Modern screens**: freely resizable window, fullscreen, more of the level on larger windows, sharp pixels.

@@ -71,6 +71,8 @@ void write_lobby(Writer& w, const LobbyInfo& l) {
         w.u8(uint32_t(s.kind));
         w.str(s.name, kMaxName);
     }
+    w.u32(l.map_size);
+    w.u32(l.map_hash);
 }
 
 void read_lobby(Reader& r, LobbyInfo& l) {
@@ -81,6 +83,8 @@ void read_lobby(Reader& r, LobbyInfo& l) {
         s.kind = SeatKind(r.below(r.u8(), uint32_t(SeatKind::Hard) + 1));
         s.name = r.str(kMaxName);
     }
+    l.map_size = r.u32();
+    l.map_hash = r.u32();
 }
 
 }  // namespace
@@ -99,12 +103,13 @@ Bytes encode(const Message& m) {
             w.u8(m.seat);
             break;
         case MessageType::Lobby:
-            write_lobby(w, m.lobby);
-            break;
         case MessageType::Start:
             write_lobby(w, m.lobby);
+            break;
+        case MessageType::MapCheck:
             w.u32(m.lobby.map_size);
             w.u32(m.lobby.map_hash);
+            w.u8(m.has_map ? 1 : 0);
             break;
         case MessageType::Ready:
             w.u32(m.sum);
@@ -164,12 +169,13 @@ bool decode(const Bytes& bytes, Message& m) {
             m.seat = uint8_t(r.below(r.u8(), kSeats));
             break;
         case MessageType::Lobby:
-            read_lobby(r, m.lobby);
-            break;
         case MessageType::Start:
             read_lobby(r, m.lobby);
+            break;
+        case MessageType::MapCheck:
             m.lobby.map_size = r.u32();
             m.lobby.map_hash = r.u32();
+            m.has_map = r.below(r.u8(), 2) != 0;
             break;
         case MessageType::Ready:
             m.sum = r.u32();

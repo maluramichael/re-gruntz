@@ -6,6 +6,7 @@
 #include <sstream>
 #include <stdexcept>
 
+#include "assets/custom_levels.h"
 #include "assets/rez_archive.h"
 #include "core/file.h"
 #include "core/log.h"
@@ -34,6 +35,11 @@ std::string find_level_path(const GameData& data, const std::string& level) {
             std::string alt = p;
             std::replace(alt.begin(), alt.end(), '_', ' ');
             if (data.find(alt)) return alt;
+            // For -host: a map of the Custom folder, "CUSTOM/<file name>".
+            for (const std::string& map : {p, alt}) {
+                const std::string own = find_custom_map(path_join(data.folder(), "Custom"), map);
+                if (!own.empty()) return kCustomMapPrefix + own;
+            }
         }
         return p;
     }
@@ -277,7 +283,7 @@ void Session::teleport(const std::string& level_path) {
 bool Session::restart_level() {
     if (!level_ || level_->networked()) return false;
     const std::string path = level_->path();
-    log_line("Level %s neu", path.c_str());
+    log_line("Level %s neu", level_label(data_, path).c_str());
     if (sink_) sink_->stop_all();
     level_.reset();
     music_.clear();
@@ -386,7 +392,7 @@ void Session::enter_level(const std::string& level_path, int easy, const std::op
         ++levels_started_;
     } catch (const std::exception& ex) {
         // Kaputtes oder fehlendes Level: zurück ins Menü statt Abbruch.
-        log_line("Level %s nicht ladbar: %s", level_path.c_str(), ex.what());
+        log_line("Level %s nicht ladbar: %s", level_label(data_, level_path).c_str(), ex.what());
         level_.reset();
         frontend_.show_menu();
     }
@@ -413,12 +419,12 @@ void Session::leave_level(bool booty) {
         }
         last_booty_.net = net;
         log_line("Level %s beendet (%s): %d ms, Münzen %d von %d, Geheimnisse %d von %d, %d Tode",
-                 level_->path().c_str(), level_->state() == GameState::Won ? "geschafft" : "verloren",
-                 last_booty_.time_ms, last_booty_.coins, last_booty_.coins_total, last_booty_.secrets,
-                 last_booty_.secrets_total, last_booty_.deaths);
+                 level_label(data_, level_->path()).c_str(),
+                 level_->state() == GameState::Won ? "geschafft" : "verloren", last_booty_.time_ms, last_booty_.coins,
+                 last_booty_.coins_total, last_booty_.secrets, last_booty_.secrets_total, last_booty_.deaths);
         frontend_.show_booty(last_booty_);
     } else {
-        log_line("Level %s verlassen", level_->path().c_str());
+        log_line("Level %s verlassen", level_label(data_, level_->path()).c_str());
         if (net)
             frontend_.show_multiplayer(std::string());
         else
@@ -627,7 +633,7 @@ void Session::update(int ms, const SessionInput& input) {
         load_game();
     }
     if (r.action == FrontendResult::Action::StartLevel) {
-        log_line("Menü: Level %s", r.level_path.c_str());
+        log_line("Menü: Level %s", level_label(data_, r.level_path).c_str());
         pending_level_ = r.level_path;
     }
     update_music();

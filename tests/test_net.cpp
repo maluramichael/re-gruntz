@@ -173,7 +173,7 @@ GRUNTZ_TEST(net_protocol) {
     std::vector<Message> all = {m, l};
     for (const MessageType type : {MessageType::Hello, MessageType::Welcome, MessageType::Lobby, MessageType::Ready,
                                    MessageType::Input, MessageType::Ack, MessageType::Desync, MessageType::Left,
-                                   MessageType::Bye, MessageType::Ping, MessageType::Pong}) {
+                                   MessageType::Bye, MessageType::Ping, MessageType::Pong, MessageType::MapCheck}) {
         Message x = type == MessageType::Lobby ? l : m;
         x.type = type;
         x.name = "Ann";
@@ -392,6 +392,43 @@ GRUNTZ_TEST(net_lobby_and_hostile_peers) {
     p.a->send(Bytes{6, 0, 0, 0, 0, 255});
     victim.poll(10);
     check(victim.phase() == Phase::Closed && victim.reason() == Reason::Protocol, "Mitspieler trennt bei Unsinn");
+}
+
+// A player says that the map is missing: no start until that is settled. An old answer does not count.
+GRUNTZ_TEST(net_map_check) {
+    Table t;
+    auto acceptor = std::make_unique<MemoryAcceptor>();
+    MemoryAcceptor* const door = acceptor.get();
+    auto owned = std::make_unique<MatchHost>(std::move(acceptor), "Ann");
+    MatchHost* const host = owned.get();
+    t.host = host;
+    t.add(std::move(owned));
+    auto client = std::make_unique<MatchClient>(door->connect(), "Bob");
+    MatchClient* const bob = client.get();
+    t.add(std::move(client));
+    t.until([&] { return bob->phase() == Phase::Lobby; });
+    const auto choose = [&](const char* map, uint32_t size, uint32_t hash) {
+        host->set_map(map, size, hash);
+        for (int i = 0; i < 5; ++i) t.step(20);
+    };
+    const auto answer = [&](bool has_map) {
+        bob->report_map(has_map);
+        for (int i = 0; i < 5; ++i) t.step(20);
+    };
+    choose("CUSTOM/A.wwd", 10, 20);
+    check(bob->lobby().map_size == 10 && bob->lobby().map_hash == 20, "size and hash are known in the lobby");
+    check(!host->map_missing(1) && host->can_start(), "no answer yet does not hold up the start");
+    answer(false);
+    check(host->map_missing(1) && !host->can_start() && !host->start(10, 20), "missing: no start");
+    choose("CUSTOM/B.wwd", 11, 21);
+    check(!host->map_missing(1) && host->can_start(), "another map: the old answer does not count");
+    choose("CUSTOM/A.wwd", 10, 20);
+    check(host->map_missing(1), "back to the first map: it does");
+    answer(true);
+    check(!host->map_missing(1) && host->can_start(), "the file is there now");
+    answer(false);
+    host->kick(1);
+    check(!host->map_missing(1), "nobody on the seat, nothing missing");
 }
 
 GRUNTZ_TEST(net_flow_control) {

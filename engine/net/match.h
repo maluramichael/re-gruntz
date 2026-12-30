@@ -137,11 +137,15 @@ public:
     ~MatchHost() override;
 
     // Lobby. Plätze 1 bis 3; einen Platz mit Mitspieler ändert nur kick.
-    void set_map(const std::string& map);
+    void set_map(const std::string& map, uint32_t size = 0, uint32_t hash = 0);
     void set_max_gruntz(int n);
     void set_seat(int seat, SeatKind kind);
     void kick(int seat);
-    bool can_start() const;  // Karte gewählt und mindestens ein Gegner
+    // The player of this seat has said that the chosen map is missing or different there.
+    bool map_missing(int seat) const;
+    // Karte gewählt und mindestens ein Gegner, and nobody is known to miss the map. Who has not answered yet does not
+    // hold up the start: the answer only helps the lobby, every player checks the map again at the start.
+    bool can_start() const;
     // In the started game a connection broke or the match failed; a player who just leaves does not count.
     bool connection_broke() const { return broke_; }
     // Offene Plätze werden None, alle bekommen Karte und Plätze. Danach ready().
@@ -166,6 +170,8 @@ private:
         int age_ms = 0;
         bool ready = false;
         bool gone = false;
+        bool has_map = true;  // the last MapCheck, about the file with this size and hash
+        uint32_t map_size = 0, map_hash = 0;
         uint32_t initial = 0;
         uint32_t acked = 0;  // so viele Züge hat er gerechnet
         std::deque<NetCommand> input;
@@ -195,6 +201,9 @@ class MatchClient : public Match {
 public:
     MatchClient(std::unique_ptr<Link> link, const std::string& name);
     ~MatchClient() override;
+
+    // In the lobby: tells the host whether the own file is the one lobby() describes.
+    void report_map(bool has_map);
 
     void command(const NetCommand& c) override;
     void ready(uint32_t initial) override;

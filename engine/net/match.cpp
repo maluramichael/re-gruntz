@@ -122,9 +122,11 @@ MatchHost::~MatchHost() {
     MatchHost::leave();
 }
 
-void MatchHost::set_map(const std::string& map) {
+void MatchHost::set_map(const std::string& map, uint32_t size, uint32_t hash) {
     if (phase_ != Phase::Lobby) return;
     lobby_.map = map.substr(0, kMaxMapPath);
+    lobby_.map_size = size;
+    lobby_.map_hash = hash;
     broadcast_lobby();
 }
 
@@ -146,11 +148,22 @@ void MatchHost::kick(int seat) {
         if (c->seat == seat && !c->gone) drop(*c, Reason::Kicked);
 }
 
+bool MatchHost::map_missing(int seat) const {
+    // An answer about the map chosen before does not count any more.
+    return std::any_of(clients_.begin(), clients_.end(), [&](const std::unique_ptr<Client>& c) {
+        return c->seat == seat && !c->gone && !c->has_map && c->map_size == lobby_.map_size &&
+               c->map_hash == lobby_.map_hash;
+    });
+}
+
 bool MatchHost::can_start() const {
     if (phase_ != Phase::Lobby || lobby_.map.empty()) return false;
-    for (int i = 1; i < kSeats; ++i)
-        if (lobby_.seats[i].kind != SeatKind::None && lobby_.seats[i].kind != SeatKind::Open) return true;
-    return false;
+    bool opponent = false;
+    for (int i = 1; i < kSeats; ++i) {
+        if (map_missing(i)) return false;
+        opponent |= lobby_.seats[i].kind != SeatKind::None && lobby_.seats[i].kind != SeatKind::Open;
+    }
+    return opponent;
 }
 
 bool MatchHost::start(uint32_t map_size, uint32_t map_hash) {
@@ -265,6 +278,13 @@ void MatchHost::handle(Client& c, const Message& m) {
     }
     if (handle_latency(*c.link, c.seat, m)) return;
     switch (m.type) {
+        case MessageType::MapCheck:
+            // May cross the Start on the way, but never comes after the own Ready.
+            if ((phase_ != Phase::Lobby && phase_ != Phase::Starting) || c.ready) return drop(c, Reason::Protocol);
+            c.has_map = m.has_map;
+            c.map_size = m.lobby.map_size;
+            c.map_hash = m.lobby.map_hash;
+            break;
         case MessageType::Ready:
             if (phase_ != Phase::Starting || c.ready) return drop(c, Reason::Protocol);
             c.ready = true;
@@ -432,6 +452,15 @@ void MatchClient::send(const Message& m) {
 
 void MatchClient::ping(const Message& m) {
     if (phase_ != Phase::Connecting) send(m);
+}
+
+void MatchClient::report_map(bool has_map) {
+    if (phase_ != Phase::Lobby) return;
+    Message m = of(MessageType::MapCheck);
+    m.lobby.map_size = lobby_.map_size;
+    m.lobby.map_hash = lobby_.map_hash;
+    m.has_map = has_map;
+    send(m);
 }
 
 void MatchClient::command(const NetCommand& c) {

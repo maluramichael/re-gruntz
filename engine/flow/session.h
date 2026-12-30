@@ -13,6 +13,7 @@
 #include "flow/level_play.h"
 #include "flow/match_reporter.h"
 #include "flow/movie_play.h"
+#include "flow/net_game.h"
 #include "flow/online_lobby.h"
 #include "flow/pointer.h"
 #include "flow/script.h"
@@ -184,6 +185,8 @@ private:
     void update_net(int ms);
     void leave_closed_match();  // back to the menu with the reason, unless the result already stands
     void enter_net_level();
+    void choose_next_map();      // as host in the lobby
+    void check_own_map(int ms);  // as player in the lobby
     void net_action(const FrontendResult& r);
     void close_match();
     void end_report();  // the hosted game is over, one way or the other
@@ -253,7 +256,10 @@ private:
     bool quit_ = false;
     // Netzspiel: match_ steht von HOST bzw. JOIN bis zum Verlassen der Statistik; net_sim_ gehört zum Level.
     std::unique_ptr<net::Match> match_;
-    net::MatchHost* host_ = nullptr;  // zeigt in match_, wenn man selbst Host ist
+    net::MatchHost* host_ = nullptr;      // zeigt in match_, wenn man selbst Host ist
+    net::MatchClient* client_ = nullptr;  // points into match_ when somebody else hosts
+    MapWatch map_watch_;
+    std::string map_problem_;  // why the map of the network game does not work here, for the player
     std::unique_ptr<NetSim> net_sim_;
     bool net_finished_ = false;
     int net_port_ = 28800;

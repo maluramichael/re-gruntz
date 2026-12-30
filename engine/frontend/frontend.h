@@ -174,7 +174,7 @@ public:
     // The JOIN page with its list, the message instead of the line about the list until the player does something.
     void show_join(const std::string& message);
     const std::string& net_message() const { return net_message_; }
-    // Karten aus GAME/MULTI, Reihenfolge wie bei Battlez.
+    // The maps for a network game: GAME/MULTI in the order of Battlez, then "CUSTOM/<file>" (assets/custom_levels.h).
     const std::vector<std::string>& net_maps();
 
     // Springt direkt in einen Zustand (für Bildbelege und Tests): "attract", "main", "single", "questz",
@@ -225,7 +225,11 @@ public:
         can_load_ = on;
         if (state_ == State::Menu) layout_page();
     }
-    void set_custom_dir(const std::string& dir) { custom_dir_ = dir; }
+    void set_custom_dir(const std::string& dir) {
+        custom_dir_ = dir;
+        net_maps_.clear();
+    }
+    const std::string& custom_dir() const { return custom_dir_; }
     // Battlez (Einzelspieler BATTLEZ, Karte 3406): die Schlachtfelder aus GAME/BATTLEZ im Archiv, nach der Zahl im Kopf
     // ("Gruntz - Battlez n") geordnet, die Übungskarte zuerst. Klick auf einen Eintrag meldet den Archivpfad zum Laden.
     const std::vector<std::string>& battlez_levels() const { return battlez_paths_; }
@@ -269,12 +273,14 @@ private:
     void add_text_button(const std::string& id, const std::string& text, bool enabled);
     void layout_options();
     void layout_join();
+    void layout_host();
     // The line at the bottom of a network page, wrapped.
     std::vector<std::string> net_status_lines() const;
     static constexpr int kStatusLine = 22;
     void add_list_button(const std::string& id, const std::string& text, bool enabled, int y);
     int button_index(const std::string& id) const;  // -1: not on this page
     void click_join(const std::string& id, FrontendResult& r);
+    void click_host(const std::string& id, FrontendResult& r);
     void scan_custom_levels();
     void scan_battlez_levels();
     static void scan_maps(const GameData& data, const char* dir, std::vector<std::string>& paths,
@@ -353,7 +359,9 @@ private:
     std::vector<std::string> battlez_paths_;  // Archivpfade der Einträge BATTLE1 ...
     std::vector<int> battlez_areas_;
     bool battlez_started_ = false;
-    std::vector<std::string> net_maps_;  // Archivpfade unter GAME/MULTI
+    std::vector<std::string> net_maps_;
+    size_t net_maps_shown_ = 0;  // rows with a map on the HOST page
+    size_t net_maps_first_ = 0;  // first map shown, MORE goes on
     std::vector<int> net_map_areas_;
     std::string net_name_ = "Player", net_address_, net_message_;
     std::string focus_;  // Feld, in das getippt wird: "NAME" oder "ADDRESS"

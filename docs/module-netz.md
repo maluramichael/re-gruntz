@@ -7,10 +7,10 @@ Geprüft ist es unter Windows 11 in einem Prozess und mit zwei Prozessen auf 127
 ## Bedienung
 
 - Hauptmenü MULTIPLAYER, dann HOST oder JOIN.
-- HOST: Name tippen, Karte anklicken (die acht Karten aus `GAME/MULTI`, byteidentisch zu `GAME/BATTLEZ` ohne die Übung). Es folgt die Lobby.
+- HOST: Name tippen, Karte anklicken (die acht Karten aus `GAME/MULTI`, byteidentisch zu `GAME/BATTLEZ` ohne die Übung, danach die [eigenen Karten](#maps-of-the-custom-folder-gru-7629); ab neun Karten blättert MORE MAPZ). Es folgt die Lobby.
 - JOIN: ein offenes Spiel aus der Liste anklicken (siehe [Open games](#open-games-the-list-in-the-game-gru-7082)), oder Name und Adresse tippen (`192.0.2.20` oder `192.0.2.20:28800`), CONNECT oder Enter. Tippen geht mit Buchstaben, Ziffern, Punkt, Minus, Doppelpunkt (Adresse) bzw. Leerzeichen (Name) und Rückschritt.
 - Lobby: Der Host wechselt mit Klick die Karte, MaxGruntz und die Plätze 2 bis 4 (OPEN, COMPUTER EASY, NORMAL, DIFFICULT, NONE). Klick auf einen Mitspieler wirft ihn raus. START geht, sobald mindestens ein Gegner da ist; offene Plätze bleiben leer.
-- Startschalter: `-host` (mit `-level GAME/MULTI/<Karte>`, Unterstrich statt Leerzeichen), `-join <adresse[:port]>`, `-port`, `-name`, `-lobby`. Im Launcher auf der Seite Online.
+- Startschalter: `-host` (mit `-level GAME/MULTI/<Karte>` oder `-level CUSTOM/<Datei>`, Unterstrich statt Leerzeichen), `-join <adresse[:port]>`, `-port`, `-name`, `-lobby`. Im Launcher auf der Seite Online.
 - Der Host braucht den TCP-Port (Vorgabe 28800) offen, Windows fragt beim ersten Mal nach. Für Spieler aus dem Internet muss der Router des Hosts diesen TCP-Port weiterleiten.
 
 ## Aufbau
@@ -40,10 +40,10 @@ Eine Nachricht auf TCP ist 2 Byte Länge (little-endian, 1 bis 4096) und der Inh
 
 | Art | Richtung | Inhalt |
 |---|---|---|
-| 1 Hello | an den Host | u32 Kennung `RGZ1`, u16 Protokollversion (3), Name (bis 16) |
+| 1 Hello | an den Host | u32 Kennung `RGZ1`, u16 Protokollversion (`kProtocolVersion`), Name (bis 16) |
 | 2 Welcome | vom Host | u8 eigener Platz |
-| 3 Lobby | vom Host | Karte (bis 80), u8 MaxGruntz (1 bis 15), je Platz u8 Art und Name |
-| 4 Start | vom Host | wie Lobby, dazu u32 Größe und u32 FNV-1a der Kartendatei |
+| 3 Lobby | vom Host | Karte (bis 80), u8 MaxGruntz (1 bis 15), je Platz u8 Art und Name, u32 Größe und u32 FNV-1a der Kartendatei |
+| 4 Start | vom Host | wie Lobby |
 | 5 Ready | an den Host | u32 Prüfsumme des geladenen Levels |
 | 6 Input | an den Host | u8 Anzahl, je Befehl u8 Team, u8 Art, u8 add, vier i32 |
 | 7 Turn | vom Host | u32 Zugnummer, dann wie Input |
@@ -53,6 +53,7 @@ Eine Nachricht auf TCP ist 2 Byte Länge (little-endian, 1 bis 4096) und der Inh
 | 11 Bye | beide | u8 Grund (voll, läuft schon, Version, rausgeworfen, Karte, Daten, Zeit ...) |
 | 12 Ping | both | u32 clock of the sender |
 | 13 Pong | both | u32 the stamp of the Ping, sent back at once |
+| 14 MapCheck | to the host | u32 size and u32 FNV-1a from the Lobby message, u8 whether the own map is the same |
 
 Die Befehlsart ist der Buchstabe aus `GameCommand::Kind` (S, R, C, M, U, T, G, D, X, Z, H, W, K, Q). Neu ist Q (Resign, aufgeben).
 
@@ -76,9 +77,18 @@ Wer das Fenster festhält oder verschiebt, hält unter Windows seine Hauptschlei
 - `Game::valid_command` prüft Art und Werte (Koordinaten im Level, Plätze 0 bis 11, Öfen). Der Host trennt, wer Unmögliches schickt; ein Mitspieler trennt, wenn der Zug des Hosts Unmögliches enthält.
 - Die Spiellogik lehnt fremde Gruntz, Erschaffungspunkte, Öfen und Maschinenplätze ab.
 - Grenzen: 32 Befehle je Spieler und Zug (der Rest wartet), 256 wartende, 8 Verbindungen ohne Anmeldung, 4096 Byte je Nachricht, 256 KB Puffer je Verbindung.
-- Vom Gegenüber wird nichts auf die Platte geschrieben. Die Karte muss im eigenen Archiv unter `GAME/MULTI` oder `GAME/BATTLEZ` liegen und nach Größe und Prüfsumme gleich sein, sonst lehnt der Mitspieler ab. Der Pfad des Hosts öffnet nie eine Datei von der Platte.
+- Vom Gegenüber wird nichts auf die Platte geschrieben. Die Karte muss im eigenen Archiv unter `GAME/MULTI` oder `GAME/BATTLEZ` oder im eigenen Ordner `Custom` liegen und nach Größe und Prüfsumme gleich sein, sonst lehnt der Mitspieler ab. Der Name vom Host wird nur mit den Dateinamen im eigenen Ordner `Custom` verglichen und nie Teil eines Pfads.
 
 Nicht abgedeckt: Verschlüsselung, Anmeldung mit Kennwort, Schutz gegen Mitlesen. Wer die Adresse kennt und einen offenen Platz findet, kommt herein; der Host kann ihn rauswerfen. Ein zugelassener Mitspieler mit verändertem Programm kann alles sehen (jeder rechnet das ganze Spiel) und mit vielen Befehlen die Wegsuche belasten.
+
+## Maps of the Custom folder (GRU-7629)
+
+The host can choose a level of `<game folder>/Custom`. Its name on the wire is `CUSTOM/<file name>` (`engine/assets/custom_levels.*`). Nothing is transferred: every player needs the same file in the own folder.
+
+- **Listed** is a `.wwd` file that can be read, has "Battlez" in the name in its header (the same rule as for the archive), tiles of 32 pixels, and a creation point for team 0 and at least one more team. File names have to be plain ASCII and at most 72 characters long, extension included. A broken file is left out, the log names it without its folder.
+- **The same check on both sides:** `own_net_map` (`engine/flow/net_game.*`) finds the file, checks it and gives size and hash, for the host and for the players. Upper and lower case of the file name do not matter.
+- **In the lobby** the host sends size and hash with the map, and each player answers with `MapCheck`. Without the file the player reads `Put <name> into your Custom folder.`, with another file that it differs. The host sees `NO MAP` on that seat and cannot start until the player has the file, is removed, or another map is chosen. The player's game looks again every 2 s, so nobody has to join again.
+- **At the start** every player checks once more. A file changed since then ends the match for that player with the same message. A player who has not answered yet does not hold up the start.
 
 ## Mehrere Menschen in der Spiellogik
 
@@ -105,7 +115,7 @@ FNV-1a über Spielzeit, Zufallsgenerator, Aufgabenwarteschlange (Anzahl und lauf
 |---|---|---|
 | `tests/test_net.cpp` | Protokoll samt abgeschnittener, überlanger und zufälliger Pakete; Lockstep mit einer Ersatzsimulation über Speicher (3000 Züge, drei Spieler) und TCP auf 127.0.0.1 (1000 Züge); Abweichung, Weggang, Rauswurf, volle Lobby, feindliche Gegenüber, Warten und Trennen | nein, läuft auf GitHub |
 | `tests/test_multiplayer.cpp` | fremde Gruntz, fünf Spielstände mit verschiedenem lokalem Team über 900 Züge gleich, Partieende, Befehlssenke | ja |
-| `tests/test_net_session.cpp` | zwei Sessions in einem Prozess vom Menü bis zur Statistik, über Speicher und TCP, Out of sync, Verlassen, abweichende Karte, Textfelder | ja |
+| `tests/test_net_session.cpp` | zwei Sessions in einem Prozess vom Menü bis zur Statistik, über Speicher und TCP, Out of sync, Verlassen, abweichende Karte, Textfelder, maps of the Custom folder (same, missing, changed; `net_custom_map_files` with broken files and hostile names needs no game data) | ja |
 
 Die Tests lauschen nur auf 127.0.0.1. Die Engine tut das im Hintergrundmodus ebenfalls, erzwungen an der Stelle, die den Port öffnet.
 
@@ -204,5 +214,4 @@ Code: `engine/flow/match_reporter.*` (what is sent), `Session::end_report` (when
 - Die eigene Adresse zeigt die Lobby nicht an.
 - Kein Spielname, keine Suche im LAN, kein Chat (Original: Enter).
 - Die letzte Adresse merkt sich niemand: die Liste der offenen Spiele ersetzt das Tippen. Den Port merkt sich nur der Launcher.
-- Hello trägt keine Programmfassung, nur die Protokollversion (`kProtocolVersion`). Sie wird bei Regeländerungen von Hand hochgezählt (4 seit GRU-7606: ein voller Goo-Brunnen kocht für jedes Team, sobald ein Ofen frei wird); vergisst das jemand, fällt es erst als "Out of sync" auf.
-- Eigene Karten (`Custom`) stehen nicht zur Wahl.
+- Hello trägt keine Programmfassung, nur die Protokollversion (`kProtocolVersion`). Sie wird bei Regeländerungen von Hand hochgezählt (5 seit GRU-7629, die Liste steht in `engine/net/protocol.h`); vergisst das jemand, fällt es erst als "Out of sync" auf.

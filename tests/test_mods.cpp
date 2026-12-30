@@ -13,6 +13,7 @@
 #include "core/file.h"
 #include "flow/session.h"
 #include "made_up_files.h"
+#include "made_up_level.h"
 #include "mods/level_files.h"
 #include "mods/mod_set.h"
 #include "mods/object_fields.h"

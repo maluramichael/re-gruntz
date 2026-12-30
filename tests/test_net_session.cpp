@@ -2,9 +2,11 @@
 // TCP auf 127.0.0.1. Braucht die Spieldaten. Nie auf 0.0.0.0 lauschen.
 #include <cstdlib>
 #include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
+#include "assets/custom_levels.h"
 #include "assets/rez_archive.h"
 #include "check.h"
 #include "core/file.h"
@@ -12,6 +14,8 @@
 #include "flow/net_game.h"
 #include "flow/session.h"
 #include "gfx/surface.h"
+#include "made_up_files.h"
+#include "made_up_level.h"
 #include "mods/level_files.h"
 #include "mods/mod_set.h"
 #include "net/memory_link.h"
@@ -444,8 +448,9 @@ GRUNTZ_TEST_DATA(flow_net_game_without_mods) {
 
 GRUNTZ_TEST_DATA(flow_net_map_checks) {
     const GameData data(game_dir);
-    uint32_t size = 0, hash = 0;
-    check(net_map_identity(data, kNetMap, size, hash) && size > 1000, "eigene Karte erkannt");
+    const std::optional<OwnMap> own = own_net_map(data, "", kNetMap);
+    check(own && own->size > 1000 && own->level == kNetMap, "eigene Karte erkannt");
+    if (!own) return;
     check(!net_map_allowed(data, "AREA1/WORLDZ/LEVEL1.WWD") && !net_map_allowed(data, "C:/WINDOWS/WIN.INI") &&
               !net_map_allowed(data, "GAME/MULTI/../../AREA1/WORLDZ/LEVEL1.WWD") &&
               !net_map_allowed(data, "GAME/MULTI/GIBT ES NICHT.WWD") && !net_map_allowed(data, "game/multi/x.wwd"),
@@ -463,7 +468,7 @@ GRUNTZ_TEST_DATA(flow_net_map_checks) {
             guest.update(20, idle);
         }
         fake.set_map(map);
-        fake.start(size, map == kNetMap ? hash + 1 : hash);  // falsche Prüfsumme bzw. falsche Karte
+        fake.start(own->size, map == kNetMap ? own->hash + 1 : own->hash);  // falsche Prüfsumme bzw. falsche Karte
         for (int i = 0; i < 20; ++i) {
             fake.poll(20);
             guest.update(20, idle);
@@ -472,6 +477,168 @@ GRUNTZ_TEST_DATA(flow_net_map_checks) {
                   fake.take_left() == std::vector<int>{1},
               "abgelehnt: " + map);
     }
+}
+
+namespace {
+
+// A Custom folder of one player, empty at the start and removed again.
+class CustomFolder {
+public:
+    explicit CustomFolder(const std::string& name) {
+        const char* const temp = std::getenv("TEMP");
+        dir_ = path_join(temp ? temp : ".", name);
+        make_directory(dir_);
+        clear();
+    }
+    ~CustomFolder() { clear(); }
+    CustomFolder(const CustomFolder&) = delete;
+    CustomFolder& operator=(const CustomFolder&) = delete;
+    CustomFolder(CustomFolder&&) = delete;
+    CustomFolder& operator=(CustomFolder&&) = delete;
+
+    const std::string& dir() const { return dir_; }
+    void put(const std::string& name, const std::vector<uint8_t>& bytes) const {
+        write_file(path_join(dir_, name), bytes);
+    }
+    void clear() const {
+        for (const std::string& name : list_files(dir_, "*")) std::remove(path_join(dir_, name).c_str());
+    }
+
+private:
+    std::string dir_;
+};
+
+constexpr char kCustomMap[] = "CUSTOM/My Map.wwd";
+
+// Host and guest, each with a Custom folder. The host always has the map.
+struct CustomGame : Two {
+    explicit CustomGame(const std::string& game_dir) : Two(game_dir) {
+        host_files.put("My Map.wwd", test::made_up_battle_level());
+        host.frontend().set_custom_dir(host_files.dir());
+        guest.frontend().set_custom_dir(guest_files.dir());
+    }
+    bool open() {
+        auto door = std::make_unique<net::MemoryAcceptor>();
+        net::MemoryAcceptor* const d = door.get();
+        if (!host.host_game(std::move(door), kCustomMap)) return false;
+        guest.join_game(d->connect());
+        if (!in_lobby()) return false;
+        for (int i = 0; i < 10; ++i) step();  // the answer about the map and back into the view
+        return true;
+    }
+    const NetLobbyView& host_view() { return host.frontend().net_lobby(); }
+    const NetLobbyView& guest_view() { return guest.frontend().net_lobby(); }
+
+    CustomFolder host_files{"re-gruntz-custom-host"}, guest_files{"re-gruntz-custom-guest"};
+};
+
+}  // namespace
+
+// The same file on both sides: the match starts and stays in step for 30 s.
+GRUNTZ_TEST_DATA(flow_net_custom_map) {
+    CustomGame t(game_dir);
+    t.guest_files.put("my map.WWD", test::made_up_battle_level());  // Windows tells no upper and lower case apart
+    t.host_files.put("Quest.wwd", test::made_up_level());
+    t.host_files.put("Broken.wwd", {1, 2, 3});
+    t.host.jump_to("host");
+    const std::vector<std::string> maps = t.host.frontend().net_maps();
+    check(maps.size() == 9 && maps.back() == kCustomMap,
+          "after the maps of the archive only the Battlez map of the folder (" + std::to_string(maps.size()) + ")");
+    check(click(t.host, "MORE") && t.host.frontend().page() == Frontend::Page::NetHost, "MORE MAPZ");
+    shot(t.host, "host-custom.bmp");
+    check(click(t.host, "MORE") && click(t.host, "MORE"), "and around again");
+    int x = 0, y = 0;
+    check(t.host.frontend().button_center("HOSTMAP9", x, y), "the own map has a button");
+
+    check(t.open(), "guest in the lobby");
+    check(t.host_view().map == "My Map" && t.guest_view().map == "My Map", "both see the name of the map");
+    check(t.host_view().can_start && t.guest_view().info == "Waiting for the host to start.", "nothing is missing");
+    shot(t.host, "lobby-custom-host.bmp");
+    check(click(t.host, "MAP"), "MAP");
+    t.step();
+    check(t.host_view().map == "RUMBLE IN THE ROCKZ", "goes on to the first map: " + t.host_view().map);
+    for (int i = 0; i < 8; ++i) click(t.host, "MAP");
+    t.step();
+    check(t.host_view().map == "My Map", "and comes back to the own one: " + t.host_view().map);
+    for (int i = 0; i < 10; ++i) t.step();
+    check(click(t.host, "START") && t.playing(), "the match runs");
+    if (!t.host.level() || !t.guest.level()) return;
+    play(t, 300);
+    check(
+        t.guest.match() && t.guest.match()->turns_done() >= 300 && t.host.level()->game().state() == GameState::Running,
+        "30 s of game time");
+    check(t.same_state(), "same state on both sides");
+    shot(t.guest, "custom-match.bmp");
+}
+
+// Without the file the guest reads what to do and the host cannot start; once the file is there, it goes on.
+GRUNTZ_TEST_DATA(flow_net_custom_map_missing) {
+    CustomGame t(game_dir);
+    check(t.open(), "guest in the lobby");
+    check(t.guest_view().info == "Put My Map.wwd into your Custom folder.", "guest: " + t.guest_view().info);
+    check(t.host_view().seats[1] == "Bob - NO MAP" && t.host_view().info == "Bob does not have this map.",
+          "host: " + t.host_view().seats[1] + ", " + t.host_view().info);
+    check(!t.host_view().can_start && !t.host.start_net_game(), "no start");
+    shot(t.host, "custom-missing-host.bmp");
+    shot(t.guest, "custom-missing-guest.bmp");
+    t.guest_files.put("My Map.wwd", test::made_up_battle_level());
+    check(t.until([&] { return t.host_view().can_start; }, 20, 300) && t.host_view().seats[1] == "Bob" &&
+              t.guest_view().info == "Waiting for the host to start.",
+          "the file is found without joining again");
+    // The host loses the file: a message instead of a start.
+    t.host_files.clear();
+    check(!t.host.start_net_game(), "the host cannot start without the file");
+    t.step();
+    check(t.host_view().info == "This map is gone. Choose another one.", "host: " + t.host_view().info);
+}
+
+// Another file under the same name, in the lobby and in the last moment before the start.
+GRUNTZ_TEST_DATA(flow_net_custom_map_changed) {
+    CustomGame t(game_dir);
+    std::vector<uint8_t> changed = test::made_up_battle_level();
+    changed[test::kWwdTiles] = 2;
+    t.guest_files.put("My Map.wwd", changed);
+    const std::string differs = "Your My Map.wwd differs. Put My Map.wwd of the host into your Custom folder.";
+    check(t.open(), "guest in the lobby");
+    check(t.guest_view().info == differs, "guest: " + t.guest_view().info);
+    check(t.host_view().seats[1] == "Bob - NO MAP" && !t.host.start_net_game(), "the host sees it and cannot start");
+    shot(t.guest, "custom-changed-guest.bmp");
+
+    t.guest_files.put("My Map.wwd", test::made_up_battle_level());
+    check(t.until([&] { return t.host_view().can_start; }, 20, 300), "the right file");
+    t.guest_files.put("My Map.wwd", changed);
+    check(t.host.start_net_game() && t.until([&] { return !t.guest.match(); }), "changed again: the guest gives up");
+    check(!t.guest.level() && t.guest.frontend().net_message() == differs,
+          "with the reason: " + t.guest.frontend().net_message());
+}
+
+// Broken and hostile files and names: never a crash, never a file outside of the folder. Needs no game data.
+GRUNTZ_TEST(net_custom_map_files) {
+    const CustomFolder folder("re-gruntz-custom-files");
+    folder.put("GRUNTZ.REZ", test::made_up_archive());
+    const GameData data(folder.dir());
+    const std::vector<uint8_t> good = test::made_up_battle_level();
+    folder.put("Good.wwd", good);
+    folder.put("Empty.wwd", {});
+    folder.put("Cut.wwd", std::vector<uint8_t>(good.begin(), good.begin() + std::ptrdiff_t(good.size() / 2)));
+    folder.put("Quest.wwd", test::made_up_level());
+    folder.put("Alone.wwd", test::made_up_level("Battlez", 8, 6, {{"GruntCreationPoint", 1, 1, 0}}));
+    folder.put("Teams.wwd", test::made_up_level("Battlez", 8, 6,
+                                                {{"GruntCreationPoint", 1, 1, 0}, {"GruntCreationPoint", 2, 1, 7}}));
+    folder.put(std::string(80, 'x') + ".wwd", good);
+    folder.put("Note.txt", good);
+    check(custom_net_maps(folder.dir()) == std::vector<std::string>{"CUSTOM/Good.wwd"}, "only the good map is listed");
+    const std::optional<OwnMap> own = own_net_map(data, folder.dir(), "CUSTOM/GOOD.WWD");
+    check(own && own->size == good.size() && own->hash == net::hash_bytes(good.data(), good.size()) &&
+              own->level == path_join(folder.dir(), "Good.wwd"),
+          "found in any case");
+    for (const char* const map :
+         {"CUSTOM/Empty.wwd", "CUSTOM/Cut.wwd", "CUSTOM/Quest.wwd", "CUSTOM/Alone.wwd", "CUSTOM/Teams.wwd",
+          "CUSTOM/Note.txt", "CUSTOM/", "CUSTOM/.wwd", "CUSTOM/./Good.wwd", "CUSTOM/../re-gruntz-custom-files/Good.wwd",
+          "CUSTOM\\Good.wwd", "CUSTOM/*.wwd", "Good.wwd", ""})
+        check(!own_net_map(data, folder.dir(), map), std::string("refused: ") + map);
+    check(custom_net_maps("").empty() && custom_net_maps(path_join(folder.dir(), "none")).empty(),
+          "no folder, no maps");
 }
 
 // Menüseiten: HOST und JOIN sind wählbar, die Felder nehmen Tasten an.

@@ -3,7 +3,9 @@
 #include <cstdint>
 #include <cstdlib>
 #include <exception>
+#include <optional>
 
+#include "assets/custom_levels.h"
 #include "assets/rez_archive.h"
 #include "assets/world.h"
 #include "core/file.h"
@@ -119,30 +121,19 @@ void Frontend::scan_custom_levels() {
     if (custom_dir_.empty()) return;
     for (const std::string& name : list_files(custom_dir_, "*.wwd")) {
         const std::string path = path_join(custom_dir_, name);
-        try {
-            const std::vector<uint8_t> bytes = read_file(path);
-            const WwdLevel w = WwdLevel::decode(ByteView{bytes.data(), bytes.size()});
-            if (w.name.find("Battlez") != std::string::npos) continue;
-            int area = 1;
-            const std::string set = normalize_rez_path(w.image_sets[0]);
-            if (set.compare(0, 4, "AREA") == 0 && set.size() > 4 && set[4] >= '1' && set[4] <= '8') area = set[4] - '0';
-            custom_paths_.push_back(path);
-            custom_areas_.push_back(area);
-        } catch (const std::exception& ex) {
-            log_line("Frontend: eigenes Level nicht lesbar: %s (%s)", path.c_str(), ex.what());
-        }
+        const std::optional<WwdLevel> w = read_custom_level(path);
+        if (!w || w->name.find("Battlez") != std::string::npos) continue;
+        int area = 1;
+        const std::string set = normalize_rez_path(w->image_sets[0]);
+        if (set.compare(0, 4, "AREA") == 0 && set.size() > 4 && set[4] >= '1' && set[4] <= '8') area = set[4] - '0';
+        custom_paths_.push_back(path);
+        custom_areas_.push_back(area);
         if (int(custom_paths_.size()) >= kCustomMax) break;
     }
 }
 
 void Frontend::scan_battlez_levels() {
     scan_maps(data_, "GAME/BATTLEZ", battlez_paths_, battlez_areas_);
-}
-
-const std::vector<std::string>& Frontend::net_maps() {
-    // The maps of the archives alone: the other machine does not have the mods.
-    if (net_maps_.empty()) scan_maps(data_.without_mods(), "GAME/MULTI", net_maps_, net_map_areas_);
-    return net_maps_;
 }
 
 void Frontend::scan_maps(const GameData& data, const char* dir, std::vector<std::string>& paths,

@@ -15,7 +15,8 @@ constexpr uint32_t kMagic = 0x315A4752;  // "RGZ1"
 // hochzählen, sonst läuft der Stand auseinander.
 // 3: Ping and Pong for the latency of the performance display (GRU-7137).
 // 4: A full goo well of every team cooks as soon as an oven is free, not only team 0 (GRU-7606).
-constexpr uint16_t kProtocolVersion = 4;
+// 5: Lobby carries size and hash of the map, players answer with MapCheck (GRU-7629).
+constexpr uint16_t kProtocolVersion = 5;
 constexpr int kSeats = 4;
 constexpr size_t kMaxName = 16;
 constexpr size_t kMaxMapPath = 80;
@@ -41,7 +42,7 @@ struct LobbyInfo {
     std::string map;
     uint8_t max_gruntz = 8;
     Seat seats[kSeats];
-    uint32_t map_size = 0, map_hash = 0;  // erst beim Start gefüllt: die eigene Karte muss dazu passen
+    uint32_t map_size = 0, map_hash = 0;  // of the host's file, the own one has to be the same
 };
 
 // Warum eine Verbindung oder die Partie endet.
@@ -65,8 +66,8 @@ enum class Reason : uint8_t {
 enum class MessageType : uint8_t {
     Hello = 1,  // Mitspieler: Version, Name
     Welcome,    // Host: eigener Platz
-    Lobby,      // Host: Plätze, Karte
-    Start,      // Host: wie Lobby, dazu Größe und Prüfsumme der Karte
+    Lobby,      // Host: Plätze, Karte mit Größe und Prüfsumme
+    Start,      // Host: wie Lobby, jetzt geht es los
     Ready,      // Mitspieler: Level geladen, Prüfsumme des Anfangs
     Input,      // Mitspieler: neue Befehle
     Turn,       // Host: Nummer und alle Befehle dieses Zugs
@@ -76,6 +77,7 @@ enum class MessageType : uint8_t {
     Bye,        // beide: Ende mit Grund
     Ping,       // both: the sender's clock, for the round trip
     Pong,       // both: the stamp of a Ping, sent back at once
+    MapCheck,   // player: does the own map have this size and hash?
     Count
 };
 
@@ -87,7 +89,8 @@ struct Message {
     LobbyInfo lobby;
     uint32_t turn = 0;
     uint32_t sum = 0;
-    uint32_t stamp = 0;  // Ping, Pong
+    uint32_t stamp = 0;    // Ping, Pong
+    bool has_map = false;  // MapCheck, about lobby.map_size and lobby.map_hash
     Reason reason = Reason::None;
     std::vector<NetCommand> commands;
 };

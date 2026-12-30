@@ -4,6 +4,7 @@
 #include <cmath>
 #include <cstdlib>
 
+#include "assets/custom_levels.h"
 #include "assets/rez_archive.h"
 #include "audio/sound_table.h"
 #include "core/log.h"
@@ -81,8 +82,8 @@ LevelPlay::LevelPlay(const GameData& data, const std::string& level_path, int vi
             }
     }
     log_line("Level %s: \"%s\", Gebiet %d, %zu Grunts, %d Münzen, %d Geheimbuchstaben, %zu Objekte animiert",
-             level_path.c_str(), level_.name.c_str(), area_, game_.grunts().size(), totals_.coins, totals_.letters,
-             view_->animated_objects());
+             level_label(data, level_path).c_str(), level_.name.c_str(), area_, game_.grunts().size(), totals_.coins,
+             totals_.letters, view_->animated_objects());
 
     // Forts: Heimatfort (H) und Tab; in Battlez zuerst das eigene, sonst in Levelreihenfolge.
     for (int pass = 0; pass < 2; ++pass)

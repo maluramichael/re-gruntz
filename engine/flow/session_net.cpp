@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cstdlib>
 #include <exception>
+#include <optional>
 
 #include "assets/rez_archive.h"
 #include "core/background.h"
@@ -81,14 +82,15 @@ bool Session::host_game(std::unique_ptr<net::Acceptor> door, const std::string& 
     close_match();
     const std::vector<std::string>& maps = frontend_.net_maps();
     const std::string path = map.empty() && !maps.empty() ? maps.front() : map;
-    if (!net_map_allowed(original_data_, path)) {
+    const std::optional<OwnMap> own = own_net_map(original_data_, frontend_.custom_dir(), path);
+    if (!own) {
         log_line("Netz: keine Karte für das Netzspiel: %s", path.c_str());
         frontend_.show_multiplayer("That map is not a multiplayer map.");
         return false;
     }
     const uint16_t port = door->port();
     auto host = std::make_unique<net::MatchHost>(std::move(door), frontend_.net_name());
-    host->set_map(path);
+    host->set_map(path, own->size, own->hash);
     host->set_max_gruntz(frontend_.options().battle_max_gruntz);
     host_ = host.get();
     host_port_ = port;
@@ -122,7 +124,9 @@ bool Session::join_game(const std::string& address) {
 
 void Session::join_game(std::unique_ptr<net::Link> link) {
     close_match();
-    match_ = std::make_unique<net::MatchClient>(std::move(link), frontend_.net_name());
+    auto client = std::make_unique<net::MatchClient>(std::move(link), frontend_.net_name());
+    client_ = client.get();
+    match_ = std::move(client);
     frontend_.set_net_lobby(lobby_view());
 }
 
@@ -148,6 +152,9 @@ void Session::close_match() {
     }
     net_sim_.reset();
     host_ = nullptr;
+    client_ = nullptr;
+    map_watch_ = MapWatch();
+    map_problem_.clear();
     host_port_ = listed_port_ = 0;
     match_.reset();
     perf_.no_network();
@@ -163,11 +170,16 @@ NetLobbyView Session::lobby_view() const {
     v.can_start = host_ && host_->can_start();
     v.max_gruntz = l.max_gruntz;
     v.map = map_title(l.map);
+    std::string without_map;
     for (int i = 0; i < net::kSeats; ++i) {
         const net::Seat& s = l.seats[i];
         switch (s.kind) {
             case net::SeatKind::Human:
                 v.seats[i] = s.name + (i == match_->seat() ? " - YOU" : i == 0 ? " - HOST" : "");
+                if (host_ && host_->map_missing(i)) {
+                    v.seats[i] += " - NO MAP";
+                    without_map = s.name;
+                }
                 break;
             case net::SeatKind::Open:
                 v.seats[i] = "OPEN";
@@ -186,9 +198,11 @@ NetLobbyView Session::lobby_view() const {
                 break;
         }
     }
-    v.info = v.connecting ? "Connecting..."
-             : v.host     ? "Click a seat to change or remove it."
-                          : "Waiting for the host to start.";
+    v.info = v.connecting            ? "Connecting..."
+             : !map_problem_.empty() ? map_problem_
+             : !without_map.empty()  ? without_map + " does not have this map."
+             : v.host                ? "Click a seat to change or remove it."
+                                     : "Waiting for the host to start.";
     v.note = online_note();
     return v;
 }
@@ -225,14 +239,9 @@ void Session::net_action(const FrontendResult& r) {
                                                                      : net::SeatKind::Open);
             break;
         }
-        case FrontendResult::Action::NetMap: {
-            const std::vector<std::string>& maps = frontend_.net_maps();
-            if (!host_ || maps.empty()) break;
-            const auto at = std::find(maps.begin(), maps.end(), host_->lobby().map);
-            const size_t next = at == maps.end() ? 0 : (size_t(at - maps.begin()) + 1) % maps.size();
-            host_->set_map(maps[next]);
+        case FrontendResult::Action::NetMap:
+            if (host_) choose_next_map();
             break;
-        }
         case FrontendResult::Action::NetMaxGruntz:
             if (host_) host_->set_max_gruntz(host_->lobby().max_gruntz % 15 + 1);
             break;
@@ -241,17 +250,40 @@ void Session::net_action(const FrontendResult& r) {
     }
 }
 
+void Session::choose_next_map() {
+    const std::vector<std::string>& maps = frontend_.net_maps();
+    const auto at = std::find(maps.begin(), maps.end(), host_->lobby().map);
+    const size_t before = at == maps.end() ? maps.size() - 1 : size_t(at - maps.begin());
+    // A file may have left the Custom folder since the list was made: go on to the next map.
+    for (size_t step = 1; step <= maps.size(); ++step) {
+        const std::string& map = maps[(before + step) % maps.size()];
+        const std::optional<OwnMap> own = own_net_map(original_data_, frontend_.custom_dir(), map);
+        if (!own) continue;
+        host_->set_map(map, own->size, own->hash);
+        map_problem_.clear();
+        return;
+    }
+}
+
 bool Session::start_net_game() {
-    uint32_t size = 0, hash = 0;
-    if (!host_ || !net_map_identity(original_data_, host_->lobby().map, size, hash)) return false;
-    return host_->start(size, hash);
+    if (!host_) return false;
+    const std::string map = host_->lobby().map;
+    const std::optional<OwnMap> own = own_net_map(original_data_, frontend_.custom_dir(), map);
+    if (!own) {
+        map_problem_ = "This map is gone. Choose another one.";
+        log_line("Net: map %s is gone", map.c_str());
+        return false;
+    }
+    return host_->start(own->size, own->hash);
 }
 
 void Session::enter_net_level() {
     const net::LobbyInfo lobby = match_->lobby();
-    uint32_t size = 0, hash = 0;
-    // Die Karte kommt aus dem eigenen Archiv und muss zu der des Hosts passen; vom Host wird nichts übernommen.
-    if (!net_map_identity(original_data_, lobby.map, size, hash) || size != lobby.map_size || hash != lobby.map_hash) {
+    // The map comes from the own archive or Custom folder and has to be the same as the host's; nothing is taken over
+    // from the host.
+    const std::optional<OwnMap> own = own_net_map(original_data_, frontend_.custom_dir(), lobby.map);
+    map_problem_ = net_map_problem(own, lobby);
+    if (!own || !map_problem_.empty()) {
         log_line("Netz: eigene Karte weicht ab oder fehlt: %s", lobby.map.c_str());
         match_->reject(net::Reason::Map);
         return;  // die Phase ist Closed, update_net meldet es
@@ -270,11 +302,12 @@ void Session::enter_net_level() {
         level_.reset();
         if (sink_) sink_->stop_all();
         music_.clear();
-        level_ = std::make_unique<LevelPlay>(original_data_, lobby.map, width_, height_, sink_, side_bar_, &setup,
+        level_ = std::make_unique<LevelPlay>(original_data_, own->level, width_, height_, sink_, side_bar_, &setup,
                                              match_->seat());
     } catch (const std::exception& ex) {
         log_line("Netz: Karte %s nicht ladbar: %s", lobby.map.c_str(), ex.what());
         level_.reset();
+        map_problem_ = "This map cannot be loaded.";
         match_->reject(net::Reason::Map);
         return;
     }
@@ -307,6 +340,7 @@ std::string Session::close_text() const {
     const bool never_answered = joining() && (reason == net::Reason::ConnectFailed || reason == net::Reason::Timeout);
     if (listed_port_ != 0 && never_answered)
         return "No answer. The host has to forward TCP port " + std::to_string(listed_port_) + ".";
+    if (reason == net::Reason::Map && !map_problem_.empty()) return map_problem_;
     return reason_text(reason);
 }
 
@@ -337,6 +371,13 @@ void Session::report_network() {
     perf_.packets(match_->messages_sent(), match_->messages_received());
 }
 
+void Session::check_own_map(int ms) {
+    if (client_->phase() != net::Phase::Lobby) return;
+    if (!map_watch_.update(ms, original_data_, frontend_.custom_dir(), client_->lobby())) return;
+    map_problem_ = map_watch_.problem();
+    client_->report_map(map_problem_.empty());
+}
+
 void Session::update_net(int ms) {
     match_->poll(ms);
     report_network();
@@ -351,6 +392,7 @@ void Session::update_net(int ms) {
         if (frontend_.state() != Frontend::State::Booty) close_match();
         return;
     }
+    if (client_) check_own_map(ms);
     if (match_->phase() == net::Phase::Starting && !level_) enter_net_level();
     if (match_->phase() == net::Phase::Closed) return leave_closed_match();
     if (!level_) {

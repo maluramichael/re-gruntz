@@ -6,8 +6,6 @@
 #include <string>
 #include <vector>
 
-#include "assets/world.h"
-
 namespace gruntz::test {
 
 class FileBuilder {
@@ -53,37 +51,6 @@ inline std::vector<uint8_t> riff_chunk(const std::string& id, const std::vector<
 }
 inline std::vector<uint8_t> iff_chunk(const std::string& id, const std::vector<uint8_t>& body) {
     return FileBuilder().text(id).be32(uint32_t(body.size())).add(body).fill(body.size() % 2, 0).done();
-}
-
-// Positions in made_up_level().
-constexpr size_t kWwdPlaneHeader = WwdLevel::kHeaderSize;
-constexpr size_t kWwdTileWidth = kWwdPlaneHeader + 88;
-constexpr size_t kWwdTilesX = kWwdPlaneHeader + 96, kWwdTilesY = kWwdPlaneHeader + 100;
-constexpr size_t kWwdObjectCount = kWwdPlaneHeader + 128;
-constexpr size_t kWwdTiles = kWwdPlaneHeader + 160;
-
-// An uncompressed level of 8 x 6 tiles in area 1 with one grunt.
-inline std::vector<uint8_t> made_up_level() {
-    constexpr uint32_t kWidth = 8, kHeight = 6, kTile = 32;
-    const uint32_t image_sets = uint32_t(kWwdTiles) + kWidth * kHeight * 4;
-    const uint32_t objects = image_sets + 7;
-    const std::string logic = "GruntStartingPoint";
-    const uint32_t descriptions = objects + 284 + uint32_t(logic.size());
-    FileBuilder b;
-    b.u32(WwdLevel::kHeaderSize).u32(0).u32(0).u32(0).cstring("Made up");
-    b.up_to(0x1d0).cstring("\\AREA1\\TILEZ");
-    b.up_to(0x2d0).u32(64).u32(64).u32(0).u32(1).u32(WwdLevel::kHeaderSize).u32(descriptions);
-    b.up_to(0x374).cstring("AREA1\\IMAGEZ").up_to(0x574).cstring("LEVEL").up_to(WwdLevel::kHeaderSize);
-    b.u32(160).u32(0).u32(WwdPlane::kMainPlane).u32(0).cstring("Action").up_to(kWwdPlaneHeader + 80);
-    b.u32(kWidth * kTile).u32(kHeight * kTile).u32(kTile).u32(kTile).u32(kWidth).u32(kHeight).u32(0).u32(0);
-    b.u32(100).u32(100).u32(0).u32(1).u32(1).u32(uint32_t(kWwdTiles)).u32(image_sets).u32(objects);
-    b.up_to(kWwdTiles);
-    for (uint32_t i = 0; i < kWidth * kHeight; ++i) b.u32(1);
-    b.cstring("ACTION");
-    b.u32(1).u32(0).u32(uint32_t(logic.size())).u32(0).u32(0).u32(80).u32(80);
-    b.up_to(objects + 284).text(logic);
-    b.u32(32).u32(0).u32(1).fill(20, 0).u32(1).u32(0).u32(kTile).u32(kTile).u32(0);
-    return b.done();
 }
 
 inline std::vector<uint8_t> made_up_pid(uint32_t flags) {
