@@ -10,8 +10,9 @@
 // GRUNTZ_PLAY_FROM und GRUNTZ_PLAY_TO (T1 bis T4, 1 bis 32) grenzen die Strecke ein, GRUNTZ_PLAY_ROUTES liest die
 // Routen aus einem anderen Ordner. Ein Teillauf meldet keine Fortschrittszahl.
 //
-// The state at the last order of each route (checksum and level time) is pinned in tests/data/campaign_fingerprints.txt,
-// one set of lines per system. GRUNTZ_FINGERPRINTS=write records the lines of this system again (docs/durchspielen.md).
+// The state at the last order of each route (checksum and level time) is pinned in
+// tests/data/campaign_fingerprints.txt, one set of lines per system. GRUNTZ_FINGERPRINTS=write records the lines of
+// this system again (docs/durchspielen.md).
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
@@ -75,16 +76,25 @@ public:
         }
     }
 
-    void level_won(int level, const std::string& found) {
+    // Takes the state of the running level before the last order of its route.
+    void watch(CampaignPlayer& player, Session& session) {
+        player.set_on_order([this, &session](size_t order, size_t count, const std::string&) {
+            if (order == count && session.level()) found_ = state_of(session.level()->game());
+        });
+    }
+
+    void next_level() { found_.clear(); }
+
+    void level_won(int level) {
         const std::pair<std::string, std::string> key{route_file(level), kSystem};
         if (write_) {
-            lines_[key] = found;
+            lines_[key] = found_;
         } else if (!known_system_) {
             std::printf("     Level %s: not recorded for %s\n", short_name(level).c_str(), kSystem);
         } else {
             const std::string expected = lines_[key];
-            check(found == expected, "Level " + short_name(level) + " state at the last order: expected '" +
-                                         expected + "', found '" + found + "'");
+            check(found_ == expected, "Level " + short_name(level) + " state at the last order: expected '" + expected +
+                                          "', found '" + found_ + "'");
             ++compared_;
         }
     }
@@ -102,6 +112,7 @@ public:
 private:
     std::map<std::pair<std::string, std::string>, std::string> lines_;
     std::string path_;
+    std::string found_;
     bool write_ = false;
     bool known_system_ = false;
     int compared_ = 0;
@@ -145,10 +156,7 @@ GRUNTZ_TEST_DATA(flow_autopilot_campaign) {
     s.set_save_file(save_file);
     CampaignPlayer player(s);
     Fingerprints fingerprints;
-    std::string last_state;
-    player.set_on_order([&](size_t order, size_t count, const std::string&) {
-        if (order == count && s.level()) last_state = state_of(s.level()->game());
-    });
+    fingerprints.watch(player, s);
 
     int won = 0, chain = 0, direct = 0;
     bool unbroken = from == 0;
@@ -169,13 +177,13 @@ GRUNTZ_TEST_DATA(flow_autopilot_campaign) {
             ++direct;
         }
         std::string why = "Level lädt nicht";
-        last_state.clear();
+        fingerprints.next_level();
         const bool ok = started && player.play_level(i, route, CampaignPlayer::SaveCheck::Verify, why);
         check(ok, "Level " + short_name(i) + (by_menu ? "" : " (direkt gestartet)") +
                       (ok ? " gewonnen" : " nicht gewonnen: " + why));
         if (ok) {
             ++won;
-            fingerprints.level_won(i, last_state);
+            fingerprints.level_won(i);
             if (unbroken && by_menu) ++chain;
         } else {
             unbroken = false;
