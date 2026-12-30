@@ -37,6 +37,7 @@ Every setting has a control, developer switches stay on the command line. Files 
 
 - MULTIPLAYER, HOST: type your name and click a map. Your game is in the list of open games until the match starts.
 - MULTIPLAYER, JOIN: click a game in the list, or type the address of the host and press CONNECT.
+- **Chat:** Enter opens a line, in the lobby and during the match. Type, Enter sends it to all players, Esc closes it. While the line is open your keys only type.
 - **In the same home network** the host's game shows up in the list by itself, marked LAN, also with the lobby server off. No address and no router setting is needed. If Windows asks whether the game may use the network, allow it. On a Mac allow it under System Settings, Privacy & Security, Local Network; if it is on there and the game still says that macOS blocks it, quit and restart the app you started the game from.
 - **Hosting over the internet:** forward TCP port 28800 (or the port you set in the launcher) to your computer in your router. Without it your game is in the list, but nobody can connect. Players who join have nothing to set up.
 - The list comes from a small server that only shows who hosts, the match runs directly between the players. While you host, the server passes your internet address on to the games of players who open the list; the game does not show it. The launcher, page Online, has the server as a setting, `none` turns the online list off.

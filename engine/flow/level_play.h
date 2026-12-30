@@ -15,6 +15,7 @@
 
 #include "assets/animation.h"
 #include "assets/world.h"
+#include "flow/chat.h"
 #include "flow/level_hook.h"
 #include "flow/level_totals.h"
 #include "flow/pointer.h"
@@ -81,6 +82,9 @@ public:
     void set_notice(const std::string& text, int ms);
     void set_status(const std::string& text) { status_ = text; }
     const std::string& status() const { return status_; }
+    // Network game: the chat drawn over the playfield. It must outlive the level.
+    void set_chat(Chat* chat) { chat_ = chat; }
+    ChatArea chat_area() const;
 
     // Kamera (Weltpixel der linken oberen Bildecke), wird auf das Level begrenzt.
     void set_camera(int x, int y);
@@ -341,6 +345,7 @@ private:
     // Meldung oben im Spielfeld (Battlez: "X was conquered by Y!", 5 s), erst ab dem zweiten Bild Schrift.
     std::string notice_;
     int64_t notice_until_ms_ = -1;
+    Chat* chat_ = nullptr;
     void ensure_notice_font();
     void draw_notice(Surface& target);
     void draw_curses(Surface& target);

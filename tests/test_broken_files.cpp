@@ -33,6 +33,8 @@
 #include "made_up_files.h"
 #include "made_up_level.h"
 #include "net/lobby_protocol.h"
+#include "net/match.h"
+#include "net/memory_link.h"
 #include "net/protocol.h"
 
 using namespace gruntz;
@@ -343,7 +345,10 @@ GRUNTZ_TEST(broken_packets) {
     lobby.type = net::MessageType::Start;
     lobby.lobby.map = "GAME/MULTI/TRAINING.WWD";
     lobby.lobby.max_gruntz = 8;
-    for (const net::Message& m : {turn, lobby})
+    net::Message chat;
+    chat.type = net::MessageType::Chat;
+    chat.text = "hello";
+    for (const net::Message& m : {turn, lobby, chat})
         read_damaged("packet", net::encode(m), {damage_rounds(2000), kWholeFile}, [](const FileBytes& b) {
             net::Message out;
             net::decode(b, out);
@@ -357,6 +362,36 @@ GRUNTZ_TEST(broken_packets) {
                      net::ListingMsg out;
                      if (net::read_lobby_header(reader, &header)) net::decode_listing(reader, &out);
                  });
+}
+
+GRUNTZ_TEST(broken_chat_packet) {
+    auto acceptor = std::make_unique<net::MemoryAcceptor>();
+    net::MemoryAcceptor* door = acceptor.get();
+    net::MatchHost host(std::move(acceptor), "Ann");
+    net::Message chat;
+    chat.type = net::MessageType::Chat;
+    chat.text = "hello";
+    std::vector<net::Bytes> hostile(4, net::encode(chat));
+    hostile[0][2] = 255;          // longer than the packet
+    hostile[1].back() = '\n';     // control character
+    hostile[2][1] = net::kSeats;  // no such seat
+    hostile[3].push_back('x');    // something behind it
+    for (const net::Bytes& packet : hostile) {
+        const std::unique_ptr<net::Link> eve = door->connect();
+        net::Message hello;
+        hello.type = net::MessageType::Hello;
+        eve->send(net::encode(hello));
+        eve->send(net::encode(chat));
+        host.poll(10);
+        check(eve->open() && host.take_chat().size() == 1, "a good chat line is taken");
+        eve->send(packet);
+        host.poll(10);
+        net::Bytes in;
+        while (eve->receive(in)) {
+        }
+        check(!eve->open() && host.take_chat().empty(), "a hostile chat packet drops the connection");
+    }
+    check(host.phase() == net::Phase::Lobby, "the host goes on");
 }
 
 GRUNTZ_TEST_DATA(broken_archive) {

@@ -19,7 +19,7 @@ Geprüft ist es unter Windows 11 in einem Prozess und mit zwei Prozessen auf 127
 engine/net     Link (TCP oder Speicher), Protokoll, MatchHost und MatchClient (Lobby und Lockstep)
                kennt weder Spiel noch Fenster
 engine/flow    net_game (Befehle übersetzen, Spiel als net::Simulation), session_net (Menü, Start, Ende),
-               online_lobby and session_online (list of open games)
+               online_lobby and session_online (list of open games), chat and session_chat (chat lines)
 engine/game    Befehle mit Team, Befehlssenke, Prüfsumme, mehrere Menschen
 ```
 
@@ -54,6 +54,7 @@ Eine Nachricht auf TCP ist 2 Byte Länge (little-endian, 1 bis 4096) und der Inh
 | 12 Ping | both | u32 clock of the sender |
 | 13 Pong | both | u32 the stamp of the Ping, sent back at once |
 | 14 MapCheck | to the host | u32 size and u32 FNV-1a from the Lobby message, u8 whether the own map is the same |
+| 15 Chat | both | u8 seat, text (1 to 80 characters). The host passes it on with the seat of the connection it came from, see [Chat](#chat-gru-7631) |
 
 Die Befehlsart ist der Buchstabe aus `GameCommand::Kind` (S, R, C, M, U, T, G, D, X, Z, H, W, K, Q). Neu ist Q (Resign, aufgeben).
 
@@ -74,12 +75,41 @@ Wer das Fenster festhält oder verschiebt, hält unter Windows seine Hauptschlei
 
 - `decode` prüft Länge, Anzahl, Art, Team, Platz, Zeichen und lehnt auch Überhang ab. Jeder Verstoß trennt die Verbindung, nichts wirft nach außen.
 - Das Team eines Befehls setzt der Host nach dem Platz der Verbindung; was im Paket steht, zählt nicht.
+- The same holds for the seat of a chat line. One player gets at most one line per 0.5 s through, and 10 at once; the host drops the rest without a word. A chat line does not count as a sign of life of the host.
 - `Game::valid_command` prüft Art und Werte (Koordinaten im Level, Plätze 0 bis 11, Öfen). Der Host trennt, wer Unmögliches schickt; ein Mitspieler trennt, wenn der Zug des Hosts Unmögliches enthält.
 - Die Spiellogik lehnt fremde Gruntz, Erschaffungspunkte, Öfen und Maschinenplätze ab.
 - Grenzen: 32 Befehle je Spieler und Zug (der Rest wartet), 256 wartende, 8 Verbindungen ohne Anmeldung, 4096 Byte je Nachricht, 256 KB Puffer je Verbindung.
 - Vom Gegenüber wird nichts auf die Platte geschrieben. Die Karte muss im eigenen Archiv unter `GAME/MULTI` oder `GAME/BATTLEZ` oder im eigenen Ordner `Custom` liegen und nach Größe und Prüfsumme gleich sein, sonst lehnt der Mitspieler ab. Der Name vom Host wird nur mit den Dateinamen im eigenen Ordner `Custom` verglichen und nie Teil eines Pfads.
 
 Nicht abgedeckt: Verschlüsselung, Anmeldung mit Kennwort, Schutz gegen Mitlesen. Wer die Adresse kennt und einen offenen Platz findet, kommt herein; der Host kann ihn rauswerfen. Ein zugelassener Mitspieler mit verändertem Programm kann alles sehen (jeder rechnet das ganze Spiel) und mit vielen Befehlen die Wegsuche belasten.
+
+## Chat (GRU-7631)
+
+Enter opens a line in the lobby and in the running match, Enter again sends it, Esc closes it without sending. Everybody reads `name: text` in the colour of the player. While the line is open, no key and no click on the box reaches the menu or the hotkeys of the level; the match goes on, and the mouse still works beside the box. There is no chat in single player.
+
+Chat runs beside the lockstep: it is no command, is not part of a turn and does not change the checksum, so it also works while the match waits for a player. What somebody writes is never put into the log or into the match report.
+
+What the original does, read in the program (`Gruntz.exe` 1.01, not watched running):
+
+| In the original | Source |
+|---|---|
+| Enter opens the box. While it is open it takes every key, Esc closes it and throws the text away, Enter sends and closes. Enter on an empty line does nothing | `0x004cbcf0`, `0x00421e40`, `0x00421d70` |
+| At most 80 characters, Backspace deletes the last one, the caret blinks every 200 ms | `0x00421d70`, `0x00421e70` |
+| The box is the picture `GAME/IMAGEZ/CHATBOX` at the bottom left of the playfield, the wide one with the side bar folded; black text of 12 pixels, of a long text the end is visible; clicks on it are swallowed | `0x00420f50`, `0x00420540`, `0x004218f0`, `0x00421150` |
+| The line goes to all players as `name: text`, the sender sees it at once | `0x004bb180` |
+| The others hear `GAME/SOUNDZ/CHAT` in the level, not in the lobby | `0x004b9740` |
+| Lines stand at the top left of the playfield, at most 8, wrapped, in the colour of the player (orange, green, blue, red) with a black shadow. The oldest goes after 5 s, after 3 s while four or more stand there | `0x00421bb0`, `0x00421cd0`, `0x004222b0`, the times at `0x0048478b` |
+
+Our own choice:
+
+- The lobby of the original is a Windows dialog with an edit field, a Send button and a list that stays (`0x004be430`, `0x004bb3d0`). Here the lobby uses the same box and the same lines as the level, they go away there too, and `Enter: chat` stands at the bottom right.
+- In the lobby Enter still presses a button that was chosen with the arrow keys.
+- Only printable ASCII, because our fonts and the protocol have nothing else. The original takes every character from 0x20.
+- Our font `TINY.FNT` instead of Arial, which not every system has.
+- The limit against floods, see [Misstrauen gegenüber dem Gegenüber](#misstrauen-gegenüber-dem-gegenüber).
+- The original also opens the box in single player, for cheat words, and shows stars while Ctrl is held (`0x004205d0`, `0x004220b0`). Not built.
+
+Code: `engine/flow/chat.*` (line, list, drawing), `engine/flow/session_chat.cpp` (keys, when it is there), `Match::chat` and `MatchHost::relay_chat` in `engine/net/match.cpp`, `Window::take_text`.
 
 ## Maps of the Custom folder (GRU-7629)
 
@@ -113,9 +143,9 @@ FNV-1a über Spielzeit, Zufallsgenerator, Aufgabenwarteschlange (Anzahl und lauf
 
 | Datei | Prüft | Spieldaten |
 |---|---|---|
-| `tests/test_net.cpp` | Protokoll samt abgeschnittener, überlanger und zufälliger Pakete; Lockstep mit einer Ersatzsimulation über Speicher (3000 Züge, drei Spieler) und TCP auf 127.0.0.1 (1000 Züge); Abweichung, Weggang, Rauswurf, volle Lobby, feindliche Gegenüber, Warten und Trennen | nein, läuft auf GitHub |
+| `tests/test_net.cpp` | Protokoll samt abgeschnittener, überlanger und zufälliger Pakete; Lockstep mit einer Ersatzsimulation über Speicher (3000 Züge, drei Spieler) und TCP auf 127.0.0.1 (1000 Züge); Abweichung, Weggang, Rauswurf, volle Lobby, feindliche Gegenüber, Warten und Trennen; chat with a false seat and a flood | nein, läuft auf GitHub |
 | `tests/test_multiplayer.cpp` | fremde Gruntz, fünf Spielstände mit verschiedenem lokalem Team über 900 Züge gleich, Partieende, Befehlssenke | ja |
-| `tests/test_net_session.cpp` | zwei Sessions in einem Prozess vom Menü bis zur Statistik, über Speicher und TCP, Out of sync, Verlassen, abweichende Karte, Textfelder, maps of the Custom folder (same, missing, changed; `net_custom_map_files` with broken files and hostile names needs no game data) | ja |
+| `tests/test_net_session.cpp` | zwei Sessions in einem Prozess vom Menü bis zur Statistik, über Speicher und TCP, Out of sync, Verlassen, abweichende Karte, Textfelder, maps of the Custom folder (same, missing, changed; `net_custom_map_files` with broken files and hostile names needs no game data), chat in lobby and level (`flow_net_chat`) | ja |
 
 Die Tests lauschen nur auf 127.0.0.1. Die Engine tut das im Hintergrundmodus ebenfalls, erzwungen an der Stelle, die den Port öffnet.
 
@@ -212,6 +242,6 @@ Code: `engine/flow/match_reporter.*` (what is sent), `Session::end_report` (when
 
 - Test mit zwei Rechnern, Test unter Windows XP.
 - Die eigene Adresse zeigt die Lobby nicht an.
-- Kein Spielname, keine Suche im LAN, kein Chat (Original: Enter).
+- Kein Spielname, keine Suche im LAN.
 - Die letzte Adresse merkt sich niemand: die Liste der offenen Spiele ersetzt das Tippen. Den Port merkt sich nur der Launcher.
-- Hello trägt keine Programmfassung, nur die Protokollversion (`kProtocolVersion`). Sie wird bei Regeländerungen von Hand hochgezählt (5 seit GRU-7629, die Liste steht in `engine/net/protocol.h`); vergisst das jemand, fällt es erst als "Out of sync" auf.
+- Hello trägt keine Programmfassung, nur die Protokollversion (`kProtocolVersion`). Sie wird bei Regeländerungen von Hand hochgezählt (6 seit GRU-7631, die Liste steht in `engine/net/protocol.h`); vergisst das jemand, fällt es erst als "Out of sync" auf.

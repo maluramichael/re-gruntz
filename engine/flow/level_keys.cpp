@@ -6,9 +6,9 @@
 
 namespace gruntz {
 
-// Tastenbelegung nach der Hilfe "Hot Keyz" (Karte 3442, 3512). Nicht umgesetzt: Enter (Chat, nur im Netzspiel).
-// Alt+F4 erledigt Windows. Für [ ] - + prüft das Original die Zeichen aus WM_CHAR (FUN_004cbb20: '[' ']' '-' '+' '='),
-// das tut hier Window::take_keys; BracketLeft bis Plus stehen für diese Zeichen.
+// Tastenbelegung nach der Hilfe "Hot Keyz" (Karte 3442, 3512). Enter (Chat, nur im Netzspiel) nimmt schon
+// session_chat.cpp. Alt+F4 erledigt Windows. Für [ ] - + prüft das Original die Zeichen aus WM_CHAR (FUN_004cbb20: '['
+// ']' '-' '+' '='), das tut hier Window::take_keys; BracketLeft bis Plus stehen für diese Zeichen.
 void LevelPlay::handle_keys(const LevelInput& in) {
     static const int kGrab[12] = {key::Num1, key::Num4,      key::Num7, key::NumLock, key::Num2, key::Num5,
                                   key::Num8, key::NumDivide, key::Num3, key::Num6,    key::Num9, key::NumMultiply};

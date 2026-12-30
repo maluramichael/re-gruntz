@@ -25,11 +25,20 @@ constexpr size_t kMaxQueuedCommands = 256;
 constexpr size_t kMaxStrangers = 8;  // Verbindungen ohne Anmeldung zugleich
 constexpr int kHandshakeMs = 5000, kConnectMs = 10000, kLoadMs = 60000, kStallMs = 20000, kSilentMs = 30000;
 constexpr int kPingMs = 500;  // how often the round trip is measured
+// The host passes on one chat line of a player per kChatLineMs, and kChatBurst at once. More is dropped.
+constexpr int kChatLineMs = 500, kChatBurst = 10;
 
 // Round trip to the player of a seat, as the game sees it: both sides answer when they next poll, once per frame.
 struct Latency {
     int seat = 0;
     int ms = 0;
+};
+
+// A chat line of any player, the own one too. The name is the one at that time: the seat may be empty later.
+struct ChatLine {
+    int seat = 0;
+    std::string name;
+    std::string text;
 };
 
 // Das laufende Spiel aus Sicht des Netzes.
@@ -94,13 +103,23 @@ public:
         out.swap(latencies_);
         return out;
     }
+    // Sends a line to everybody and puts it into the own list. Not part of the turns, so it works while the game waits.
+    void chat(const std::string& text);
+    bool can_chat() const { return phase_ == Phase::Lobby || phase_ == Phase::Starting || phase_ == Phase::Running; }
+    // Lines since the last call.
+    std::vector<ChatLine> take_chat() {
+        std::vector<ChatLine> out;
+        out.swap(chat_);
+        return out;
+    }
     // Messages to and from all others since the start.
     uint64_t messages_sent() const { return messages_sent_; }
     uint64_t messages_received() const { return messages_received_; }
 
 protected:
     virtual void do_poll(int ms) = 0;
-    virtual void ping(const Message& m) = 0;  // to everyone whose round trip is measured
+    virtual void tell(const Message& m) = 0;  // to everyone the own side is connected to
+    void note_chat(int seat, const std::string& text);
     // Every message goes through these two, for the counters.
     void post(Link& link, const Bytes& message);
     bool take(Link& link, Bytes& message);
@@ -127,6 +146,7 @@ private:
     uint32_t clock_ms_ = 0;  // sum of the polled time, the stamp of a Ping
     int since_ping_ms_ = 0;
     std::vector<Latency> latencies_;
+    std::vector<ChatLine> chat_;
     uint64_t messages_sent_ = 0;
     uint64_t messages_received_ = 0;
 };
@@ -158,7 +178,7 @@ public:
 
 protected:
     void do_poll(int ms) override;
-    void ping(const Message& m) override;
+    void tell(const Message& m) override;
     bool fetch_turn(Simulation& sim) override;
     void turn_done(uint32_t turn, uint32_t sum) override;
     void fail(Reason r) override;
@@ -175,11 +195,13 @@ private:
         uint32_t initial = 0;
         uint32_t acked = 0;  // so viele Züge hat er gerechnet
         std::deque<NetCommand> input;
+        int chat_ms = kChatBurst * kChatLineMs;          // saved up time, a line costs kChatLineMs
         std::deque<std::pair<uint32_t, uint32_t>> sums;  // gemeldet, noch nicht verglichen (Zug, Prüfsumme)
     };
     void handle(Client& c, const Message& m);
     void drop(Client& c, Reason r);
-    void broadcast(const Message& m);
+    void relay_chat(Client& from, const Message& m);
+    void broadcast(const Message& m, const Client* except = nullptr);
     void broadcast_lobby();
     void check_ready();
     void compare_sums();
@@ -212,7 +234,7 @@ public:
 
 protected:
     void do_poll(int ms) override;
-    void ping(const Message& m) override;
+    void tell(const Message& m) override;
     bool fetch_turn(Simulation& sim) override;
     void turn_done(uint32_t turn, uint32_t sum) override;
     void fail(Reason r) override;

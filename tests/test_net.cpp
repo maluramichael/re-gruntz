@@ -171,12 +171,14 @@ GRUNTZ_TEST(net_protocol) {
 
     // Jede Nachrichtenart: an jeder Stelle abgeschnitten oder mit Überhang ist sie kaputt.
     std::vector<Message> all = {m, l};
-    for (const MessageType type : {MessageType::Hello, MessageType::Welcome, MessageType::Lobby, MessageType::Ready,
-                                   MessageType::Input, MessageType::Ack, MessageType::Desync, MessageType::Left,
-                                   MessageType::Bye, MessageType::Ping, MessageType::Pong, MessageType::MapCheck}) {
+    for (const MessageType type :
+         {MessageType::Hello, MessageType::Welcome, MessageType::Lobby, MessageType::Ready, MessageType::Input,
+          MessageType::Ack, MessageType::Desync, MessageType::Left, MessageType::Bye, MessageType::Ping,
+          MessageType::Pong, MessageType::MapCheck, MessageType::Chat}) {
         Message x = type == MessageType::Lobby ? l : m;
         x.type = type;
         x.name = "Ann";
+        x.text = "hello there";
         x.seat = 1;
         all.push_back(x);
     }
@@ -211,6 +213,27 @@ GRUNTZ_TEST(net_protocol) {
     check(!decode(bad, back), "MaxGruntz 0 abgelehnt");
     check(!decode(Bytes(kMaxMessage + 1, 1), back) && !decode(Bytes{0}, back) && !decode(Bytes{99}, back),
           "zu lang und unbekannte Art abgelehnt");
+    Message chat;
+    chat.type = MessageType::Chat;
+    chat.seat = 2;
+    chat.text = std::string(kMaxChat, 'x');
+    check(decode(encode(chat), back) && back.seat == 2 && back.text == chat.text, "chat line there and back");
+    chat.text += 'y';
+    check(decode(encode(chat), back) && back.text.size() == kMaxChat, "a chat line that is too long is cut off");
+    bad = encode(chat);
+    bad[2] = uint8_t(kMaxChat + 1);
+    bad.push_back('y');
+    check(!decode(bad, back), "a packet with a longer chat line is refused");
+    for (const uint8_t code : {uint8_t(0), uint8_t(10), uint8_t(127), uint8_t(200)}) {
+        bad = encode(chat);
+        bad.back() = code;
+        check(!decode(bad, back), "chat with character " + std::to_string(int(code)) + " refused");
+    }
+    bad = encode(chat);
+    bad[1] = kSeats;
+    check(!decode(bad, back) && !decode(Bytes{uint8_t(MessageType::Chat), 1, 0}, back),
+          "chat with a wrong seat or without text refused");
+    check(clean_chat("  hi\n\x7f there \xe4 ") == "hi there" && clean_chat(" \t ").empty(), "chat text is cleaned");
     // Zufallsbytes: nie ein Absturz.
     uint32_t r = 12345;
     for (int i = 0; i < 20000; ++i) {
@@ -219,7 +242,7 @@ GRUNTZ_TEST(net_protocol) {
             r = r * 1664525u + 1013904223u;
             v = uint8_t(r >> 16);
         }
-        if (!junk.empty()) junk[0] = uint8_t(1 + r % 11);
+        if (!junk.empty()) junk[0] = uint8_t(1 + r % uint32_t(MessageType::Count));
         decode(junk, back);
         r = r * 1664525u + 1013904223u;
     }
@@ -392,6 +415,61 @@ GRUNTZ_TEST(net_lobby_and_hostile_peers) {
     p.a->send(Bytes{6, 0, 0, 0, 0, 255});
     victim.poll(10);
     check(victim.phase() == Phase::Closed && victim.reason() == Reason::Protocol, "Mitspieler trennt bei Unsinn");
+}
+
+// Chat runs beside the turns: everybody gets a line once, with the seat the host knows, whatever the packet says.
+GRUNTZ_TEST(net_chat) {
+    Table t;
+    auto acceptor = std::make_unique<MemoryAcceptor>();
+    MemoryAcceptor* door = acceptor.get();
+    auto owned = std::make_unique<MatchHost>(std::move(acceptor), "Ann");
+    t.host = owned.get();
+    t.add(std::move(owned));
+    t.add(std::make_unique<MatchClient>(door->connect(), "Bob"));
+    t.match[1]->chat("too early");
+    check(t.match[1]->take_chat().empty(), "no chat before the lobby");
+    check(t.until([&] { return t.match[1]->phase() == Phase::Lobby; }), "Bob is in the lobby");
+    Message hello;
+    hello.type = MessageType::Hello;
+    hello.name = "Eve";
+    const std::unique_ptr<Link> eve = door->connect();
+    eve->send(encode(hello));
+    t.step(20);
+
+    const auto heard = [&](size_t who) {
+        t.step(20);
+        t.step(20);
+        std::string all;
+        for (const ChatLine& l : t.match[who]->take_chat()) all += std::to_string(l.seat) + l.name + ":" + l.text + "|";
+        return all;
+    };
+    t.match[1]->chat("  hi\n ");
+    t.match[1]->chat("   ");
+    check(heard(0) == "1Bob:hi|" && heard(1) == "1Bob:hi|", "a line of Bob reaches the host, and himself once");
+    t.match[0]->chat("welcome");
+    check(heard(1) == "0Ann:welcome|" && heard(0) == "0Ann:welcome|", "a line of the host");
+    Message fake;
+    fake.type = MessageType::Chat;
+    fake.seat = 0;
+    fake.text = "I am the host";
+    eve->send(encode(fake));
+    check(heard(1) == "2Eve:I am the host|" && heard(0) == "2Eve:I am the host|",
+          "the seat in the packet does not count");
+    for (int i = 0; i < 50; ++i) eve->send(encode(fake));
+    t.step(20);
+    t.step(20);
+    const size_t passed = t.match[1]->take_chat().size();
+    check(passed > 0 && passed <= size_t(kChatBurst), "a flood is cut off (" + std::to_string(passed) + ")");
+    t.host->kick(2);
+
+    check(t.start(), "match runs");
+    t.match[0]->take_chat();
+    for (int i = 0; i < 30; ++i) {
+        t.match[size_t(i % 2)]->chat("line " + std::to_string(i));
+        for (int k = 0; k < 50; ++k) t.step(20);
+    }
+    check(t.match[0]->take_chat().size() == 30 && t.match[1]->take_chat().size() == 30, "30 lines during the match");
+    check(t.common() > 100, "the states stay equal (" + std::to_string(t.common()) + " turns)");
 }
 
 // A player says that the map is missing: no start until that is settled. An old answer does not count.

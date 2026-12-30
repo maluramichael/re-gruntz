@@ -20,10 +20,6 @@
 
 namespace gruntz {
 
-namespace {
-constexpr int kFrontendW = 640, kFrontendH = 480;  // Frontend zeichnet 640x480 mittig (frontend/frontend.h)
-}
-
 std::string find_level_path(const GameData& data, const std::string& level) {
     const bool numeric = !level.empty() && level.find_first_not_of("0123456789") == std::string::npos;
     if (!numeric) {
@@ -58,7 +54,8 @@ Session::Session(const GameData& data, int width, int height, SoundSink* sink)
       height_(height),
       sink_(sink),
       sprites_(data),
-      frontend_(data, sprites_) {
+      frontend_(data, sprites_),
+      chat_(original_data_) {
     // Eigene Level wie im Original unter <Spielordner>/Custom (neben GRUNTZ.REZ).
     const std::string game_dir = data_.folder();
     frontend_.set_custom_dir(path_join(game_dir, "Custom"));
@@ -520,6 +517,7 @@ void Session::update(int ms, const SessionInput& input) {
         return;
     }
 
+    eff = take_chat_input(eff);
     if (level_) {
         const bool net = level_->networked();
         if (frontend_.over_level()) {
@@ -689,6 +687,7 @@ void Session::draw_scene(Surface& target) {
     frontend_.draw(target);
     if (blur_borders_)
         target.fill_backdrop((width_ - kFrontendW) / 2, (height_ - kFrontendH) / 2, kFrontendW, kFrontendH);
+    if (const std::optional<ChatArea> area = chat_area()) chat_.draw(target, *area);  // in the lobby
 }
 
 bool Session::locate(const ScriptStep& step, int& x, int& y) {

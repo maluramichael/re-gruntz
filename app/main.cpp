@@ -59,6 +59,7 @@
 #include "flow/script.h"
 #include "flow/session.h"
 #include "flow/start_log.h"
+#include "flow/typed_text.h"
 #include "gfx/dissolve.h"
 #include "gfx/surface.h"
 #include "mods/mod_set.h"
@@ -255,6 +256,8 @@ int run_session(const Options& opt, const GameData& data, const ModSet& active_m
             in.scroll_down = window.key_down(VK_DOWN);
             // Neu gedrückte Tasten dieses Bilds für die Tastenbelegung im Level.
             in.keys = window.take_keys();
+            window.set_text_input(session.chat().is_open());
+            in.text = window.take_text();
         }
 
         // Speed-Modus: -speed Logikschritte je Bild. Skript und Aufnahmen hängen am Schritt, nicht am Bild, damit
@@ -270,6 +273,7 @@ int run_session(const Options& opt, const GameData& data, const ModSet& active_m
                 in.pointer = sf.pointer;
                 in.escape = sf.escape;
                 in.keys = sf.keys;
+                in.text = typed_text(sf.keys, false);
                 in.pointer.ctrl = in.ctrl = sf.ctrl;
                 for (const std::string& m : sf.messages) log_line("%s", m.c_str());
                 if (sf.camera && session.level()) session.level()->set_camera(sf.cam_x, sf.cam_y);
@@ -303,6 +307,7 @@ int run_session(const Options& opt, const GameData& data, const ModSet& active_m
             }
             // Tastendrücke gelten einmal, Scrollen nicht N-fach.
             in.keys.clear();
+            in.text.clear();
             in.scroll_left = in.scroll_right = in.scroll_up = in.scroll_down = in.edge_scroll = false;
 
             const bool shot_due = !opt.shot_path.empty() && !shot_done && run_ms / 1000.0 >= opt.shot_at;

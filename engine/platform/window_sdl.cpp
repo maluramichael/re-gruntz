@@ -221,6 +221,16 @@ std::vector<int> Window::take_keys() {
     return out;
 }
 
+void Window::set_text_input(bool on) {
+    sdl_->set_text_input(on);
+}
+
+std::string Window::take_text() {
+    std::string text = sdl_->take_text();  // UTF-8
+    text.erase(std::remove_if(text.begin(), text.end(), [](char c) { return c < 32 || c > 126; }), text.end());
+    return text;
+}
+
 std::vector<int> Window::take_speed_steps() {
     std::vector<int> out;
     std::lock_guard<std::mutex> guard(events_->lock);

@@ -155,6 +155,8 @@ void Session::close_match() {
     client_ = nullptr;
     map_watch_ = MapWatch();
     map_problem_.clear();
+    chat_.close();
+    chat_.clear_lines();
     host_port_ = listed_port_ = 0;
     match_.reset();
     perf_.no_network();
@@ -316,6 +318,9 @@ void Session::enter_net_level() {
         level_->set_team_name(
             t, lobby.seats[t].kind == net::SeatKind::Human ? lobby.seats[t].name : std::string(kComputerNames[t]));
     level_->set_scroll_speed(frontend_.options().scroll_speed());
+    chat_.close();
+    chat_.clear_lines();  // those of the lobby
+    level_->set_chat(&chat_);
     net_sim_ = std::make_unique<NetSim>(level_->game());
     level_->set_ticker([this](int ms) {
         if (match_ && net_sim_) match_->run(ms, *net_sim_);
@@ -381,6 +386,7 @@ void Session::check_own_map(int ms) {
 void Session::update_net(int ms) {
     match_->poll(ms);
     report_network();
+    take_chat_lines(ms);
     for (const int seat : match_->take_left()) {
         perf_.no_network();  // the next measurements name who is still there
         const std::string name = match_->lobby().seats[seat].name;

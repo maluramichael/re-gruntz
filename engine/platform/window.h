@@ -107,6 +107,10 @@ public:
     // das Zeichen. Die Tasten dieser Codes und + - des Ziffernblocks melden VK_NONAME ("irgendeine Taste"). Solange
     // AltGr (Strg+Alt) unten ist, kommen nur die Zeichen: AltGr+8 ist '[' und keine 8.
     std::vector<int> take_keys();
+    // Typed characters for the chat, by the keyboard layout of the player: printable ASCII, repeats too. Off by
+    // default, switching drops what was not read.
+    void set_text_input(bool on);
+    std::string take_text();
     // Tempotasten des Schaufensters seit dem letzten Aufruf: +1 je + (auch Ziffernblock), -1 je -, nur beim Drücken
     // (WM_KEYDOWN ohne Wiederholbit), damit ein Antippen während eines langen Bildes nicht verloren geht.
     std::vector<int> take_speed_steps();
@@ -137,6 +141,8 @@ private:
     void apply_clip();  // ClipCursor nach capture_target(false), nur wenn vorne
 
     HWND hwnd_ = nullptr;
+    std::string text_;  // for take_text
+    bool text_input_ = false;
 #else
     struct Events;  // Ereignisbeobachter (Mausrad, Zeichentasten, Tempotasten), window_sdl.cpp
     void sync();    // Zustand aus dem anvil-Fenster übernehmen

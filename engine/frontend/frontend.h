@@ -167,6 +167,8 @@ public:
     const std::string& net_address() const { return net_address_; }
     void set_net_lobby(const NetLobbyView& v);  // zeigt die Lobby bzw. frischt sie auf
     const NetLobbyView& net_lobby() const { return lobby_; }
+    // Was the highlighted button reached with the arrow keys? Then Enter belongs to it, not to the chat.
+    bool picked_by_key() const { return hover_ >= 0 && hover_by_key_; }
     void set_net_games(const NetGamesView& v);
     const NetGamesView& net_games() const { return net_games_; }
     // Zurück auf die Mehrspieler-Seite, mit Meldung darunter (z. B. warum die Verbindung weg ist).
@@ -337,6 +339,7 @@ private:
     int origin_x_ = 0, origin_y_ = 0;  // Lage der 640x480 im Surface beim letzten draw
     int credits_height_ = 0;
     int hover_ = -1;  // hervorgehobener Knopf, von Maus oder Pfeiltasten
+    bool hover_by_key_ = false;
     int pressed_ = -1;
     // Zuletzt gesehene Maus: nur eine bewegte Maus nimmt den Pfeiltasten die Hervorhebung weg.
     int last_mouse_x_ = -100000, last_mouse_y_ = -100000;

@@ -9,6 +9,7 @@
 #include <utility>
 
 #include "assets/rez_archive.h"
+#include "flow/chat.h"
 #include "flow/internal_menu.h"
 #include "flow/level_play.h"
 #include "flow/match_reporter.h"
@@ -44,12 +45,15 @@ struct SessionInput {
     bool edge_scroll = false;
     bool tool_key = false, toy_key = false;  // T und Y (LevelInput)
     std::vector<int> keys;  // Karte 3442: in diesem Bild neu gedrückte Tasten (flow/keys.h), siehe LevelInput
+    std::string text;       // typed characters of this frame (Window::take_text), for the chat
     bool ctrl = false;
 };
 
 // "-level 5" sucht LEVEL5.WWD in allen Gebieten (Patch zuerst, wie GameData::find), sonst gilt der Wert als
 // Archivpfad (".WWD" wird ergänzt). Wirft, wenn eine Levelnummer nicht zu finden ist.
 std::string find_level_path(const GameData& data, const std::string& level);
+
+constexpr int kFrontendW = 640, kFrontendH = 480;  // the frontend draws 640x480 in the middle (frontend/frontend.h)
 
 class Session {
 public:
@@ -157,6 +161,8 @@ public:
     void join_game(std::unique_ptr<net::Link> link);
     bool start_net_game();  // Host in der Lobby
     net::Match* match() { return match_.get(); }
+    // Is a chat line being typed (session_chat.cpp)? Then the window has to deliver characters.
+    const Chat& chat() const { return chat_; }
 
     // Bildpixel eines Skriptziels (button, grunt, tile, rtile), für ScriptPlayer.
     bool locate(const ScriptStep& step, int& x, int& y);
@@ -176,6 +182,10 @@ private:
     // Ctrl+F11 everywhere: the next level of the performance display. The game never sees that key press.
     SessionInput take_performance_key(SessionInput in);
     void report_network();
+    // Chat (session_chat.cpp). Where it is right now, nothing: no chat on this screen.
+    std::optional<ChatArea> chat_area() const;
+    SessionInput take_chat_input(SessionInput in);  // what is left for menu and level
+    void take_chat_lines(int ms);
     // Ein Schritt des Frontends samt Tönen und geänderten Optionen (Menü, oder Optionz und Hilfe über dem Level).
     FrontendResult step_frontend(int ms, const SessionInput& in);
     void open_over_level(bool help);
@@ -262,6 +272,8 @@ private:
     std::string map_problem_;  // why the map of the network game does not work here, for the player
     std::unique_ptr<NetSim> net_sim_;
     bool net_finished_ = false;
+    Chat chat_;
+    bool chat_keys_down_ = false;  // T or Y may still be down from typing
     int net_port_ = 28800;
     bool net_loopback_ = false;
     OnlineLobby online_;

@@ -808,6 +808,7 @@ FrontendResult Frontend::update(int ms, const FrontendInput& in) {
                 }
                 if (hover != hover_ && hover >= 0) sound(kSoundSelect);
                 hover_ = hover;
+                hover_by_key_ = false;
                 last_mouse_x_ = mx;
                 last_mouse_y_ = my;
             }
@@ -819,6 +820,7 @@ FrontendResult Frontend::update(int ms, const FrontendInput& in) {
                     const int i = ((from + step * k) % n + n) % n;
                     if (!buttons_[size_t(i)].enabled) continue;
                     hover_ = i;
+                    hover_by_key_ = true;
                     sound(kSoundSelect);
                     break;
                 }

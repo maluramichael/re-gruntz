@@ -87,6 +87,16 @@ void read_lobby(Reader& r, LobbyInfo& l) {
     l.map_hash = r.u32();
 }
 
+// Printable ASCII only, at most max characters, no spaces at the ends.
+std::string clean_text(const std::string& text, size_t max) {
+    std::string out;
+    for (const char c : text)
+        if (c >= 32 && c <= 126 && out.size() < max) out += c;
+    while (!out.empty() && out.back() == ' ') out.pop_back();
+    while (!out.empty() && out.front() == ' ') out.erase(out.begin());
+    return out;
+}
+
 }  // namespace
 
 Bytes encode(const Message& m) {
@@ -144,6 +154,10 @@ Bytes encode(const Message& m) {
         case MessageType::Ping:
         case MessageType::Pong:
             w.u32(m.stamp);
+            break;
+        case MessageType::Chat:
+            w.u8(m.seat);
+            w.str(m.text, kMaxChat);
             break;
         default:
             break;
@@ -212,6 +226,11 @@ bool decode(const Bytes& bytes, Message& m) {
         case MessageType::Pong:
             m.stamp = r.u32();
             break;
+        case MessageType::Chat:
+            m.seat = uint8_t(r.below(r.u8(), kSeats));
+            m.text = r.str(kMaxChat);
+            if (m.text.empty()) r.ok = false;
+            break;
         default:
             r.ok = false;
             break;
@@ -220,12 +239,12 @@ bool decode(const Bytes& bytes, Message& m) {
 }
 
 std::string clean_name(const std::string& name, const std::string& fallback) {
-    std::string out;
-    for (const char c : name)
-        if (c >= 32 && c <= 126 && out.size() < kMaxName) out += c;
-    while (!out.empty() && out.back() == ' ') out.pop_back();
-    while (!out.empty() && out.front() == ' ') out.erase(out.begin());
+    const std::string out = clean_text(name, kMaxName);
     return out.empty() ? fallback : out;
+}
+
+std::string clean_chat(const std::string& text) {
+    return clean_text(text, kMaxChat);
 }
 
 uint32_t hash_bytes(const uint8_t* data, size_t size) {

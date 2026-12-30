@@ -244,6 +244,27 @@ GRUNTZ_TEST(display_typed_bar_keys) {
     check(window.ctrl_down() && window.take_keys() == Keys{'8'}, "Strg+8 allein bleibt (Gruppe zuweisen)");
 }
 
+// Typed characters for the chat: only while wanted, by the character and not the key, repeats too.
+GRUNTZ_TEST(display_typed_text) {
+    Window window("display_typed_text", 160, 120, kHidden);
+    HWND h = window.handle();
+    const auto type = [&](const std::string& text) {
+        for (const char c : text) SendMessageA(h, WM_CHAR, WPARAM(uint8_t(c)), 0);
+    };
+    type("before");
+    check(window.take_text().empty(), "nothing while it is off");
+    window.set_text_input(true);
+    type("Hi [1]\r\b\x1b\xe4~");
+    SendMessageA(h, WM_CHAR, 'o', LPARAM(1) << 30);
+    window.set_text_input(true);
+    const std::string got = window.take_text();
+    check(got == "Hi [1]~o", "printable characters and repeats: " + got);
+    check(window.take_text().empty(), "taken once");
+    type("rest");
+    window.set_text_input(false);
+    check(window.take_text().empty(), "switched off: what was not read is gone");
+}
+
 // 10. Hintergrundmodus (Abschnitt 18): ein sichtbar angefordertes Fenster kommt nie nach vorne, wird nie Vollbild und
 //     fängt die Maus nie.
 GRUNTZ_TEST(display_background_never_foreground) {

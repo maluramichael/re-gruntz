@@ -515,6 +515,7 @@ void LevelPlay::draw(Surface& target) {
     view_->draw(target, screen_left() + shake_x, cam_y() + shake_y, int32_t(game_.time_ms()), poses_);
     if (game_.is_battle()) draw_curses(target);
     draw_notice(target);
+    if (chat_) chat_->draw(target, chat_area());
     draw_range_line(target);
     if (hook_) hook_->draw(*this, target);
     if (pointer_.dragging()) {

@@ -134,6 +134,17 @@ void LevelPlay::draw_notice(Surface& target) {
         help_font_->draw_centered(target, mid, 20 + help_font_->height(), status_, rgb(255, 255, 255), 2);
 }
 
+ChatArea LevelPlay::chat_area() const {
+    ChatArea a;
+    a.x = play_x();
+    a.w = play_w();
+    a.h = view_h_;
+    a.folded = !bar_shown();
+    // The original writes notices and chat into one list, here the notices have their own place in the middle.
+    if (help_font_ && (!notice_.empty() || !status_.empty())) a.lines_top = 20 + 2 * help_font_->height();
+    return a;
+}
+
 void LevelPlay::load_texts() {
     if (exe_read_) return;
     exe_read_ = true;

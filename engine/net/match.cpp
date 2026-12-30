@@ -35,7 +35,7 @@ void Match::poll(int ms) {
             since_ping_ms_ = 0;
             Message m = of(MessageType::Ping);
             m.stamp = clock_ms_;
-            ping(m);
+            tell(m);
         }
     } catch (const std::exception&) {
         fail(Reason::Protocol);
@@ -64,6 +64,19 @@ bool Match::handle_latency(Link& link, int seat, const Message& m) {
     // A stamp from the future is made up.
     if (m.stamp <= clock_ms_) latencies_.push_back({seat, int(clock_ms_ - m.stamp)});
     return true;
+}
+
+void Match::chat(const std::string& text) {
+    Message m = of(MessageType::Chat);
+    m.seat = uint8_t(seat_);
+    m.text = clean_chat(text);
+    if (m.text.empty() || !can_chat()) return;
+    note_chat(seat_, m.text);
+    tell(m);
+}
+
+void Match::note_chat(int seat, const std::string& text) {
+    chat_.push_back({seat, lobby_.seats[seat].name, text});
 }
 
 void Match::run(int ms, Simulation& sim) {
@@ -232,6 +245,7 @@ void MatchHost::do_poll(int ms) {
     for (auto& entry : clients_) {
         Client& c = *entry;
         c.age_ms += ms;
+        c.chat_ms = std::min(c.chat_ms + ms, kChatBurst * kChatLineMs);
         Bytes bytes;
         for (int i = 0; i < 256 && !c.gone && phase_ != Phase::Closed && take(*c.link, bytes); ++i) {
             Message m;
@@ -277,6 +291,7 @@ void MatchHost::handle(Client& c, const Message& m) {
         return;
     }
     if (handle_latency(*c.link, c.seat, m)) return;
+    if (m.type == MessageType::Chat) return relay_chat(c, m);
     switch (m.type) {
         case MessageType::MapCheck:
             // May cross the Start on the way, but never comes after the own Ready.
@@ -311,6 +326,17 @@ void MatchHost::handle(Client& c, const Message& m) {
     }
 }
 
+void MatchHost::relay_chat(Client& from, const Message& m) {
+    const std::string text = clean_chat(m.text);
+    if (text.empty() || from.chat_ms < kChatLineMs) return;
+    from.chat_ms -= kChatLineMs;
+    note_chat(from.seat, text);
+    Message out = of(MessageType::Chat);
+    out.seat = uint8_t(from.seat);  // who sends decides, not what the packet says
+    out.text = text;
+    broadcast(out, &from);
+}
+
 void MatchHost::drop(Client& c, Reason r) {
     if (c.gone) return;
     c.gone = true;
@@ -330,13 +356,13 @@ void MatchHost::drop(Client& c, Reason r) {
     }
 }
 
-void MatchHost::broadcast(const Message& m) {
+void MatchHost::broadcast(const Message& m, const Client* except) {
     const Bytes bytes = encode(m);
     for (auto& c : clients_)
-        if (!c->gone && c->seat >= 0) post(*c->link, bytes);
+        if (!c->gone && c->seat >= 0 && c.get() != except) post(*c->link, bytes);
 }
 
-void MatchHost::ping(const Message& m) {
+void MatchHost::tell(const Message& m) {
     broadcast(m);
 }
 
@@ -450,7 +476,7 @@ void MatchClient::send(const Message& m) {
     if (!gone_ && phase_ != Phase::Closed) post(*link_, encode(m));
 }
 
-void MatchClient::ping(const Message& m) {
+void MatchClient::tell(const Message& m) {
     if (phase_ != Phase::Connecting) send(m);
 }
 
@@ -499,8 +525,8 @@ void MatchClient::do_poll(int ms) {
     for (int i = 0; i < 256 && !gone_ && phase_ != Phase::Closed && take(*link_, bytes); ++i) {
         Message m;
         if (!decode(bytes, m)) return fail(Reason::Protocol);
-        // Pings come even when the host has no turns: they must not hold off the timeout.
-        if (m.type != MessageType::Ping && m.type != MessageType::Pong) silent_ms_ = 0;
+        // Pings and chat come even when the host has no turns: they must not hold off the timeout.
+        if (m.type != MessageType::Ping && m.type != MessageType::Pong && m.type != MessageType::Chat) silent_ms_ = 0;
         handle(m);
     }
     if (gone_ || phase_ == Phase::Closed) return;
@@ -537,6 +563,11 @@ void MatchClient::handle(const Message& m) {
             if (phase_ != Phase::Running || m.turn != next_turn_ + turns_.size() || turns_.size() > kMaxLag + 4)
                 return fail(Reason::Protocol);
             turns_.push_back(m.commands);
+            break;
+        case MessageType::Chat:
+            if (!can_chat() || m.seat == seat_ || lobby_.seats[m.seat].kind != SeatKind::Human)
+                return fail(Reason::Protocol);
+            note_chat(m.seat, clean_chat(m.text));
             break;
         case MessageType::Left:
             if (m.seat == 0 || m.seat == seat_) return fail(Reason::Protocol);

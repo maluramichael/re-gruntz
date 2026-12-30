@@ -3,6 +3,7 @@
 #include <windowsx.h>
 
 #include <stdexcept>
+#include <utility>
 
 #include <re/background.h>
 #include <re/perf.h>
@@ -144,6 +145,15 @@ std::vector<int> Window::take_keys() {
         out.push_back(ch == '[' ? VK_OEM_4 : ch == ']' ? VK_OEM_6 : ch == '-' ? VK_OEM_MINUS : VK_OEM_PLUS);
     typed_.clear();
     return out;
+}
+
+void Window::set_text_input(bool on) {
+    if (on != text_input_) text_.clear();
+    text_input_ = on;
+}
+
+std::string Window::take_text() {
+    return std::exchange(text_, std::string());
 }
 
 std::vector<int> Window::take_speed_steps() {
@@ -363,6 +373,7 @@ LRESULT Window::handle_message(UINT msg, WPARAM wp, LPARAM lp) {
             break;
         case WM_CHAR: {  // von TranslateMessage, nach der Tastaturbelegung des Spielers
             const char ch = static_cast<char>(wp);
+            if (text_input_ && ch >= 32 && ch <= 126) text_ += ch;
             const bool repeat = (lp & (1 << 30)) != 0;  // gehalten zählt nicht nochmal, wie bei den Tasten
             if (!repeat && (ch == '[' || ch == ']' || ch == '-' || ch == '+' || ch == '=')) typed_ += ch;
             return 0;

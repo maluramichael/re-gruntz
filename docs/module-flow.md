@@ -17,6 +17,7 @@ Ordner `engine/flow/`, Test `tests/test_integration.cpp`. Führt die vier Pakete
 | `flow/session.h/.cpp` | `Session`: Frontend und Level im Wechsel, Musik, Esc, Sieg und Niederlage; `find_level_path` |
 | `flow/session_net.cpp` | Netzspiel in der `Session`: HOST, JOIN, Lobby, Start, laufende Partie, Ende (Karte 3440) |
 | `flow/session_online.cpp`, `flow/online_lobby.*` | List of open games: own game on the lobby server, JOIN page (GRU-7082, `docs/module-netz.md`) |
+| `flow/chat.h/.cpp`, `flow/session_chat.cpp` | Chat of a network game: line, list and drawing; keys in lobby and level (GRU-7631, `docs/module-netz.md`) |
 | `flow/net_game.h/.cpp` | Befehle zwischen Spiel und Netz, Spiel als `net::Simulation`, Prüfung der Karte |
 | `app/main.cpp` | Fenster, Hauptschleife, Optionen an die Session, Skript, Bildaufnahmen |
 | `app/options.cpp`, `app/app.h` | Befehlszeile, Uhr |
@@ -104,7 +105,7 @@ Nach der Hilfe (Thema "Hot Keyz", `GRUNTZ.HLP`). Tasten kommen als Flanken in `L
 | Strg+M, Strg+S, Strg+V | Musik, Geräusche bzw. Stimmen aus und an |
 | T, Y, Esc | Werkzeug bzw. Spielzeug vormerken, Aktion abbrechen bzw. Rückfrage zum Verlassen |
 
-Eigene Tasten ohne Entsprechung: P Pause, R Level neu, F9 zurück zum Kontrollpunkt. F1 zeigt die Hilfeseite über dem Level, Alt+F4 schließt das Fenster (Windows). Nicht umgesetzt: Enter (Chat, nur im Netzspiel).
+Eigene Tasten ohne Entsprechung: P Pause, R Level neu, F9 zurück zum Kontrollpunkt. F1 zeigt die Hilfeseite über dem Level, Alt+F4 schließt das Fenster (Windows). Enter opens the chat line, only in a network game ([module-netz.md](module-netz.md#chat-gru-7631)); while it is open none of these keys reaches the level.
 
 Diese vier gehen wie im Original nach dem getippten Zeichen (`WM_CHAR`, `FUN_004cbb20`: `[`, `]`, `-`, `+` und `=`), egal auf welcher Taste es liegt; Haupttastatur und Ziffernblock gelten gleich. `Window::take_keys` macht daraus die Codes aus `flow/keys.h`, die auch Skripte (`key 219`) benutzen. Auf deutscher Tastatur liegen `[` und `]` auf AltGr+8 und AltGr+9: solange AltGr (Strg+Alt) unten ist, kommen nur Zeichen an, keine Ziffern und kein Strg, also wird keine Gruppe zugewiesen (Tests `display_typed_bar_keys`, `ui_hotkeys_altgr_brackets`).
 
