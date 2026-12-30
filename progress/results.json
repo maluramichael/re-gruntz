@@ -70,6 +70,7 @@
   "broken_sound_bank_sizes",
   "broken_sound_without_samples",
   "combat_ranged",
+  "core_text_file",
   "device_silent_audio_and_music",
   "display_alt_enter",
   "display_background_never_foreground",
