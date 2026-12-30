@@ -10,6 +10,8 @@
 namespace gruntz {
 namespace {
 
+constexpr bool kShown = true;
+
 re::WindowOptions window_options(bool visible, const re::Rect* tile) {
     re::WindowOptions options;
     options.tile = tile;
@@ -42,7 +44,7 @@ Window::Window(const std::string& title, int client_width, int client_height, bo
 }
 
 Window::Window(const std::string& title, int client_width, int client_height, const re::Rect& tile)
-    : re::Window(title, client_width, client_height, window_options(true, &tile)), visible_(true), tiled_(true) {
+    : re::Window(title, client_width, client_height, window_options(kShown, &tile)), visible_(kShown), tiled_(true) {
     prepare();
 }
 

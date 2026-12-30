@@ -1,7 +1,7 @@
 # Ein Testprogramm aus allen tests/test_*.cpp. Jede Datei registriert ihre Fälle mit GRUNTZ_TEST (check.h).
 file(GLOB GRUNTZ_TEST_SOURCES CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/*.cpp ${CMAKE_CURRENT_SOURCE_DIR}/*.h)
 if(WIN32)
-  list(FILTER GRUNTZ_TEST_SOURCES EXCLUDE REGEX "_linux\\.cpp$")
+  list(FILTER GRUNTZ_TEST_SOURCES EXCLUDE REGEX "(_linux|_sdl)\\.cpp$")
   # Parser der Engine und das Modell des Launchers für test_launcher.cpp.
   add_executable(gruntz_test ${GRUNTZ_TEST_SOURCES} ../app/options.cpp)
   target_include_directories(gruntz_test PRIVATE ../app)
