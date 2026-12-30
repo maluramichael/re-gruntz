@@ -31,7 +31,11 @@ bool read_text_file(const std::string& path, std::string& text) {
     if (!f) return false;
     text.clear();
     char block[4096];
-    for (size_t n; (n = std::fread(block, 1, sizeof block, f.get())) > 0;) text.append(block, n);
+    size_t n = 0;
+    do {
+        n = std::fread(block, 1, sizeof block, f.get());
+        text.append(block, n);
+    } while (n == sizeof block);  // a short read is the end
     return true;
 }
 
