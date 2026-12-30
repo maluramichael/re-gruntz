@@ -17,6 +17,14 @@ Stand 06.12.2026. Spiellogik in `engine/game/game_battle.cpp`, Menü in `engine/
 
 **Fort einnehmen.** Ein Grunt eines anderen Teams im 3x3-Feld des Forts erobert es (`FUN_0043f510`, `FUN_00475b30`): der Besitzer scheidet sofort aus, seine Gruntz sprengen sich, seine Erschaffungspunkte und Fahnen gehen an den Sieger (andere Farbe, Fahnen mit dem Bild seines Warlords), der erobernde Grunt verbraucht sich (Ausgangs-Animation). Meldung "X was conquered by Y!". Sieg, wenn kein anderes Team im Spiel übrig ist, Niederlage, wenn das eigene Fort fällt, jeweils nach 3000 ms. Keine Gruntz mehr und keiner im Ofen ist ebenfalls eine Niederlage (Annahme: Grund 3 in `FUN_0047c2a0`, "Lost all Gruntz"; Grund 4 ist das abgelaufene Zeitlimit). Was danach kommt: [module-flow.md](module-flow.md#after-a-defeat).
 
+**The alert of the fort.** `ALERT - Your Fort is under attack!`, only for the owner. Everything here is read from `Gruntz.exe` 1.01, `GAME/ATTRIBUTEZ.TXT` and the ANI files, not measured on the running original.
+
+- Trigger: the warlord on the fort. While he watches (`MOVING.ANI`, 6750 ms, the same length for all four) he looks around once per loop, at the last frame (6600 ms) (`0x00444b20`). He panics if a living grunt of any other team stands less than 8 tiles away in a straight line: `PanicRadius = 64` of `[Warlordz]` is compared with the square of the distance in whole tiles (`0x0047d0f0`), it is not a distance in pixels. Dying, arriving and leaving Gruntz do not count. A hit on the fort or a flag plays no part.
+- Repeat: only the start of a panic is reported (`0x00445190`), an enemy who stays is not reported again. In the panic (`PANIC.ANI`, 2400 ms) he looks once per loop too, and when nobody is near he plays `JOY.ANI` (KING 7450 ms, NAPOLEAN 5300, PATTON 10520, VIKING 7750) and watches again (`0x00444c30`, `0x00444d90`). Between two messages lie at least 30000 ms (`NotifyTimer`), a panic within that time is silent.
+- Sound: voice group 1088 of `ATTRIBUTEZ.TXT` (`WARLORDZMULTIPLAYER_PANIC`), one of `VOICES/GRUNTZ/WARLORDZGRUNTMP/PANICA` to `PANICE`, together with the message and as loud wherever the camera is (`0x0051b9d0`). The group also names `PanicV1` to `PanicV10`; they are not in the archive, and the original ends a group at the first missing file (`0x0051c420`).
+- Text: the same call and the same values as for "X was conquered by Y!" (`0x00421bb0`, called with 0 and 0x11), so it is shown here like that notice, for 5 s ([module-netz.md](module-netz.md) has the times of the list).
+- Here: `Game::Impl::watch_fort` with the event `FortAlert`. It draws no random numbers and changes no rule. The rules run in steps of 100 ms, so a look comes up to 100 ms late.
+
 **Statistik.** Fortz, Killz, Gruntz (erschaffte), Toolz, Toyz, Powerupz, Cursez je Team auf `STATEZ/BOOTY/SCREENZ/MULTI.PCX` (Hilfe "Completing a Battlez Game").
 
 **Flüche** (`[Powerupz]`, `FUN_004d8a30` MINICAM, `FUN_004d8ad0` BLACKSCREEN, `FUN_004d8b50` SCREENSHAKE, `FUN_004d8bf0` RANDOMCOLORZ): Jeder wirkt 30000 ms, fest im Code. Er wirkt auf die anderen menschlichen Teams, nicht auf den Aufheber ("only effect human players in a multiplayer Battlez game"). Die vier laufen unabhängig, erneutes Aufheben setzt nur die 30 s dieses Fluchs neu. Beim Start spielt `GAME/MIDIZ/CURSE.XMI`; die Levelmusik kommt zurück, wenn alle vier aus sind.
@@ -40,11 +48,12 @@ Einzelspieler BATTLEZ listet die Karten aus `GAME/BATTLEZ` (Übung zuerst, dann 
 
 ## Tests
 
-`rules_battlez_start`, `rules_battlez_goo_well`, `rules_battlez_conquer_fort`, `rules_battlez_win`, `rules_battlez_ai` (zwei Läufe gleich), `rules_battlez_curse_timer`, `rules_battlez_curse_pickup`, `rules_stopwatch`, `display_battlez_curses` (Minikamera, Schwarzbild, Wackeln), `display_battlez_conquer_recolor`, `display_battlez_conquer_notice`, `flow_battlez_booty`, `flow_battlez_save_keeps_setup`, `flow_battlez_old_save_takes_options`, `broken_save_battle_setup`, `feature_menu_battlez`.
+`rules_battlez_start`, `rules_battlez_goo_well`, `rules_battlez_conquer_fort`, `rules_battlez_win`, `rules_battlez_fort_alert`, `rules_battlez_ai` (zwei Läufe gleich), `rules_battlez_curse_timer`, `rules_battlez_curse_pickup`, `rules_stopwatch`, `display_battlez_curses` (Minikamera, Schwarzbild, Wackeln), `display_battlez_conquer_recolor`, `display_battlez_conquer_notice`, `display_battlez_fort_alert`, `flow_battlez_booty`, `flow_battlez_save_keeps_setup`, `flow_battlez_old_save_takes_options`, `broken_save_battle_setup`, `feature_menu_battlez`.
 
 ## Offen
 
 - Mehrspieler über das Netz ist mit eigenem Lockstep über TCP umgesetzt (Karte 3440, `docs/module-netz.md`). Das Original nutzt DirectPlay (Verbindungsarten Serial, Modem, TcpIp, Ipx).
 - Werte am Original auf dem XP-Testrechner messen: Dauer der Ausgangs-Animation, GuardPoint-Wirkung, Rollenverteilung der KI, Ziegelfarben in der Grunt-Maschine.
 - `Team+0x20` und `Team+0x2c` der Exe (Bedeutung widersprüchlich bzw. nicht gefunden): wann ein Team ohne Fortverlust ausscheidet.
-- The alert "ALERT - Your Fort is under attack!" (`[Warlordz]`) is missing.
+- The other states of the warlord are not rebuilt, he only plays `IDLE1.ANI`: watching, panic and joy with their pictures and the voice of the joy (group 1087), and after 60 to 300 s of watching a gesture or a battle cry (`0x00445880`, `0x00445a80`). While one of these two plays the original does not look around, so its alert can come a few seconds later than here. The same holds for the joy after he conquers a fort.
+- In a level with a time limit the king also panics in the last minute (`0x0049bbc0`, single player voice group 1078, no text). Not rebuilt, no shipped level has a limit.

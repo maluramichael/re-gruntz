@@ -82,6 +82,10 @@ const VoiceSet kVoices[] = {
     {"VOICES/GRUNTZ/TOOBGRUNT/ITEM", {"A", "B", "C", "D", "E", "F"}},
     // KingJoy: FortController.kingDance
     {"VOICES/GRUNTZ/WARLORDZGRUNTSP/JOY", {"A", "B1", "B2", "C", "D", "E", "F", "G"}},
+    // FortPanic: ATTRIBUTEZ.TXT [SG1088] WARLORDZMULTIPLAYER_PANIC. The group also names V1 to V10, which are not in
+    // the
+    // archive; the original ends a group at the first missing file (0x0051c420).
+    {"VOICES/GRUNTZ/WARLORDZGRUNTMP/PANIC", {"A", "B", "C", "D", "E"}},
 };
 static_assert(sizeof(kVoices) / sizeof(kVoices[0]) == size_t(Voice::Count), "Stimmtabelle passt nicht zu Voice");
 

@@ -457,6 +457,12 @@ void LevelPlay::handle_events() {
                 }
                 break;
             }
+            case GameEventKind::FortAlert:
+                // [Warlordz] NotifyString. The voice has the same volume wherever the camera is (0x0051b9d0).
+                notice_ = "ALERT - Your Fort is under attack!";
+                notice_until_ms_ = int64_t(e.time_ms) + 5000;
+                if (sink_) sink_->play(voice_path(Voice::FortPanic, random()), 1.0f, 0.0f, false);
+                break;
             case GameEventKind::Help:
                 // Ein Hilfetext hält das Spiel an, das geht im Netzspiel nicht.
                 help_pending_ =

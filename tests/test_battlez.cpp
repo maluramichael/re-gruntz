@@ -1,4 +1,5 @@
 // Battlez (Karte 3406): Menüseite mit den Schlachtfeldern aus GAME/BATTLEZ, Laden einer Karte.
+#include <algorithm>
 #include <cstdio>
 #include <cstdlib>
 #include <string>
@@ -13,6 +14,7 @@
 #include "frontend/frontend.h"
 #include "game/game.h"
 #include "gfx/surface.h"
+#include "session_run.h"
 
 using namespace gruntz;
 using gruntz::test::check;
@@ -109,6 +111,8 @@ GRUNTZ_TEST_DATA(feature_menu_battlez) {
 namespace {
 const char* const kRumble = "GAME/BATTLEZ/RUMBLE IN THE ROCKZ.WWD";
 
+constexpr bool kNotStarted = false;
+
 struct Battle {
     explicit Battle(const GameData& data, const char* path = kRumble, bool start = true) {
         const ByteView bytes = data.load(path);
@@ -129,6 +133,13 @@ struct Battle {
         return 0;
     }
 };
+// Two players and no computer: nobody walks by himself.
+Game::BattleSetup two_players() {
+    Game::BattleSetup setup;
+    setup.active[2] = setup.active[3] = false;
+    setup.difficulty[1] = -1;
+    return setup;
+}
 void run_ms(Game& g, uint32_t ms) {
     for (uint32_t t = 0; t < ms; t += 100) g.tick(100);
 }
@@ -262,6 +273,46 @@ GRUNTZ_TEST_DATA(rules_battlez_fingerprint) {
         check(b.game.checksum() == pin.checksum && alive == pin.grunts, name + ": pinned state");
 #endif
     }
+}
+
+// Rules | Battlez: the alert of the fort. An enemy less than 8 tiles away is reported once, only to the owner; one who
+// comes back within 30 s is not, one who comes back later is.
+GRUNTZ_TEST_DATA(rules_battlez_fort_alert) {
+    const GameData data(game_dir);
+    Battle b(data, kRumble, kNotStarted);
+    b.game.start_battle(two_players());
+    const TilePos f = b.fort(0);
+    const int32_t raider = b.any_grunt(1);
+    TilePos home;
+    for (const GruntInfo& g : b.game.grunts())
+        if (g.id == raider) home = g.tile;
+    auto alerts = [&](uint32_t ms) {
+        run_ms(b.game, ms);
+        int n = 0;
+        for (const GameEvent& e : b.game.take_events()) {
+            if (e.kind != GameEventKind::FortAlert) continue;
+            ++n;
+            check(e.only_team == 0 && e.x == tile_center(f.x) && e.y == tile_center(f.y), "only the owner is told");
+        }
+        return n;
+    };
+    // The square of the distance counts, 64 is outside: the guard points of the fort lie at 8 and 3 tiles (73) and at 3
+    // and 7 tiles (58).
+    const TilePos close_by{f.x + 3, f.y + 7};
+    check(alerts(7000) == 0, "no enemy, no alert");
+    check(b.game.place_grunt(raider, TilePos{f.x + 8, f.y + 3}, kArrive), "enemy at 8 and 3 tiles");
+    check(alerts(14000) == 0, "outside: no alert");
+    check(b.game.place_grunt(raider, close_by, kArrive), "enemy at 3 and 7 tiles");
+    check(alerts(6800) == 1, "one alert within a loop of the warlord");
+    check(alerts(40000) == 0, "the enemy stays: no second alert");
+    // Calm (2.4 s), joy (7.45 s) and the next look (6.6 s) take less than 17 s.
+    check(b.game.place_grunt(raider, home, kArrive) && alerts(17000) == 0, "the enemy is gone");
+    check(b.game.place_grunt(raider, close_by, kArrive) && alerts(6900) == 1, "he is back: alert");
+    check(b.game.place_grunt(raider, home, kArrive) && alerts(2500) == 0, "gone again");
+    check(b.game.place_grunt(raider, close_by, kArrive) && alerts(20000) == 0,
+          "back within 30 s: the warlord panics without a message");
+    GruntInfo info;
+    check(b.game.grunt(raider, info) && info.alive, "the enemy lived through all of it");
 }
 
 // Rules | Curses: ein Fluch wirkt 30 s auf das Team (give_curse), die Zeit läuft ab.
@@ -429,6 +480,17 @@ GRUNTZ_TEST_DATA(display_battlez_conquer_recolor) {
           "5 Pads und 5 Fahnen umgefärbt (" + std::to_string(pads) + " / " + std::to_string(flags) + ")");
 }
 
+// Pixels in the yellow of the notices at the top of a playfield of 640x480.
+static int yellow_at_top(const Surface& s) {
+    int n = 0;
+    for (int y = 4; y < 40; ++y)
+        for (int x = 40; x < 440; ++x) {
+            const uint32_t c = s.pixels()[size_t(y) * 640 + size_t(x)];
+            n += ((c >> 16) & 0xFF) > 230 && ((c >> 8) & 0xFF) > 190 && (c & 0xFF) < 60;
+        }
+    return n;
+}
+
 // Display | Battlez: Die Meldung "<Verlierer> was conquered by <Sieger>!" erscheint oben im Spielfeld und verschwindet
 // nach 5 s.
 GRUNTZ_TEST_DATA(display_battlez_conquer_notice) {
@@ -439,13 +501,7 @@ GRUNTZ_TEST_DATA(display_battlez_conquer_notice) {
     auto yellow_top = [&] {
         Surface s(640, 480);
         lp.draw(s);
-        int n = 0;
-        for (int y = 4; y < 40; ++y)
-            for (int x = 40; x < 440; ++x) {
-                const uint32_t c = s.pixels()[size_t(y) * 640 + size_t(x)];
-                n += ((c >> 16) & 0xFF) > 230 && ((c >> 8) & 0xFF) > 190 && (c & 0xFF) < 60;
-            }
-        return n;
+        return yellow_at_top(s);
     };
     const int before = yellow_top();
     TilePos f;
@@ -460,6 +516,58 @@ GRUNTZ_TEST_DATA(display_battlez_conquer_notice) {
                                           std::to_string(yellow_top()) + ")");
     for (int t = 0; t < 5200; t += 100) lp.update(100, idle);
     check(yellow_top() <= before + 20, "Meldung nach 5 s weg");
+}
+
+// A match of two players in which a grunt of the other one is put near the fort of `attacked`, for one loop of the
+// warlord or until the notice stands there.
+struct FortAttack {
+    test::RecordingSink sink;
+    const Game::BattleSetup setup = two_players();
+    LevelPlay lp;
+    Surface screen{640, 480};
+    int before = 0, most = 0;  // yellow pixels at the top without the notice, and the most since then
+
+    FortAttack(const GameData& data, int attacked) : lp(data, kRumble, 640, 480, &sink, kWithBar, &setup) {
+        lp.update(16, LevelInput());
+        before = most = yellow();
+        TilePos f;
+        for (const WwdObject& o : lp.level().main_plane().objects)
+            if (o.logic == "ExitTrigger" && o.smarts == attacked) f = tile_at(o.x, o.y);
+        // A guard point at the first fort, a switch at the second: both can be walked on.
+        const TilePos p = attacked == 0 ? TilePos{f.x + 3, f.y + 7} : TilePos{f.x - 3, f.y + 4};
+        for (const GruntInfo& g : lp.game().grunts())
+            if (g.team != attacked && lp.game().place_grunt(g.id, p, kArrive)) break;
+        for (int t = 0; t < 7000 && most <= before + 80; t += 100) {
+            lp.update(100, LevelInput());
+            most = (std::max)(most, yellow());
+        }
+        const std::vector<GruntInfo> all = lp.game().grunts();
+        check(std::any_of(all.begin(), all.end(), [&](const GruntInfo& g) { return g.alive && g.tile == p; }),
+              "the enemy stands near the fort of team " + std::to_string(attacked));
+    }
+    int yellow() {
+        lp.draw(screen);
+        return yellow_at_top(screen);
+    }
+    long voices() const {
+        return long(std::count_if(sink.plays.begin(), sink.plays.end(), [](const test::RecordingSink::Play& p) {
+            return p.path.find("WARLORDZGRUNTMP/PANIC") != std::string::npos;
+        }));
+    }
+};
+
+// Display | Battlez: "ALERT - Your Fort is under attack!" stands at the top of the playfield for 5 s, with a voice of
+// the warlord; an attack on the fort of another team shows nothing.
+GRUNTZ_TEST_DATA(display_battlez_fort_alert) {
+    const GameData data(game_dir);
+    FortAttack own(data, 0);
+    check(own.most > own.before + 80 && own.voices() == 1, "own fort: yellow text and one voice");
+    if (const char* dir = std::getenv("GRUNTZ_SHOT_DIR"))
+        own.screen.save_bmp(std::string(dir) + "/battlez-fort-alert.bmp");
+    for (int t = 0; t < 5200; t += 100) own.lp.update(100, LevelInput());
+    check(own.yellow() <= own.before + 20, "gone after 5 s");
+    const FortAttack other(data, 1);
+    check(other.most <= other.before + 20 && other.voices() == 0, "the fort of another team: no text, no voice");
 }
 
 // Interface | Battlez-Seite (Karte 3441): in Battlez ist der Mehrspieler-Reiter aktiv; die Warlord-Köpfe wählen das

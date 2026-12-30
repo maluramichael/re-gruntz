@@ -63,6 +63,7 @@ enum class Voice {
     WandItem,
     ToobSplash,  // Schwimmring ins Wasser (MoveController)
     KingJoy,     // König tanzt am Levelende (FortController)
+    FortPanic,   // Battlez: the own fort is under attack (Gruntz.exe 1.01, 0x00445190, voice group 1088)
     Count
 };
 

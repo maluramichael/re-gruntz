@@ -47,6 +47,7 @@ enum class GameEventKind : uint8_t {
     Lost,         // kein eigener Grunt mehr am Leben
     SecretLevel,  // eigener Grunt mit dem verlangten Werkzeug/Spielzeug auf dem SecretLevelTrigger: detail = Levelpfad
     Conquered,    // Battlez: Fort erobert, detail = "<Verlierer> <Sieger>" (Teamnummern), grunt_id = Eroberer
+    FortAlert,    // Battlez: an enemy is near the fort at (x, y), only for its owner (only_team)
 };
 
 // Befehl des Spielers mit Levelzeit (Karte 3262, Speichern). Die Logik läuft in festen Schritten mit eigenem

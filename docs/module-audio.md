@@ -50,7 +50,7 @@ music.play("STATEZ/MENU/MIDIZ/CHORD", false); music.stop(); music.set_volume(0.7
 |---|---|---|
 | `level_music(area, level)`, `level_music_for_path(wwd)` | `AREAn/MIDIZ/INTRO<i>.XMI`, `AMBIENT<i>.XMI`, i = (level + 1) % 2, Training als Level 37 bis 40 | Exe `FUN_004da230`, an allen 36 Leveln des laufenden Originals bestätigt ([original-vergleich.md](original-vergleich.md)); Dizgruntled `game/Game.ts` rechnet `id%2` |
 | `music::kMenuChord` usw. | übrige XMI | nach Datei- und Ordnernamen, vermutet |
-| `voice_path(Voice, pick)` | 25 Stimmgruppen, 318 Dateien: Auswahl (normal, ärgerlich ab 3, wütend ab 5 Klicks), Befehl gut/schlecht/Angriff, Erscheinen, Ausgang, Gegner entdeckt, Geheimnisse, Stacheln, Tode, Werkzeuge, Schwimmring, König | Dizgruntled `data/GruntVoices.ts`, `game/CommandController.ts`, Controller |
+| `voice_path(Voice, pick)` | 26 Stimmgruppen, 323 Dateien: Auswahl (normal, ärgerlich ab 3, wütend ab 5 Klicks), Befehl gut/schlecht/Angriff, Erscheinen, Ausgang, Gegner entdeckt, Geheimnisse, Stacheln, Tode, Werkzeuge, Schwimmring, König, Panik des Warlords | Dizgruntled `data/GruntVoices.ts`, `game/CommandController.ts`, Controller |
 | `pickup_voice_path`, `megaphone_voice_path`, `area_trigger_voice_path` | `VOICES/PICKUPZ/<X>PICKUP<A/B>`, `VOICES/MEGAPHONEZ/<X>PHONEZ<A/B>`, `VOICES/AREATRIGGER/<CONFUSED/SCARED/TIMING><A..>` | Dizgruntled `PickupController`, `VoiceController` |
 | `sound::k...` | 23 Geräusche (Flagge, Schalter, Teleporter, Schatz, Ausgang, Booty-Schleife, Menü) | Dizgruntled-Controller, `kSelect`, `kBadSelect`, `kMenuLoop` nach Namen vermutet |
 | `death_sound_path(kind, pick)` | `GRUNTZ/SOUNDZ/DEATHZ/DEATHZ<ART>1A`, HOLE und SINK mit Varianten | Dizgruntled `DeathController`, `TileController`; ELECTROCUTE nach ANI-Ereignis |
@@ -117,7 +117,7 @@ Windows plays through `midiOut`, macOS through Apple's DLS synthesizer. Linux ha
 - `audio_xmi_to_smf`: alle 37 XMI zu gültigem SMF (Format 0, eine Spur, 60 PPQN, Endmarke), je Note On genau ein Note Off, Länge = Takte/120, alle zwischen 1 und 300 s, Intros unter 15 s, Themen über 2 min. Schreibt die AREA1- und Menüstücke als `.MID` nach `.local/audio/` zum Anhören.
 - `audio_mixer`: zwei künstliche Töne gemischt = Summe der Einzeltöne (exakt), mono/stereo, Balance, Schleife nahtlos, Ende, 11025 Hz doppelt so lang, Begrenzung, Höchstzahl. Dann echte Töne (`SELECTGRUNT1A` aus VRZ, `FLAGRISE` und die Booty-Schleife aus REZ): Mischung = Summe, als `.local/audio/mix_test.wav` geschrieben und wieder gelesen.
 - `audio_sequencer`: AREA1 Intro spielt 8,66 s mit allen 106 Noten, danach das Thema in Schleife mit allen 918 Noten je Durchlauf, Lautstärke über Controller 7, Stopp ohne hängende Noten, FOR/NEXT mit 2 Durchläufen und endlos an einer handgebauten SMF.
-- `audio_sound_table`: jeder Pfad der Tabellen liegt im Archiv (318 Stimmen, alle Geräusche und Musik), alle Ambient-Objekte und alle ANI-Ereignisse aufgelöst.
+- `audio_sound_table`: jeder Pfad der Tabellen liegt im Archiv (323 Stimmen, alle Geräusche und Musik), alle Ambient-Objekte und alle ANI-Ereignisse aufgelöst.
 
 Gerätepfad auf dem Entwicklungsrechner (Windows 11) kurz geprüft: `gruntz.exe -music AREA1/MIDIZ/INTRO1 -sound GAME/SOUNDZ/FLAGRISE -quit 2` öffnet DirectSound und den MIDI-Mapper, schreibt 2,0 s ohne Aussetzer (Log `Ton: 2.0 s ausgegeben, 0 Aussetzer`), beendet sich mit 0. Angehört wurde nichts. `dumpbin /imports` zeigt nur `DSOUND.dll` (`DirectSoundCreate8`) und `WINMM.dll` (`midiOut*`, `timeBeginPeriod/timeEndPeriod`) zusätzlich, beides auf XP SP3 vorhanden.
 

@@ -210,7 +210,7 @@ enum class TaskKind : uint8_t {
 };
 
 struct Task {
-    TaskKind kind;
+    TaskKind kind{};
     int32_t owner = 0;  // Grunt-Nummer oder Index von Auslöser/Schalter
     uint32_t gen = 0;   // veraltet, wenn ungleich der aktuellen Generation des Besitzers
     TilePos pos;
@@ -339,6 +339,10 @@ struct FortObj {
     int owner = 0;       // Battlez: wem das Fort gerade gehört (nach der Eroberung der Sieger)
     bool active = true;  // Battlez: kann noch erobert werden
     int wwd_index = -1;
+    // Battlez, the alert of the warlord (Game::Impl::watch_fort)
+    bool panic = false;
+    uint32_t next_look = 0;   // level time of the next look around
+    uint32_t next_alert = 0;  // no message to the owner before this level time
 };
 
 struct LinkRef {

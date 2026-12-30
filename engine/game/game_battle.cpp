@@ -22,6 +22,13 @@ static constexpr int kGruntRatio = 25;               // [Battlez] GruntRatio
 static constexpr int kDefenderChance = 25;           // [Battlez] DefenderChance
 static constexpr uint32_t kAiGruntTimeMs = 15000;    // [Battlez] GruntCreationTime
 static constexpr uint32_t kAiResourceTimeMs = 1750;  // [Battlez] ResourceCreationTime
+// The warlord on the fort looks around at the last frame of his loops WARLORDZ/<NAME>/MOVING.ANI and PANIC.ANI (the
+// frame with the trigger); when the enemies are gone he plays JOY.ANI once before he watches again.
+static constexpr uint32_t kWatchLoopMs = 6750, kWatchLookMs = 6600;
+static constexpr uint32_t kPanicLoopMs = 2400, kPanicLookMs = 2300;
+static constexpr uint32_t kJoyMs[4] = {7450, 5300, 10520, 7750};  // KING, NAPOLEAN, PATTON, VIKING
+static constexpr int kPanicRadius = 64;  // [Warlordz] PanicRadius, compared with the square of the tile distance
+static constexpr uint32_t kNotifyTimer = 30000;      // [Warlordz] NotifyTimer
 static constexpr int kAiPercent[3] = {100, 50, 33};  // easy; normal (Schlüsselfehler der Exe: 50 statt 66); hard
 
 }  // namespace
@@ -104,6 +111,9 @@ void Game::Impl::start_battle(const Game::BattleSetup& s) {
     for (FortObj& f : forts) {
         f.owner = f.team;
         f.active = f.team >= 0 && f.team < 4 && bt[f.team].in_game;
+        f.panic = false;
+        f.next_look = now + kWatchLookMs;
+        f.next_alert = 0;
     }
     // Start: ein Grunt je eigenem Erschaffungspunkt, höchstens MaxGruntz (FUN_004d2b50, FUN_00425bb0).
     for (int t = 0; t < 4; ++t) {
@@ -228,7 +238,40 @@ void Game::Impl::battle_tick() {
         // Das Goo der Computerteams geht in ihre Grunts über den Takt oben, der Brunnen bleibt unbenutzt.
         b.well = 0;
     }
+    for (FortObj& f : forts)
+        if (f.active && !bt[f.owner].defeated && now >= f.next_look) watch_fort(f);
     schedule(kBattleTickMs, Task{TaskKind::BattleTick, 0, 0, {}, 0});
+}
+
+// Gruntz.exe 1.01, 0x0047d0f0: whole tiles, straight line, dying, arriving and leaving Gruntz do not count.
+bool Game::Impl::enemy_near_fort(const FortObj& f) const {
+    for (const Grunt& g : grunts) {
+        if (g.team == f.owner || !g.alive() || g.exiting || g.action == GruntAction::Entrance) continue;
+        int32_t x = 0, y = 0;
+        position(g, x, y);
+        const TilePos p = gruntz::tile_at(x, y);
+        const int dx = p.x - f.center.x, dy = p.y - f.center.y;
+        if (dx * dx + dy * dy < kPanicRadius) return true;
+    }
+    return false;
+}
+
+// The warlord watches (0x00444b20), panics (0x00445190) and calms down again (0x00444c30). Only the start of a panic
+// tells the owner, so an enemy who stays is reported once. Changes nothing but the fort's own alert state.
+void Game::Impl::watch_fort(FortObj& f) {
+    const bool enemy = enemy_near_fort(f);
+    if (f.panic && !enemy) {
+        f.panic = false;
+        f.next_look = now + kJoyMs[f.team] + kWatchLookMs;
+    } else if (f.panic || !enemy) {
+        f.next_look += f.panic ? kPanicLoopMs : kWatchLoopMs;
+    } else {
+        f.panic = true;
+        f.next_look = now + kPanicLookMs;
+        if (now < f.next_alert) return;
+        f.next_alert = now + kNotifyTimer;
+        push_event(GameEventKind::FortAlert, tile_center(f.center.x), tile_center(f.center.y)).only_team = f.owner;
+    }
 }
 
 // Eroberung (FUN_0043f510): ein Grunt eines anderen Teams im 3x3-Feld des Forts. Der Besitzer scheidet aus, seine

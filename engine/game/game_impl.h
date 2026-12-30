@@ -585,6 +585,8 @@ struct Game::Impl {
     void battle_give_machine_item(int team);
     void battle_ai_resource(int team);
     void battle_tick();
+    void watch_fort(FortObj& f);
+    bool enemy_near_fort(const FortObj& f) const;
     bool try_conquer(Grunt& g, TilePos p);
     void conquer(FortObj& f, Grunt& by);
     void battle_exit(int32_t grunt_id);
