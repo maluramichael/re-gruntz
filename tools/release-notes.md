@@ -5,41 +5,28 @@
 >
 > **Testers and helpers wanted.** Do you remember how Gruntz played? Pick a level, play it next to the original and tell us what is off: the timing of tools and hazards, damage, enemies, or the texts and voices in your language. You need your copy of the game, no code. [How to help with testing](https://github.com/maluramichael/re-gruntz/blob/master/docs/testing.md), or come and say hi on [Discord](https://malura.de/go/discord?ref=re-gruntz).
 
-Gruntz 0.10.0 brings a Linux download, a portable zip for Windows, mods with a level editor, and network games you can find without typing an address.
+Gruntz 0.11.0 is for Battlez and network evenings: chat in network games, the dialog of the original after a defeat and a booty screen with area statistics.
 
-![The launcher](https://raw.githubusercontent.com/maluramichael/re-gruntz/v0.10.0/docs/images/launcher.png)
+![A Battlez match](https://raw.githubusercontent.com/maluramichael/re-gruntz/v0.11.0/docs/images/battlez-rumble.jpg)
 
 **Downloads**
 - `re-gruntz-setup.exe`: the installer for Windows XP and later.
-- `re-gruntz-0.10.0-portable.zip`: Windows without an installer. Unpack it, start `re-gruntz-launcher.exe`, choose your Gruntz folder.
-- `re-gruntz-linux-x86_64.tar.gz`: new. Unpack it, start `re-gruntz-launcher`, choose your Gruntz folder. Needs glibc 2.28 or newer (Debian 10, Ubuntu 20.04, Fedora 29, SteamOS 3 or later).
-
-**Mods**
-- Folders in `mods` beside the program replace pictures, sounds and texts, change levels, or change the game with Lua scripts. Tick and sort them on the page Mods of the launcher. [How to make a mod](https://github.com/maluramichael/re-gruntz/blob/v0.10.0/docs/modding.md).
-- A [level editor](https://github.com/maluramichael/re-gruntz/blob/v0.10.0/docs/editor.md): start `gruntz -editor my-mod -level 5`, change tiles and values, save the difference as a mod.
-- Network games run without mods.
+- `re-gruntz-0.11.0-portable.zip`: Windows without an installer. Unpack it, start `re-gruntz-launcher.exe`, choose your Gruntz folder.
+- `re-gruntz-linux-x86_64.tar.gz`: Linux. Unpack it, start `re-gruntz-launcher`, choose your Gruntz folder. Needs glibc 2.28 or newer (Debian 10, Ubuntu 20.04, Fedora 29, SteamOS 3 or later).
 
 **Network games**
-- Everybody in a match needs 0.10.0, it does not play with 0.9.0.
-- Open games show up in a list, games in your home network without any address.
-- The host can pick a level from the `Custom` folder.
-- The game remembers your player name.
-- Ctrl+F11 shows the frame rate and the latency.
-- An anonymous match report can help us find problems. It is off unless you tick it on the Online page.
-- On a Mac the game says when macOS blocks the home network.
+- Press Enter to chat, in the lobby and in the level, as in the original.
+- Everybody in a match needs 0.11.0, it does not play with 0.10.0.
 
-**Launcher**
-- The pages were reorganised. The teleporter for testers is now "Cheats" on the page Game, then F10 in the game, tab Teleporter.
-- The launcher also runs on Linux.
+**Battlez**
+- When an enemy comes close to your fort, you now get "ALERT - Your Fort is under attack!" and the voice of your warlord.
 
-**Fixes and small things**
-- The F10 menu sits on the playfield and no longer covers the side bar.
-- Battlez: a full goo well of any team starts cooking when an oven gets free.
-- Battlez: a saved match comes back with the opponents it was saved with.
-- A missing game file is now named.
-- `gruntz.log` starts with your version and system, please send it with a bug report.
-- The menu background draws about four times faster.
-- The window has the Gruntz icon.
+**Winning and losing**
+- After a defeat you now stay in the level: a dialog names the reason and offers Replay Level or Quit (Statz in Battlez), as in the original.
+- The booty screen follows the original: the new warpstone piece flies in with glitter, and after all four levels of an area you see its statistics. It can take up to three clicks to leave.
+
+**Small things**
+- More than eight levels in the `Custom` folder can now be paged through with "More Levelz".
 
 You need your own copy of Gruntz. No game data is included. The setup is not signed, so Windows SmartScreen warns on the first start.
 

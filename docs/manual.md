@@ -26,7 +26,9 @@ Every setting has a control, developer switches stay on the command line. Files 
 
 - The keys follow the original: pages of the side bar on A, S, D, F, G, groups on the digit keys, forts on H and Tab, map points on Space, the numeric keypad grabs items from the Grunt Machine.
 - The arrow keys and the screen edge scroll.
-- Battlez against computer players is under Single Player.
+- Battlez against computer players is under Single Player. When an enemy comes close to your fort, a warning appears and your warlord calls out.
+- After a defeat a dialog names the reason and offers Replay Level or Quit (Statz in Battlez). After a win the booty screen takes up to three clicks: end the warpstone flight, area statistics (when the whole area is won), leave.
+- More than eight levels in the `Custom` folder are paged with "More Levelz".
 - F10 opens the menu with the settings and saved games. For testers: with "Cheats" ticked in the launcher (page Game), its tab Teleporter jumps into any level.
 - The window can be resized freely: the picture keeps its proportions and a larger or wider window shows more of the level (at least 640x480 pixels). Pixels are scaled by whole factors where that does not shrink the picture much. Around the 640x480 menus the free space shows a blurred, darkened copy of the menu, or plain black.
 - Alt+Enter switches between window and fullscreen, the choice is kept in `gruntz.ini` next to the program.
