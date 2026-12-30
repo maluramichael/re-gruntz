@@ -1,8 +1,12 @@
 # Contributing
 
-You do not have to write code. Playing a level and telling us what is off is the most useful thing right now: [docs/testing.md](docs/testing.md).
+<!-- game:start -->
+You do not have to write code. Playing a level and telling us what is off is the most useful thing right now: [docs/testing.md](docs/testing.md). Coding agents start at [AGENTS.md](AGENTS.md).
+<!-- game:end -->
 
+<!-- game:start -->
 **Play in your language.** We have only run the English game. A Polish version exists, and there may be others. Wrong or missing voices, cut off texts, broken accents, a version the setup does not know: tell us, or fix it in a pull request.
+<!-- game:end -->
 
 **Screenshots always help**, in every issue and every pull request. Best are two of the same spot: the original and ours. A short clip is even better for movement.
 
@@ -14,25 +18,29 @@ The code you bring is your own. How you find out what the original does is up to
 
 - **Small fix:** just open a pull request.
 - **Anything larger:** open an issue first and say what you plan. That saves you from building something that is already in progress.
-- **Looking for something?** See the [open issues](https://github.com/maluramichael/re-gruntz/issues) and the list of what works in [docs/progress.md](docs/progress.md).
+- **Looking for something?** See the [open issues](https://github.com/maluramichael/re-gruntz/issues) and the list of what works and what is missing in [docs/progress.md](docs/progress.md).
 
 ## What matters to us
 
 1. It behaves like the original. Improvements are welcome as an option, and the original behaviour stays available.
+<!-- game:start -->
 2. We can see how you know. "The boulder needs 4 seconds to the water, counted in the video at 17:40" can be checked, "feels better" cannot.
+<!-- game:end -->
 3. One topic per pull request. Three small ones are merged sooner than one large one.
 
 ## How to build and test
 
 [docs/building.md](docs/building.md) for Windows, [docs/macos.md](docs/macos.md) for the Mac. Tests that need the game files skip themselves when you have none, and GitHub runs the others for you. We run the tests with game data before merging.
 
-A bug fix or a new behaviour comes with a test when it can be tested. Code follows `.clang-format`, code comments and commit messages are in English. Coding agents start at [AGENTS.md](AGENTS.md).
+A bug fix or a new behaviour comes with a test when it can be tested. Code follows `.clang-format`, code comments and commit messages are in English.
 
 ## What we need in a pull request
 
 - what changes, and why
 - how the original does it, and where you know that from
+<!-- game:start -->
 - what you tested: level, language, system, version of the game
+<!-- game:end -->
 - screenshots before and after, or a clip, whenever something can be seen
 - confirmation that you wrote the code yourself and no game files are in it
 

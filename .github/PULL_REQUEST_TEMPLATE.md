@@ -8,7 +8,9 @@
 
 ## Tested
 
+<!-- game:start -->
 <!-- Level, language, system, version of the game (1.00, 1.01, another). What did you not test? -->
+<!-- game:end -->
 
 ## Screenshots
 

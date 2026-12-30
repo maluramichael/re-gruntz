@@ -4,16 +4,16 @@ re-gruntz is a new engine in C++ for Gruntz (Monolith Productions, 1999), for Wi
 
 ## Hard limits
 
-- Never add game files, original programs, memory dumps or decompiler output, also not renamed or translated line by line. Your user may decompile their own copy and you may read the result to understand the behaviour. Then write down in words what it does, and write new code from that, in the structure of this engine. Name program and address as the source, for example `Gruntz.exe 1.01, 0x00475b30`.
-- Never add Ghidra projects or archives (`*.gpr`, `*.rep`, `*.gar`).
+- Never add game files, original programs or decompiler output, also not renamed or translated line by line. Your user may decompile their own copy and you may read the result to understand the behaviour. Then write down in words what it does, and write new code from that, in the structure of this engine. Name program and address as the source, for example `Gruntz.exe 1.01, 0x00475b30`.
 - Never download the game or ask for a download. Without game data, work with the tests that need none.
-- Do not invent how the original behaves. Look in `docs/`, measure, or ask your user. Keep what is proven apart from what is assumed, and mark a guess as a guess, in the code comment and in the pull request.
+- Do not invent how the original behaves. Look in `docs/`, measure, or ask your user. Mark what is a guess as a guess, in the code comment and in the pull request.
 - Do not claim a test, a level or a screenshot you did not run. Say what is untested.
 - Do not open issues or pull requests without your user having read them.
-- Everything checked in is public: no credentials, tokens or serial numbers, no machine names, internal addresses or user paths. Private notes belong under `.local/` or `CLAUDE.local.md` (both ignored by git). Check `git status` before every commit.
 
 ## Git
 
+- Everything checked in is public: no credentials, tokens or serial numbers, no machine names, internal addresses or user paths. Private notes belong under `.local/` or `CLAUDE.local.md` (both ignored by git). Check `git status` before every commit.
+- Never add memory dumps, Ghidra projects or archives (`*.gpr`, `*.rep`, `*.gar`). Keep what is proven apart from what is assumed.
 - The base branch is `master`. Commit only your own files, by path (`git add <paths>`). No merge commits, no force push. The one exception is a contributor's pull request: its commits keep their SHAs, and if `master` moved on, `master` is merged into the pull request's branch.
 - Switch the hooks on in every clone, with the absolute path of the main work tree: `git config core.hooksPath "<main tree>/.githooks"`.
 
@@ -56,7 +56,7 @@ Write simple, direct code that reads from top to bottom, and leave every place y
 - A variable earns its line when it names something new, is used more than once or is expensive. No leftovers in the diff.
 - A comment says only what the code cannot: a trap, a reason, the source of a fact, an oddity of the original. Never what the next line does. Comments get old, so read the code itself, and change or delete the comment together with the code.
 - A clean-up changes no behaviour and gets its own commit. Anything larger or elsewhere: tell your user and suggest a pull request of its own.
-- Changed a lot? Run the tests of the modules you changed and of those that use them, and compare with the state before. A test that passed before and fails now is yours to fix, not to adapt or skip. Try `uv run --no-project python -I tools/sauber.py` too, it lists long files, duplicates and wrong layers. It is a hint: old findings elsewhere can stay.
+- Changed a lot? Run the tests of the modules you changed and of those that use them, and compare with the state before. A test that passed before and fails now is yours to fix, not to adapt or skip.
 - Everything others see is in English: code, names, comments, commits, branches, issues, pull requests, reviews, messages to other developers and their agents. What you talk about with your own user is up to you.
 
 ## Conventions the compiler does not tell you

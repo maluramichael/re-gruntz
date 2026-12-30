@@ -106,7 +106,7 @@ No installer wanted? Unpack the `portable.zip` of the release instead and pick y
 
 The setup is not signed, so Windows SmartScreen warns: "More info", then "Run anyway". Everything else is in the [manual](docs/manual.md).
 
-## What you need
+### What you need
 
 - **Windows**: 64 bit Windows 10 and Windows 11 work, and so does Windows XP.
 - **Linux** (x86_64): take the `.tar.gz` of the [latest release](https://github.com/maluramichael/re-gruntz/releases/latest), or [build it yourself](docs/linux.md).

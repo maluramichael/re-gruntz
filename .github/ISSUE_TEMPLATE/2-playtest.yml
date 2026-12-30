@@ -1,9 +1,12 @@
 name: Test report
+# game:start
 description: You played a level and want to tell us how it went, also when everything was fine
+# game:end
 body:
   - type: markdown
     attributes:
       value: Screenshots always help. Please do not attach game files.
+  # game:start
   - type: input
     id: level
     attributes:
@@ -11,6 +14,7 @@ body:
       placeholder: "13, at the second bridge"
     validations:
       required: true
+  # game:end
   - type: textarea
     id: right
     attributes:
@@ -22,7 +26,9 @@ body:
     id: differences
     attributes:
       label: What was off
+      # game:start
       description: One line each is enough. Feel, speed, health and damage, mechanics, enemies, level, language.
+      # game:end
     validations:
       required: false
   - type: dropdown
@@ -37,6 +43,7 @@ body:
     attributes:
       label: Screenshots or clip
       description: Drag them in here. Best are two of the same spot, the original and ours.
+  # game:start
   - type: dropdown
     id: language
     attributes:
@@ -44,13 +51,15 @@ body:
       options: [English, Polish, Other]
     validations:
       required: true
+  # game:end
   - type: input
     id: version
     attributes:
       label: Version of the engine
-      description: At the foot of the launcher.
+      description: Bottom left in the launcher.
     validations:
       required: true
+  # game:start
   - type: dropdown
     id: game
     attributes:
@@ -63,6 +72,7 @@ body:
     attributes:
       label: System, easy mode
       placeholder: Windows 11, easy mode off
+  # game:end
   - type: checkboxes
     id: credit
     attributes:
