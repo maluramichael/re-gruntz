@@ -1,4 +1,4 @@
-// The teleporter tab of the F10 menu (GRU-6371, handbook 37): only with cheats on, the level list comes from the game
+// The teleporter in the tab Cheats of the F10 menu (GRU-6371, handbook 37): only with cheats on, the level list comes from the game
 // data, a jump works from the main menu and from a level and leaves the player's progress alone.
 #ifdef _WIN32
 #include <windows.h>
@@ -30,7 +30,7 @@ using gruntz::test::check;
 namespace {
 
 constexpr int kF10 = key::kFKeyBase + 10;
-// Audio, Controls, Game, Saves, Graphics, then Teleporter.
+// Game (where the menu opens), Picture, Sound, Controls, Saves, then Cheats.
 const std::vector<int> to_teleporter = {key::Tab, key::Tab, key::Tab, key::Tab, key::Tab};
 
 std::string temp_dir(const char* name) {
@@ -79,7 +79,7 @@ GRUNTZ_TEST(teleport_tab_only_with_cheats) {
     GameOptions o;
     std::vector<int> go = to_teleporter;
     go.insert(go.end(), {key::Down, key::Down, key::Enter});
-    check(open_and(m, o, go).empty(), "cheats off: there is no teleporter tab");
+    check(open_and(m, o, go).empty(), "cheats off: there is no tab Cheats");
     o = GameOptions();
     o.cheats = true;
     check(open_and(m, o, go) == "AREA1/WORLDZ/LEVEL1.WWD", "cheats on: jumps to the first level");

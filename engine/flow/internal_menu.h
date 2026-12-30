@@ -1,10 +1,10 @@
 #pragma once
 // Internes Menü im laufenden Spiel (Karte 3797, Handbuch 37): ein Fenster über Level oder Menüseite mit den
-// Einstellungen der options.ini (Audio, Steuerung, Spiel) und den Spielständen (Save Game, Load Game). Taste: eine
+// Einstellungen der options.ini (Spiel, Bild, Ton, Steuerung) und den Spielständen (Save Game, Load Game). Taste: eine
 // F-Taste, einstellbar (menu_key, Vorgabe F10), im Launcher und hier im Menü. Das Gerüst (Reiter, Zeilen, Navigation)
-// ist re::menu aus anvil, hier stehen nur die Einträge, die Schrift und die Übergabe an GameOptions. Cheats,
-// Teleporter und Entwicklerschalter sind Karten für später und kämen als Reiter mit developer = true dazu: Das Spiel
-// hat heute keine, der Original-Modus (nur Einstellungen) gilt damit schon. Im Hintergrundmodus und im Autopiloten
+// ist re::menu aus anvil, die Reiter und ihre Reihenfolge aus re/menu_standard.h; hier stehen nur die Einträge, die
+// Schrift und die Übergabe an GameOptions. Der Reiter Cheats (Teleporter) ist developer = true und zeigt sich nur mit
+// GameOptions::cheats. Im Hintergrundmodus und im Autopiloten
 // öffnet das Menü nie (set_allowed). Gezeichnet wird mit TINY.FNT aus dem Spielordner; fehlt sie, bleibt das Menü
 // unsichtbar.
 #include <memory>
@@ -27,7 +27,7 @@ struct MenuPointer {
     re::menu::Rect area;
 };
 
-// Darstellung (gruntz.ini), Reiter Graphics: mode 0 Fenster, 1 randlos, 2 Vollbild. Das Fenster gehört der App, das
+// Darstellung (gruntz.ini), Reiter Picture: mode 0 Fenster, 1 randlos, 2 Vollbild. Das Fenster gehört der App, das
 // Menü zeigt und ändert nur den Wunsch (Session::set_display, take_display_change).
 struct DisplayChoice {
     int mode = 0;
@@ -55,7 +55,7 @@ public:
     struct Result {
         bool open = false;             // das Menü ist offen: das Spiel steht
         bool options_changed = false;  // options wurde geändert (anwenden und speichern)
-        bool display_changed = false;  // der Reiter Graphics hat display() geändert (App anwenden und speichern)
+        bool display_changed = false;  // der Reiter Picture hat display() geändert (App anwenden und speichern)
         Action action = Action::None;  // Save Game oder Load Game gewählt (das Menü ist dann zu)
         std::string level;             // Action::Teleport: archive path of the chosen level
     };
@@ -70,12 +70,14 @@ public:
     // Schrift aus dem Spielordner; false, wenn TINY.FNT fehlt.
     bool load_font(const std::string& game_dir);
     void set_allowed(bool on) { menu_.set_allowed(on); }
-    // The levels of the tab Teleporter, which shows with GameOptions::cheats. Call before the first update.
+    // The levels of the teleporter rows of the tab Cheats, which shows with GameOptions::cheats. Call before the first update.
     void set_levels(std::vector<TeleportLevel> levels);
     // Stand der Darstellung: gilt beim nächsten Öffnen und als Vergleich für display_changed.
     void set_display(const DisplayChoice& d) { display_ = d; }
     const DisplayChoice& display() const { return display_; }
     bool is_open() const { return menu_.is_open(); }
+    // Every row of the menu, the teleporter ones only after set_levels.
+    std::vector<re::menu::Entry> entries() const;
     // For options changed outside the menu: an open menu shows them and does not write its old values back.
     void reload(const GameOptions& o);
     void close() { menu_.close(); }
@@ -104,7 +106,6 @@ private:
     GameOptions store_into(GameOptions o) const;
     DisplayChoice display_from_menu() const;
     void take_changes(GameOptions& options, Result& r);
-    std::vector<re::menu::Entry> entries() const;
     void level_changed(const char* id, int value);
     void update_pointer(const MenuPointer& mouse, GameOptions& options, Result& r);
     void click(const re::menu::Hit& hit, const re::menu::Layout& l, bool left_button, int x);

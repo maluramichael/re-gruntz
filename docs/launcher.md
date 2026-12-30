@@ -42,7 +42,7 @@ All ini files are UTF-8. Launcher and game change only the lines of their own ke
 | Online | anonymous match report (off), an example of it, the page that explains it | `match_report` in `options.ini`, `-matchreport` |
 | Mods | play with mods | stored in `options.ini` (`load_mods`) |
 | Mods | the mods in `mods/` with tick, order, description and conflicts | stored in `mods/load_order.txt` |
-The pages and their order come from anvil (`re/launcher/standard.h`). The check Cheats shows the tab Teleporter in the in-game menu (F10), which takes you into every level. The engine reads `gruntz.ini` and `options.ini` itself, so these settings are not passed as switches. There is no page for developers: values that an older launcher stored for one are ignored.
+The pages and their order come from anvil (`re/launcher/standard.h`). The check Cheats shows the tab Cheats in the in-game menu (F10), which takes you into every level. The engine reads `gruntz.ini` and `options.ini` itself, so these settings are not passed as switches. There is no page for developers: values that an older launcher stored for one are ignored.
 
 ## Switches of the game
 

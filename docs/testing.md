@@ -7,7 +7,7 @@ The automated tests know that every level can be won: an autopilot solves all of
 ## How it works
 
 1. Install the [latest release](https://github.com/maluramichael/re-gruntz/releases/latest) and point it to your game ([manual](manual.md)).
-2. Pick a level from the table. To start in it, tick "Cheats" on the page Game of the launcher, press Play, press F10 in the game and choose the tab Teleporter. It takes you into any level, also from within a level. Winning a level reached that way changes nothing in your progress.
+2. Pick a level from the table. To start in it, tick "Cheats" on the page Game of the launcher, press Play, press F10 in the game and choose the tab Cheats. It takes you into any level, also from within a level. Winning a level reached that way changes nothing in your progress.
 3. Play it next to the original: the real game if you can run it, otherwise the video.
 4. [Open an issue](https://github.com/maluramichael/re-gruntz/issues/new/choose) and tell us what differs. "Everything felt right" is a useful report too.
 

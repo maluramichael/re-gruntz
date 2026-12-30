@@ -15,6 +15,7 @@
 #include "flow/keys.h"
 #include "frontend/font.h"
 #include "gfx/surface.h"
+#include "re/menu_standard.h"
 
 namespace gruntz {
 
@@ -27,26 +28,35 @@ constexpr const char* kBorders[] = {"blur", "black"};
 
 std::vector<re::menu::Entry> settings_entries() {
     using re::menu::Kind;
+    using re::menu::kTabControls;
+    using re::menu::kTabGame;
+    using re::menu::kTabPicture;
+    using re::menu::kTabSaves;
+    using re::menu::kTabSound;
+    // Tab by tab in the order of re::menu::kStandardTabs.
     std::vector<re::menu::Entry> all = {
-        {"sound", "Audio", Kind::Number, nullptr, nullptr, 10, 0, GameOptions::kSteps, 1},
-        {"voice", "Audio", Kind::Number, nullptr, nullptr, 10, 0, GameOptions::kSteps, 1},
-        {"music", "Audio", Kind::Number, nullptr, nullptr, 10, 0, GameOptions::kSteps, 1},
-        {"scroll", "Controls", Kind::Number, nullptr, nullptr, 3, 1, GameOptions::kScrollLevels, 1},
-        {"menu_key", "Controls", Kind::Number, nullptr, nullptr, 10, 1, 12, 1},
-        {"skip_intro", "Game", Kind::Toggle, nullptr, nullptr, 1},
-        {"easy_mode", "Game", Kind::Toggle, nullptr, nullptr, 0},
-        {"opponent1", "Game", Kind::Choice, nullptr, nullptr, 2, 0, 3, 1, kOpponents},
-        {"opponent2", "Game", Kind::Choice, nullptr, nullptr, 2, 0, 3, 1, kOpponents},
-        {"opponent3", "Game", Kind::Choice, nullptr, nullptr, 2, 0, 3, 1, kOpponents},
-        {"max_gruntz", "Game", Kind::Number, nullptr, nullptr, 8, 1, 15, 1},
-        {"save", "Saves", Kind::Action},
-        {"load", "Saves", Kind::Action},
-        {"mode", "Graphics", Kind::Choice, nullptr, nullptr, 0, 0, 2, 1, kModes},
-        {"scaling", "Graphics", Kind::Choice, nullptr, nullptr, 1, 0, 1, 1, kScaling},
-        {"borders", "Graphics", Kind::Choice, nullptr, nullptr, 0, 0, 1, 1, kBorders},
+        {"skip_intro", kTabGame, Kind::Toggle, nullptr, nullptr, 1},
+        {"easy_mode", kTabGame, Kind::Toggle, nullptr, nullptr, 0},
+        {"opponent1", kTabGame, Kind::Choice, nullptr, nullptr, 2, 0, 3, 1, kOpponents},
+        {"opponent2", kTabGame, Kind::Choice, nullptr, nullptr, 2, 0, 3, 1, kOpponents},
+        {"opponent3", kTabGame, Kind::Choice, nullptr, nullptr, 2, 0, 3, 1, kOpponents},
+        {"max_gruntz", kTabGame, Kind::Number, nullptr, nullptr, 8, 1, 15, 1},
+        {"window", kTabPicture, Kind::Choice, nullptr, nullptr, 0, 0, 2, 1, kModes},
+        {"scaling", kTabPicture, Kind::Choice, nullptr, nullptr, 1, 0, 1, 1, kScaling},
+        {"borders", kTabPicture, Kind::Choice, nullptr, nullptr, 0, 0, 1, 1, kBorders},
     };
-    const std::vector<re::menu::Entry> performance = re::perf::menu_entries("Graphics", nullptr);
+    const std::vector<re::menu::Entry> performance = re::perf::menu_entries(kTabPicture, nullptr);
     all.insert(all.end(), performance.begin(), performance.end());
+    const re::menu::Entry rest[] = {
+        {"sound", kTabSound, Kind::Number, nullptr, nullptr, 10, 0, GameOptions::kSteps, 1},
+        {"voice", kTabSound, Kind::Number, nullptr, nullptr, 10, 0, GameOptions::kSteps, 1},
+        {"music", kTabSound, Kind::Number, nullptr, nullptr, 10, 0, GameOptions::kSteps, 1},
+        {"scroll", kTabControls, Kind::Number, nullptr, nullptr, 3, 1, GameOptions::kScrollLevels, 1},
+        {"menu_key", kTabControls, Kind::Number, nullptr, nullptr, 10, 1, 12, 1},
+        {"save", kTabSaves, Kind::Action},
+        {"load", kTabSaves, Kind::Action},
+    };
+    all.insert(all.end(), std::begin(rest), std::end(rest));
     return all;
 }
 
@@ -55,15 +65,10 @@ struct Label {
     const char* text;
 };
 constexpr Label kLabels[] = {
-    {"Audio", "Audio"},
-    {"Controls", "Controls"},
-    {"Game", "Game"},
-    {"Saves", "Saves"},
-    {"Graphics", "Graphics"},
     {"tp_area", "Area"},
     {"tp_level", "Level"},
     {"tp_go", "Teleport"},
-    {"mode", "Display mode"},
+    {"window", "Display mode"},
     {"scaling", "Scaling"},
     {"borders", "Borders"},
     {"window", "Window"},
@@ -201,11 +206,11 @@ std::vector<re::menu::Entry> InternalMenu::entries() const {
     std::vector<re::menu::Entry> all = settings_entries();
     if (levels_.empty()) return all;
     const re::menu::Entry rows[] = {
-        {"tp_area", "Teleporter", Kind::Choice, nullptr, nullptr, 0, 0, int(area_names_.size()) - 1, 1,
+        {"tp_area", re::menu::kTabCheats, Kind::Choice, nullptr, nullptr, 0, 0, int(area_names_.size()) - 1, 1,
          area_names_.data(), true},
-        {"tp_level", "Teleporter", Kind::Choice, nullptr, nullptr, 0, 0, int(level_names_.size()) - 1, 1,
+        {"tp_level", re::menu::kTabCheats, Kind::Choice, nullptr, nullptr, 0, 0, int(level_names_.size()) - 1, 1,
          level_names_.data(), true},
-        {"tp_go", "Teleporter", Kind::Action, nullptr, nullptr, 0, 0, 1, 1, nullptr, true},
+        {"tp_go", re::menu::kTabCheats, Kind::Action, nullptr, nullptr, 0, 0, 1, 1, nullptr, true},
     };
     all.insert(all.end(), std::begin(rows), std::end(rows));
     return all;
@@ -283,14 +288,14 @@ void InternalMenu::load_from(const GameOptions& o) {
     menu_.set("max_gruntz", o.battle_max_gruntz);
     menu_.set(re::perf::kLevelKey, int(o.performance_display));
     menu_.set(re::perf::kCornerKey, int(o.performance_corner));
-    menu_.set("mode", display_.mode);
+    menu_.set("window", display_.mode);
     menu_.set("scaling", display_.integer_scale ? 1 : 0);
     menu_.set("borders", display_.blur_borders ? 0 : 1);
 }
 
 DisplayChoice InternalMenu::display_from_menu() const {
     DisplayChoice d;
-    d.mode = menu_.value("mode");
+    d.mode = menu_.value("window");
     d.integer_scale = menu_.value("scaling") != 0;
     d.blur_borders = menu_.value("borders") == 0;
     return d;

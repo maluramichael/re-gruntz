@@ -17,6 +17,7 @@
 #include "flow/session.h"
 #include "gfx/surface.h"
 #include "os_compat.h"
+#include "re/menu_standard.h"
 
 using namespace gruntz;
 using namespace gruntz::test;
@@ -53,7 +54,7 @@ GRUNTZ_TEST(menu_keys_values_and_actions) {
     check(press(m, o, {kF10}).open, "F10 öffnet");
     check(!press(m, o, {kF10}).open, "F10 schließt");
     press(m, o, {kF10});
-    InternalMenu::Result r = press(m, o, {key::kArrowLeft});
+    InternalMenu::Result r = press(m, o, {key::Tab, key::Tab, key::kArrowLeft});
     check(r.options_changed && o.sound == 9, "Pfeil links senkt die Geräuschlautstärke auf 9");
     r = press(m, o, {key::Down, key::kArrowLeft});
     check(r.options_changed && o.voice == 9 && o.sound == 9, "Pfeil runter, links: Stimmen 9");
@@ -63,7 +64,7 @@ GRUNTZ_TEST(menu_keys_values_and_actions) {
     check(!r.options_changed && o.voice == 10, "über dem Höchstwert bleibt es, nichts zu speichern");
     check(!press(m, o, {key::Esc}).open, "Esc schließt");
 
-    // Menütaste ändern: Reiter Controls (Tab), zweite Zeile (menu_key), links senkt auf 9: dann öffnet F9, nicht F10.
+    // Menütaste ändern: Reiter Controls (Tab nach Sound), zweite Zeile (menu_key), links senkt auf 9: dann öffnet F9, nicht F10.
     press(m, o, {kF10});
     press(m, o, {key::Tab, key::Down, key::kArrowLeft});
     check(o.menu_key == 9, "Menütaste auf F9 gestellt");
@@ -72,10 +73,10 @@ GRUNTZ_TEST(menu_keys_values_and_actions) {
     check(press(m, o, {key::kFKeyBase + 9}).open, "F9 öffnet");
     press(m, o, {key::Esc});
 
-    // Spielstände: Reiter Saves ist der vierte, erste Zeile Save Game. Das Menü merkt sich den Reiter (hier Controls).
+    // Spielstände: Reiter Saves folgt auf Controls, erste Zeile Save Game. Das Menü merkt sich den Reiter (hier Controls).
     o.menu_key = 10;
     press(m, o, {kF10});
-    r = press(m, o, {key::Tab, key::Tab, key::Enter});
+    r = press(m, o, {key::Tab, key::Enter});
     check(r.action == InternalMenu::Action::Save && !r.open, "Save Game wird gemeldet, das Menü schließt");
     press(m, o, {kF10});
     r = press(m, o, {key::Down, key::Space});
@@ -84,6 +85,17 @@ GRUNTZ_TEST(menu_keys_values_and_actions) {
     // Hintergrundmodus und Autopilot: set_allowed(false).
     m.set_allowed(false);
     check(!press(m, o, {kF10}).open && !m.is_open(), "nicht erlaubt: öffnet nie");
+}
+
+// The rows follow the tabs of the family, with and without the teleporter.
+GRUNTZ_TEST(menu_standard_tabs) {
+    InternalMenu m;
+    for (const bool teleporter : {false, true}) {
+        if (teleporter) m.set_levels({{"AREA1/WORLDZ/LEVEL1.WWD", "Area 1", "Level 1", ""}});
+        const std::vector<re::menu::Entry> rows = m.entries();
+        for (const std::string& problem : re::menu::standard_problems(rows.data(), rows.size()))
+            check(false, problem.c_str());
+    }
 }
 
 // Menütaste und die übrigen Einträge überleben die Datei options.ini; ungültige Werte werden geholt.
@@ -104,14 +116,14 @@ GRUNTZ_TEST(menu_key_option_roundtrip) {
     std::remove(file.c_str());
 }
 
-// Ohne Spieldaten: der Reiter Graphics ändert Darstellung (Fenster, Skalierung, Ränder) und meldet sie, ohne die
+// Ohne Spieldaten: der Reiter Picture ändert Darstellung (Fenster, Skalierung, Ränder) und meldet sie, ohne die
 // Spieloptionen anzufassen; der Stand der App gilt beim nächsten Öffnen.
-GRUNTZ_TEST(menu_graphics_tab) {
+GRUNTZ_TEST(menu_picture_tab) {
     InternalMenu m;
     GameOptions o;
     check(m.display() == DisplayChoice{}, "Vorgabe: Fenster, ganze Pixel, unscharfe Ränder");
     press(m, o, {kF10});
-    InternalMenu::Result r = press(m, o, {key::Tab, key::Tab, key::Tab, key::Tab});
+    InternalMenu::Result r = press(m, o, {key::Tab});
     check(!r.display_changed, "Reiterwechsel ändert nichts");
     r = press(m, o, {key::kArrowRight});
     check(r.display_changed && !r.options_changed && m.display().mode == 1, "rechts: Display mode randlos");
@@ -148,8 +160,11 @@ GRUNTZ_TEST_DATA(menu_mouse) {
         return r;
     };
     check(press(m, o, {kF10}).open, "F10 öffnet");
-    const re::menu::Layout l = m.layout({0, 0, kW, kH});
-    check(l.rows.size() == 3 && l.tabs.size() == 5, "Audio-Reiter: drei Zeilen, fünf Reiter");
+    re::menu::Layout l = m.layout({0, 0, kW, kH});
+    check(l.tabs.size() == 5, "without cheats: five tabs");
+    press(m, o, {key::Tab, key::Tab});
+    l = m.layout({0, 0, kW, kH});
+    check(l.rows.size() == 3, "Sound tab: three rows");
     auto center = [](const re::menu::Rect& r) { return std::pair<int, int>(r.x + r.w / 2, r.y + r.h / 2); };
     auto left_of = [](const re::menu::Rect& r) { return std::pair<int, int>(r.x + r.w / 4, r.y + r.h / 2); };
     auto at = [&](std::pair<int, int> p, bool left, bool right) { return mouse(p.first, p.second, left, right); };
@@ -159,7 +174,7 @@ GRUNTZ_TEST_DATA(menu_mouse) {
     check(r.options_changed && o.sound == 10, "Linksklick rechts hebt wieder auf 10");
     r = at(center(l.rows[1]), false, true);
     check(r.options_changed && o.voice == 9 && o.sound == 10, "Rechtsklick senkt die gewählte Zeile (Voices)");
-    r = at(center(l.tabs[1]), true, false);
+    r = at(center(l.tabs[3]), true, false);
     check(!r.options_changed && r.open, "Klick auf den Reiter Controls ändert nichts");
     const re::menu::Layout controls = m.layout({0, 0, kW, kH});
     check(controls.rows.size() == 2, "Controls hat zwei Zeilen");
@@ -184,7 +199,7 @@ GRUNTZ_TEST_DATA(menu_beside_side_bar) {
     InternalMenu reference;
     check(reference.load_font(game_dir), "font loaded");
     GameOptions unused;
-    press(reference, unused, {kF10});
+    press(reference, unused, {kF10, key::Tab, key::Tab});  // Sound
     s.update(20, SessionInput{});
     for (const SideBar::Pos pos : {SideBar::Pos::Right, SideBar::Pos::Left}) {
         s.level()->set_bar_pos(pos);
@@ -198,6 +213,11 @@ GRUNTZ_TEST_DATA(menu_beside_side_bar) {
         SessionInput key;
         key.keys = {kF10};
         s.update(20, key);
+        if (pos == SideBar::Pos::Right) {  // the menu remembers the tab
+            SessionInput tabs;
+            tabs.keys = {key::Tab, key::Tab};
+            s.update(20, tabs);
+        }
         s.draw(open);
         int on_bar = 0;
         for (int y = 0; y < 480; ++y)
@@ -259,11 +279,11 @@ GRUNTZ_TEST_DATA(menu_in_session) {
     check(differing_pixels(before, with_menu) > 5000, "das Menü ist über dem Spiel gezeichnet");
     if (const char* shots = std::getenv("GRUNTZ_TEST_SHOTS")) with_menu.save_bmp(path_join(shots, "internal-menu.bmp"));
 
-    tap({key::kArrowLeft});
+    tap({key::Tab, key::Tab, key::kArrowLeft});
     GameOptions saved;
     read_game_options(options, saved);
     check(saved.sound == 9, "Geräuschlautstärke 9 steht in options.ini");
-    tap({key::Tab, key::Tab, key::Tab, key::Enter});
+    tap({key::Tab, key::Tab, key::Enter});
     check(!s.menu_open() && file_exists(save), "Save Game schreibt den Spielstand und schließt das Menü");
 
     // Esc schließt das Menü und öffnet nicht gleich die Rückfrage zum Verlassen, auch wenn Esc gehalten wird.
