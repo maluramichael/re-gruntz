@@ -31,8 +31,9 @@ inline bool click(Session& s, const std::string& id) {
 struct Two {
     explicit Two(const std::string& dir, SoundSink* guest_sink = nullptr)
         : data(dir), host(data, 640, 480, nullptr), guest(data, 640, 480, guest_sink) {
-        host.set_net("Ann", 0, true);
-        guest.set_net("Bob", 0, true);
+        const bool loopback = true;
+        host.set_net("Ann", 0, loopback);
+        guest.set_net("Bob", 0, loopback);
     }
     GameData data;
     Session host, guest;

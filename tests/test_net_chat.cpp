@@ -105,7 +105,7 @@ GRUNTZ_TEST_DATA(flow_net_chat_level) {
     if (!start_match(t)) return;
     check(t.guest.chat().lines().empty(), "the level begins without the lines of the lobby");
 
-    SideBar& bar = *t.guest.level()->side_bar();
+    const SideBar& bar = *t.guest.level()->side_bar();
     const SideBar::Tab before = bar.tab();
     const std::vector<int32_t> selected = t.guest.level()->game().selection();
     type_line(t.guest, "fast grab -+[] d1");
@@ -132,7 +132,7 @@ GRUNTZ_TEST_DATA(flow_net_chat_escape) {
     SoundList sounds;
     Two t(game_dir, &sounds);
     if (!start_match(t)) return;
-    SideBar& bar = *t.guest.level()->side_bar();
+    const SideBar& bar = *t.guest.level()->side_bar();
     // Esc closes the line and nothing else, also while it is still held down.
     tap(t.guest, key::Enter);
     SessionInput esc;
