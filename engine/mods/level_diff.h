@@ -20,6 +20,7 @@
 namespace gruntz {
 
 constexpr int32_t kFirstNewObject = 1000000;  // the original levels use 1 to 36097
+constexpr size_t kMaxNewObjects = 10000;      // of one mod, the largest original level has 1281 objects
 
 struct ObjectKey {
     int32_t id = 0;
@@ -49,6 +50,9 @@ struct LevelDiff {
     }
     bool operator!=(const LevelDiff& o) const { return !(*this == o); }
 };
+
+// The id for one more new object.
+int32_t next_new_id(const LevelDiff& diff);
 
 // Over the tiles and objects of the main plane, that is what a diff can change.
 uint32_t level_checksum(const WwdLevel& level);

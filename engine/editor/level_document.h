@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "assets/world.h"
+#include "game/game.h"
 #include "mods/level_diff.h"
 
 namespace gruntz {
@@ -31,9 +32,21 @@ public:
     std::optional<int32_t> tile(int x, int y) const;      // nothing outside of the level
 
     // Each one is a step for undo. false, and no step, when nothing changes or the value is not possible.
-    bool set_tile(int x, int y, int32_t number);
+    bool set_tile(int x, int y, int32_t number) { return set_tiles({{x, y, number}}); }
+    // Tiles that cannot be set are left out.
+    bool set_tiles(const std::vector<TileChange>& tiles);
     bool set_field(const ObjectKey& key, const std::string& name, const std::string& value);
+    // Every value of `wanted` except the id. All of them or none.
+    bool set_object(const ObjectKey& key, const WwdObject& wanted);
     bool remove_object(const ObjectKey& key);
+    // A new object with the values of `wanted`, its id is chosen here. Nothing when the mod is full.
+    std::optional<ObjectKey> add_object(const WwdObject& wanted);
+
+    // Makes one step out of all since steps_done() was `first`.
+    size_t steps_done() const { return done_; }
+    void join_steps(size_t first);
+    // Another number after every change, undo and redo: what was built from the level is old then.
+    size_t revision() const { return revision_; }
 
     // Changed value of an object, for marking it in the inspector.
     bool field_changed(const ObjectKey& key, const std::string& field) const;
@@ -58,12 +71,14 @@ private:
         std::optional<ObjectDiff> before, after;
     };
     struct Step {
-        std::optional<TileStep> tile;
-        std::optional<ObjectStep> object;
+        std::vector<TileStep> tiles;
+        std::vector<ObjectStep> objects;
     };
 
     std::optional<ObjectDiff> change_of(const ObjectKey& key) const;
     const WwdObject* original_object(const ObjectKey& key) const;
+    // The entry of the diff that turns the original into `wanted`, nothing: no difference.
+    std::optional<ObjectDiff> difference(const ObjectKey& key, const WwdObject& wanted) const;
     void perform(Step step);
     void apply(const Step& step, bool forward);
 
@@ -72,6 +87,7 @@ private:
     PatchedLevel patched_;
     bool other_original_ = false;
     std::vector<Step> steps_;
+    size_t revision_ = 0;
     size_t done_ = 0;                  // steps_[0 .. done_) are in the diff
     std::optional<size_t> saved_ = 0;  // done_ when it was saved, nothing: that state cannot be reached any more
 };

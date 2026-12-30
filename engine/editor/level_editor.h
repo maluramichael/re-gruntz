@@ -1,6 +1,6 @@
 #pragma once
-// The level editor (gruntz -editor, docs/editor.md): shows a level without the game running in it, selects objects and
-// tiles, changes their values in the inspector and saves the differences as a mod. Knows no window, like Session.
+// The level editor (gruntz -editor, docs/editor.md): shows a level without the game running in it, changes tiles and
+// objects with the mouse and saves the differences as a mod. Knows no window, like Session.
 #include <cstdint>
 #include <memory>
 #include <optional>
@@ -8,8 +8,10 @@
 #include <utility>
 #include <vector>
 
+#include "editor/editor_palettes.h"
 #include "editor/inspector.h"
 #include "editor/level_document.h"
+#include "editor/map_mouse.h"
 #include "flow/pointer.h"
 #include "frontend/font.h"
 #include "scene/level_view.h"
@@ -37,10 +39,21 @@ struct PictureSize {
     int width = 0, height = 0;
 };
 
+// What the mouse does on the map, and what the panel shows for it.
+enum class EditorTab { Edit, Tiles, Things, Gruntz };
+constexpr int kEditorTabs = 4;
+
 class LevelEditor {
 public:
+    static constexpr int kTabHeight = 20;  // the row of tabs above the panel
+
     // Continues with what the mod already changes in this level. Throws when the level or its diff cannot be read.
     LevelEditor(const GameData& data, const std::string& level_path, ModTarget target, PictureSize size);
+    LevelEditor(const LevelEditor&) = delete;
+    LevelEditor& operator=(const LevelEditor&) = delete;
+    LevelEditor(LevelEditor&&) = delete;
+    LevelEditor& operator=(LevelEditor&&) = delete;
+    ~LevelEditor() = default;
 
     void update(int ms, const EditorInput& in);
     void draw(Surface& target);
@@ -55,22 +68,34 @@ public:
     const Selection& selection() const { return selection_; }
     const Inspector& inspector() const { return inspector_; }
     const std::string& status() const { return status_; }
+    EditorTab tab() const { return tab_; }
+    // The pictures of the open tab, nullptr on the tab Edit.
+    const PicturePalette* palette() const { return open_palette(); }
 
 private:
     int map_width() const { return width_ - Inspector::kWidth; }
+    int panel_height() const { return height_ - kTabHeight; }
+    void open(EditorTab tab);
     void press_keys(const EditorInput& in);
+    void press_key(int key, const EditorInput& in);
     void press_shortcut(int key);
     void press_escape();
     void point(const PointerInput& in);
-    void select_at(int world_x, int world_y);
-    void select_tile(int world_x, int world_y);
-    std::vector<ObjectKey> objects_at(int world_x, int world_y) const;
+    void press_panel(int x, int y);
+    void press_map(const PointerInput& in, bool left);
+    void pick(int world_x, int world_y);  // the right button
+    Brush brush() const;
+    void paste();
     void take_entry();
     void save();
-    void refresh();  // after every change of the document
-    void draw_markers(Surface& target) const;
+    void tell(const std::string& status);  // "" leaves the last one
+    void refresh();                        // when the document has changed
+    void draw_tabs(Surface& target) const;
     void draw_status(Surface& target) const;
+    std::string hovered() const;
+    PicturePalette* open_palette() const;
 
+    const GameData& data_;
     std::string level_path_;
     ModTarget target_;
     LevelDocument document_;
@@ -79,8 +104,14 @@ private:
     std::unique_ptr<LevelView> view_;
     std::vector<GruntPose> grunts_;
     std::vector<bool> without_picture_;  // per object
+    size_t shown_revision_ = 0;          // of the document in the three above
     Inspector inspector_;
     Selection selection_;
+    MapMouse mouse_;
+    EditorTab tab_ = EditorTab::Edit;
+    std::unique_ptr<TilePalette> tiles_;  // each one is made when its tab is opened first
+    std::unique_ptr<ObjectPalette> things_, gruntz_;
+    std::optional<WwdObject> copied_;
     std::string status_;
     int width_ = 0, height_ = 0;
     double cam_x_ = 0, cam_y_ = 0;

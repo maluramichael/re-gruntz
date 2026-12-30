@@ -12,7 +12,6 @@ namespace gruntz {
 namespace {
 
 constexpr char kHeader[] = "re-gruntz level diff 1";
-constexpr size_t kMaxNewObjects = 10000;  // the largest original level has 1281 objects
 constexpr int64_t kMaxCoordinate = 4096;  // like the tiles per axis in WwdLevel::decode
 
 class Fnv1a {
@@ -126,11 +125,11 @@ void set_fields(WwdObject& object, const ObjectDiff& change) {
         if (const ObjectField* field = find_object_field(f.first)) set_field_value(object, *field, f.second);
 }
 
-int32_t next_new_id(const std::map<ObjectKey, ObjectDiff>& objects) {
-    return objects.empty() ? kFirstNewObject : (std::max)(kFirstNewObject, objects.rbegin()->first.id + 1);
-}
-
 }  // namespace
+
+int32_t next_new_id(const LevelDiff& diff) {
+    return diff.objects.empty() ? kFirstNewObject : (std::max)(kFirstNewObject, diff.objects.rbegin()->first.id + 1);
+}
 
 std::string key_text(const ObjectKey& key) {
     return std::to_string(key.id) + (key.nth > 1 ? "#" + std::to_string(key.nth) : std::string());
@@ -187,7 +186,7 @@ LevelDiff merge_diffs(const LevelDiff& bottom, const LevelDiff& top) {
     }
     for (const auto& o : bottom.objects)
         if (o.second.kind == ObjectDiff::Kind::Added && !both.objects.insert(o).second)
-            both.objects[ObjectKey{next_new_id(both.objects)}] = o.second;
+            both.objects[ObjectKey{next_new_id(both)}] = o.second;
     return both;
 }
 

@@ -10,6 +10,7 @@
 #include "check.h"
 #include "core/file.h"
 #include "editor/level_editor.h"
+#include "editor_hand.h"
 #include "flow/keys.h"
 #include "gfx/surface.h"
 #include "made_up_files.h"
@@ -23,7 +24,7 @@ using namespace gruntz::test;
 namespace {
 
 constexpr char kLevel[] = "AREA1/WORLDZ/LEVEL1.WWD";
-constexpr int kWidth = 800, kHeight = 480;
+constexpr int kWidth = kEditorWidth, kHeight = kEditorHeight;
 constexpr ObjectKey kGrunt{1, 1};
 
 LevelDocument small_document() {
@@ -41,53 +42,6 @@ std::string mods_dir() {
     return dir;
 }
 
-// Mouse and keys of a user.
-struct Hand {
-    LevelEditor& editor;
-
-    void frame(const EditorInput& in) const { editor.update(20, in); }
-    void click(int x, int y) const { press(x, y, &PointerInput::left); }
-    void right_click(int x, int y) const { press(x, y, &PointerInput::right); }
-    void press(int x, int y, bool PointerInput::* button) const {
-        EditorInput in;
-        in.pointer.x = x;
-        in.pointer.y = y;
-        in.pointer.*button = true;
-        frame(in);
-        in.pointer.*button = false;
-        frame(in);
-    }
-    void keys(const std::vector<int>& codes) const {
-        EditorInput in;
-        in.keys = codes;
-        frame(in);
-    }
-    void ctrl(int code) const {
-        EditorInput in;
-        in.keys = {code};
-        in.ctrl = true;
-        frame(in);
-    }
-    void escape() const {
-        EditorInput in;
-        in.escape = true;
-        frame(in);
-        frame(EditorInput());
-    }
-    void click_row(const std::string& name) const {
-        const auto& rows = editor.inspector().rows();
-        const auto at = std::find_if(rows.begin(), rows.end(), [&](const Inspector::Row& r) { return r.name == name; });
-        check(at != rows.end(), "the inspector shows " + name);
-        click(kWidth - 20, Inspector::kListTop + int(at - rows.begin()) * Inspector::kRowHeight + 4);
-    }
-};
-
-// Moves the camera so that the object is in the picture, and says where.
-std::pair<int, int> show(LevelEditor& editor, const WwdObject& o) {
-    editor.set_camera(o.x - 200, o.y - 200);
-    return {o.x - editor.cam_x(), o.y - editor.cam_y()};
-}
-
 }  // namespace
 
 GRUNTZ_TEST(editor_document_undo_and_redo) {
@@ -102,6 +56,26 @@ GRUNTZ_TEST(editor_document_undo_and_redo) {
     check(d.set_field(kGrunt, "x", "80") && d.diff().empty(), "the original value is no difference");
     check(!d.redo(), "a new change ends the way forward");
     check(d.remove_object(kGrunt) && !d.object(kGrunt) && d.undo() && d.object(kGrunt), "removed and back");
+}
+
+GRUNTZ_TEST(editor_document_joins_steps) {
+    LevelDocument d = small_document();
+    d.set_tile(0, 0, 9);
+    const size_t first = d.steps_done();
+    WwdObject coin;
+    coin.logic = "InGameIcon";
+    coin.x = 48;
+    const auto key = d.add_object(coin);
+    check(key && key->id == kFirstNewObject && d.object(*key)->x == 48, "a new object has an id of its own");
+    d.set_field(*key, "x", "80");
+    d.set_tile(1, 1, 5);
+    d.set_tile(1, 1, 6);
+    d.mark_saved();
+    d.join_steps(first);
+    check(!d.modified() && d.tile(1, 1) == 6 && d.object(*key)->x == 80, "joined, nothing else changes");
+    check(d.undo() && !d.object(*key) && d.tile(1, 1) == 1 && d.diff().tiles.size() == 1, "one undo for all of it");
+    check(d.modified() && d.redo() && d.object(*key)->x == 80 && d.tile(1, 1) == 6 && !d.modified(), "and one redo");
+    check(d.undo() && d.undo() && d.diff().empty() && !d.undo(), "the step before is still there");
 }
 
 GRUNTZ_TEST(editor_document_refuses_and_remembers_saving) {
@@ -132,10 +106,10 @@ GRUNTZ_TEST_DATA(editor_changes_and_saves_an_object) {
         check(grunt != objects.end(), "level 1 has a grunt");
         x = grunt->x;
         const auto at = show(editor, *grunt);
-        hand.click(at.first, at.second);
+        hand.click(at.x, at.y);
         for (int i = 0; i < 8 && editor.document().object(*editor.selection().object)->logic != "GruntStartingPoint";
              ++i)
-            hand.click(at.first, at.second);
+            hand.click(at.x, at.y);
         key = *editor.selection().object;
         check(editor.document().object(key)->logic == "GruntStartingPoint", "a click selects the grunt");
 

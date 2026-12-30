@@ -1,13 +1,17 @@
 #include "editor/level_editor.h"
 
 #include <algorithm>
-#include <cstdlib>
 #include <exception>
+#include <utility>
 
 #include "anim/grunt_anim.h"
+#include "anim/object_anim.h"
 #include "assets/rez_archive.h"
 #include "core/file.h"
 #include "core/log.h"
+#include "editor/level_building.h"
+#include "editor/map_marks.h"
+#include "editor/object_templates.h"
 #include "flow/keys.h"
 #include "flow/typed_text.h"
 #include "gfx/surface.h"
@@ -17,13 +21,22 @@
 namespace gruntz {
 namespace {
 
-constexpr int kReach = 16;  // half a tile: how far from its position an object can be clicked
 constexpr int kStatusHeight = 20;
 constexpr double kScrollSpeed = 800;  // pixels per second
-constexpr int kWheelRows = 3;
-constexpr uint32_t kMarker = rgb(255, 160, 64), kSelected = rgb(255, 255, 255), kShadow = rgb(0, 0, 0);
-constexpr uint32_t kStatusBack = rgb(24, 26, 32), kStatusText = rgb(232, 234, 240);
-constexpr char kHelp[] = "Click: object, right click: tile, Ctrl+Z / Y: undo, redo, Ctrl+S: save, Esc: leave";
+constexpr int kWheelRows = 3, kWheelPixels = 99;
+constexpr uint32_t kShadow = rgb(0, 0, 0), kPanelBack = rgb(24, 26, 32);
+constexpr uint32_t kText = rgb(232, 234, 240), kQuiet = rgb(150, 156, 170), kOpenTab = rgb(40, 96, 168);
+
+struct TabText {
+    const char* name;
+    const char* help;
+};
+constexpr TabText kTabs[kEditorTabs] = {
+    {"1 Edit", "Click: select, drag: move, Shift+click: connect, right click: tile"},
+    {"2 Tilez", "Drag: paint, Shift+drag: fill, right click: take the tile"},
+    {"3 Thingz", "Click: place, right click: select"},
+    {"4 Gruntz", "Click: place, right click: select"},
+};
 
 LevelDiff saved_diff(const ModTarget& target, const std::string& level_path) {
     LevelDiff diff;
@@ -33,18 +46,6 @@ LevelDiff saved_diff(const ModTarget& target, const std::string& level_path) {
     return diff;
 }
 
-// The upper left corner and the length of a side.
-struct Square {
-    int x = 0, y = 0, size = 0;
-};
-
-void draw_frame(Surface& s, const Square& q, uint32_t color) {
-    s.fill_rect(q.x, q.y, q.size, 1, color);
-    s.fill_rect(q.x, q.y + q.size - 1, q.size, 1, color);
-    s.fill_rect(q.x, q.y, 1, q.size, color);
-    s.fill_rect(q.x + q.size - 1, q.y, 1, q.size, color);
-}
-
 double clamped(double camera, int level_size, int view_size) {
     return (std::max)(0.0, (std::min)(camera, double((std::max)(0, level_size - view_size))));
 }
@@ -52,12 +53,14 @@ double clamped(double camera, int level_size, int view_size) {
 }  // namespace
 
 LevelEditor::LevelEditor(const GameData& data, const std::string& level_path, ModTarget target, PictureSize size)
-    : level_path_(level_path),
+    : data_(data),
+      level_path_(level_path),
       target_(std::move(target)),
       document_(load_level(data, level_path), saved_diff(target_, level_path)),
       sprites_(data),
       font_(BitmapFont::load(path_join(data.folder(), "TINY.FNT"))),
-      status_(kHelp),
+      mouse_(document_, selection_),
+      status_(kTabs[0].help),
       width_(size.width),
       height_(size.height) {
     refresh();
@@ -70,13 +73,54 @@ LevelEditor::LevelEditor(const GameData& data, const std::string& level_path, Mo
 }
 
 void LevelEditor::refresh() {
+    if (view_ && shown_revision_ == document_.revision()) return;
+    shown_revision_ = document_.revision();
     view_ = std::make_unique<LevelView>(sprites_, document_.level());
     grunts_ = starting_grunt_poses(document_.level());
     without_picture_.clear();
     for (const WwdObject& o : document_.objects())
-        without_picture_.push_back(describe_object(document_.level(), o).empty());
+        without_picture_.push_back(o.logic != "GruntStartingPoint" && describe_object(document_.level(), o).empty());
     if (selection_.object && !document_.object(*selection_.object)) selection_.object.reset();
-    inspector_.show(document_, selection_);
+}
+
+PicturePalette* LevelEditor::open_palette() const {
+    switch (tab_) {
+        case EditorTab::Tiles:
+            return tiles_ ? &tiles_->palette : nullptr;
+        case EditorTab::Things:
+            return things_ ? &things_->palette : nullptr;
+        case EditorTab::Gruntz:
+            return gruntz_ ? &gruntz_->palette : nullptr;
+        case EditorTab::Edit:
+            break;
+    }
+    return nullptr;
+}
+
+void LevelEditor::open(EditorTab tab) {
+    constexpr int kWidth = Inspector::kWidth;
+    const auto pictures = [&](const std::vector<TemplateGroup>& groups) {
+        return std::make_unique<ObjectPalette>(make_object_palette(sprites_, document_.level(), groups, kWidth));
+    };
+    if (tab == EditorTab::Tiles && !tiles_)
+        tiles_ = std::make_unique<TilePalette>(make_tile_palette(sprites_, document_.level(), kWidth));
+    if (tab == EditorTab::Things && !things_) things_ = pictures(thing_templates(data_, document_.level()));
+    if (tab == EditorTab::Gruntz && !gruntz_) gruntz_ = pictures(grunt_templates());
+    mouse_.stop();
+    inspector_.cancel();
+    tab_ = tab;
+    status_ = kTabs[int(tab)].help;
+}
+
+Brush LevelEditor::brush() const {
+    Brush brush;
+    const PicturePalette* shown = palette();
+    if (!shown || !shown->selected()) return brush;
+    const size_t item = *shown->selected();
+    if (tab_ == EditorTab::Tiles) brush.tile = tiles_->numbers[item];
+    if (tab_ == EditorTab::Things) brush.object = things_->objects[item];
+    if (tab_ == EditorTab::Gruntz) brush.object = gruntz_->objects[item];
+    return brush;
 }
 
 void LevelEditor::set_size(int width, int height) {
@@ -92,44 +136,60 @@ void LevelEditor::set_camera(int x, int y) {
 
 void LevelEditor::update(int ms, const EditorInput& in) {
     time_ms_ += ms;
-    if (in.scroll_x || in.scroll_y) {
+    if (!inspector_.editing() && (in.scroll_x || in.scroll_y)) {
         const double step = kScrollSpeed * ms / 1000.0;
         cam_x_ = clamped(cam_x_ + in.scroll_x * step, view_->width(), map_width());
         cam_y_ = clamped(cam_y_ + in.scroll_y * step, view_->height(), height_ - kStatusHeight);
     }
-    if (in.wheel) inspector_.scroll(-in.wheel * kWheelRows, height_);
+    if (in.wheel && palette())
+        open_palette()->scroll(-in.wheel * kWheelPixels, panel_height());
+    else if (in.wheel)
+        inspector_.scroll(-in.wheel * kWheelRows, panel_height());
     point(in.pointer);
     press_keys(in);
     if (in.escape && !escape_before_) press_escape();
     escape_before_ = in.escape;
+    refresh();
+    inspector_.show(document_, selection_);
 }
 
 void LevelEditor::press_keys(const EditorInput& in) {
-    if (!in.keys.empty()) leaving_ = false;
-    if (in.ctrl) {
-        for (const int k : in.keys) press_shortcut(k);
+    if (in.keys.empty()) return;
+    leaving_ = false;
+    for (const int k : in.keys) {
+        if (in.ctrl)
+            press_shortcut(k);
+        else
+            press_key(k, in);
+    }
+}
+
+void LevelEditor::press_key(int k, const EditorInput& in) {
+    if (!inspector_.editing()) {
+        if (k >= '1' && k < '1' + kEditorTabs) open(EditorTab(k - '1'));
+        if (k == key::kDelete && selection_.object && remove_object(document_, *selection_.object)) tell("Removed");
         return;
     }
-    for (const int k : in.keys) {
-        if (k == key::Back)
-            inspector_.erase();
-        else if (k == key::Enter)
-            take_entry();
-        else if (k == key::Tab && inspector_.editing()) {
-            const std::string name = inspector_.edited_name();
-            take_entry();
-            inspector_.edit_next(name, height_);
-        } else if (k == key::kDelete && !inspector_.editing() && selection_.object &&
-                   document_.remove_object(*selection_.object))
-            refresh();
-        else if (k == key::Minus && in.pointer.shift)
-            inspector_.type("_");
-        else
-            inspector_.type(typed_text({k}, in.pointer.shift));
+    if (k == key::Back) {
+        inspector_.erase();
+    } else if (k == key::Enter) {
+        take_entry();
+    } else if (k == key::Tab) {
+        const std::string name = inspector_.edited_name();
+        take_entry();
+        inspector_.show(document_, selection_);
+        inspector_.edit_next(name, panel_height());
+    } else if (k == key::Up || k == key::Down) {
+        inspector_.step(k == key::Down ? 1 : -1);
+    } else if (k == key::Minus && in.pointer.shift) {
+        inspector_.type("_");
+    } else {
+        inspector_.type(typed_text({k}, in.pointer.shift));
     }
 }
 
 void LevelEditor::press_shortcut(int k) {
+    mouse_.stop();
     if (k == 'S') {
         take_entry();
         save();
@@ -137,13 +197,29 @@ void LevelEditor::press_shortcut(int k) {
         inspector_.cancel();
         const bool moved = k == 'Z' ? document_.undo() : document_.redo();
         status_ = moved ? (k == 'Z' ? "Undone" : "Done again") : "Nothing to change";
-        if (moved) refresh();
+    } else if (k == 'C') {
+        const WwdObject* o = selection_.object ? document_.object(*selection_.object) : nullptr;
+        if (o) copied_ = *o;
+        status_ = o ? "Copied, Ctrl+V puts it where the mouse is" : "No object selected";
+    } else if (k == 'V') {
+        paste();
     }
+}
+
+void LevelEditor::paste() {
+    if (!copied_) return tell("Nothing copied yet");
+    if (before_.x < 0 || before_.x >= map_width() || before_.y >= height_ - kStatusHeight)
+        return tell("Point to the place first");
+    int x = 0, y = 0;
+    surface_to_world(before_.x, before_.y, cam_x(), cam_y(), x, y);
+    tell(mouse_.place(*copied_, x, y));
 }
 
 void LevelEditor::press_escape() {
     if (inspector_.editing()) {
         inspector_.cancel();
+    } else if (tab_ != EditorTab::Edit) {
+        open(EditorTab::Edit);
     } else if (!document_.modified() || leaving_) {
         quit_ = true;
     } else {
@@ -155,53 +231,59 @@ void LevelEditor::press_escape() {
 void LevelEditor::point(const PointerInput& in) {
     const bool left = in.left && !before_.left, right = in.right && !before_.right;
     before_ = in;
+    if (mouse_.dragging()) {
+        int x = 0, y = 0;
+        surface_to_world(in.x, in.y, cam_x(), cam_y(), x, y);
+        tell(in.left ? mouse_.move(x, y) : mouse_.release());
+        return;
+    }
     if ((!left && !right) || in.x < 0) return;
     if (in.x >= map_width()) {
         take_entry();
-        if (left) inspector_.click(in.y, height_);
-        return;
+        if (left) press_panel(in.x - map_width(), in.y);
+    } else if (in.y < height_ - kStatusHeight) {
+        take_entry();
+        press_map(in, left);
     }
-    if (in.y >= height_ - kStatusHeight) return;
-    take_entry();
+}
+
+void LevelEditor::press_panel(int x, int y) {
+    if (y < kTabHeight) return open(EditorTab((std::min)(x * kEditorTabs / Inspector::kWidth, kEditorTabs - 1)));
+    PicturePalette* shown = open_palette();
+    if (!shown) {
+        // The value that was just taken is not in the rows yet.
+        inspector_.show(document_, selection_);
+        return inspector_.click(y - kTabHeight, panel_height());
+    }
+    const std::optional<size_t> item = shown->at(x, y - kTabHeight);
+    if (!item) return;
+    shown->select(*item, panel_height());
+    status_ = kTabs[int(tab_)].help;
+}
+
+void LevelEditor::press_map(const PointerInput& in, bool left) {
     int x = 0, y = 0;
     surface_to_world(in.x, in.y, cam_x(), cam_y(), x, y);
-    if (left)
-        select_at(x, y);
-    else
-        select_tile(x, y);
-    inspector_.show(document_, selection_);
+    if (!left) return pick(x, y);
+    if (tab_ != EditorTab::Edit && !palette()->selected()) return tell("Choose something at the right first");
+    tell(mouse_.press(x, y, in.shift, brush()));
 }
 
-// The nearest object, with every further click on the same place the next one below.
-void LevelEditor::select_at(int world_x, int world_y) {
-    const std::vector<ObjectKey> found = objects_at(world_x, world_y);
-    if (found.empty()) return select_tile(world_x, world_y);
-    auto at = selection_.object ? std::find(found.begin(), found.end(), *selection_.object) : found.end();
-    if (at != found.end()) ++at;
-    selection_ = Selection();
-    selection_.object = at == found.end() ? found.front() : *at;
-}
-
-void LevelEditor::select_tile(int world_x, int world_y) {
-    const WwdPlane& plane = document_.level().main_plane();
-    selection_ = Selection();
-    if (plane.tile_width <= 0 || plane.tile_height <= 0) return;
-    const int x = world_x / plane.tile_width, y = world_y / plane.tile_height;
-    if (document_.tile(x, y)) selection_.tile = std::make_pair(x, y);
-}
-
-std::vector<ObjectKey> LevelEditor::objects_at(int world_x, int world_y) const {
-    std::vector<std::pair<int, size_t>> near_ones;
-    const std::vector<WwdObject>& objects = document_.objects();
-    for (size_t i = 0; i < objects.size(); ++i) {
-        const int distance = (std::max)(std::abs(objects[i].x - world_x), std::abs(objects[i].y - world_y));
-        if (distance <= kReach) near_ones.emplace_back(distance, i);
+void LevelEditor::pick(int x, int y) {
+    if (tab_ == EditorTab::Tiles) {
+        const TilePos tile = tile_at(x, y);
+        const auto at = std::find(tiles_->numbers.begin(), tiles_->numbers.end(), document_.tile(tile.x, tile.y));
+        if (at != tiles_->numbers.end()) tiles_->palette.select(size_t(at - tiles_->numbers.begin()), panel_height());
+    } else if (tab_ == EditorTab::Edit) {
+        mouse_.select_tile(x, y);
+    } else {
+        open(EditorTab::Edit);
+        mouse_.select_at(x, y);
     }
-    std::sort(near_ones.begin(), near_ones.end());
-    std::vector<ObjectKey> keys;
-    keys.reserve(near_ones.size());
-    for (const auto& n : near_ones) keys.push_back(document_.key(n.second));
-    return keys;
+}
+
+void LevelEditor::tell(const std::string& status) {
+    if (!status.empty()) status_ = status;
 }
 
 void LevelEditor::take_entry() {
@@ -216,7 +298,6 @@ void LevelEditor::take_entry() {
             changed = document_.set_tile(selection_.tile->first, selection_.tile->second, int32_t(number));
     }
     status_ = changed ? entry->name + " = " + entry->value : entry->name + " not changed";
-    if (changed) refresh();
 }
 
 void LevelEditor::save() {
@@ -238,38 +319,47 @@ void LevelEditor::save() {
 void LevelEditor::draw(Surface& target) {
     target.clear(kShadow);
     view_->draw(target, cam_x(), cam_y(), time_ms_, grunts_);
-    draw_markers(target);
+    MapMarks marks(target, {cam_x(), cam_y(), map_width(), height_});
+    marks.draw_objects(document_.objects(), without_picture_);
+    marks.draw_connections(document_, selection_);
+    marks.draw_selection(document_, selection_);
+    if (const auto area = mouse_.preview()) marks.draw_area(*area);
     draw_status(target);
-    inspector_.draw(target, font_, map_width(), height_);
+
+    target.fill_rect(map_width(), 0, Inspector::kWidth, height_, kPanelBack);
+    const PanelArea area{map_width(), kTabHeight, panel_height()};
+    if (const PicturePalette* shown = palette())
+        shown->draw(target, font_, area);
+    else
+        inspector_.draw(target, font_, area);
+    draw_tabs(target);
 }
 
-// Objects without a picture as a box, and a frame around what is selected.
-void LevelEditor::draw_markers(Surface& target) const {
-    const std::vector<WwdObject>& objects = document_.objects();
-    for (size_t i = 0; i < objects.size(); ++i) {
-        if (!without_picture_[i]) continue;
-        const int x = objects[i].x - cam_x(), y = objects[i].y - cam_y();
-        if (x < -kReach || y < -kReach || x > map_width() + kReach || y > height_ + kReach) continue;
-        draw_frame(target, {x - 5, y - 5, 12}, kShadow);
-        draw_frame(target, {x - 6, y - 6, 12}, kMarker);
+void LevelEditor::draw_tabs(Surface& target) const {
+    constexpr int kWidth = Inspector::kWidth / kEditorTabs;
+    target.fill_rect(map_width(), 0, Inspector::kWidth, kTabHeight, kPanelBack);
+    for (int i = 0; i < kEditorTabs; ++i) {
+        const int x = map_width() + i * kWidth;
+        const bool open = i == int(tab_);
+        if (open) target.fill_rect(x, 0, kWidth, kTabHeight - 1, kOpenTab);
+        const std::string name = kTabs[i].name;
+        font_.draw(target, x + (kWidth - font_.text_width(name)) / 2, 2, name, open ? kText : kQuiet);
     }
-    int x = 0, y = 0;
-    if (const WwdObject* o = selection_.object ? document_.object(*selection_.object) : nullptr) {
-        x = o->x - kReach;
-        y = o->y - kReach;
-    } else if (selection_.tile) {
-        x = selection_.tile->first * document_.level().main_plane().tile_width;
-        y = selection_.tile->second * document_.level().main_plane().tile_height;
-    } else {
-        return;
-    }
-    draw_frame(target, {x - cam_x() + 1, y - cam_y() + 1, 2 * kReach}, kShadow);
-    draw_frame(target, {x - cam_x(), y - cam_y(), 2 * kReach}, kSelected);
+}
+
+// The name of the picture below the mouse.
+std::string LevelEditor::hovered() const {
+    const PicturePalette* shown = palette();
+    if (!shown || before_.x < map_width() || before_.y < kTabHeight) return "";
+    const std::optional<size_t> item = shown->at(before_.x - map_width(), before_.y - kTabHeight);
+    return item ? shown->label(*item) : std::string();
 }
 
 void LevelEditor::draw_status(Surface& target) const {
-    target.fill_rect(0, height_ - kStatusHeight, map_width(), kStatusHeight, kStatusBack);
-    font_.draw(target, 6, height_ - kStatusHeight + 2, (document_.modified() ? "* " : "") + status_, kStatusText);
+    target.fill_rect(0, height_ - kStatusHeight, map_width(), kStatusHeight, kPanelBack);
+    const std::string name = hovered();
+    font_.draw(target, 6, height_ - kStatusHeight + 2,
+               (document_.modified() ? "* " : "") + (name.empty() ? status_ : name), kText);
 }
 
 }  // namespace gruntz
