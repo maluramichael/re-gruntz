@@ -55,7 +55,7 @@ Bring your own copy of the game, the engine does the rest.
 
 Take these numbers with a grain of salt. "Known" is our own list of what the game can do, and we have surely missed things. "Tested" means an automated test passes, not that it feels like the original. Found something that is not on the list? Tell us.
 
-Still missing: a test on a real Windows XP machine for every release. The setup only knows game versions 1.00 (CD) and 1.01 (patch). There is no download for macOS and Linux yet, you build it yourself.
+Still missing: a test on a real Windows XP machine for every release. The setup only knows game versions 1.00 (CD) and 1.01 (patch). Linux has a download (x86_64) from the next release on; there is none for macOS yet, you build it yourself.
 
 ## Your ideas wanted
 

@@ -1,6 +1,6 @@
 # Linux build (native, SDL2)
 
-The engine and its launcher build natively on Linux with clang or gcc and SDL2. Linux uses the same POSIX and SDL2 platform parts as macOS ([macos.md](macos.md)), only the synthesizer for the music is its own ([module-audio.md](module-audio.md)). There is no download yet, you build it yourself; the archive for one is built by `tools/linux_package.py`, see [Archive](#archive).
+The engine and its launcher build natively on Linux with clang or gcc and SDL2. Linux uses the same POSIX and SDL2 platform parts as macOS ([macos.md](macos.md)), only the synthesizer for the music is its own ([module-audio.md](module-audio.md)). Releases carry `re-gruntz-linux-x86_64.tar.gz`, or you build it yourself. The archive is built by `tools/linux_package.py`, see [Archive](#archive).
 
 ## Build and start
 
@@ -40,7 +40,7 @@ uv run --no-project python -I tools/linux_package.py try [--image debian:12] [--
 
 The archive holds one folder `re-gruntz/`: `gruntz`, `re-gruntz-launcher`, `routes/`, `TimGM6mb.sf2` (the sounds of the music), `README.txt` and the licences `LICENSE`, `NOTICE`, `THIRD_PARTY.md`, `SDL2-LICENSE.txt`, `OFL-Archivo.txt`, `TimGM6mb-LICENSE.txt`. No game files.
 
-The aarch64 archive was started on Debian 12 in a container (software OpenGL, virtual X screen), with and without game data, and its music was recorded through PulseAudio. The x86_64 archive has not been built or started yet.
+The aarch64 archive was started on Debian 12 in a container (software OpenGL, virtual X screen), with and without game data, and its music was recorded through PulseAudio. The x86_64 archive is built and started on Debian 12 by the job `linux` of `.github/workflows/build.yml` on every push; a tag attaches it to the release.
 
 ## Tests
 
@@ -54,4 +54,4 @@ Not tried: a real desktop with a graphics card, Wayland, sound output, the folde
 
 ## Open
 
-- No setup, no package of a distribution, no entry in the menu of the desktop, no download yet.
+- No setup, no package of a distribution, no entry in the menu of the desktop.
