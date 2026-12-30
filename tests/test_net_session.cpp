@@ -669,7 +669,11 @@ GRUNTZ_TEST_DATA(flow_net_menu) {
     check(s.frontend().net_name() == "Zed", "Name getippt: " + s.frontend().net_name());
     shot(s, "join.bmp");
     check(click(s, "BACK") && click(s, "HOST") && s.frontend().page() == Frontend::Page::NetHost, "HOST");
-    check(s.frontend().net_maps().size() == 8 && s.frontend().net_maps().front().find("GAME/MULTI/") == 0,
+    // A real installation has a map in its Custom folder, listed after those of the archive (GRU-7629).
+    const std::vector<std::string>& maps = s.frontend().net_maps();
+    check(std::count_if(maps.begin(), maps.end(),
+                        [](const std::string& m) { return m.rfind("GAME/MULTI/", 0) == 0; }) == 8 &&
+              maps.front().rfind("GAME/MULTI/", 0) == 0,
           "acht Karten aus GAME/MULTI");
     shot(s, "host.bmp");
     // Beitritt zu einem Port, auf dem niemand lauscht (nur 127.0.0.1): sauber zurück ins Menü.
