@@ -18,13 +18,11 @@ inline constexpr bool kForeignToy = false;    // play_toy: Spielzeug eines ander
 inline constexpr bool kIgnoreGrunts = false;  // Wegsuche: andere Gruntz stehen nicht im Weg
 inline constexpr bool kMiddleBlast = true;    // Explosion: Mitte
 inline constexpr bool kNoTool = false;        // Wegsuche, Befehl: ohne Werkzeug
-inline constexpr bool kOwnToy = true;         // play_toy: eigenes Spielzeug
 inline constexpr bool kPermanent = false;     // Wurmloch: bleibt bestehen
 inline constexpr bool kSlowBomb = false;      // Zeitbombe: normale Zündschnur
 inline constexpr bool kStepCost = false;      // charge_stamina: Kosten eines Schritts
 inline constexpr bool kThrough = true;        // Wegsuche: durch Gruntz hindurch
 inline constexpr bool kUseTool = true;        // Wegsuche, Befehl: mit Werkzeug
-inline constexpr bool kUseToy = true;         // Befehl: Spielzeug benutzen
 
 // Zeiten in Millisekunden, Herkunft Dizgruntled (Datei in Klammern).
 inline constexpr uint32_t kTeleportTime =
