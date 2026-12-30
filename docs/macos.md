@@ -25,7 +25,7 @@ Spieldaten (eigene Installation, nie im Repo): ein Ordner mit `GRUNTZ.REZ`, `GRU
 `sh tools/build-mac.sh -a` builds `Gruntz.app` and installs it to `/Applications`; `tools/make-app-mac.sh` alone packs an existing build to `.local/bin-mac/Gruntz.app`. A double click starts the menu, like `gruntz` without arguments. Command line: `/Applications/Gruntz.app/Contents/MacOS/gruntz -level 5`, all switches work.
 
 - **Game data stays outside of the app.** It looks for `GRUNTZ.REZ` in the folder that contains `Gruntz.app`, otherwise it uses `~/Games/gruntz`. `-data <folder>` overrides the data folder.
-- **Settings, saves and the log** go to that same folder, never into the bundle: writing there would break the signature, and an update would delete them. The app and `~/Games/gruntz/gruntz` therefore share progress and saves. The rule is `program_directory()` in `engine/core/file.h`, test `app_bundle_directories`.
+- **Settings, saves and the log** go to that same folder, never into the bundle: writing there would break the signature, and an update would delete them. The app and `~/Games/gruntz/gruntz` therefore share progress and saves. The rule is `program_directory()` in `engine/core/folders.cpp`, test `app_bundle_directories`.
 - **Routes** (`-showcase`) and the licenses are in `Contents/Resources`.
 - **SDL** is in `Contents/Frameworks`. SDL2 from Homebrew is sdl2-compat, which loads SDL3 from the folder it is in, so both are copied. The script removes every search path into Homebrew and stops if one is left.
 - **Icon:** `app/macos/gruntz.icns`, drawn by `tools/make-icon-mac.sh` from `app/macos/icon.svg`: the motif of the Windows icon, nothing from the game. Launcher and game also set `launcher/art/icon.png` as their window icon (`re::sdl::Window::set_icon`): that is what the Dock shows while they run, also when they are started as bare programs from `~/Games`.
@@ -59,7 +59,7 @@ So a blocked game still shows up in the JOIN list and cannot be joined.
 | Fenster, Eingabe, Bild | `platform/window.cpp` (Win32, GDI) | `platform/window_sdl.cpp`, Adapter auf `re::sdl::Window` (anvil::sdl) plus ein SDL-Ereignisbeobachter für Mausrad, Zeichentasten `[ ] - + =` und die Tempotasten des Schaufensters |
 | Ton | `audio/audio_device_dsound.cpp` | `audio/audio_device_sdl.cpp`, Adapter auf `re::sdl::AudioOutput`, der Mischer wird vom Audiofaden gezogen |
 | Musik (XMI) | `audio/music_player_win32.cpp` (midiOut) | `audio/music_player_mac.cpp`: derselbe Sequenzer, Nachrichten an den DLS-Synthesizer von Apple (AudioToolbox, `gs_instruments.dls` des Systems) |
-| Dateien | `core/file_win32.cpp` | `core/file_posix.cpp` (mmap, `fnmatch` ohne Groß/klein, `/` als Trenner) |
+| Dateien | `re/file.h` von anvil | ebenso (mmap, `/` als Trenner) |
 | Netz | Winsock | BSD-Sockets, dieselbe Datei `net/tcp.cpp` mit kleiner Schicht oben |
 | Start | `WinMain` | `main(argc, argv)`, `re::set_command_line` |
 

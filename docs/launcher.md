@@ -25,6 +25,8 @@ They lie beside the launcher, where the engine reads them. Only changed values a
 | `launcher.ini`, section `[launcher]` | `game`, `res`, `scale`, `port` |
 | `mods/load_order.txt` | one mod folder per line, the top line wins, `# <folder>` is off ([modding.md](modding.md)) |
 
+All ini files are UTF-8. Launcher and game change only the lines of their own keys, comments and unknown keys stay. Up to 0.11.0 `launcher.ini` was in the ANSI code page of Windows: such a folder name is still read.
+
 ## Pages
 
 | Page | Controls | Passed as |

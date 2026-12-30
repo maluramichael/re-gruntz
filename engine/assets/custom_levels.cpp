@@ -14,7 +14,7 @@ namespace {
 constexpr int kTileSize = 32;  // the only size the rules can play on
 constexpr int kTeams = 4;
 
-// Plain ASCII, as the lobby message takes nothing else. Windows also finds "x.wwdold" for "*.wwd".
+// Plain ASCII, as the lobby message takes nothing else. Windows also finds "x.wwdold" for ".wwd".
 bool valid_name(const std::string& name) {
     const std::string upper = normalize_rez_path(name);
     return name.size() > 4 && name.size() <= kMaxCustomMapName && upper.compare(upper.size() - 4, 4, ".WWD") == 0 &&
@@ -63,7 +63,7 @@ bool fits_network_game(const WwdLevel& level) {
 
 std::vector<std::string> custom_net_maps(const std::string& custom_dir) {
     std::vector<std::string> maps;
-    for (const std::string& name : list_files(custom_dir, "*.wwd")) {
+    for (const std::string& name : list_files(custom_dir, ".wwd")) {
         if (!valid_name(name)) continue;
         const std::optional<WwdLevel> level = read_custom_level(path_join(custom_dir, name));
         if (level && fits_network_game(*level)) maps.push_back(kCustomMapPrefix + name);
@@ -75,7 +75,7 @@ std::string find_custom_map(const std::string& custom_dir, const std::string& ma
     if (!is_custom_map(map)) return {};
     std::string wanted = map.substr(sizeof(kCustomMapPrefix) - 1);
     if (!valid_name(wanted)) return {};
-    const std::vector<std::string> names = list_files(custom_dir, "*.wwd");
+    const std::vector<std::string> names = list_files(custom_dir, ".wwd");
     if (std::find(names.begin(), names.end(), wanted) != names.end()) return wanted;
     const auto same = std::find_if(names.begin(), names.end(), [&wanted](const std::string& name) {
         return valid_name(name) && normalize_rez_path(name) == normalize_rez_path(wanted);

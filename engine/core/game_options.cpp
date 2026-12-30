@@ -1,27 +1,50 @@
 #include "core/game_options.h"
 
 #include <cstdlib>
-#include <sstream>
 
 #include "core/file.h"
+#include "core/ini_rules.h"
 
 namespace gruntz {
 
 namespace {
 
-std::string trimmed(const std::string& text) {
-    const char* const blank = " \t\r";
-    const size_t first = text.find_first_not_of(blank);
-    return first == std::string::npos ? std::string() : text.substr(first, text.find_last_not_of(blank) - first + 1);
+// A new file: the comments stand above their keys, write_game_options fills in the values.
+constexpr const char* kNewFile =
+    "# re-gruntz, Optionen aus dem Menü (0 bis 10, Scrollgeschwindigkeit 1 bis 5)\n"
+    "sound_volume = \nvoice_volume = \nmusic_volume = \nscroll_speed = \n"
+    "# Battlez Setup: Gegner 1 bis 3 (0 none, 1 easy, 2 normal, 3 difficult), MaxGruntz 1 bis 15\n"
+    "battle_opponent1 = \nbattle_opponent2 = \nbattle_opponent3 = \nbattle_max_gruntz = \n"
+    "# Logo und Intro beim Start ueberspringen (1) oder wie im Original zeigen (0)\n"
+    "skip_intro = \n"
+    "# Taste des internen Menüs im Spiel: Nummer der F-Taste, 1 bis 12\n"
+    "menu_key = \neasy_mode = \n"
+    "# Cheats: the teleporter in the in-game menu (1)\n"
+    "cheats = \n"
+    "# Server with the list of open network games, host:port or none\n"
+    "lobby_server = \n"
+    "# Player name in network games\n"
+    "player_name = \n"
+    "# Anonymous match report after a network game you host (1), off by default\n"
+    "match_report = \n"
+    "# Mods of mods/load_order.txt: load them (1) or play the plain game (0)\n"
+    "load_mods = \n"
+    "# Performance display (Ctrl+F11): off, small, detailed, and its corner top_left ... bottom_right\n"
+    "performance_display = \nperformance_corner = \n";
+
+void read_text(const re::IniFile& ini, const char* key, std::string& value) {
+    if (const auto text = ini.get("", key)) value = *text;
 }
 
-// The performance keys are those of anvil (re/perf.h), literal here for test_launcher.
-void read_other(const std::string& key, const std::string& value, GameOptions& o) {
-    if (key == "match_report") o.match_report = value == "1";
-    if (key == "load_mods") o.load_mods = value != "0";
-    if (key == "player_name") o.player_name = value;
-    if (key == "performance_display") o.performance_display = re::perf::level_from(value);
-    if (key == "performance_corner") o.performance_corner = re::perf::corner_from(value);
+// Leading digits count and a word is 0, not get_int: the launcher reads its sliders the same way.
+void read_number(const re::IniFile& ini, const char* key, int& value) {
+    if (const auto text = ini.get("", key)) value = std::atoi(text->c_str());
+}
+
+void read_switch(const re::IniFile& ini, const char* key, bool& value) {
+    int number = value ? 1 : 0;
+    read_number(ini, key, number);
+    value = number != 0;
 }
 
 }  // namespace
@@ -43,78 +66,59 @@ void GameOptions::clamp() {
 }
 
 void read_game_options(const std::string& path, GameOptions& o) {
-    std::istringstream in = text_stream(path);
-    std::string line;
-    while (std::getline(in, line)) {
-        if (line.empty() || line[0] == '#' || line[0] == ';') continue;
-        const size_t eq = line.find('=');
-        if (eq == std::string::npos) continue;
-        std::string key = line.substr(0, eq);
-        while (!key.empty() && (key.back() == ' ' || key.back() == '\t')) key.pop_back();
-        const int v = std::atoi(line.c_str() + eq + 1);
-        if (key == "sound_volume")
-            o.sound = v;
-        else if (key == "voice_volume")
-            o.voice = v;
-        else if (key == "music_volume")
-            o.music = v;
-        else if (key == "scroll_speed")
-            o.scroll = v;
-        else if (key == "battle_opponent1")
-            o.battle_opponent[0] = v;
-        else if (key == "battle_opponent2")
-            o.battle_opponent[1] = v;
-        else if (key == "battle_opponent3")
-            o.battle_opponent[2] = v;
-        else if (key == "battle_max_gruntz")
-            o.battle_max_gruntz = v;
-        else if (key == "skip_intro")
-            o.skip_intro = v != 0;
-        else if (key == "easy_mode")
-            o.easy_mode = v != 0;
-        else if (key == "menu_key")
-            o.menu_key = v;
-        else if (key == "cheats")
-            o.cheats = v != 0;
-        else if (key == "lobby_server")
-            o.lobby_server = trimmed(line.substr(eq + 1));
-        else
-            read_other(key, trimmed(line.substr(eq + 1)), o);
-    }
+    re::IniFile ini(ini_rules());
+    ini.load(path);
+    read_number(ini, "sound_volume", o.sound);
+    read_number(ini, "voice_volume", o.voice);
+    read_number(ini, "music_volume", o.music);
+    read_number(ini, "scroll_speed", o.scroll);
+    read_number(ini, "battle_opponent1", o.battle_opponent[0]);
+    read_number(ini, "battle_opponent2", o.battle_opponent[1]);
+    read_number(ini, "battle_opponent3", o.battle_opponent[2]);
+    read_number(ini, "battle_max_gruntz", o.battle_max_gruntz);
+    read_number(ini, "menu_key", o.menu_key);
+    read_switch(ini, "skip_intro", o.skip_intro);
+    read_switch(ini, "easy_mode", o.easy_mode);
+    read_switch(ini, "cheats", o.cheats);
+    read_text(ini, "lobby_server", o.lobby_server);
+    read_text(ini, "player_name", o.player_name);
+    std::string match_report = o.match_report ? "1" : "0", load_mods = o.load_mods ? "1" : "0";
+    read_text(ini, "match_report", match_report);
+    read_text(ini, "load_mods", load_mods);
+    o.match_report = match_report == "1";
+    o.load_mods = load_mods != "0";
+    // The performance keys are those of anvil (re/perf.h), literal here for test_launcher.
+    std::string display = re::perf::kLevelNames[int(o.performance_display)];
+    std::string corner = re::perf::kCornerNames[int(o.performance_corner)];
+    read_text(ini, "performance_display", display);
+    read_text(ini, "performance_corner", corner);
+    o.performance_display = re::perf::level_from(display);
+    o.performance_corner = re::perf::corner_from(corner);
     o.clamp();
 }
 
 bool write_game_options(const std::string& path, const GameOptions& o) {
-    std::ostringstream out;
-    out << "# re-gruntz, Optionen aus dem Menü (0 bis 10, Scrollgeschwindigkeit 1 bis 5)\n"
-        << "sound_volume = " << o.sound << "\n"
-        << "voice_volume = " << o.voice << "\n"
-        << "music_volume = " << o.music << "\n"
-        << "scroll_speed = " << o.scroll << "\n"
-        << "# Battlez Setup: Gegner 1 bis 3 (0 none, 1 easy, 2 normal, 3 difficult), MaxGruntz 1 bis 15\n"
-        << "battle_opponent1 = " << o.battle_opponent[0] << "\n"
-        << "battle_opponent2 = " << o.battle_opponent[1] << "\n"
-        << "battle_opponent3 = " << o.battle_opponent[2] << "\n"
-        << "battle_max_gruntz = " << o.battle_max_gruntz << "\n"
-        << "# Logo und Intro beim Start ueberspringen (1) oder wie im Original zeigen (0)\n"
-        << "skip_intro = " << (o.skip_intro ? 1 : 0) << "\n"
-        << "# Taste des internen Menüs im Spiel: Nummer der F-Taste, 1 bis 12\n"
-        << "menu_key = " << o.menu_key << "\n"
-        << "easy_mode = " << (o.easy_mode ? 1 : 0) << "\n"
-        << "# Cheats: the teleporter in the in-game menu (1)\n"
-        << "cheats = " << (o.cheats ? 1 : 0) << "\n"
-        << "# Server with the list of open network games, host:port or none\n"
-        << "lobby_server = " << o.lobby_server << "\n"
-        << "# Player name in network games\n"
-        << "player_name = " << o.player_name << "\n"
-        << "# Anonymous match report after a network game you host (1), off by default\n"
-        << "match_report = " << (o.match_report ? 1 : 0) << "\n"
-        << "# Mods of mods/load_order.txt: load them (1) or play the plain game (0)\n"
-        << "load_mods = " << (o.load_mods ? 1 : 0) << "\n"
-        << "# Performance display (Ctrl+F11): off, small, detailed, and its corner top_left ... bottom_right\n"
-        << re::perf::kLevelKey << " = " << re::perf::kLevelNames[int(o.performance_display)] << "\n"
-        << re::perf::kCornerKey << " = " << re::perf::kCornerNames[int(o.performance_corner)] << "\n";
-    return write_text_file(path, out.str());
+    re::IniFile ini(ini_rules());
+    if (!ini.load(path)) ini.parse(native_line_ends(kNewFile));
+    ini.set_int("", "sound_volume", o.sound);
+    ini.set_int("", "voice_volume", o.voice);
+    ini.set_int("", "music_volume", o.music);
+    ini.set_int("", "scroll_speed", o.scroll);
+    ini.set_int("", "battle_opponent1", o.battle_opponent[0]);
+    ini.set_int("", "battle_opponent2", o.battle_opponent[1]);
+    ini.set_int("", "battle_opponent3", o.battle_opponent[2]);
+    ini.set_int("", "battle_max_gruntz", o.battle_max_gruntz);
+    ini.set_bool("", "skip_intro", o.skip_intro);
+    ini.set_int("", "menu_key", o.menu_key);
+    ini.set_bool("", "easy_mode", o.easy_mode);
+    ini.set_bool("", "cheats", o.cheats);
+    ini.set("", "lobby_server", o.lobby_server);
+    ini.set("", "player_name", o.player_name);
+    ini.set_bool("", "match_report", o.match_report);
+    ini.set_bool("", "load_mods", o.load_mods);
+    ini.set("", re::perf::kLevelKey, re::perf::kLevelNames[int(o.performance_display)]);
+    ini.set("", re::perf::kCornerKey, re::perf::kCornerNames[int(o.performance_corner)]);
+    return ini.save(path);
 }
 
 }  // namespace gruntz

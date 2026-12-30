@@ -61,7 +61,7 @@ std::string mods_folder_for(const char* name, const std::vector<std::string>& mo
     std::remove(path_join(dir, "load_order.txt").c_str());
     for (const std::string& mod : mods) {
         const std::string levels = path_join(path_join(dir, mod), "levels");
-        for (const std::string& file : list_files(levels, "*.diff")) std::remove(path_join(levels, file).c_str());
+        for (const std::string& file : list_files(levels, ".diff")) std::remove(path_join(levels, file).c_str());
         std::remove(path_join(path_join(dir, mod), "mod.ini").c_str());
     }
     return dir;

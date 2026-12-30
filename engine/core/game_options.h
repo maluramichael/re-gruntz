@@ -2,9 +2,8 @@
 // Spieleinstellungen der Optionsseite im Menü (Karte 3264): Lautstärke der Geräusche und der Musik,
 // Scrollgeschwindigkeit. Das Original hatte dafür einen Windows-Dialog in der Exe (Einträge "Sound Effectz", "Music",
 // "Scroll Speed", gelesen in den Ressourcen von Gruntz.exe 1.01) und speicherte "Sound Volume", "Music Volume", "Scroll
-// Speed". Hier eine eigene Datei options.ini neben der Exe, Zeilen "schlüssel = wert" wie gruntz.ini. Eigene Datei,
-// weil write_display_ini gruntz.ini ganz neu schreibt (Alt+Enter, Launcher). Im Hintergrundmodus liest und schreibt sie
-// niemand.
+// Speed". Hier eine eigene Datei options.ini neben der Exe, Zeilen "schlüssel = wert" wie gruntz.ini.
+// Im Hintergrundmodus liest und schreibt sie niemand.
 #include <string>
 
 #include "core/lobby_setting.h"

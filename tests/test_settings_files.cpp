@@ -91,16 +91,14 @@ GRUNTZ_TEST(settings_display_ini) {
     // today's behaviour, pinned before GRU-6558
     check(display_from(file, "window = borderless\nwindow = fullscreen\n").mode == "fullscreen",
           "of one key twice the last wins");
-    // today's behaviour, pinned before GRU-6558
-    check(display_from(file, "window = fullscreen\nwindow = nonsense\n").mode == "fullscreen",
-          "a later invalid value leaves the earlier one");
+    check(display_from(file, "window = fullscreen\nwindow = nonsense\n").mode == defaults.mode,
+          "a last value that is invalid gives the default");
 
     const DisplaySettings spaced = display_from(file, "  window\t=  borderless  \n\tborders=black\n");
     check(spaced.mode == "borderless" && !spaced.blur_borders, "blanks around key and value are dropped");
 
-    // today's behaviour, pinned before GRU-6558
-    check(same(display_from(file, "Window = fullscreen\nBORDERS = black\nwindow = FULLSCREEN\n"), defaults),
-          "upper case is not recognised, in keys and in values");
+    const DisplaySettings upper = display_from(file, "Window = fullscreen\nBORDERS = BLACK\n");
+    check(upper.mode == "fullscreen" && upper.blur_borders, "upper case is read in keys, not in values");
     // today's behaviour, pinned before GRU-6558
     check(same(display_from(file, "integer_scale = 0x\nborders = black please\nfullscreen = fullscreen\n"), defaults),
           "a value with trailing text is ignored, and so is fullscreen = fullscreen");
@@ -114,8 +112,10 @@ GRUNTZ_TEST(settings_display_ini) {
     const DisplaySettings unknown = display_from(file, "my_key = 7\nwindow = borderless\n");
     check(unknown.mode == "borderless", "an unknown key does no harm");
     check(write_display_ini(file, unknown), "written again");
-    // today's behaviour, pinned before GRU-6558
-    check(text_of(file).find("my_key") == std::string::npos, "an unknown key is lost on write");
+    check(text_of(file).find("my_key = 7\nwindow = borderless\n") == 0, "an unknown key stays on write");
+    check(write_display_ini(file, unknown) &&
+              text_of(file).find("window", text_of(file).find("window") + 1) == std::string::npos,
+          "and no key is written twice");
 
     std::remove(file.c_str());
 }
@@ -151,6 +151,8 @@ GRUNTZ_TEST(settings_game_options) {
               changed.performance_corner != defaults.performance_corner,
           "the performance values differ from the defaults");
     check(write_game_options(file, changed), "written");
+    check(text_of(file).find("# Player name in network games\nplayer_name = ") != std::string::npos,
+          "a new file has the comments above the keys");
     GameOptions back;
     read_game_options(file, back);
     check(back == changed, "every key survives a round trip");
@@ -202,12 +204,8 @@ GRUNTZ_TEST(settings_game_options_values) {
     const GameOptions spaced = options_from(file, "sound_volume\t=   3   \nlobby_server =  my host  \n");
     check(spaced.sound == 3 && spaced.lobby_server == "my host",
           "blanks after the key and around the value are dropped");
-    // today's behaviour, pinned before GRU-6558
-    check(options_from(file, "  sound_volume = 3\n").sound == defaults.sound,
-          "a key with leading blanks is not recognised (unlike gruntz.ini)");
-    // today's behaviour, pinned before GRU-6558
-    check(options_from(file, "Sound_Volume = 3\nPERFORMANCE_DISPLAY = detailed\n") == defaults,
-          "upper case keys are not recognised");
+    check(options_from(file, "  sound_volume = 3\n").sound == 3, "a key with leading blanks is read");
+    check(options_from(file, "Sound_Volume = 3\n").sound == 3, "a key in upper case is read, as in the launcher");
     // today's behaviour, pinned before GRU-6558
     check(options_from(file, "lobby_server =\n").lobby_server.empty(), "an empty server stays empty");
 
@@ -220,8 +218,7 @@ GRUNTZ_TEST(settings_game_options_values) {
     const GameOptions unknown = options_from(file, "my_key = 7\nsound_volume = 3\n");
     check(unknown.sound == 3, "an unknown key does no harm");
     check(write_game_options(file, unknown), "written again");
-    // today's behaviour, pinned before GRU-6558
-    check(text_of(file).find("my_key") == std::string::npos, "an unknown key is lost on write");
+    check(text_of(file).find("my_key = 7\nsound_volume = 3\n") == 0, "an unknown key stays on write");
 
     std::remove(file.c_str());
 }

@@ -1,7 +1,7 @@
 # Alle Quellen unter engine/ per Glob: parallele Arbeit an Modulen braucht keine gemeinsame Dateiliste.
 # Plattformcode steht in Dateien mit festem Namensende, je Plattform bleibt genau eine Umsetzung im Ziel:
-#   Windows: window.cpp, audio_device_dsound.cpp, music_player_win32.cpp, file_win32.cpp
-#   macOS:   window_sdl.cpp, audio_device_sdl.cpp, music_player_mac.cpp, file_posix.cpp
+#   Windows: window.cpp, audio_device_dsound.cpp, music_player_win32.cpp
+#   macOS:   window_sdl.cpp, audio_device_sdl.cpp, music_player_mac.cpp
 #   Linux:   as macOS, plus sf2_synth_linux.cpp
 file(GLOB_RECURSE GRUNTZ_ENGINE_SOURCES CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/*.cpp ${CMAKE_CURRENT_SOURCE_DIR}/*.h)
 if(WIN32)

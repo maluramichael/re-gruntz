@@ -44,9 +44,9 @@ GRUNTZ_TEST(core_text_file) {
 #else
     check(text == "a\r\nb", "line ends stay as they are: " + text);
 #endif
+    check(!write_text_file(path_join(path, "below"), "x"), "a file below a file cannot be written: " + path);
     std::remove(path.c_str());
     check(!read_text_file(path, text), "missing file is reported: " + path);
-    check(!write_text_file(path_join(path, "missing"), "x"), "unwritable file is reported: " + path);
 }
 
 GRUNTZ_TEST(inflate_known_vector) {

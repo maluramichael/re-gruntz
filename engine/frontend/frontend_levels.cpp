@@ -120,7 +120,7 @@ void Frontend::scan_custom_levels() {
     custom_paths_.clear();
     custom_areas_.clear();
     if (custom_dir_.empty()) return;
-    for (const std::string& name : list_files(custom_dir_, "*.wwd")) {
+    for (const std::string& name : list_files(custom_dir_, ".wwd")) {
         const std::string path = path_join(custom_dir_, name);
         const std::optional<WwdLevel> w = read_custom_level(path);
         if (!w || w->name.find("Battlez") != std::string::npos) continue;

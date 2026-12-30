@@ -46,8 +46,7 @@ std::string diff_path(const std::string& mods_dir, const std::string& folder, co
 
 void create_mod(const std::string& mods_dir, const std::string& folder) {
     const std::string dir = path_join(mods_dir, folder);
-    if (!make_directory(mods_dir) || !make_directory(dir) || !make_directory(level_dir(mods_dir, folder)))
-        throw std::runtime_error("folder cannot be created: " + dir);
+    if (!make_directory(level_dir(mods_dir, folder))) throw std::runtime_error("folder cannot be created: " + dir);
     const std::string ini = path_join(dir, kModIniFile);
     if (!file_exists(ini)) write_text(ini, "[mod]\nname = " + folder + "\nversion = 1.0\n");
     const std::string path = path_join(mods_dir, kLoadOrderFile);
@@ -68,7 +67,7 @@ bool valid_mod_folder(const std::string& folder) {
 std::vector<LevelDiff> read_level_diffs(const std::string& mods_dir, const std::string& folder) {
     std::vector<LevelDiff> levels;
     const std::string dir = level_dir(mods_dir, folder);
-    for (const std::string& name : list_files(dir, "*.diff")) {
+    for (const std::string& name : list_files(dir, ".diff")) {
         try {
             levels.push_back(read_diff_file(path_join(dir, name)));
         } catch (const std::exception& ex) {

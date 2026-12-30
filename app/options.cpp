@@ -13,6 +13,7 @@
 #include "core/log.h"
 #include "flow/showcase.h"
 #include "mods/mod_set.h"
+#include "re/ini.h"
 #include "re/os.h"
 
 #ifdef _WIN32
@@ -45,12 +46,11 @@ void load_ini(Options& o) {
 // gemerkt hat, sonst der Eintrag GruntzDir, den das Setup in den Apps-Eintrag schreibt (wie der Launcher,
 // launcher/gruntz.cpp).
 std::string remembered_game_dir() {
-#ifdef _WIN32
-    wchar_t buf[MAX_PATH] = {};
-    const std::wstring ini = wide(path_join(exe_directory(), "launcher.ini"));
-    GetPrivateProfileStringW(L"launcher", L"game", L"", buf, MAX_PATH, ini.c_str());
-    std::string remembered = narrow(buf);
+    re::IniFile ini;
+    ini.load(path_join(program_directory(), "launcher.ini"));
+    std::string remembered = utf8_or_ansi(ini.get("launcher", "game").value_or(""));
     if (!remembered.empty() && file_exists(path_join(remembered, "GRUNTZ.REZ"))) return remembered;
+#ifdef _WIN32
     HKEY key = nullptr;
     const wchar_t* const uninstall = L"Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\re-gruntz";
     if (RegOpenKeyExW(HKEY_CURRENT_USER, uninstall, 0, KEY_READ, &key) != ERROR_SUCCESS) return "";
@@ -61,7 +61,7 @@ std::string remembered_game_dir() {
     const std::string dir = narrow(value);
     return r == ERROR_SUCCESS && type == REG_SZ && file_exists(path_join(dir, "GRUNTZ.REZ")) ? dir : "";
 #else
-    return "";  // Mac: program_directory() already is the game folder (core/file.h)
+    return "";
 #endif
 }
 

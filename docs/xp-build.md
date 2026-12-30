@@ -36,7 +36,7 @@ Inhalt von `GRUNTZ.REZ` (gezählt): 19.953 PID, 660 ANI, 523 WAV, 54 WWD, 37 XMI
 - C++17, CMake, Visual Studio 2022 mit Toolset v141_xp, Win32, statische Runtime, Windows SDK 7.1A, Mindestversion 5.01. Bauen: `uv run --no-project python -I tools/build.py`.
 - Grafik: Software-Renderer in 32 Bit (`gfx/surface`), Ausgabe per GDI `StretchDIBits`. Begründung: Gruntz ist 2D in 640x480, fast jedes Bild trägt eine eigene 256-Farben-Palette, das Original mischt über DirectDraw in 8 Bit. In RGB zu mischen spart die Palettenverwaltung, GDI gibt es auf jedem XP ohne Geräteverlust. Direct3D 9 nur, falls Skalierung oder VSync später nötig werden.
 - Entpacken: Inflate nach RFC 1950/1951 aus anvil (`re/inflate.h`), kein zlib.
-- Archive per Speicherabbild (`core/file` `MappedFile`), nichts wird vorab ganz gelesen.
+- Archive per Speicherabbild (`re::MappedFile` von anvil), nichts wird vorab ganz gelesen.
 - Ton (Meilenstein 5): eigener Software-Mischer (32 Töne, 16 Bit Stereo 22050 Hz) über DirectSound 8 (`dsound.dll`, Ringpuffer 500 ms, eigener Faden), WAV aus REZ und Stimmen aus VRZ; Musik XMI nach Standard-MIDI gewandelt und über `midiOut` (winmm, MIDI-Mapper) mit eigenem Taktgeber gespielt. Kein Miles. Ohne Soundkarte oder MIDI-Gerät läuft alles still weiter. Einzelheiten `docs/module-audio.md`.
 - Keine API ab Vista, keine neueren CRT-DLLs. Prüfen mit `dumpbin /imports`.
 

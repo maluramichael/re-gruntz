@@ -12,6 +12,7 @@
 #include <re/launcher/standard.h>
 
 #include "core/display_ini.h"
+#include "core/file.h"
 #include "core/game_options.h"
 #include "game_check.h"
 #include "mods/mod_set.h"
@@ -237,7 +238,6 @@ void Launcher::declare() {
     game.beside_only = true;
     IniSpec own{"own", "launcher.ini"};
     own.beside_only = true;
-    own.ansi = true;  // the engine reads the folder from it with the functions of Windows
     add_ini(display);
     add_ini(game);
     add_ini(own);
@@ -295,6 +295,7 @@ bool Launcher::save() {
 // A number out of range in options.ini: the engine clamps it (GameOptions::clamp), so does the launcher.
 std::optional<std::string> Launcher::read_value(const Control& control, const IniFile& ini, const IniRef& ref) {
     std::optional<std::string> value = re::launcher::Launcher::read_value(control, ini, ref);
+    if (value && control.kind == Kind::Path) return utf8_or_ansi(*value);
     if (!value || control.kind != Kind::Slider) return value;
     const int lowest = int(control.min), highest = int(control.max);
     return std::to_string((std::max)(lowest, (std::min)(highest, std::atoi(value->c_str()))));

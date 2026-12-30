@@ -12,6 +12,7 @@
 #include <cstdlib>
 #include <fstream>
 #include <iterator>
+#include <map>
 #include <regex>
 #include <set>
 #include <string>
@@ -99,7 +100,7 @@ std::set<std::string> command_line_only() {
 }
 
 const char* const kSwitchPattern = "a == \"(-[a-z0-9-]+)\"";
-const char* const kKeyPattern = "key == \"([a-z0-9_]+)\"";
+const char* const kKeyPattern = "(?:key == |ini, )\"([a-z0-9_]+)\"";
 
 std::string listed(const std::vector<std::string>& names) {
     std::string out;
@@ -107,9 +108,13 @@ std::string listed(const std::vector<std::string>& names) {
     return out;
 }
 
+std::string test_folder() {
+    return join_path(env_value("TEMP"), "re-gruntz-launcher-test");
+}
+
 // An empty folder of its own below the temporary folder.
 std::string fresh_folder(const char* name) {
-    const std::string dir = join_path(join_path(env_value("TEMP"), "re-gruntz-launcher-test"), name);
+    const std::string dir = join_path(test_folder(), name);
     make_dirs(dir);
     for (const std::string& file : list_dir(dir, kFiles)) std::remove(join_path(dir, file).c_str());
     return dir;
@@ -122,7 +127,11 @@ struct Rig {
     gruntz::launcher::Launcher launcher{gruntz::launcher::info(), view};
     std::string dir, game;
 
-    explicit Rig(const char* name, const std::vector<std::pair<std::string, std::string>>& files = {}) {
+    explicit Rig(const char* name, const std::vector<std::pair<std::string, std::string>>& files = {})
+        : Rig(name, files, {"-data", join_path(join_path(test_folder(), name), "game")}) {}
+
+    Rig(const char* name, const std::vector<std::pair<std::string, std::string>>& files,
+        const std::vector<std::string>& args) {
         dir = fresh_folder(name);
         game = join_path(dir, "game");
         check(write_file(join_path(game, "GRUNTZ.REZ"), "x") && write_file(join_path(game, "GRUNTZ.VRZ"), "x"),
@@ -132,7 +141,7 @@ struct Rig {
         const std::string before = env_value("GRUNTZ_BACKGROUND");
         set_env("GRUNTZ_BACKGROUND", "0");
         view.attach(launcher);
-        launcher.start(dir, {"-data", game});
+        launcher.start(dir, args);
         set_env("GRUNTZ_BACKGROUND", before);
     }
     std::string value(const char* id) const { return launcher.model.value(id); }
@@ -368,6 +377,66 @@ GRUNTZ_TEST(launcher_takes_over_the_old_player_name) {
     check(rig.launcher.set("name", "") && rig.launcher.save(), "cleared and saved");
     rig.launcher.reload();
     check(rig.value("name").empty(), "a cleared name stays cleared: " + rig.value("name"));
+}
+
+// Up to 0.11.0 launcher.ini was in the ANSI code page of Windows, now it is UTF-8: a remembered folder stays known.
+GRUNTZ_TEST(launcher_reads_the_folder_of_an_ansi_file) {
+    const std::string game = join_path(fresh_folder("ansi-game"), "Gr\u00fcn");
+    std::string ansi;
+    if (!re::to_ansi(game, &ansi)) return;  // this code page has no such letter
+    check(gruntz::utf8_or_ansi(ansi) == game && gruntz::utf8_or_ansi(game) == game, "both encodings are read");
+    check(write_file(join_path(game, "GRUNTZ.REZ"), "x") && write_file(join_path(game, "GRUNTZ.VRZ"), "x"), "folder");
+    Rig rig("ansi-folder", {{"launcher.ini", "[launcher]\r\ngame=" + ansi + "\r\nport=28801\r\n"}}, {});
+    check(rig.value("game_dir") == game && rig.launcher.folder_state().ok, "known: " + rig.value("game_dir"));
+    check(rig.launcher.save(), "saved");
+    check(rig.ini("launcher.ini") == "[launcher]\r\ngame=" + game + "\r\nport=28801\r\n",
+          "in UTF-8, the rest stays: " + rig.ini("launcher.ini"));
+}
+
+// The three files as release 0.9.0 wrote them, with no value at its default.
+GRUNTZ_TEST(launcher_and_engine_keep_the_settings_of_0_9_0) {
+    const std::string display =
+        "# re-gruntz, Anzeige (Alt+Enter und der Launcher speichern hier)\r\n"
+        "window = borderless\r\nfullscreen = exclusive\r\ninteger_scale = 0\r\nborders = black\r\n";
+    const std::string game =
+        "# re-gruntz, Optionen aus dem Men\u00fc (0 bis 10, Scrollgeschwindigkeit 1 bis 5)\r\n"
+        "sound_volume = 1\r\nvoice_volume = 2\r\nmusic_volume = 3\r\nscroll_speed = 5\r\n"
+        "# Battlez Setup: Gegner 1 bis 3 (0 none, 1 easy, 2 normal, 3 difficult), MaxGruntz 1 bis 15\r\n"
+        "battle_opponent1 = 0\r\nbattle_opponent2 = 1\r\nbattle_opponent3 = 3\r\nbattle_max_gruntz = 15\r\n"
+        "# Logo und Intro beim Start ueberspringen (1) oder wie im Original zeigen (0)\r\nskip_intro = 0\r\n"
+        "# Taste des internen Men\u00fcs im Spiel: Nummer der F-Taste, 1 bis 12\r\nmenu_key = 5\r\neasy_mode = 1\r\n"
+        "# Teleporter for testers in the in-game menu (1)\r\ncheats = 1\r\n";
+    const std::string own = "[launcher]\r\nres=800x600\r\nscale=2x\r\nname=Zed\r\nport=28801\r\n";
+    Rig rig("from-0.9.0", {{"gruntz.ini", display}, {"options.ini", game}, {"launcher.ini", own}});
+    const std::map<std::string, std::string> expected = {{"window", "borderless"},  {"fullscreen", "exclusive"},
+                                                         {"integer_scale", "0"},    {"sound_volume", "1"},
+                                                         {"voice_volume", "2"},     {"music_volume", "3"},
+                                                         {"scroll_speed", "5"},     {"battle_opponent1", "0"},
+                                                         {"battle_opponent2", "1"}, {"battle_opponent3", "3"},
+                                                         {"skip_intro", "0"},       {"battle_max_gruntz", "15"},
+                                                         {"menu_key", "5"},         {"easy_mode", "1"},
+                                                         {"cheats", "1"},           {"res", "800x600"},
+                                                         {"scale", "2x"},           {"name", "Zed"},
+                                                         {"port", "28801"}};
+    for (const auto& [id, value] : expected)
+        check(rig.value(id.c_str()) == value, "launcher, " + id + ": " + rig.value(id.c_str()));
+
+    gruntz::DisplaySettings screen;
+    gruntz::GameOptions options;
+    const std::string display_file = join_path(rig.dir, "gruntz.ini"), game_file = join_path(rig.dir, "options.ini");
+    read_display_ini(display_file, screen);
+    read_game_options(game_file, options);
+    check(screen.mode == "borderless" && screen.fullscreen_mode == "fullscreen" && !screen.integer_scale &&
+              !screen.blur_borders,
+          "the engine reads gruntz.ini");
+    check(options.sound == 1 && options.voice == 2 && options.music == 3 && options.scroll == 5 &&
+              options.battle_opponent[0] == 0 && options.battle_opponent[1] == 1 && options.battle_opponent[2] == 3 &&
+              options.battle_max_gruntz == 15 && !options.skip_intro && options.menu_key == 5 && options.easy_mode &&
+              options.cheats,
+          "the engine reads options.ini");
+    check(write_display_ini(display_file, screen) && rig.ini("gruntz.ini") == display, "gruntz.ini stays the same");
+    check(write_game_options(game_file, options) && rig.ini("options.ini").find(game) == 0,
+          "options.ini only gets the new keys at its end: " + rig.ini("options.ini"));
 }
 
 // The list, the order and the conflicts of the Mods page are those of the engine (docs/modding.md).
