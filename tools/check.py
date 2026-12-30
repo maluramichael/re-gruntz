@@ -35,7 +35,7 @@ from machine import REPO, git, run
 # strings (no r or f prefix) on one line.
 ARCH = "x86"  # XP
 FOLDERS = "engine|app|launcher|setup|tests|common|lobby_server"  # own code
-EXTENSIONS = "c|cpp|h|inc"  # inc: engine/game/game_battle.inc
+EXTENSIONS = "c|cpp|h|inc"  # inc: engine/assets/exe_minimap_table.inc
 TEST_EXE = ".local/bin-{}/gruntz_test.exe"  # {} = asan or leak (ReCheck.cmake)
 DATA_DIR = ".local/game"  # game folder, used only with --full
 TEST_ARGS = ["{data}"]  # gruntz_test <game folder> [filter]: the first argument is the game folder, no filter

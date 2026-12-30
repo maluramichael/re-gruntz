@@ -1001,7 +1001,64 @@ struct Game::Impl {
         for (Projectile& p : projectiles) draw_projectile(p);
     }
 
-#include "game/game_battle.inc"
+    // ---- Battlez (engine/game/game_battle.cpp) ----
+    struct BattleTeam {
+        bool in_game = false;
+        bool defeated = false;
+        int difficulty = -1;  // -1 Mensch, 0 easy, 1 normal, 2 hard
+        int max_gruntz = 8;
+        int well = 0;  // Goo im Brunnen 0 bis 100
+        uint32_t next_goo = 0, next_item = 0, next_grunt = 0, next_resource = 0;
+        uint32_t oven_done[Game::kOvens] = {};  // Zeitpunkt, zu dem der backende Grunt fertig ist, 0 = keiner
+        int forts = 0, kills = 0, made = 0, tools = 0, toys = 0, powerups = 0, curses = 0;
+        uint32_t curse_until[4] = {};  // BLACKSCREEN, MINICAM, RANDOMCOLORZ, SCREENSHAKE (Levelzeit, 0 = aus)
+    };
+    struct BattlePointObj {
+        TilePos tile;
+        int group = 0;  // Team laut Level (smarts)
+    };
+    struct FlagObj {
+        int wwd_index = -1;
+        TilePos tile;
+        int group = 0;
+        int owner = 0;
+    };
+    bool battle = false;
+    bool battle_started = false;
+    bool battle_over = false;
+    int battle_winner = -1;  // Team, das übrig ist, -1: niemand bzw. noch offen
+    BattleTeam bt[4];
+    std::vector<BattlePointObj> waypoints;
+    std::vector<BattlePointObj> guardpoints;
+    std::vector<FlagObj> flags;
+    int alive_count(int team) const;
+    int oven_count(int team) const;
+    static uint32_t ai_time(uint32_t base, int difficulty);
+    Grunt* spawn_battle_grunt(int team, TilePos p, const char* entrance);
+    bool spawn_on_free_pad(int team);
+    void start_battle(const Game::BattleSetup& s);
+    std::string battle_random_item(bool human);
+    void battle_give_machine_item(int team);
+    void battle_ai_resource(int team);
+    void battle_tick();
+    bool try_conquer(Grunt& g, TilePos p);
+    void conquer(FortObj& f, Grunt& by);
+    void battle_exit(int32_t grunt_id);
+    void battle_check_end();
+    void battle_end();
+    void battle_check_no_grunts();
+    bool resign(int team);
+    bool battle_ai(Grunt& g);
+    static int curse_index(const std::string& item);
+    void apply_curse(Grunt& g, const std::string& item);
+    // Zeitlimit und Stoppuhr (Karte 3406): FUN_0049bbc0 zeigt GAME_TIMER, bei 0 sterben die Gruntz des lokalen Teams
+    // (FUN_0047a3e0, Tod vermutet); der Gegenstand STOPWATCH (0x4b) addiert StopwatchMinutes 1 / StopwatchSeconds 0
+    // ([Powerupz]) und wirkt nur, wenn das Level ein Limit hat. Kein ausgelieferter Level hat eins (alle 54 geprüft).
+    static constexpr uint32_t kStopwatchMs = 60000;
+    uint32_t time_limit_end = 0;  // Levelzeit, zu der die Zeit abläuft, 0 = kein Limit
+    void set_time_limit(uint32_t ms);
+    void add_time(uint32_t ms);
+    void time_up();
 
     // ---- Aufbau ----
     void build_asset_index(const GameData& data) {
