@@ -95,8 +95,7 @@ GRUNTZ_TEST(menu_standard_tabs) {
     for (const bool teleporter : {false, true}) {
         if (teleporter) m.set_levels({{"AREA1/WORLDZ/LEVEL1.WWD", "Area 1", "Level 1", ""}});
         const std::vector<re::menu::Entry> rows = m.entries();
-        for (const std::string& problem : re::menu::standard_problems(rows.data(), rows.size()))
-            check(false, problem);
+        for (const std::string& problem : re::menu::standard_problems(rows.data(), rows.size())) check(false, problem);
     }
 }
 
