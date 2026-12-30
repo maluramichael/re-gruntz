@@ -1,5 +1,6 @@
 // One case for every kind of report a player wrote about one of the game rebuilds. A report about one game counts for
-// all of them, so the names start with report_ everywhere. Made-up files only: no game data, no window, no sound device.
+// all of them, so the names start with report_ everywhere. Made-up files only: no game data, no window, no sound
+// device.
 #include <algorithm>
 #include <cctype>
 #include <cstdint>
@@ -53,6 +54,7 @@ size_t count_in(const std::string& text, const std::string& word) {
 Options parse(std::vector<std::string> args) {
     args.insert(args.begin(), "gruntz");
     std::vector<char*> argv;
+    argv.reserve(args.size());
     for (std::string& a : args) argv.push_back(&a[0]);
     return parse_options(int(argv.size()), argv.data());
 }
@@ -68,6 +70,8 @@ public:
     }
     ArchiveBesideProgram(const ArchiveBesideProgram&) = delete;
     ArchiveBesideProgram& operator=(const ArchiveBesideProgram&) = delete;
+    ArchiveBesideProgram(ArchiveBesideProgram&&) = delete;
+    ArchiveBesideProgram& operator=(ArchiveBesideProgram&&) = delete;
 
 private:
     const std::string path_ = path_join(program_directory(), "GRUNTZ.REZ");
@@ -119,11 +123,14 @@ bool reaches_main_menu(Session& s) {
            s.frontend().page() == Frontend::Page::Main;
 }
 
-// Words of hand written machine code. Put together here, so that this file does not count itself.
-const char* const kMachineCode[] = {"__" "asm", "_" "asm", "_" "emit", "__" "asm__"};
+// Words of hand written machine code. Put together at run time, so that this file does not count itself.
+std::vector<std::string> machine_code_words() {
+    const std::string one = "_", two = "__";
+    return {two + "asm", one + "asm", one + "emit", two + "asm__"};
+}
 
 // Files with more table entries than the limit, each for a reason.
-const char* const kAllowedTables[] = {
+constexpr const char* kAllowedTables[] = {
     // Colour table of the minimap: file positions and tile numbers in the player's own Gruntz.exe 1.01, from which the
     // engine reads the colours at run time. No colour and no byte of the program is in it, as its header says.
     "engine/assets/exe_minimap_table.inc",
@@ -148,15 +155,18 @@ bool has_word(const std::string& text, const std::string& word) {
     return false;
 }
 
-bool is_number(const std::string& word, bool plain_hex) {
-    if (!plain_hex) return std::isdigit(static_cast<unsigned char>(word[0])) != 0;
+// Which words count as numbers: C++ ones, or every hex word as in the files with check sums.
+enum class Digits { Cpp, PlainHex };
+
+bool is_number(const std::string& word, Digits digits) {
+    if (digits == Digits::Cpp) return std::isdigit(static_cast<unsigned char>(word[0])) != 0;
     return std::all_of(word.begin(), word.end(),
                        [](char c) { return std::isxdigit(static_cast<unsigned char>(c)) != 0; });
 }
 
 // Numbers that stand in tables: runs of at least 8 with nothing but blanks, commas, signs and braces between them,
-// line comments left out. plain_hex: hex numbers without 0x count too, as in the files with check sums.
-size_t table_entries(const std::string& text, bool plain_hex) {
+// line comments left out.
+size_t table_entries(const std::string& text, Digits digits) {
     const std::string separators = " \t\r\n,-{}";
     size_t total = 0, run = 0;
     const auto end_run = [&] {
@@ -167,7 +177,7 @@ size_t table_entries(const std::string& text, bool plain_hex) {
         size_t stop = i;
         while (stop < text.size() && (is_word_character(text[stop]) || (stop > i && text[stop] == '.'))) ++stop;
         if (stop > i) {
-            if (is_number(text.substr(i, stop - i), plain_hex))
+            if (is_number(text.substr(i, stop - i), digits))
                 ++run;
             else
                 end_run();
@@ -310,13 +320,14 @@ GRUNTZ_TEST(report_no_original_content) {
     std::vector<std::string> files;
     for (const char* dir : {"engine", "app", "launcher", "setup", "tools", "tests"}) source_files(root, dir, files);
     check(files.size() > 200, "the sources are found: " + std::to_string(files.size()) + " files below " + root);
+    const std::vector<std::string> words = machine_code_words();
     std::string bad;
     for (const std::string& file : files) {
         const std::vector<uint8_t> bytes = read_file(path_join(root, file));
         const std::string text(bytes.begin(), bytes.end());
-        for (const char* word : kMachineCode)
+        for (const std::string& word : words)
             if (has_word(text, word)) bad += " " + file + " (" + word + ")";
-        const size_t entries = table_entries(text, ends_with(file, ".txt"));
+        const size_t entries = table_entries(text, ends_with(file, ".txt") ? Digits::PlainHex : Digits::Cpp);
         const bool allowed =
             std::find(std::begin(kAllowedTables), std::end(kAllowedTables), file) != std::end(kAllowedTables);
         if (entries > kTableLimit && !allowed) bad += " " + file + " (" + std::to_string(entries) + " table entries)";
@@ -327,6 +338,6 @@ GRUNTZ_TEST(report_no_original_content) {
     // The search does strike.
     std::string table = "const int t[] = {";
     for (int i = 0; i < 300; ++i) table += std::to_string(i) + ", ";
-    check(table_entries(table + "};", false) == 300 && has_word(std::string("__") + "asm { nop }", kMachineCode[0]),
+    check(table_entries(table + "};", Digits::Cpp) == 300 && has_word(words[0] + " { nop }", words[0]),
           "a table of 300 numbers and machine code are recognised");
 }
