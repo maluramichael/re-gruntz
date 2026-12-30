@@ -43,6 +43,8 @@ After an intended change of rules (or of a route) record the list again with `GR
 
 Windows (MSVC, x86) and Linux (clang, x86-64) give the same state in all 36 levels (2026-12-30), so no level is known to differ between systems. macOS (arm64) was not run; it compares the `posix` lines recorded on Linux.
 
+The case `rules_battlez_fingerprint` (`tests/test_battlez.cpp`) pins a Battlez match against three computer players the same way, with constants in the test. Windows and Linux give the same values; macOS was not run and reports `not recorded`.
+
 ## Zahl
 
 `autopilot_levels` = Level, die in diesem Lauf mit Spielerbefehlen von ihrer Startlage bis zum Sieg gewonnen wurden, direkt gestartete eingeschlossen.

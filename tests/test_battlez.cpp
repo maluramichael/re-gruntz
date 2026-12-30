@@ -1,4 +1,5 @@
 // Battlez (Karte 3406): Menüseite mit den Schlachtfeldern aus GAME/BATTLEZ, Laden einer Karte.
+#include <cstdio>
 #include <cstdlib>
 #include <string>
 
@@ -217,6 +218,35 @@ GRUNTZ_TEST_DATA(rules_battlez_ai) {
     run(k2);
     check(i.made > 5, "Team 1 hat Nachschub gebaut (" + std::to_string(i.made) + " Gruntz insgesamt)");
     check(k1 == k2, "zwei Läufe ergeben denselben Stand");
+}
+
+// Rules | Battlez: a fixed match against three computers, team 0 idle. State checksum and living Gruntz are pinned, so
+// a change in forts, goo well, computer players or curses does not pass unnoticed. After an intended rule change take
+// the new values from the output of the case and raise kProtocolVersion (engine/net/protocol.h).
+// Recorded on Windows (MSVC x86) and Linux (clang x86-64) with identical values; macOS was not run.
+GRUNTZ_TEST_DATA(rules_battlez_fingerprint) {
+    struct Pin {
+        uint32_t ms, checksum;
+        size_t grunts;
+    };
+    constexpr Pin kPins[] = {{60000, 0x23eb75b5, 26}, {120000, 0x3449d4d0, 26}, {300000, 0x8496948d, 26}};
+    const GameData data(game_dir);
+    Battle b(data);
+    uint32_t at = 0;
+    for (const Pin& pin : kPins) {
+        run_ms(b.game, pin.ms - at);
+        at = pin.ms;
+        size_t alive = 0;
+        for (const GruntInfo& g : b.game.grunts()) alive += g.alive ? 1 : 0;
+        const std::string name = std::to_string(pin.ms / 1000) + " s";
+        if (pin.ms < 300000) check(b.game.state() == GameState::Running, name + ": the match is still running");
+        std::printf("     %s: checksum %08x, %zu Gruntz\n", name.c_str(), b.game.checksum(), alive);
+#ifdef __APPLE__
+        std::printf("     %s: not recorded for macOS\n", name.c_str());
+#else
+        check(b.game.checksum() == pin.checksum && alive == pin.grunts, name + ": pinned state");
+#endif
+    }
 }
 
 // Rules | Curses: ein Fluch wirkt 30 s auf das Team (give_curse), die Zeit läuft ab.
