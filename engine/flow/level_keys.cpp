@@ -169,4 +169,3 @@ void LevelPlay::select_group(int n) {
 }
 
 }  // namespace gruntz
-

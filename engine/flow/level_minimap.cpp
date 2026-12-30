@@ -85,4 +85,3 @@ void LevelPlay::draw_minimap(Surface& target) {
 }
 
 }  // namespace gruntz
-

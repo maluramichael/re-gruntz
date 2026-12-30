@@ -208,4 +208,3 @@ void LevelPlay::update_ambient() {
 }
 
 }  // namespace gruntz
-

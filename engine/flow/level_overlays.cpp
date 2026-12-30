@@ -251,4 +251,3 @@ void LevelPlay::draw_help(Surface& target) {
 }
 
 }  // namespace gruntz
-
