@@ -275,3 +275,117 @@ GRUNTZ_TEST(lobby_hosts_page_without_addresses) {
               "\"max_players\":4}]}",
           "one host: name, mode, players, maximum and age, nothing else");
 }
+
+namespace {
+
+// Golden bytes: released programs and the running lobby server speak exactly these (GRU-7619). Every datagram starts
+// with "GZLB", u16 version 1, u8 type, u8 0, u32 nonce (here 0xA1B2C3D4), all little-endian.
+using Bytes = std::vector<uint8_t>;
+
+constexpr uint32_t kGoldenNonce = 0xA1B2C3D4;
+constexpr uint64_t kGoldenKey = 0x1122334455667788;
+
+// header type 1 | u64 key | u8 players 3 | u8 max 4 | u8 mode 1 | u32 game_version | u8 length 6, "Golden"
+const Bytes register_bytes = {0x47, 0x5a, 0x4c, 0x42, 0x01, 0x00, 0x01, 0x00, 0xd4, 0xc3, 0xb2, 0xa1,  //
+                              0x88, 0x77, 0x66, 0x55, 0x44, 0x33, 0x22, 0x11, 0x03, 0x04, 0x01,        //
+                              0x04, 0x03, 0x02, 0x01, 0x06, 'G',  'o',  'l',  'd',  'e',  'n'};
+
+// header type 2 | u32 id | u16 refresh seconds | u32 seen ip 203.0.113.7 | u16 seen port
+const Bytes registered_bytes = {0x47, 0x5a, 0x4c, 0x42, 0x01, 0x00, 0x02, 0x00, 0xd4, 0xc3, 0xb2, 0xa1,  //
+                                0x0d, 0x0c, 0x0b, 0x0a, 0x34, 0x12, 0x07, 0x71, 0x00, 0xcb, 0x77, 0x66};
+
+// header type 3 | u64 key
+const Bytes unregister_bytes = {0x47, 0x5a, 0x4c, 0x42, 0x01, 0x00, 0x03, 0x00, 0xd4, 0xc3,
+                                0xb2, 0xa1, 0x88, 0x77, 0x66, 0x55, 0x44, 0x33, 0x22, 0x11};
+
+// header type 4 | u16 page, then zeros up to kListRequestBytes (128)
+const Bytes list_start = {0x47, 0x5a, 0x4c, 0x42, 0x01, 0x00, 0x04, 0x00, 0xd4, 0xc3, 0xb2, 0xa1, 0x02, 0x01};
+
+// header type 5 | u16 page | u16 pages | u16 total | u8 count 2, then per entry: u32 id | u32 ip | u16 port |
+// u8 players | u8 max | u8 mode | u32 game_version | u16 age seconds | u8 length, name
+const Bytes listing_bytes = {0x47, 0x5a, 0x4c, 0x42, 0x01, 0x00, 0x05, 0x00, 0xd4, 0xc3, 0xb2, 0xa1,        //
+                             0x02, 0x01, 0x04, 0x03, 0x06, 0x05, 0x02,                                      //
+                             0x0d, 0x0c, 0x0b, 0x0a, 0x07, 0x71, 0x00, 0xcb, 0x77, 0x66, 0x02, 0x06, 0x01,  //
+                             0x04, 0x03, 0x02, 0x01, 0xe8, 0xfd, 0x06, 'G',  'o',  'l',  'd',  'e',  'n',   //
+                             0x11, 0x10, 0x0f, 0x0e, 0x09, 0x64, 0x33, 0xc6, 0x34, 0x12, 0x01, 0x04, 0x02,  //
+                             0x08, 0x07, 0x06, 0x05, 0x41, 0x00, 0x04, 'Z',  'w',  'e',  'i'};
+
+// header type 6 | u32 id
+const Bytes join_bytes = {0x47, 0x5a, 0x4c, 0x42, 0x01, 0x00, 0x06, 0x00,
+                          0xd4, 0xc3, 0xb2, 0xa1, 0x0d, 0x0c, 0x0b, 0x0a};
+
+// header type 7 and 8 | u32 id | u32 ip | u16 port
+const Bytes join_info_bytes = {0x47, 0x5a, 0x4c, 0x42, 0x01, 0x00, 0x07, 0x00, 0xd4, 0xc3, 0xb2,
+                               0xa1, 0x0d, 0x0c, 0x0b, 0x0a, 0x07, 0x71, 0x00, 0xcb, 0x77, 0x66};
+const Bytes introduce_bytes = {0x47, 0x5a, 0x4c, 0x42, 0x01, 0x00, 0x08, 0x00, 0xd4, 0xc3, 0xb2,
+                               0xa1, 0x11, 0x10, 0x0f, 0x0e, 0x09, 0x64, 0x33, 0xc6, 0x34, 0x12};
+
+// header type 9 | u8 reason (PerAddress)
+const Bytes refused_bytes = {0x47, 0x5a, 0x4c, 0x42, 0x01, 0x00, 0x09, 0x00, 0xd4, 0xc3, 0xb2, 0xa1, 0x02};
+
+const SessionInfo golden_info{kGoldenKey, 3, 4, kModeBattlez, 0x01020304, "Golden"};
+const RegisteredMsg golden_registered{0x0A0B0C0D, 0x1234, kHostIp, 0x6677};
+const ListingMsg golden_listing{0x0102,
+                                0x0304,
+                                0x0506,
+                                {{0x0A0B0C0D, kHostIp, 0x6677, 2, 6, 1, 0x01020304, 0xFDE8, "Golden"},
+                                 {0x0E0F1011, kPlayerIp, 0x1234, 1, 4, 2, 0x05060708, 0x0041, "Zwei"}}};
+const AddressMsg golden_address{0x0A0B0C0D, kHostIp, 0x6677};
+
+// Reads the header of a golden datagram and leaves the reader at the body.
+ByteReader golden_body(const Bytes& bytes, LobbyMsg type) {
+    ByteReader reader(bytes.data(), bytes.size());
+    LobbyHeader header;
+    check(read_lobby_header(reader, &header) && header.type == type && header.nonce == kGoldenNonce, "golden header");
+    return reader;
+}
+
+bool same_entry(const ListingEntry& a, const ListingEntry& b) {
+    return a.id == b.id && a.ip == b.ip && a.port == b.port && a.players == b.players &&
+           a.max_players == b.max_players && a.mode == b.mode && a.game_version == b.game_version &&
+           a.age_seconds == b.age_seconds && a.name == b.name;
+}
+
+}  // namespace
+
+// The LAN search (engine/net/lan.cpp) builds no bytes of its own, it sends what encode_list and encode_listing return.
+GRUNTZ_TEST(lobby_golden_bytes) {
+    Bytes list = list_start;
+    list.resize(kListRequestBytes, 0);
+    check(encode_register(kGoldenNonce, golden_info) == register_bytes, "Register bytes");
+    check(encode_registered(kGoldenNonce, golden_registered) == registered_bytes, "Registered bytes");
+    check(encode_unregister(kGoldenNonce, kGoldenKey) == unregister_bytes, "Unregister bytes");
+    check(encode_list(kGoldenNonce, 0x0102) == list, "List bytes");
+    check(encode_listing(kGoldenNonce, golden_listing) == listing_bytes, "Listing bytes");
+    check(encode_join(kGoldenNonce, 0x0A0B0C0D) == join_bytes, "Join bytes");
+    check(encode_address_msg(LobbyMsg::JoinInfo, kGoldenNonce, golden_address) == join_info_bytes, "JoinInfo bytes");
+    check(encode_address_msg(LobbyMsg::Introduce, kGoldenNonce, {0x0E0F1011, kPlayerIp, 0x1234}) == introduce_bytes,
+          "Introduce bytes");
+    check(encode_refused(kGoldenNonce, LobbyRefuse::PerAddress) == refused_bytes, "Refused bytes");
+
+    ByteReader body = golden_body(register_bytes, LobbyMsg::Register);
+    SessionInfo info;
+    check(decode_register(body, &info) && info.key == kGoldenKey && info.players == 3 && info.max_players == 4 &&
+              info.mode == kModeBattlez && info.game_version == 0x01020304 && info.name == "Golden",
+          "Register decoded");
+
+    body = golden_body(registered_bytes, LobbyMsg::Registered);
+    RegisteredMsg reg;
+    check(decode_registered(body, &reg) && reg.id == 0x0A0B0C0D && reg.refresh_seconds == 0x1234 &&
+              reg.seen_ip == kHostIp && reg.seen_port == 0x6677,
+          "Registered decoded");
+
+    body = golden_body(listing_bytes, LobbyMsg::Listing);
+    ListingMsg listing;
+    check(decode_listing(body, &listing) && listing.page == 0x0102 && listing.pages == 0x0304 &&
+              listing.total == 0x0506 && listing.entries.size() == 2 &&
+              same_entry(listing.entries[0], golden_listing.entries[0]) &&
+              same_entry(listing.entries[1], golden_listing.entries[1]),
+          "Listing decoded");
+
+    body = golden_body(join_info_bytes, LobbyMsg::JoinInfo);
+    AddressMsg address;
+    check(decode_address_msg(body, &address) && address.id == 0x0A0B0C0D && address.ip == kHostIp &&
+              address.port == 0x6677,
+          "address message decoded");
+}
