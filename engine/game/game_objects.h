@@ -50,10 +50,6 @@ inline constexpr int kConversionDamage = 1;
 inline constexpr uint32_t kEntranceSafe = 7000;
 inline constexpr uint32_t kSafeBlink = 150;
 inline constexpr int kKnockBack = 150;  // ATTRIBUTEZ [Grunt] KnockBackTimePerTile
-// ATTRIBUTEZ [Spellz] FreezeRadius, HealthRadius; Auferstehen ebenso (Exe-Schlüssel RessurectionRadius).
-inline constexpr int kSpellRadius = 8;
-inline constexpr int kSpellBallRate = 300;        // ATTRIBUTEZ [Spellz] RollingBallzSpeed
-inline constexpr uint32_t kSpellBallTime = 5000;  // ATTRIBUTEZ [Spellz] RollingBallzTime
 // ATTRIBUTEZ [Projectile] BoomerangProjectileTimePerTile 200: der ganze Kreis dauert 400 ms je Kachel Abstand.
 inline constexpr int kBoomerangMsPerTile = 400;
 // ATTRIBUTEZ [Projectile] WingzProjectileTimePerTile; dass der Wert hier wirklich je Kachel gilt, ist vermutet.
@@ -98,7 +94,6 @@ inline constexpr uint32_t kStartSwimming = 1400;   // START_SWIMMING_DELAY (Move
 inline constexpr uint32_t kFinishSwimming = 1520;  // FINISH_SWIMMING_DELAY (MoveController)
 inline constexpr uint32_t kFlyRate =
     500;  // FLY_RATE (MoveController), Flugzeit 20 Stufen        // MEGAPHONE_DELAY (PickupController)
-inline constexpr uint32_t kFreezeDuration = 10000;   // FREEZE_DURATION (DeathController)
 inline constexpr uint32_t kUnfreezeDuration = 2000;  // UNFREEZE_DURATION (DeathController)
 inline constexpr uint32_t kGooDeath = 3500;          // DEATH_TIMES.GOO (DeathController)
 // Eigene Werte (nicht aus einer Quelle): Warten auf einen blockierenden Grunt, KI-Takt.
