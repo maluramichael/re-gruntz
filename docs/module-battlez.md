@@ -1,6 +1,6 @@
 # Battlez, Flüche und Stoppuhr (Karte 3406)
 
-Stand 06.12.2026. Spiellogik in `engine/game/game_battle.inc` (eingebunden in `Game::Impl`, `game.cpp`), Menü in `engine/frontend`, Darstellung in `engine/flow/level_play.cpp`, Tests in `tests/test_battlez.cpp`. Die Werte stammen aus `Gruntz.exe` 1.01 und aus `GAME/ATTRIBUTEZ.TXT`, nicht aus Dizgruntled (das kennt Battlez nur als Roadmap-Punkt) und nicht aus Messungen auf dem XP-Testrechner (dort liegt Gruntz 1.00, der Rechner stand beim Bau nicht zur Verfügung).
+Stand 06.12.2026. Spiellogik in `engine/game/game_battle.inc` (eingebunden in `Game::Impl`, `game.cpp`), Menü in `engine/frontend`, Darstellung in `engine/flow/level_overlays.cpp`, Tests in `tests/test_battlez.cpp`. Die Werte stammen aus `Gruntz.exe` 1.01 und aus `GAME/ATTRIBUTEZ.TXT`, nicht aus Dizgruntled (das kennt Battlez nur als Roadmap-Punkt) und nicht aus Messungen auf dem XP-Testrechner (dort liegt Gruntz 1.00, der Rechner stand beim Bau nicht zur Verfügung).
 
 ## Wie die Zahlen gewonnen wurden
 

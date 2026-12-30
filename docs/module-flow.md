@@ -10,7 +10,7 @@ Ordner `engine/flow/`, Test `tests/test_integration.cpp`. Führt die vier Pakete
 | `flow/script.h/.cpp` | `parse_script`, `ScriptPlayer`: Testskript für `-script` |
 | `flow/sound_sink.h` | `SoundSink`: Schnittstelle für Töne und Musik |
 | `flow/level_totals.h/.cpp` | Münzen und WARP-Buchstaben eines Levels für den Bootybildschirm |
-| `flow/level_play.h/.cpp` | `LevelPlay`: Game + LevelView + Ton für ein Level, Kamera, Maus, Ereignisse, ANI-Ereignistöne, Ambient |
+| `flow/level_play.h/.cpp` | `LevelPlay`: Game + LevelView + Ton für ein Level, Kamera, Ereignisse, Speichern. Weitere Teile derselben Klasse: `level_keys.cpp` (Tasten, Gruppen), `level_pointer.cpp` (Maus, Action Optionz), `level_overlays.cpp` (Flüche, Zeiger, Meldungen, Rückfrage, Hilfe), `level_minimap.cpp`, `level_sound.cpp` (ANI-Ereignistöne, Ambient) |
 | `flow/side_bar.h/.cpp` | `SideBar`: Seitenleiste im Level mit fünf Reitern (Karte 3263) |
 | `flow/minimap_colors.h/.cpp` | Teamfarben der Übersichtskarte (Karte 3465) |
 | `assets/exe_minimap.h/.cpp`, `assets/exe_minimap_table.inc` | Kachelfarben der Übersichtskarte aus der `Gruntz.exe` des Spielers: Positionstabelle und Leser (Karte 3493) |

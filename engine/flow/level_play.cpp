@@ -1,20 +1,12 @@
 #include "flow/level_play.h"
 
-#include "flow/keys.h"
-#include "flow/minimap_colors.h"
-
 #include <algorithm>
 #include <cmath>
-#include <cstdio>
 #include <cstdlib>
 
-#include "assets/exe_minimap.h"
-#include "assets/exe_strings.h"
 #include "assets/rez_archive.h"
 #include "audio/sound_table.h"
-#include "core/file.h"
 #include "core/log.h"
-#include "game/items.h"
 #include "gfx/surface.h"
 
 namespace gruntz {

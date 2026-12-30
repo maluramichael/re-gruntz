@@ -1,7 +1,7 @@
 #pragma once
 // Maus im Spiel: Fensterpixel -> Bildpixel (Surface) -> Weltpixel, und aus dem Tastenzustand je Bild die Befehle
 // Klick, Rahmen (Ziehen mit links) und Rechtsklick. Keine Windows-Header, damit die Tests ohne Fenster laufen.
-// Bedienung nach der Spielhilfe "Using the Mouse" (flow/level_play.cpp): Linksklick wählt einen eigenen Grunt oder
+// Bedienung nach der Spielhilfe "Using the Mouse" (flow/level_pointer.cpp): Linksklick wählt einen eigenen Grunt oder
 // benutzt Werkzeug bzw. Spielzeug, wenn der Zeiger das Symbol zeigt, sonst läuft die Auswahl hin; Ziehen mit links
 // wählt im Rahmen, Rechtsklick lässt laufen oder greift an.
 #include <vector>
