@@ -18,7 +18,6 @@ inline constexpr bool kBlockGrunts = true;    // Wegsuche: andere Gruntz versper
 inline constexpr bool kByExplosion = true;    // break_tile: durch eine Explosion
 inline constexpr bool kEdgeBlast = false;     // Explosion: Rand
 inline constexpr bool kEphemeral = true;      // Wurmloch: verschwindet nach der Dauer
-inline constexpr bool kFastBomb = true;       // Zeitbombe: kurze Zündschnur
 inline constexpr bool kForeignToy = false;    // play_toy: Spielzeug eines anderen
 inline constexpr bool kIgnoreGrunts = false;  // Wegsuche: andere Gruntz stehen nicht im Weg
 inline constexpr bool kMiddleBlast = true;    // Explosion: Mitte
@@ -38,10 +37,6 @@ inline constexpr bool kUseToy = true;         // Befehl: Spielzeug benutzen
 inline constexpr uint32_t kTeleportTime =
     4600 + 1770;                                // TELEPORT_SQUASH_TIME + TELEPORT_CLEANUP_TIME (GruntController)
 inline constexpr uint32_t kPickupDelay = 1240;  // PICKUP_DELAY (PickupController)
-inline constexpr uint32_t kHelpDelay = 1160;    // HELP_DELAY (PickupController)
-// ATTRIBUTEZ [Powerupz] GhostTime, SuperSpeedTime, InvulnerabilityTime, DeathTouchTime, ReactiveArmorTime, RoidzTime.
-// Ein Chip im Level kann eine eigene Dauer tragen (WWD face_dir, Dizgruntled effectTime).
-inline constexpr uint32_t kPowerupDuration = 20000;
 // ATTRIBUTEZ [Powerupz] ConversionTime: so oft kostet die Bekehrung Leben, 5 von 100 (Exe 0x45e14a), hier 1 von 20.
 inline constexpr uint32_t kConversionTick = 500;
 inline constexpr int kConversionDamage = 1;
@@ -89,9 +84,8 @@ inline constexpr uint32_t kCrumbleDelay = 1000;      // CRUMBLE_DELAY (TileContr
 inline constexpr uint32_t kTinkleDelay = 3200;       // TINKLE_DELAY (FortController)
 inline constexpr uint32_t kDestructDelay = 4460;     // Dauer von WARLORDZ/KING/DEATH.ANI
 inline constexpr uint32_t kWinDelay = 4960;          // WIN_DELAY (FortController)
-inline constexpr uint32_t kMegaphoneDelay = 1000;
-inline constexpr uint32_t kStartSwimming = 1400;   // START_SWIMMING_DELAY (MoveController)
-inline constexpr uint32_t kFinishSwimming = 1520;  // FINISH_SWIMMING_DELAY (MoveController)
+inline constexpr uint32_t kStartSwimming = 1400;     // START_SWIMMING_DELAY (MoveController)
+inline constexpr uint32_t kFinishSwimming = 1520;    // FINISH_SWIMMING_DELAY (MoveController)
 inline constexpr uint32_t kFlyRate =
     500;  // FLY_RATE (MoveController), Flugzeit 20 Stufen        // MEGAPHONE_DELAY (PickupController)
 inline constexpr uint32_t kUnfreezeDuration = 2000;  // UNFREEZE_DURATION (DeathController)
