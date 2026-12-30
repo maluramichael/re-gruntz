@@ -57,7 +57,7 @@ So a blocked game still shows up in the JOIN list and cannot be joined.
 |---|---|---|
 | Typen, Tastencodes | `windows.h` | `re/os.h` (anvil): `RECT`, `HWND`, `VK_*` mit denselben Werten |
 | Fenster, Eingabe, Bild | `platform/window.cpp` (Win32, GDI) | `platform/window_sdl.cpp`, Adapter auf `re::sdl::Window` (anvil::sdl) plus ein SDL-Ereignisbeobachter für Mausrad, Zeichentasten `[ ] - + =` und die Tempotasten des Schaufensters |
-| Ton | `audio/audio_device_dsound.cpp` | `audio/audio_device_sdl.cpp`, Adapter auf `re::sdl::AudioOutput`, der Mischer wird vom Audiofaden gezogen |
+| Ton | `re::win32::AudioOutput` (anvil) | `re::sdl::AudioOutput` (anvil); `audio/audio_device.cpp` is the same for both, the audio thread pulls the mixer |
 | Musik (XMI) | `audio/music_player_win32.cpp` (midiOut) | `audio/music_player_mac.cpp`: derselbe Sequenzer, Nachrichten an den DLS-Synthesizer von Apple (AudioToolbox, `gs_instruments.dls` des Systems) |
 | Dateien | `re/file.h` von anvil | ebenso (mmap, `/` als Trenner) |
 | Netz | Winsock | BSD-Sockets, dieselbe Datei `net/tcp.cpp` mit kleiner Schicht oben |

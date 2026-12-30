@@ -35,7 +35,7 @@ struct TimedSink : SoundSink {
         clip = 0;
     }
     void music(const std::string&, const std::string&) override {}
-    Handle play_clip(std::shared_ptr<const SoundClip>, float) override {
+    Handle play_clip(std::shared_ptr<const re::SoundClip>, float) override {
         heard = 0;
         return clip = next++;
     }

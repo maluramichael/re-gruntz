@@ -8,8 +8,8 @@
 #include "audio/clip_cache.h"
 #include "audio/dls.h"
 #include "audio/midi.h"
-#include "audio/mixer.h"
 #include "flow/sound_sink.h"
+#include "re/mixer.h"
 
 namespace gruntz {
 
@@ -29,18 +29,18 @@ public:
     void music(const std::string& intro, const std::string& theme) override;
     void set_levels(float sound, float music) override;
     void set_voice_level(float voice) override { voice_level_ = voice; }
-    Handle play_clip(std::shared_ptr<const SoundClip> clip, float volume) override {
-        return mixer_.play(std::move(clip), volume * sound_level_);
+    Handle play_clip(std::shared_ptr<const re::SoundClip> clip, float volume) override {
+        return mixer_.play(std::move(clip), {0, volume * sound_level_});
     }
 
     // Geräusche und Musik zusammen, 16-Bit-Stereo in der Rate des Mischers.
     void render(int16_t* out, size_t frames);
 
-    Mixer& mixer() { return mixer_; }
+    re::Mixer& mixer() { return mixer_; }
 
 private:
     const GameData& data_;
-    Mixer mixer_;
+    re::Mixer mixer_;
     ClipCache clips_;
     std::unique_ptr<Synth> synth_;  // fehlt ohne gm.dls
     MidiSequencer sequencer_;

@@ -44,7 +44,7 @@ int run_preview(const Options& opt, const GameData& data) {
     std::unique_ptr<AudioDevice> audio;
     std::unique_ptr<MusicPlayer> music;
     if (!opt.sound.empty()) {
-        audio = std::make_unique<AudioDevice>(window.handle(), data);
+        audio = std::make_unique<AudioDevice>(data);
         if (!audio->play(opt.sound, 1.0f, true)) log_line("Ton %s nicht spielbar", opt.sound.c_str());
     }
     if (!opt.music.empty()) {

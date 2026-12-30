@@ -5,13 +5,15 @@
 #include <memory>
 #include <string>
 
-namespace gruntz {
-
+namespace re {
 struct SoundClip;
+}  // namespace re
+
+namespace gruntz {
 
 class SoundSink {
 public:
-    using Handle = uint32_t;  // 0 = kein Ton (wie SoundHandle in audio/mixer.h)
+    using Handle = uint32_t;  // 0 = kein Ton (wie re::SoundHandle)
 
     virtual ~SoundSink() = default;
     // WAV aus den Archiven (mit oder ohne .WAV), volume 0..1, pan -1..1, loop bis stop.
@@ -26,7 +28,7 @@ public:
     // Stimmen set_voice_level. Vorgabe: nichts (Testsinks).
     // Fertige Proben abspielen (Filmton, Karte 3265), einmal; 0 ohne Gerät. Vorgabe: nichts (Testsinks).
     // NOLINTNEXTLINE(performance-unnecessary-value-param): eine Umsetzung darf den Clip behalten
-    virtual Handle play_clip(std::shared_ptr<const SoundClip> clip, float volume) {
+    virtual Handle play_clip(std::shared_ptr<const re::SoundClip> clip, float volume) {
         (void)clip;
         (void)volume;
         return 0;

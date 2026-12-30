@@ -107,8 +107,7 @@ int run_session(const Options& opt, const GameData& data, const ModSet& active_m
     // Hintergrundmodus: kein Ton (core/background.h).
     std::unique_ptr<DeviceSink> sink;
     log_step("sound");
-    if (!background_mode() && opt.speed == 1)
-        sink = std::make_unique<DeviceSink>(window.handle(), data);  // Zeitraffer stumm
+    if (!background_mode() && opt.speed == 1) sink = std::make_unique<DeviceSink>(data);  // Zeitraffer stumm
     scripting::LevelMods level_mods(active_mods, data.folder());
     log_step("menu");
     Session session(data, opt.width, opt.height, sink.get());

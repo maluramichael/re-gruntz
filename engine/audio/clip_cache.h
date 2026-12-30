@@ -5,8 +5,8 @@
 #include <memory>
 #include <string>
 
-#include "audio/wave.h"
 #include "re/lock.h"
+#include "re/wave.h"
 
 namespace gruntz {
 
@@ -18,12 +18,12 @@ public:
 
     // Path as in the archive, with or without ".WAV", any case and either slash. nullptr when the file is missing or
     // broken, which is logged once per path.
-    std::shared_ptr<const SoundClip> get(const std::string& rez_path);
+    std::shared_ptr<const re::SoundClip> get(const std::string& rez_path);
 
 private:
     const GameData& data_;
     re::Lock lock_;
-    std::map<std::string, std::shared_ptr<const SoundClip>> clips_;  // nullptr: missing, already logged
+    std::map<std::string, std::shared_ptr<const re::SoundClip>> clips_;  // nullptr: missing, already logged
 };
 
 }  // namespace gruntz

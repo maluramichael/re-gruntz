@@ -8,7 +8,7 @@
 
 #include "app.h"
 #include "assets/rez_archive.h"
-#include "audio/mixer.h"
+#include "audio/mixer_config.h"
 #include "check.h"
 #include "flow/no_music_sink.h"
 #include "flow/session.h"
@@ -20,7 +20,7 @@ namespace {
 
 // The mixer of the recording, with a list of the music and sounds asked for.
 struct MixerSink : SoundSink {
-    Mixer mixer;
+    re::Mixer mixer{mixer_config()};
     std::vector<std::string> songs, sounds;
     Handle film = 0;
 
@@ -34,8 +34,8 @@ struct MixerSink : SoundSink {
     void music(const std::string&, const std::string& theme) override {
         if (!theme.empty()) songs.push_back(theme);
     }
-    Handle play_clip(std::shared_ptr<const SoundClip> clip, float volume) override {
-        return film = mixer.play(std::move(clip), volume);
+    Handle play_clip(std::shared_ptr<const re::SoundClip> clip, float volume) override {
+        return film = mixer.play(std::move(clip), {0, volume});
     }
     int position_ms(Handle h) override { return mixer.position_ms(h); }
 
@@ -94,7 +94,7 @@ GRUNTZ_TEST(no_music_sink_passes_everything_else) {
     const bool loop = false;
     check(sink.play("VOICES/A", 1.0f, 0.0f, loop) == 1 && device.sounds.size() == 1, "voices and effects go through");
 
-    auto clip = std::make_shared<SoundClip>();
+    auto clip = std::make_shared<re::SoundClip>();
     clip->rate = device.mixer.rate();
     clip->channels = 1;
     clip->samples.assign(size_t(clip->rate) * 3, int16_t(20000));

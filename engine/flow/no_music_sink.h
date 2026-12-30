@@ -21,7 +21,7 @@ public:
     void music(const std::string& /*intro*/, const std::string& /*theme*/) override {}
     // A film has music, voices and effects in one track. It plays at volume 0 instead of not at all, because the
     // picture follows the position of the sound (MoviePlay::update).
-    Handle play_clip(std::shared_ptr<const SoundClip> clip, float /*volume*/) override {
+    Handle play_clip(std::shared_ptr<const re::SoundClip> clip, float /*volume*/) override {
         return out_.play_clip(std::move(clip), 0.0f);
     }
     int position_ms(Handle h) override { return out_.position_ms(h); }

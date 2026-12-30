@@ -3,9 +3,9 @@
 #include <algorithm>
 #include <stdexcept>
 
-#include "audio/wave.h"
 #include "core/log.h"
 #include "gfx/surface.h"
+#include "re/wave.h"
 
 namespace gruntz {
 
@@ -34,7 +34,7 @@ MoviePlay::MoviePlay(const std::string& file, int index, SoundSink* sink) : file
     video_ = std::make_unique<SmackerVideo>(ByteView{v.data + at[size_t(index)], v.size - at[size_t(index)]});
     video_->next_frame();
     if (sink_) {
-        auto clip = std::make_shared<SoundClip>();
+        auto clip = std::make_shared<re::SoundClip>();
         int rate = 0, channels = 0;
         clip->samples = video_->decode_audio(rate, channels);
         clip->rate = uint32_t(rate);

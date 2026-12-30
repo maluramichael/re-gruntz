@@ -15,15 +15,16 @@
 #include "assets/world.h"
 #include "audio/dls.h"
 #include "audio/midi.h"
-#include "audio/mixer.h"
+#include "audio/mixer_config.h"
 #include "audio/music_player.h"
 #include "audio/sound_table.h"
-#include "audio/wave.h"
 #include "audio/xmi.h"
 #include "check.h"
 #include "core/file.h"
 #include "game/items.h"
 #include "os_compat.h"
+#include "re/mixer.h"
+#include "re/wave.h"
 
 using namespace gruntz;
 using gruntz::test::check;
@@ -56,14 +57,15 @@ bool has_wav(const GameData& data, const std::string& path) {
     return data.find(path + ".WAV") != nullptr;
 }
 
-std::string format_key(const WaveSound& w) {
+std::string format_key(const re::WaveInfo& w) {
     return "PCM " + std::to_string(w.format.bits) + " Bit " + (w.format.channels == 1 ? "mono " : "stereo ") +
            std::to_string(w.format.rate) + " Hz";
 }
 
 // Kurzer Ton aus Formel, damit Sollwerte ohne Rundungsfragen feststehen.
-std::shared_ptr<const SoundClip> make_clip(uint32_t rate, uint16_t channels, size_t frames, int16_t (*f)(size_t, int)) {
-    auto c = std::make_shared<SoundClip>();
+std::shared_ptr<const re::SoundClip> make_clip(uint32_t rate, uint16_t channels, size_t frames,
+                                               int16_t (*f)(size_t, int)) {
+    auto c = std::make_shared<re::SoundClip>();
     c->rate = rate;
     c->channels = channels;
     c->samples.resize(frames * channels);
@@ -79,14 +81,14 @@ int16_t square(size_t i, int ch) {
     return int16_t(((i / 50) % 2 ? 3000 : -3000) + ch * 500);
 }
 
-std::vector<int16_t> render(Mixer& m, size_t frames) {
+std::vector<int16_t> render(re::Mixer& m, size_t frames) {
     std::vector<int16_t> out(frames * 2);
     m.render(out.data(), frames);
     return out;
 }
 
 // Renders in blocks of at most 256 frames until `out` holds `frames` frames of stereo.
-void render_until(Mixer& m, std::vector<int16_t>& out, size_t frames) {
+void render_until(re::Mixer& m, std::vector<int16_t>& out, size_t frames) {
     while (out.size() < frames * 2) {
         const std::vector<int16_t> block = render(m, (std::min)(size_t(256), frames - out.size() / 2));
         out.insert(out.end(), block.begin(), block.end());
@@ -190,9 +192,9 @@ GRUNTZ_TEST_DATA(audio_wav_formats) {
             if (!ends_with(e.name, ".WAV")) continue;
             ++wavs;
             try {
-                const WaveSound w = WaveSound::decode(a.rez->data(e));
-                const auto clip = SoundClip::from_wave(w);
-                if (clip->frames() == w.frames() && w.frames() > 0) ++frames_ok;
+                const re::WaveInfo w = re::WaveInfo::parse(a.rez->data(e));
+                const auto clip = re::decode_wave(a.rez->data(e));
+                if (clip->frames() == w.block_frames && w.block_frames > 0) ++frames_ok;
                 ++here[format_key(w)];
                 std::string layout;
                 for (const std::string& c : w.chunks) layout += "[" + c + "]";
@@ -234,7 +236,7 @@ GRUNTZ_TEST_DATA(audio_wav_formats) {
     const uint8_t junk[] = {'R', 'I', 'F', 'F', 4, 0, 0, 0, 'W', 'A', 'V', 'E'};
     bool threw = false;
     try {
-        WaveSound::decode(ByteView(junk, sizeof(junk)));
+        re::WaveInfo::parse(ByteView(junk, sizeof(junk)));
     } catch (const std::exception&) {
         threw = true;
     }
@@ -318,11 +320,11 @@ GRUNTZ_TEST(audio_mixer_made_up_rules) {
     // Zwei Töne einzeln und zusammen: die Mischung ist genau die Summe (gleiche Rate, kein Umrechnen).
     const auto a = make_clip(22050, 1, 1000, saw);
     const auto b = make_clip(22050, 2, 600, square);
-    Mixer ma, mb, mab;
-    ma.play(a, 0.5f);
-    mb.play(b, 0.75f, false, 0.0f);
-    const SoundHandle ha = mab.play(a, 0.5f);
-    const SoundHandle hb = mab.play(b, 0.75f);
+    re::Mixer ma(mixer_config()), mb(mixer_config()), mab(mixer_config());
+    ma.play(a, {0, 0.5f});
+    mb.play(b, {0, 0.75f});
+    const re::SoundHandle ha = mab.play(a, {0, 0.5f});
+    const re::SoundHandle hb = mab.play(b, {0, 0.75f});
     check(ha != 0 && hb != 0 && ha != hb && mab.voice_count() == 2, "zwei Töne laufen gleichzeitig");
     const std::vector<int16_t> ra = render(ma, 1200), rb = render(mb, 1200), rab = render(mab, 1200);
     size_t diff = 0;
@@ -337,40 +339,40 @@ GRUNTZ_TEST(audio_mixer_made_up_rules) {
           "Töne enden von selbst, danach Stille");
 
     // Balance: ganz links stumm rechts.
-    Mixer mp;
-    mp.play(a, 1.0f, false, -1.0f);
+    re::Mixer mp(mixer_config());
+    mp.play(a, {0, 1.0f, -1.0f});
     const std::vector<int16_t> rp = render(mp, 10);
     check(rp[0] == -10000 && rp[1] == 0, "Balance -1 nur links");
 
     // Schleife: 300 Zeitpunkte aus einem 200 langen Ton wiederholen den Anfang, stop() beendet.
-    Mixer ml;
+    re::Mixer ml(mixer_config());
     const auto shortclip = make_clip(22050, 1, 200, saw);
-    const SoundHandle hl = ml.play(shortclip, 1.0f, true);
+    const re::SoundHandle hl = ml.play(shortclip, {0, 1.0f, 0.0f, true});
     const std::vector<int16_t> rl = render(ml, 450);
     check(rl[2 * 200] == rl[0] && rl[2 * 437] == rl[2 * 37] && ml.playing(hl), "Schleife beginnt nahtlos von vorn");
     ml.stop(hl);
     check(!ml.playing(hl) && render(ml, 4)[0] == 0, "stop() beendet die Schleife");
 
     // Umrechnen: 11025 Hz (zwei Dateien im Archiv) wird doppelt so lang.
-    Mixer mr;
-    const SoundHandle hr = mr.play(make_clip(11025, 1, 100, saw));
+    re::Mixer mr(mixer_config());
+    const re::SoundHandle hr = mr.play(make_clip(11025, 1, 100, saw));
     render(mr, 199);
     const bool still = mr.playing(hr);
     render(mr, 2);
     check(still && !mr.playing(hr), "11025-Hz-Ton dauert bei 22050 Hz doppelt so viele Zeitpunkte");
 
     // Begrenzung und Höchstzahl.
-    Mixer mc;
+    re::Mixer mc(mixer_config());
     for (int i = 0; i < 4; ++i) mc.play(make_clip(22050, 1, 10, [](size_t, int) { return int16_t(20000); }));
     const std::vector<int16_t> rc = render(mc, 10);
     check(rc[0] == 32767 && mc.clipped() == 20, "Übersteuerung wird auf 32767 begrenzt und gezählt");
-    Mixer mm;
-    SoundHandle first = 0;
-    for (size_t i = 0; i < Mixer::kMaxVoices + 3; ++i) {
-        const SoundHandle h = mm.play(a);
+    re::Mixer mm(mixer_config());
+    re::SoundHandle first = 0;
+    for (size_t i = 0; i < kMixerVoices + 3; ++i) {
+        const re::SoundHandle h = mm.play(a);
         if (!first) first = h;
     }
-    check(mm.voice_count() == Mixer::kMaxVoices && !mm.playing(first), "über 32 Töne verdrängt der neue den ältesten");
+    check(mm.voice_count() == kMixerVoices && !mm.playing(first), "über 32 Töne verdrängt der neue den ältesten");
 }
 
 // One scene through everything Mixer::render does, pinned as a whole. All volumes are powers of two or sums of
@@ -381,16 +383,16 @@ GRUNTZ_TEST(audio_mixer_made_up) {
     const auto half_rate = make_clip(11025, 1, 700, saw);
     const auto ring = make_clip(22050, 1, 170, saw);
     const auto burst = make_clip(22050, 2, 400, square);
-    Mixer m;
+    re::Mixer m(mixer_config());
     std::vector<int16_t> out;
     const bool loop = true;
     const bool once = false;
 
-    m.play(ring, 0.5f, loop);
-    m.play(mono, 0.5f, once, -1.0f);
-    m.play(stereo, 0.75f, once, 1.0f);
-    m.play(half_rate, 0.75f);
-    const SoundHandle stopped = m.play(ring, 0.75f, loop);
+    m.play(ring, {0, 0.5f, 0.0f, loop});
+    m.play(mono, {0, 0.5f, -1.0f, once});
+    m.play(stereo, {0, 0.75f, 1.0f, once});
+    m.play(half_rate, {0, 0.75f});
+    const re::SoundHandle stopped = m.play(ring, {0, 0.75f, 0.0f, loop});
     check(m.voice_count() == 5, "five voices at the start");
     render_until(m, out, 300);
     m.stop(stopped);
@@ -398,8 +400,8 @@ GRUNTZ_TEST(audio_mixer_made_up) {
     render_until(m, out, 600);
     m.set_master_volume(0.5f);
     render_until(m, out, 1200);
-    for (size_t i = 0; i < Mixer::kMaxVoices + 1; ++i) m.play(burst, 0.75f);
-    check(m.voice_count() == Mixer::kMaxVoices, "33 more voices leave the maximum");
+    for (size_t i = 0; i < kMixerVoices + 1; ++i) m.play(burst, {0, 0.75f});
+    check(m.voice_count() == kMixerVoices, "33 more voices leave the maximum");
     render_until(m, out, 2000);
 
     // FNV-1a over the samples, low byte first.
@@ -412,17 +414,17 @@ GRUNTZ_TEST(audio_mixer_made_up) {
 GRUNTZ_TEST_DATA(audio_mixer) {
     // Echte Töne: Stimme aus VRZ und Geräusch aus REZ zusammen, Ergebnis als WAV nach .local/audio/.
     const GameData data(game_dir);
-    const auto voice = SoundClip::from_wave(WaveSound::decode(data.load("VOICES/ACKNOWLEDGE/SELECTGRUNT1A.WAV")));
-    const auto flag = SoundClip::from_wave(WaveSound::decode(data.load("GAME/SOUNDZ/FLAGRISE.WAV")));
-    const auto booty = SoundClip::from_wave(WaveSound::decode(data.load("STATEZ/BOOTY/SOUNDZ/LOOP.WAV")));
+    const auto voice = re::decode_wave(data.load("VOICES/ACKNOWLEDGE/SELECTGRUNT1A.WAV"));
+    const auto flag = re::decode_wave(data.load("GAME/SOUNDZ/FLAGRISE.WAV"));
+    const auto booty = re::decode_wave(data.load("STATEZ/BOOTY/SOUNDZ/LOOP.WAV"));
     const size_t frames = size_t(22050 * 3);
-    Mixer m1, m2, m3, mix;
-    m1.play(voice, 0.8f, false, -0.3f);
-    m2.play(flag, 0.6f, false, 0.4f);
-    m3.play(booty, 0.3f, true);
-    mix.play(voice, 0.8f, false, -0.3f);
-    mix.play(flag, 0.6f, false, 0.4f);
-    mix.play(booty, 0.3f, true);
+    re::Mixer m1(mixer_config()), m2(mixer_config()), m3(mixer_config()), mix(mixer_config());
+    m1.play(voice, {0, 0.8f, -0.3f});
+    m2.play(flag, {0, 0.6f, 0.4f});
+    m3.play(booty, {0, 0.3f, 0.0f, true});
+    mix.play(voice, {0, 0.8f, -0.3f});
+    mix.play(flag, {0, 0.6f, 0.4f});
+    mix.play(booty, {0, 0.3f, 0.0f, true});
     const std::vector<int16_t> r1 = render(m1, frames), r2 = render(m2, frames), r3 = render(m3, frames),
                                rm = render(mix, frames);
     size_t real_diff = 0, nonzero = 0;
@@ -434,10 +436,10 @@ GRUNTZ_TEST_DATA(audio_mixer) {
     check(real_diff == 0 && nonzero > rm.size() / 2,
           "SELECTGRUNT1A + FLAGRISE + BOOTY-Schleife: Mischung = Summe (" + num(real_diff) + " Abweichungen)");
     const std::string wav = path_join(out_dir(game_dir), "mix_test.wav");
-    write_file(wav, encode_wav(rm.data(), frames, 2, 22050));
+    write_file(wav, re::encode_wav(rm.data(), frames, 2, 22050));
     const std::vector<uint8_t> written = read_file(wav);
-    const WaveSound back = WaveSound::decode(ByteView(written.data(), written.size()));
-    check(back.format.channels == 2 && back.format.bits == 16 && back.frames() == frames,
+    const re::WaveInfo back = re::WaveInfo::parse(ByteView(written.data(), written.size()));
+    check(back.format.channels == 2 && back.format.bits == 16 && back.frames == frames,
           "Mischung als WAV geschrieben und wieder gelesen: " + wav);
 }
 

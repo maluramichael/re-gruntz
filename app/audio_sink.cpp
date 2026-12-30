@@ -22,7 +22,7 @@ bool is_xmi(const std::string& path) {
 }
 }  // namespace
 
-DeviceSink::DeviceSink(HWND window, const GameData& data) : audio_(window, data), player_(data) {
+DeviceSink::DeviceSink(const GameData& data) : audio_(data), player_(data) {
     log_line("Ton: %s, Musik: %s", audio_.has_output() ? kAudioApi : "ohne Ausgabe (still)",
              player_.has_output() ? "MIDI" : "ohne MIDI-Gerät (still)");
 }

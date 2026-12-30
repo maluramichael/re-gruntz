@@ -13,6 +13,7 @@
 
 #include "app.h"
 #include "assets/rez_archive.h"
+#include "audio/mixer_config.h"
 #include "audio_sink.h"
 #include "core/file.h"
 #include "core/log.h"
@@ -168,7 +169,7 @@ public:
         format.width = screen_.width();
         format.height = screen_.height();
         format.fps = kRecordFps;
-        format.audio_rate = Mixer::kDefaultRate;
+        format.audio_rate = kMixerRate;
         format.pixels = "bgr0";
         if (!video_.open(opt.record_path, format)) throw std::runtime_error("Aufnahme: " + video_.error());
     }
@@ -387,7 +388,7 @@ int run_showcase(const Options& opt, const GameData& data) {
     Window window("Gruntz (re-gruntz) Autopilot", opt.width, opt.height, tile_of(opt));
     window.set_escape_closes(false);
     std::unique_ptr<DeviceSink> sink;
-    if (opt.showcase_sound && opt.showcase_speed == 1) sink = std::make_unique<DeviceSink>(window.handle(), data);
+    if (opt.showcase_sound && opt.showcase_speed == 1) sink = std::make_unique<DeviceSink>(data);
     std::optional<NoMusicSink> no_music;
     Session session(data, opt.width, opt.height, session_sink(opt, sink.get(), no_music));
     session.set_menu_allowed(false);

@@ -1,20 +1,20 @@
 # Modul audio: Ton, Stimmen, Musik (Meilenstein 5)
 
-Ordner `engine/audio/`, Test `tests/test_audio.cpp`. Eigene Ausgabe über DirectSound 8 und `midiOut` (winmm), kein Miles (`MSS32.DLL` bleibt unbenutzt), kein Code aus `Gruntz.exe`, keine fremde Bibliothek.
+Ordner `engine/audio/`, Test `tests/test_audio.cpp`. WAV, Mischer und Tonausgabe kommen aus anvil (DirectSound 8 unter Windows, sonst SDL2), die Musik geht über `midiOut` (winmm), kein Miles (`MSS32.DLL` bleibt unbenutzt), kein Code aus `Gruntz.exe`.
 
 ## Aufbau
 
 | Datei | Inhalt |
 |---|---|
-| `wave.h/.cpp` | `WaveSound::decode` (RIFF/WAVE, nur PCM), `SoundClip` (Proben als 16 Bit verschränkt), `encode_wav` (Prüfdateien) |
-| `mixer.h/.cpp` | `Mixer`: Software-Mischer, bis 32 Töne, Lautstärke, Balance, Schleife, lineares Umrechnen der Abtastrate, Ausgabe 16 Bit Stereo 22050 Hz. Kennt kein Gerät, fadensicher |
-| `audio_device.h/.cpp` | `AudioDevice`: DirectSound 8, Ringpuffer 500 ms, eigener Faden füllt alle 10 ms rund 100 ms voraus; ohne Soundkarte still weiter |
+| `re/wave.h` (anvil) | `re::decode_wave` (a whole WAV as `re::SoundClip`, 16 bit interleaved), `re::WaveInfo::parse` (head and chunks), `re::encode_wav` (test files) |
+| `mixer_config.h` | `mixer_config()`: the settings of `re::Mixer` (anvil, `re/mixer.h`) for device, recorder and tests: 22050 Hz, 32 sounds. The mixer knows no device and is thread safe |
+| `audio_device.h/.cpp` | `AudioDevice`: `ClipCache` and `re::Mixer` behind `re::AudioOutput` (anvil, `re/audio_output.h`), mixed about 100 ms ahead. Without a sound card and with `GRUNTZ_BACKGROUND` it runs on silently. `position_ms` is what is audible: mixed minus `latency_seconds()` |
 | `clip_cache.h/.cpp` | `ClipCache`: the WAV files of the archives, decoded once per path, a missing one logged once. No sound device; used by `AudioDevice` and the video recorder |
 | `xmi.h/.cpp` | `xmi_to_smf`: XMI (Miles Extended MIDI) nach Standard-MIDI Format 0 |
 | `midi.h/.cpp` | `MidiSong::parse` (SMF 0/1, Running Status, Tempo, SMPTE), `MidiSequencer` (Abspiellogik ohne Gerät: Schleife, Intro dann Thema, FOR/NEXT, Lautstärke über Controller 7, hängende Noten abschalten) |
 | `music_player.h/.cpp` | `MusicPlayer`: `midiOutOpen(MIDI_MAPPER)` und `midiOutShortMsg`, eigener Taktgeber-Faden alle 2 ms nach der Leistungsuhr, `timeBeginPeriod(1)`; ohne MIDI-Gerät still weiter |
 | `sound_table.h/.cpp` | Welche Musik und welche Töne wann: Levelmusik, Stimmen, Geräusche, Ambient-Objekte, ANI-Ereignisse |
-| `re/lock.h`, `re/com_ptr.h` (anvil) | `re::Lock`/`re::LockGuard` (XP-tauglich), besitzender `re::ComPtr` für DirectSound |
+| `re/lock.h`, `re/com_ptr.h` (anvil) | `re::Lock`/`re::LockGuard` (XP-tauglich), besitzender `re::ComPtr` |
 
 Abhängigkeiten: `audio` → `assets` (nur `GameData`, `normalize_rez_path`) → `core`. `audio` kennt weder `scene` noch `game`.
 
@@ -26,9 +26,9 @@ Abhängigkeiten: `audio` → `assets` (nur `GameData`, `normalize_rez_path`) →
 #include "audio/sound_table.h"
 
 GameData data(dir);
-AudioDevice audio(window.handle(), data);        // wirft nie wegen fehlender Soundkarte
-SoundHandle h = audio.play("GAME/SOUNDZ/FLAGRISE", 1.0f);          // mit oder ohne .WAV
-SoundHandle loop = audio.play("AREA1/SOUNDZ/AMBIENT/WATER", 0.2f, true);  // Schleife
+AudioDevice audio(data);                         // wirft nie wegen fehlender Soundkarte
+re::SoundHandle h = audio.play("GAME/SOUNDZ/FLAGRISE", 1.0f);          // mit oder ohne .WAV
+re::SoundHandle loop = audio.play("AREA1/SOUNDZ/AMBIENT/WATER", 0.2f, true);  // Schleife
 audio.set_volume(loop, 0.1f); audio.set_pan(loop, -0.5f);
 audio.stop(loop); audio.playing(h); audio.stop_all(); audio.set_master_volume(0.8f);
 audio.play(voice_path(Voice::SelectGrunt, rand()));                 // Stimme aus GRUNTZ.VRZ
@@ -42,7 +42,7 @@ music.play("STATEZ/MENU/MIDIZ/CHORD", false); music.stop(); music.set_volume(0.7
 - `play` gibt 0 zurück, wenn die Datei fehlt oder unlesbar ist (einmal je Pfad ins Log), das Spiel läuft weiter. Kennungen werden nicht wiederverwendet; ein ausgespielter Ton meldet `playing() == false`.
 - Ein `update()` im Spielfaden ist nicht nötig: Ton und Musik haben je einen eigenen Faden. Alle Aufrufe sind fadensicher.
 - Sind mehr als 32 Töne aktiv, verdrängt ein neuer den ältesten ohne Schleife.
-- `Mixer` lässt sich ohne Gerät benutzen (`render` in einen Puffer), `MidiSequencer` ohne MIDI-Ausgabe (`advance` mit eigener Senke).
+- `re::Mixer` lässt sich ohne Gerät benutzen (`render` in einen Puffer), `MidiSequencer` ohne MIDI-Ausgabe (`advance` mit eigener Senke).
 
 ### sound_table.h
 
@@ -119,7 +119,7 @@ Windows plays through `midiOut`, macOS through Apple's DLS synthesizer. Linux ha
 - `audio_sequencer`: AREA1 Intro spielt 8,66 s mit allen 106 Noten, danach das Thema in Schleife mit allen 918 Noten je Durchlauf, Lautstärke über Controller 7, Stopp ohne hängende Noten, FOR/NEXT mit 2 Durchläufen und endlos an einer handgebauten SMF.
 - `audio_sound_table`: jeder Pfad der Tabellen liegt im Archiv (323 Stimmen, alle Geräusche und Musik), alle Ambient-Objekte und alle ANI-Ereignisse aufgelöst.
 
-Gerätepfad auf dem Entwicklungsrechner (Windows 11) kurz geprüft: `gruntz.exe -music AREA1/MIDIZ/INTRO1 -sound GAME/SOUNDZ/FLAGRISE -quit 2` öffnet DirectSound und den MIDI-Mapper, schreibt 2,0 s ohne Aussetzer (Log `Ton: 2.0 s ausgegeben, 0 Aussetzer`), beendet sich mit 0. Angehört wurde nichts. `dumpbin /imports` zeigt nur `DSOUND.dll` (`DirectSoundCreate8`) und `WINMM.dll` (`midiOut*`, `timeBeginPeriod/timeEndPeriod`) zusätzlich, beides auf XP SP3 vorhanden.
+Gerätepfad auf dem Entwicklungsrechner (Windows 11) kurz geprüft: `gruntz.exe -music AREA1/MIDIZ/INTRO1 -sound GAME/SOUNDZ/FLAGRISE -quit 2` öffnet DirectSound und den MIDI-Mapper, schreibt 2,0 s ohne Aussetzer (Log heute: `Audio: 2.0 s delivered, 0 underruns`), beendet sich mit 0. Angehört wurde nichts. `dumpbin /imports` zeigt nur `DSOUND.dll` (`DirectSoundCreate8`) und `WINMM.dll` (`midiOut*`, `timeBeginPeriod/timeEndPeriod`) zusätzlich, beides auf XP SP3 vorhanden.
 
 ## Offene Punkte
 
@@ -134,7 +134,7 @@ Gerätepfad auf dem Entwicklungsrechner (Windows 11) kurz geprüft: `gruntz.exe 
 
 ## Integration
 
-- `engine/CMakeLists.txt`: `target_link_libraries(gruntz_engine PUBLIC dsound winmm)` ergänzt. `dxguid` ist nicht nötig (kein `IID_` gebraucht: `DirectSoundCreate8` liefert `IDirectSound8` direkt).
+- `engine/CMakeLists.txt` links `anvil::audio` (WAV, mixer), `anvil::win32` (DirectSound) or `anvil::sdl`, and `winmm` for the music.
 - `app/main.cpp`: nur zwei Optionen zum Ausprobieren, `-music <xmi>` (Schleife) und `-sound <wav>` (Schleife), sonst unverändert. Für das Spiel: `AudioDevice` und `MusicPlayer` nach dem Fenster anlegen, beim Levelstart `music.play_intro_then(level_music_for_path(path))`, `GlobalAmbientSound`-Objekte über `ambient_sound_path` starten, ANI-Ereignisse beim Bildwechsel über `animation_event_sounds` abspielen, Stimmen bei Auswahl und Befehl über `voice_path`.
 - Prüfdateien schreibt der Test nach `.local/audio/` (gitignored).
 

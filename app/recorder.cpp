@@ -3,6 +3,7 @@
 #include <algorithm>
 
 #include "assets/rez_archive.h"
+#include "audio/mixer_config.h"
 #include "audio/music_player.h"
 
 namespace gruntz {
@@ -19,7 +20,7 @@ constexpr float kSynthVolume = 0.7f;
 
 }  // namespace
 
-RecordSink::RecordSink(const GameData& data) : data_(data), clips_(data) {
+RecordSink::RecordSink(const GameData& data) : data_(data), mixer_(mixer_config()), clips_(data) {
     mixer_.set_master_volume(kMasterVolume);
     if (auto bank = DlsBank::system_gm()) synth_ = std::make_unique<Synth>(std::move(bank), mixer_.rate());
     synth_sink_ = [this](uint32_t message) {
@@ -28,7 +29,7 @@ RecordSink::RecordSink(const GameData& data) : data_(data), clips_(data) {
 }
 
 SoundSink::Handle RecordSink::play(const std::string& path, float volume, float pan, bool loop) {
-    return mixer_.play(clips_.get(path), volume * (is_voice_path(path) ? voice_level_ : sound_level_), loop, pan);
+    return mixer_.play(clips_.get(path), {0, volume * (is_voice_path(path) ? voice_level_ : sound_level_), pan, loop});
 }
 
 void RecordSink::set_levels(float sound, float music) {
@@ -53,7 +54,7 @@ void RecordSink::music(const std::string& intro, const std::string& theme) {
     sequencer_.stop(synth_sink_);
     if (theme.empty()) return;
     if (!midi) {
-        wav_music_ = mixer_.play(clips_.get(theme), kWavMusicVolume * music_level_, true);
+        wav_music_ = mixer_.play(clips_.get(theme), {0, kWavMusicVolume * music_level_, 0.0f, true});
         return;
     }
     const auto song = load_song(data_, theme);

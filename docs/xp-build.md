@@ -37,7 +37,7 @@ Inhalt von `GRUNTZ.REZ` (gezählt): 19.953 PID, 660 ANI, 523 WAV, 54 WWD, 37 XMI
 - Grafik: Software-Renderer in 32 Bit (`gfx/surface`), Ausgabe per GDI `StretchDIBits`. Begründung: Gruntz ist 2D in 640x480, fast jedes Bild trägt eine eigene 256-Farben-Palette, das Original mischt über DirectDraw in 8 Bit. In RGB zu mischen spart die Palettenverwaltung, GDI gibt es auf jedem XP ohne Geräteverlust. Direct3D 9 nur, falls Skalierung oder VSync später nötig werden.
 - Entpacken: Inflate nach RFC 1950/1951 aus anvil (`re/inflate.h`), kein zlib.
 - Archive per Speicherabbild (`re::MappedFile` von anvil), nichts wird vorab ganz gelesen.
-- Ton (Meilenstein 5): eigener Software-Mischer (32 Töne, 16 Bit Stereo 22050 Hz) über DirectSound 8 (`dsound.dll`, Ringpuffer 500 ms, eigener Faden), WAV aus REZ und Stimmen aus VRZ; Musik XMI nach Standard-MIDI gewandelt und über `midiOut` (winmm, MIDI-Mapper) mit eigenem Taktgeber gespielt. Kein Miles. Ohne Soundkarte oder MIDI-Gerät läuft alles still weiter. Einzelheiten `docs/module-audio.md`.
+- Ton (Meilenstein 5): Software-Mischer und Ausgabe über DirectSound 8 aus anvil (`re/mixer.h`, `re/audio_output.h`; 32 Töne, 16 Bit Stereo 22050 Hz), WAV aus REZ und Stimmen aus VRZ; Musik XMI nach Standard-MIDI gewandelt und über `midiOut` (winmm, MIDI-Mapper) mit eigenem Taktgeber gespielt. Kein Miles. Ohne Soundkarte oder MIDI-Gerät läuft alles still weiter. Einzelheiten `docs/module-audio.md`.
 - Keine API ab Vista, keine neueren CRT-DLLs. Prüfen mit `dumpbin /imports`.
 
 ### Aufbau
@@ -53,7 +53,7 @@ Abhängigkeiten nur von oben nach unten: `app` → `flow` → `frontend`, `scene
 | `engine/anim/` | ANI-Bildwahl nach Zeit, Teamfarben, Grunt-Animation je Werkzeug/Aktion/Richtung, Darstellung der Levelobjekte (`docs/module-anim.md`) |
 | `engine/scene/` | `sprite_cache` (PID einmal dekodieren, je Teamfarbe, Bildfolgen), `level_view` (Kachelebenen mit Parallaxe und Umbruch, Eigenbewegung der Ebene "Back" in `back_scroll`, animierte Objekte, Grunts, Kachel- und Objektwechsel, Effekte), `grunt_view`, `draw_list` |
 | `engine/game/` | Spiellogik ohne Grafik: Kachelregeln, Levelzustand, Grunts, Wegsuche, Werkzeuge, Schalter, Tod, Ausgang, Ereignisse; Vertrag `grunt_pose.h` (`docs/module-game.md`) |
-| `engine/audio/` | WAV, Mischer, DirectSound, XMI nach MIDI, Sequenzer, `midiOut`, Tontabellen (`docs/module-audio.md`) |
+| `engine/audio/` | Tongerät (WAV, Mischer und Ausgabe aus anvil), XMI nach MIDI, Sequenzer, `midiOut`, Tontabellen (`docs/module-audio.md`) |
 | `engine/frontend/` | PCX, FNT-Schriften, Titelbilder, Menüseiten, Ladebildschirm, Bootybildschirm, Abspann (`docs/module-frontend.md`) |
 | `engine/flow/` | Zusammenspiel: `Session` (Menü, Laden, Level, Booty), `LevelPlay` (Logik + Ansicht + Ton), Maus, Testskript (`docs/module-flow.md`) |
 | `app/` | gruntz.exe: `main.cpp` (Fenster, Hauptschleife), `options.cpp`, `audio_sink` (DirectSound und MIDI hinter `SoundSink`), `preview.cpp` (Prüfoptionen ohne Spiellogik). Optionen: `-data`, `-level 1` oder Archivpfad, `-menu [ziel[:KNOPF]]`, `-res`, `-scale`, `-cam x y`, `-quit s`, `-shot datei.bmp`, `-shot-at s`, `-script "..."`, `-grunts`, `-grunt-gallery`, `-music xmi`, `-sound wav` |

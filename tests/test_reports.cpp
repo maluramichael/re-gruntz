@@ -14,7 +14,7 @@
 #include "app.h"
 #include "assets/rez_archive.h"
 #include "audio/clip_cache.h"
-#include "audio/mixer.h"
+#include "audio/mixer_config.h"
 #include "check.h"
 #include "core/file.h"
 #include "core/game_options.h"
@@ -238,9 +238,9 @@ GRUNTZ_TEST(report_other_edition_no_patch_no_voices) {
     check(data.find("AREA1/001.PID") != nullptr && !data.patch() && !data.voices(), "GRUNTZ.REZ alone opens");
 
     ClipCache clips(data);
-    Mixer mixer;
+    re::Mixer mixer(mixer_config());
     for (int i = 0; i < 2; ++i)
-        check(mixer.play(clips.get("VOICES/ACKNOWLEDGE/SELECTGRUNT1A"), 1.0f, false, 0.0f) == 0,
+        check(mixer.play(clips.get("VOICES/ACKNOWLEDGE/SELECTGRUNT1A")) == 0,
               "a voice that is not there is not played");
 
     const std::string log = text_of(log_path);

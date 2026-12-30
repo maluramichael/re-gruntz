@@ -17,7 +17,6 @@
 #include "assets/world.h"
 #include "audio/dls.h"
 #include "audio/midi.h"
-#include "audio/wave.h"
 #include "audio/xmi.h"
 #include "check.h"
 #include "core/file.h"
@@ -36,6 +35,7 @@
 #include "net/memory_link.h"
 #include "net/protocol.h"
 #include "re/inflate.h"
+#include "re/wave.h"
 
 using namespace gruntz;
 using namespace gruntz::test;
@@ -58,7 +58,7 @@ void read_level(const FileBytes& b) {
 }
 
 void read_sound(const FileBytes& b) {
-    SoundClip::from_wave(WaveSound::decode(view_of(b)));
+    re::decode_wave(view_of(b));
 }
 
 void read_music(const FileBytes& b) {
@@ -206,7 +206,7 @@ GRUNTZ_TEST(broken_sound_without_samples) {
     FileBytes empty = made_up_wave(16, 1);
     empty.resize(empty.size() - 64);
     empty = FileBuilder().add(empty).set_u32(empty.size() - 4, 0).done();
-    check(SoundClip::from_wave(WaveSound::decode(view_of(empty)))->frames() == 0, "a sound without samples is empty");
+    check(re::decode_wave(view_of(empty))->frames() == 0, "a sound without samples is empty");
 }
 
 GRUNTZ_TEST(broken_music_loops) {
