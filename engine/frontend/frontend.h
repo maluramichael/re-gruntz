@@ -9,6 +9,7 @@
 #include "core/game_options.h"
 #include "frontend/booty_counts.h"
 #include "frontend/font.h"
+#include "frontend/list_pager.h"
 #include "gfx/surface.h"
 
 namespace gruntz {
@@ -208,8 +209,8 @@ public:
     }
     // Eigene Level (Einzelspieler CUSTOMLEVELZ): Questz-Level aus diesem Ordner, im Original <Spielordner>\Custom\*.wwd
     // (Zeichenketten "\custom\*.wwd" und "Custom Questz Level: " in Gruntz.exe). Battlez-Karten (Name enthält
-    // "Battlez", vermutet) bleiben draußen (Karte 3406). Höchstens kCustomMax Einträge.
-    static constexpr int kCustomMax = 8;
+    // "Battlez", vermutet) bleiben draußen (Karte 3406). Höchstens kCustomMax Einträge, acht Zeilen je Seite.
+    static constexpr size_t kCustomMax = 512;
     // Einzelspieler LOADGAME ist wählbar, wenn ein Spielstand da ist (Session, Karte 3262); Klick meldet LoadGame.
     // Moviez INTRO, FINAL, LOGO wählbar, wenn die Filmdatei da ist (Session, Karte 3265); Klick meldet PlayMovie.
     // Spielhilfe "Moviez": das Finale erst, wenn das Spiel durchgespielt ist. Vorgabe frei (Prüfläufe, -menu); die
@@ -367,20 +368,19 @@ private:
     std::string custom_dir_;
     std::vector<std::string> custom_paths_;  // Dateipfade der Einträge CUSTOM1 ...
     std::vector<int> custom_areas_;
+    ListPager custom_pages_;
     bool custom_started_ = false;
     std::vector<std::string> battlez_paths_;  // Archivpfade der Einträge BATTLE1 ...
     std::vector<int> battlez_areas_;
     bool battlez_started_ = false;
     std::vector<std::string> net_maps_;
-    size_t net_maps_shown_ = 0;  // rows with a map on the HOST page
-    size_t net_maps_first_ = 0;  // first map shown, MORE goes on
+    ListPager map_pages_;  // HOST page
     std::vector<int> net_map_areas_;
     std::string net_name_ = "Player", net_address_, net_message_;
     std::string focus_;  // Feld, in das getippt wird: "NAME" oder "ADDRESS"
     NetLobbyView lobby_;
     NetGamesView net_games_;
-    size_t net_games_shown_ = 0;  // rows with a game on the JOIN page
-    size_t net_games_first_ = 0;  // first game shown, MORE goes on
+    ListPager game_pages_;  // JOIN page
     std::string battle_pending_;  // gewählte Karte auf der Seite Battlez Setup
     int battle_pending_area_ = 1;
     bool can_load_ = false;

@@ -107,7 +107,7 @@ Zustände: `Attract` (Titelbilder) → `Menu` (Seiten) → `Loading` → Ergebni
 | Single Player | Quick Start, Questz, Battlez, Load Game (mit Spielstand), Custom Levelz, Back (Reihenfolge wie im Original) |
 | Multiplayer | HOST, JOIN, BACK (Karte 3440). HOST: Feld Name und die Karten aus `GAME/MULTI`; JOIN: Felder Name und Adresse, CONNECT, darunter die Liste offener Spiele (`join_page.cpp`); Lobby: Karte, vier Plätze, MaxGruntz, START. Die drei Seiten sind eigene Gestaltung (das Original nutzt Dialoge), Sprungziele `host` und `join`; Näheres in `docs/module-netz.md` |
 | Optionz | Sound Effectz, Voicez und Music 0 bis 10, Scroll Speed 1 bis 5, je mit "-" und "+", fünfte Zeile "Skip Intro Movies" ON/OFF (Karte 3424); jede Änderung gilt sofort (Ton über `SoundSink::set_levels` und `set_voice_level`, Scrollen über `LevelPlay::set_scroll_speed`) und steht in `options.ini` neben der Exe (`core/game_options.h`) |
-| Custom Levelz | Questz-Level aus `<Spielordner>/Custom/*.wwd` als Schriftknöpfe mit dem Dateinamen (höchstens 8), Klick startet über den Ladebildschirm; Esc und Booty führen zurück auf diese Seite |
+| Custom Levelz | Questz-Level aus `<Spielordner>/Custom/*.wwd` als Schriftknöpfe mit dem Dateinamen; bei mehr als 8 je Seite 7 und `MORE LEVELZ` (nach der letzten Seite wieder die erste; eigene Wahl, wie das Original viele Level zeigt, ist nicht belegt), höchstens 512 Dateien. Klick startet über den Ladebildschirm; Esc und Booty führen zurück auf diese Seite |
 | Questz | Training und 8 Gebiete |
 | Gebiet | Stage 1 bis 4 (gesperrt, wenn das Level fehlt), darunter der Levelname des gewählten Stage |
 | Moviez | Creditz (Abspann aus `STATEZ/CREDITZ/CREDITZ.TXT` über `CREDITS.PCX`); Intro, Final, Logo spielen die Smacker-Filme, wenn `MOVIEZ/GRUNTZ.FEC` im Spielordner liegt, sonst gesperrt (`docs/module-movies.md`); Final erst nach dem Sieg in Level 32 (`completed` in `progress.ini`, Karte 3456) |
@@ -165,13 +165,13 @@ Read in Gruntz.exe 1.01 (class `CBootyState`, setup 0x00418840, step 0x0041c220,
 
 Auf Entwicklungsrechner mit `.local/bin/gruntz.exe -data .local/game -menu <ziel[:KNOPF]> -shot <datei>.bmp -shot-at 2`, umgewandelt nach PNG unter dem Bilderordner (`screenshots` in `.local/machine.json`):
 
-Tests `feature_menu_options`, `feature_menu_custom_levels` (`tests/test_menu_options.cpp`).
+Tests `feature_menu_options`, `feature_menu_custom_levels`, `feature_menu_custom_levels_pages` (`tests/test_menu_options.cpp`).
 
 `frontend-attract.png`, `frontend-main.png` (Single Player hervorgehoben), `frontend-single.png`, `frontend-questz.png`, `frontend-area3.png`, `frontend-area6.png`, `frontend-training.png`, `frontend-moviez.png`, `frontend-help.png`, `frontend-credits.png`, `frontend-loading.png`, `frontend-booty.png`.
 
 ## Offene Punkte
 
-- Battlez: siehe docs/module-battlez.md (Kartenliste, Setup, Statz-Seite). Optionen ohne "High Detail" und Videoauflösung (die steht beim Launcher bzw. in `gruntz.ini`). Mehr als 8 eigene Level werden nicht geblättert.
+- Battlez: siehe docs/module-battlez.md (Kartenliste, Setup, Statz-Seite). Optionen ohne "High Detail" und Videoauflösung (die steht beim Launcher bzw. in `gruntz.ini`).
 - Booty screen: the entrance of the original is not rebuilt (go-karts and bomb gruntz that bring the rows, gruntz that walk in with the letters, eight gruntz that cross the screen during the flight, their voices). The engine shows the end state of these scenes at once.
 - Whether the original shows a booty screen after a lost level: no path to it was found in the program (searched from the place that stores the result, 0x00485fd0), assumed not. The engine shows it with the title "Booty!".
 - Ob die FNT-Pixelwerte Deckkraft oder Palettenindizes sind, ist offen.

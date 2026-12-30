@@ -28,22 +28,19 @@ const std::vector<std::string>& Frontend::net_maps() {
 void Frontend::layout_host() {
     add_text_button("NAME", "NAME: " + net_name_, kEnabled);
     const std::vector<std::string>& maps = net_maps();
-    if (net_maps_first_ >= maps.size()) net_maps_first_ = 0;
-    const bool paged = maps.size() > kMapRows;
-    const size_t end = (std::min)(maps.size(), net_maps_first_ + (paged ? kMapRows - 1 : kMapRows));
-    for (size_t i = net_maps_first_; i < end; ++i) {
+    const size_t end = map_pages_.show(maps.size(), kMapRows);
+    for (size_t i = map_pages_.first; i < end; ++i) {
         std::string name = file_name_of(maps[i]);
         if (name.size() > 4) name.resize(name.size() - 4);
         add_text_button("HOSTMAP" + std::to_string(i + 1), name, kEnabled);
     }
-    if (paged) add_text_button("MORE", "MORE MAPZ", kEnabled);
-    net_maps_shown_ = end - net_maps_first_;
+    if (maps.size() > kMapRows) add_text_button("MORE", "MORE MAPZ", kEnabled);
     add_button("BACK", kEnabled);
 }
 
 void Frontend::click_host(const std::string& id, FrontendResult& r) {
     if (id == "MORE") {
-        net_maps_first_ += net_maps_shown_;
+        map_pages_.next();
         layout_page();
     } else if (id.compare(0, 7, "HOSTMAP") == 0) {
         const size_t n = size_t(std::atoi(id.c_str() + 7)) - 1;

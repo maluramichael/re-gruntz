@@ -16,10 +16,6 @@ constexpr int kListTop = 204, kListStep = 23;
 constexpr size_t kRows = 8;  // with more games the last row is MORE
 constexpr int kBackTop = 390;
 
-size_t games_on_page(size_t total, size_t rows) {
-    return total > rows ? rows - 1 : rows;
-}
-
 }  // namespace
 
 void Frontend::set_net_games(const NetGamesView& v) {
@@ -52,13 +48,11 @@ void Frontend::layout_join() {
     }
 
     const std::vector<NetGamesView::Game>& games = net_games_.games;
-    if (net_games_first_ >= games.size()) net_games_first_ = 0;
-    const size_t end = (std::min)(games.size(), net_games_first_ + games_on_page(games.size(), rows));
+    const size_t end = game_pages_.show(games.size(), rows);
     y = kListTop;
-    for (size_t i = net_games_first_; i < end; ++i, y += kListStep)
+    for (size_t i = game_pages_.first; i < end; ++i, y += kListStep)
         add_list_button("GAME" + std::to_string(games[i].id), games[i].text, games[i].open, y);
     if (games.size() > rows) add_list_button("MORE", "MORE GAMES", kEnabled, kListTop + int(rows - 1) * kListStep);
-    net_games_shown_ = end - net_games_first_;
 
     add_button("BACK", kEnabled);
     if (!buttons_.empty() && buttons_.back().id == "BACK")
@@ -82,7 +76,7 @@ void Frontend::click_join(const std::string& id, FrontendResult& r) {
         r.action = FrontendResult::Action::JoinGame;
         r.level_path = net_address_;
     } else if (id == "MORE") {
-        net_games_first_ += net_games_shown_;
+        game_pages_.next();
         net_message_.clear();
         layout_page();
     } else if (id.compare(0, 4, "GAME") == 0) {

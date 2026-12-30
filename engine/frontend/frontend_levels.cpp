@@ -128,7 +128,7 @@ void Frontend::scan_custom_levels() {
         if (set.compare(0, 4, "AREA") == 0 && set.size() > 4 && set[4] >= '1' && set[4] <= '8') area = set[4] - '0';
         custom_paths_.push_back(path);
         custom_areas_.push_back(area);
-        if (int(custom_paths_.size()) >= kCustomMax) break;
+        if (custom_paths_.size() >= kCustomMax) break;
     }
 }
 

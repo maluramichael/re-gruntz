@@ -32,6 +32,7 @@ constexpr int kTitleTop = 8, kTitleGap = 20, kButtonGap = 10;
 constexpr int kBootyLockMs = 500;       // Bootybildschirm nimmt erst danach Klicks an (vermutet)
 constexpr int kCreditsSpeed = 40;       // Abspann in Pixel je Sekunde (vermutet)
 constexpr int kBackgroundPercent = 35;  // Helligkeit des Titelbilds hinter dem Menü (vermutet)
+constexpr size_t kCustomRows = 8;  // with more levels the last row is MORE
 
 const char kSoundSelect[] = "STATEZ/MENU/SOUNDZ/SELECT.WAV";
 const char kSoundActivate[] = "STATEZ/MENU/SOUNDZ/ACTIVATE.WAV";
@@ -143,8 +144,10 @@ void Frontend::enter_page(Page p, int area) {
     if (p == Page::Area) area_ = area;
     if (p == Page::NetHost) {  // the player may have put a map into the Custom folder since the last visit
         net_maps_.clear();
-        net_maps_first_ = 0;
+        map_pages_ = {};
     }
+    // Read once per visit: turning the page must not read every file again.
+    if (p == Page::Custom) scan_custom_levels();
     time_ms_ = 0;
     hover_ = pressed_ = -1;
     last_mouse_x_ = last_mouse_y_ = -100000;
@@ -505,12 +508,13 @@ void Frontend::layout_page() {
             break;
         }
         case Page::Custom: {
-            scan_custom_levels();
-            for (size_t i = 0; i < custom_paths_.size(); ++i) {
+            const size_t end = custom_pages_.show(custom_paths_.size(), kCustomRows);
+            for (size_t i = custom_pages_.first; i < end; ++i) {
                 std::string name = custom_paths_[i].substr(custom_paths_[i].find_last_of("/\\") + 1);
                 if (name.size() > 4) name.resize(name.size() - 4);
                 add_text_button("CUSTOM" + std::to_string(i + 1), name, true);
             }
+            if (custom_paths_.size() > kCustomRows) add_text_button("MORE", "MORE LEVELZ", true);
             add_button("BACK", true, std::string(kMenuImages) + "/SINGLEPLAYER/BACK");
             break;
         }
@@ -607,8 +611,10 @@ FrontendResult Frontend::click(const Button& b) {
                 enter_loading(level_path((quick_ - 1) / 4 + 1, (quick_ - 1) % 4 + 1), (quick_ - 1) / 4 + 1);
             else if (id == "QUESTZ")
                 enter_page(Page::Questz);
-            else if (id == "CUSTOMLEVELZ")
+            else if (id == "CUSTOMLEVELZ") {
+                custom_pages_ = {};
                 enter_page(Page::Custom);
+            }
             else if (id == "BATTLEZ")
                 enter_page(Page::Battlez);
             else if (id == "LOADGAME")
@@ -710,7 +716,10 @@ FrontendResult Frontend::click(const Button& b) {
             }
             break;
         case Page::Custom:
-            if (id.compare(0, 6, "CUSTOM") == 0) {
+            if (id == "MORE") {
+                custom_pages_.next();
+                layout_page();
+            } else if (id.compare(0, 6, "CUSTOM") == 0) {
                 const size_t n = size_t(std::atoi(id.c_str() + 6)) - 1;
                 if (n < custom_paths_.size()) {
                     enter_loading(custom_paths_[n], custom_areas_[n]);

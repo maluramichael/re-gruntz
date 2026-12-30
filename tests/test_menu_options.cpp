@@ -12,6 +12,7 @@
 #include "core/game_options.h"
 #include "flow/save_game.h"
 #include "flow/session.h"
+#include "made_up_level.h"
 #include "os_compat.h"
 
 using namespace gruntz;
@@ -160,6 +161,39 @@ GRUNTZ_TEST_DATA(feature_menu_custom_levels) {
           "eigenes Level schaltet nichts frei");
     std::remove(path_join(dir, "MyQuest.wwd").c_str());
     std::remove(path_join(dir, "MyBattle.wwd").c_str());
+}
+
+// Menu | Custom levels: more than eight files are listed seven to a page, MORE LEVELZ turns the page and wraps around.
+GRUNTZ_TEST_DATA(feature_menu_custom_levels_pages) {
+    const GameData data(game_dir);
+    const std::string dir = temp_dir("re-gruntz-test-custom-pages");
+    std::vector<std::string> files;
+    for (int i = 1; i <= 20; ++i) {
+        files.push_back(path_join(dir, "Level" + std::string(i < 10 ? "0" : "") + num(i) + ".wwd"));
+        write_file(files.back(), gruntz::test::made_up_level());
+    }
+
+    Session s(data, 640, 480, nullptr);
+    s.frontend().set_custom_dir(dir);
+    s.jump_to("single");
+    const SessionInput idle;
+    s.update(16, idle);
+    check(press(s, "CUSTOMLEVELZ") && s.frontend().custom_levels().size() == 20, "20 levels listed");
+    const auto has = [&s](const char* id) {
+        int x = 0, y = 0;
+        return s.frontend().button_center(id, x, y);
+    };
+    check(has("CUSTOM1") && has("CUSTOM7") && !has("CUSTOM8") && has("MORE"), "page one: seven levels and MORE");
+    check(press(s, "MORE") && has("CUSTOM8") && has("CUSTOM14") && !has("CUSTOM7"), "page two");
+    check(press(s, "MORE") && has("CUSTOM15") && has("CUSTOM20") && !has("CUSTOM14"), "page three");
+    check(press(s, "MORE") && has("CUSTOM1"), "after the last page the first again");
+    check(press(s, "MORE") && press(s, "MORE") && press(s, "BACK") && press(s, "CUSTOMLEVELZ") && has("CUSTOM1"),
+          "a new visit starts with page one");
+    s.frontend().set_loading_auto_ms(0);
+    check(press(s, "MORE") && press(s, "MORE") && press(s, "CUSTOM20"), "last entry clicked");
+    for (int t = 0; t < 3000 && !s.level(); t += 20) s.update(20, idle);
+    check(s.level() && s.level()->path().find("Level20.wwd") != std::string::npos, "the last level starts");
+    for (const std::string& f : files) std::remove(f.c_str());
 }
 
 namespace {
