@@ -42,6 +42,8 @@ public:
     }
     BackgroundScope(const BackgroundScope&) = delete;
     BackgroundScope& operator=(const BackgroundScope&) = delete;
+    BackgroundScope(BackgroundScope&&) = delete;
+    BackgroundScope& operator=(BackgroundScope&&) = delete;
 
 private:
     std::string saved_;
