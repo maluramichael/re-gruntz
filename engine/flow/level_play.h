@@ -261,7 +261,8 @@ private:
     const GameData& data_;
     std::string path_;
     WwdLevel level_;
-    uint32_t mods_ = 0;  // SaveGame::mods
+    uint32_t mods_ = 0;                        // SaveGame::mods
+    std::optional<Game::BattleSetup> battle_;  // SaveGame::battle
     SpriteCache sprites_;
     std::unique_ptr<LevelView> view_;
     Game game_;

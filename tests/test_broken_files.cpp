@@ -287,6 +287,7 @@ GRUNTZ_TEST(broken_film_ends_early) {
 GRUNTZ_TEST(broken_saves_and_options) {
     const std::string text =
         "re-gruntz save 1\nlevel AREA1/WORLDZ/LEVEL1.WWD\ntime 5000\ncamera 10 20\neasy 1\n"
+        "battle 1 1 1 0 -1 1 2 1 5 5 5 5\n"
         "100 S 1 0 0 0 0\n200 M 320 320 0 0 0\n";
     const std::string save_path = temp_file("broken-save.txt");
     read_damaged("save", FileBytes(text.begin(), text.end()), {damage_rounds(200), kWholeFile},
@@ -315,6 +316,22 @@ GRUNTZ_TEST(broken_save_times) {
     check(write_save_game(path, s) && read_save_game(path, back), "a save after three hours loads");
     s.time_ms = 0xfffffff0u;
     check(write_save_game(path, s) && !read_save_game(path, back), "a save after 49 days is refused");
+}
+
+GRUNTZ_TEST(broken_save_battle_setup) {
+    const std::string path = temp_file("broken-save-battle.txt");
+    const std::string head = "re-gruntz save 1\nlevel GAME/BATTLEZ/TRAINING.WWD\ntime 1000\n";
+    const auto reads = [&](const std::string& line) {
+        const std::string text = head + line + "\n";
+        write_file(path, FileBytes(text.begin(), text.end()));
+        SaveGame s;
+        return read_save_game(path, s);
+    };
+    check(reads("battle 1 1 1 0 -1 1 2 1 5 5 5 5"), "a whole battle line loads");
+    for (const char* const line : {"battle", "battle 1 1 1 0 -1 1 2 1 5 5 5", "battle 2 1 1 0 -1 1 2 1 5 5 5 5",
+                                   "battle 1 1 1 0 -1 3 2 1 5 5 5 5", "battle 1 1 1 0 -1 1 2 1 5 5 5 99999999999",
+                                   "battle 1 1 1 0 -1 1 2 1 0 5 5 5", "battle x"})
+        check(!reads(line), std::string("refused: ") + line);
 }
 
 GRUNTZ_TEST(broken_packets) {

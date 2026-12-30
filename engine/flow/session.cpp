@@ -129,13 +129,16 @@ bool Session::load_game() {
 bool Session::load_game_from(const std::string& path) {
     if (match_) return false;  // im Netzspiel wird nicht geladen
     SaveGame s;
-    if (!read_save_game(path, s)) return false;
+    if (!read_save_game(path, s)) {
+        log_line("Saved game not loaded: %s is missing or broken", path.c_str());
+        return false;
+    }
     if (s.mods != diff_fingerprint(mods_.level_diff(s.level_path))) {
         log_line("Saved game not loaded: %s was played with other mods", s.level_path.c_str());
         return false;
     }
     jumped_ = false;
-    enter_level(s.level_path, s.easy ? 1 : 0);
+    enter_level(s.level_path, s.easy ? 1 : 0, s.battle);
     if (!level_) return false;
     level_->restore_from(s);
     if (s.mod_names != mods_.label()) {
@@ -355,19 +358,26 @@ void Session::level_completed() {
     log_line("Spielstand: Level 1 bis %d frei (%s)", frontend_.unlocked(), progress_path_.c_str());
 }
 
-void Session::enter_level(const std::string& level_path, int easy) {
+namespace {
+Game::BattleSetup battle_setup(const GameOptions& opt) {
+    Game::BattleSetup setup;
+    for (int i = 0; i < 3; ++i) {
+        setup.active[i + 1] = opt.battle_opponent[i] > 0;
+        setup.difficulty[i + 1] = opt.battle_opponent[i] > 0 ? opt.battle_opponent[i] - 1 : 1;
+    }
+    for (int& m : setup.max_gruntz) m = opt.battle_max_gruntz;
+    return setup;
+}
+}  // namespace
+
+void Session::enter_level(const std::string& level_path, int easy, const std::optional<Game::BattleSetup>& battle) {
     try {
         level_.reset();
         if (sink_) sink_->stop_all();
         music_.clear();
-        // Battlez Setup (Karte 3406): Gegner und MaxGruntz aus den Optionen.
-        Game::BattleSetup setup;
         const GameOptions& opt = frontend_.options();
-        for (int i = 0; i < 3; ++i) {
-            setup.active[i + 1] = opt.battle_opponent[i] > 0;
-            setup.difficulty[i + 1] = opt.battle_opponent[i] > 0 ? opt.battle_opponent[i] - 1 : 1;
-        }
-        for (int& m : setup.max_gruntz) m = opt.battle_max_gruntz;
+        // Battlez Setup (Karte 3406): Gegner und MaxGruntz aus den Optionen, beim Laden aus dem Spielstand.
+        const Game::BattleSetup setup = battle ? *battle : battle_setup(opt);
         level_ = std::make_unique<LevelPlay>(data_, level_path, width_, height_, sink_, side_bar_, &setup, 0,
                                              easy < 0 ? opt.easy_mode : easy != 0, mods_.level_diff(level_path));
         level_->set_scroll_speed(frontend_.options().scroll_speed());

@@ -10,8 +10,10 @@
 //   easy 1                                nur im Easy Mode
 //   mods <number>                         only with levels changed by mods, diff_fingerprint (mods/level_diff.h)
 //   mod_names <name version>, ...         only with active mods (docs/modding.md)
+//   battle <active x4> <difficulty x4> <max_gruntz x4>   only for a Battlez match, one value per team
 //   <ms> <art> <a> <b> <c> <d> <add>     je Befehl, art ist der Buchstabe aus GameCommand::Kind
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -23,9 +25,10 @@ struct SaveGame {
     std::string level_path;
     uint32_t time_ms = 0;
     int cam_x = 0, cam_y = 0;
-    bool easy = false;      // Level lief im Easy Mode: so muss es auch nachgespielt werden
-    uint32_t mods = 0;      // the commands only fit a level with the same changes
-    std::string mod_names;  // all active mods, empty without
+    bool easy = false;                        // Level lief im Easy Mode: so muss es auch nachgespielt werden
+    uint32_t mods = 0;                        // the commands only fit a level with the same changes
+    std::string mod_names;                    // all active mods, empty without
+    std::optional<Game::BattleSetup> battle;  // without it the options decide, as in older saves
     std::vector<GameCommand> commands;
 };
 

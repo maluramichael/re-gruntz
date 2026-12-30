@@ -10,6 +10,33 @@ namespace gruntz {
 namespace {
 // Loading plays the whole level again: a time beyond a day comes from a broken file and would never end.
 constexpr uint32_t kMaxLevelTimeMs = 24u * 60 * 60 * 1000;
+
+bool read_values(std::istream& in, int (&values)[4], int lowest, int highest) {
+    for (int& v : values)
+        if (!(in >> v) || v < lowest || v > highest) return false;
+    return true;
+}
+
+// The ranges are those Game::start_battle accepts: difficulty -1 is a human, at most 15 Gruntz.
+bool read_battle(std::istream& in, Game::BattleSetup& battle) {
+    int active[4];
+    if (!read_values(in, active, 0, 1) || !read_values(in, battle.difficulty, -1, 2) ||
+        !read_values(in, battle.max_gruntz, 1, 15))
+        return false;
+    for (int t = 0; t < 4; ++t) battle.active[t] = active[t] != 0;
+    return true;
+}
+
+// A command line starts with its time, which the caller has read already.
+bool read_command(const std::string& time, std::istream& in, GameCommand& c) {
+    char kind = 0;
+    int add = 0;
+    c.time_ms = uint32_t(std::strtoul(time.c_str(), nullptr, 10));
+    if (!(in >> kind >> c.a >> c.b >> c.c >> c.d >> add)) return false;
+    c.kind = GameCommand::Kind(kind);
+    c.add = add != 0;
+    return c.time_ms <= kMaxLevelTimeMs;
+}
 }  // namespace
 
 bool write_save_game(const std::string& path, const SaveGame& s) {
@@ -21,6 +48,13 @@ bool write_save_game(const std::string& path, const SaveGame& s) {
     if (s.easy) out << "easy 1\n";
     if (s.mods) out << "mods " << s.mods << "\n";
     if (!s.mod_names.empty()) out << "mod_names " << s.mod_names << "\n";
+    if (s.battle) {
+        out << "battle";
+        for (const bool active : s.battle->active) out << " " << (active ? 1 : 0);
+        for (const int difficulty : s.battle->difficulty) out << " " << difficulty;
+        for (const int max_gruntz : s.battle->max_gruntz) out << " " << max_gruntz;
+        out << "\n";
+    }
     for (const GameCommand& c : s.commands)
         out << c.time_ms << " " << char(c.kind) << " " << c.a << " " << c.b << " " << c.c << " " << c.d << " "
             << (c.add ? 1 : 0) << "\n";
@@ -53,15 +87,11 @@ bool read_save_game(const std::string& path, SaveGame& s) {
             ls >> s.easy;
         else if (key == "mods")
             ls >> s.mods;
-        else if (!key.empty()) {
+        else if (key == "battle") {
+            if (!read_battle(ls, s.battle.emplace())) return false;
+        } else if (!key.empty()) {
             GameCommand c;
-            char kind = 0;
-            int add = 0;
-            c.time_ms = uint32_t(std::strtoul(key.c_str(), nullptr, 10));
-            if (!(ls >> kind >> c.a >> c.b >> c.c >> c.d >> add)) return false;
-            c.kind = GameCommand::Kind(kind);
-            if (c.time_ms > kMaxLevelTimeMs) return false;
-            c.add = add != 0;
+            if (!read_command(key, ls, c)) return false;
             s.commands.push_back(c);
         }
     }

@@ -165,7 +165,9 @@ public:
     static constexpr int kLostDelayMs = 2000;
 
 private:
-    void enter_level(const std::string& level_path, int easy = -1);  // easy -1: aus den Optionen
+    // easy -1 and no battle setup: as the options say
+    void enter_level(const std::string& level_path, int easy = -1,
+                     const std::optional<Game::BattleSetup>& battle = std::nullopt);
     void leave_level(bool booty);
     void update_music();
     // Uses, applies and saves options changed while the game runs.

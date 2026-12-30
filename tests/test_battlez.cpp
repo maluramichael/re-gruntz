@@ -8,6 +8,7 @@
 #include "assets/world.h"
 #include "check.h"
 #include "flow/level_play.h"
+#include "flow/save_game.h"
 #include "flow/session.h"
 #include "frontend/frontend.h"
 #include "game/game.h"
@@ -29,6 +30,20 @@ bool press_button(Session& s, const std::string& id) {
     in.pointer.left = false;
     s.update(16, in);
     return true;
+}
+
+// Rumble in the Rockz from the menu, with these opponents (0 none to 3 difficult) and MaxGruntz.
+void start_rumble(Session& s, int third_opponent, int max_gruntz) {
+    GameOptions o = s.frontend().options();
+    o.battle_opponent[0] = o.battle_opponent[1] = 2;
+    o.battle_opponent[2] = third_opponent;
+    o.battle_max_gruntz = max_gruntz;
+    s.frontend().set_options(o);
+    s.frontend().jump_to("single");
+    s.frontend().set_loading_auto_ms(0);
+    s.update(16, SessionInput());
+    check(press_button(s, "BATTLEZ") && press_button(s, "BATTLE2") && press_button(s, "START"), "Rumble: START");
+    for (int t = 0; t < 4000 && !s.level(); t += 20) s.update(20, SessionInput());
 }
 }  // namespace
 
@@ -541,4 +556,49 @@ GRUNTZ_TEST_DATA(rules_battlez_random_spells) {
     check(casts > 0, "Zauber gewirkt (" + std::to_string(casts) + ")");
     check(fx.toys, "ein Zauber lässt Nahe mit einem Spielzeug spielen (Random Toyz)");
     check(fx.teleported, "ein Zauber setzt Nahe weit weg (Teleport)");
+}
+
+// Flow | Battlez: a saved match comes back with its own setup, whatever the options say by then.
+GRUNTZ_TEST_DATA(flow_battlez_save_keeps_setup) {
+    const GameData data(game_dir);
+    Session s(data, 640, 480, nullptr);
+    s.set_save_file("battlez-setup.sav");
+    start_rumble(s, 0, 5);
+    check(s.level() != nullptr, "the match runs");
+    if (!s.level()) return;
+    while (s.level()->game().time_ms() < 20000) s.update(20, SessionInput());
+    const uint32_t saved_at = s.level()->game().time_ms();
+    const uint32_t straight = s.level()->game().checksum();
+    check(s.save_game(), "saved");
+
+    GameOptions o = s.frontend().options();
+    o.battle_opponent[2] = 2;
+    o.battle_max_gruntz = 8;
+    s.frontend().set_options(o);
+    check(s.load_game() && s.level(), "loaded");
+    if (!s.level()) return;
+    const Game& g = s.level()->game();
+    check(g.battle_team(1).in_game && g.battle_team(2).in_game && !g.battle_team(3).in_game, "the same two opponents");
+    check(g.battle_team(1).max_gruntz == 5, "MaxGruntz 5");
+    check(g.time_ms() == saved_at && g.checksum() == straight, "the same state as the straight run");
+    check(s.frontend().options().battle_opponent[2] == 2 && s.frontend().options().battle_max_gruntz == 8,
+          "loading leaves the options of the player alone");
+    std::remove("battlez-setup.sav");
+}
+
+// Flow | Battlez: a save from before the setup was stored starts with the options, as it did then.
+GRUNTZ_TEST_DATA(flow_battlez_old_save_takes_options) {
+    const GameData data(game_dir);
+    Session s(data, 640, 480, nullptr);
+    GameOptions o = s.frontend().options();
+    o.battle_opponent[2] = 0;
+    s.frontend().set_options(o);
+    SaveGame old;
+    old.level_path = kRumble;
+    old.time_ms = 1000;
+    check(write_save_game("battlez-old.sav", old) && s.load_game_from("battlez-old.sav") && s.level(), "loaded");
+    if (s.level())
+        check(s.level()->game().battle_team(2).in_game && !s.level()->game().battle_team(3).in_game,
+              "teams as the options say");
+    std::remove("battlez-old.sav");
 }

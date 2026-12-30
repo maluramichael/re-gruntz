@@ -40,12 +40,11 @@ Einzelspieler BATTLEZ listet die Karten aus `GAME/BATTLEZ` (Übung zuerst, dann 
 
 ## Tests
 
-`rules_battlez_start`, `rules_battlez_goo_well`, `rules_battlez_conquer_fort`, `rules_battlez_win`, `rules_battlez_ai` (zwei Läufe gleich), `rules_battlez_curse_timer`, `rules_battlez_curse_pickup`, `rules_stopwatch`, `display_battlez_curses` (Minikamera, Schwarzbild, Wackeln), `display_battlez_conquer_recolor`, `display_battlez_conquer_notice`, `flow_battlez_booty`, `feature_menu_battlez`.
+`rules_battlez_start`, `rules_battlez_goo_well`, `rules_battlez_conquer_fort`, `rules_battlez_win`, `rules_battlez_ai` (zwei Läufe gleich), `rules_battlez_curse_timer`, `rules_battlez_curse_pickup`, `rules_stopwatch`, `display_battlez_curses` (Minikamera, Schwarzbild, Wackeln), `display_battlez_conquer_recolor`, `display_battlez_conquer_notice`, `flow_battlez_booty`, `flow_battlez_save_keeps_setup`, `flow_battlez_old_save_takes_options`, `broken_save_battle_setup`, `feature_menu_battlez`.
 
 ## Offen
 
 - Mehrspieler über das Netz ist mit eigenem Lockstep über TCP umgesetzt (Karte 3440, `docs/module-netz.md`). Das Original nutzt DirectPlay (Verbindungsarten Serial, Modem, TcpIp, Ipx).
 - Werte am Original auf dem XP-Testrechner messen: Dauer der Ausgangs-Animation, GuardPoint-Wirkung, Rollenverteilung der KI, Ziegelfarben in der Grunt-Maschine.
 - `Team+0x20` und `Team+0x2c` der Exe (Bedeutung widersprüchlich bzw. nicht gefunden): wann ein Team ohne Fortverlust ausscheidet.
-- Speichern und Laden einer Battlez-Partie: der Spielstand trägt das Setup (Gegner, MaxGruntz) noch nicht.
 - The alert "ALERT - Your Fort is under attack!" (`[Warlordz]`) is missing.

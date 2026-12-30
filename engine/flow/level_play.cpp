@@ -60,9 +60,11 @@ LevelPlay::LevelPlay(const GameData& data, const std::string& level_path, int vi
     game_.set_easy(easy);
     game_.load(data, level_, quest ? std::atoi(path_.c_str() + number_at + 5) : 0, Game::kLoadingLeadMs);
     game_.set_local_team(local_team);
-    if (game_.is_battle())
-        game_.start_battle(
-            battle ? *battle : Game::BattleSetup{});  // Karte 3406: ohne Angabe Mensch gegen drei Computer (normal)
+    if (game_.is_battle()) {
+        battle_ =
+            battle ? *battle : Game::BattleSetup{};  // Karte 3406: ohne Angabe Mensch gegen drei Computer (normal)
+        game_.start_battle(*battle_);
+    }
     if (bar_) {
         bar_->set_view_team(game_.local_team());
         bar_->sync(game_);  // Zeilen der Statz-Seite mit den Gruntz des Levelstarts
@@ -353,6 +355,7 @@ SaveGame LevelPlay::save_state() const {
     s.cam_y = cam_y();
     s.easy = game_.easy();
     s.mods = mods_;
+    s.battle = battle_;
     s.commands = game_.commands();
     return s;
 }
