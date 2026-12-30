@@ -50,19 +50,12 @@ inline constexpr uint32_t kDropEntrance = 1840;
 inline constexpr uint32_t kWormholeOpen = 1000;
 inline constexpr uint32_t kWormholeClose = 1000;
 inline constexpr uint32_t kWormholeEphemeral = 3370;
-inline constexpr uint32_t kSpikesHurtDelay = 1000;  // SPIKES_HURT_DELAY (TileController)
-inline constexpr int kSpikesDamage = 2;             // SPIKES_DAMAGE (TileController)
-inline constexpr uint32_t kCrumbleDelay = 1000;     // CRUMBLE_DELAY (TileController)
-inline constexpr uint32_t kDestructDelay = 4460;    // Dauer von WARLORDZ/KING/DEATH.ANI
-inline constexpr uint32_t kStartSwimming = 1400;    // START_SWIMMING_DELAY (MoveController)
-inline constexpr uint32_t kFinishSwimming = 1520;   // FINISH_SWIMMING_DELAY (MoveController)
+inline constexpr uint32_t kDestructDelay = 4460;  // Dauer von WARLORDZ/KING/DEATH.ANI
 inline constexpr uint32_t kFlyRate =
     500;  // FLY_RATE (MoveController), Flugzeit 20 Stufen        // MEGAPHONE_DELAY (PickupController)
 inline constexpr uint32_t kUnfreezeDuration = 2000;  // UNFREEZE_DURATION (DeathController)
 inline constexpr uint32_t kGooDeath = 3500;          // DEATH_TIMES.GOO (DeathController)
-// Eigene Werte (nicht aus einer Quelle): Warten auf einen blockierenden Grunt, KI-Takt.
-inline constexpr uint32_t kWalkRetryDelay = 300;
-inline constexpr int kWalkRetries = 5;
+// Eigene Werte (nicht aus einer Quelle): KI-Takt.
 inline constexpr uint32_t kThinkDelay = 500;
 inline constexpr uint32_t kAttackRetryDelay = 100;
 inline constexpr uint32_t kBombDelay = 400;  // BOMB_DELAY (ToolController): anzünden, dann loslaufen
