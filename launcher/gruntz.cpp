@@ -230,7 +230,7 @@ void declare_sound_and_controls(re::launcher::Model& model, const GameOptions& o
 
 void declare_online(re::launcher::Model& model, const GameOptions& options) {
     model.add_page("online", "Online");
-    stored(model.add("online", Kind::Text, "name", "Player name"), "own", "").as_switch("-name");
+    model.add("online", Kind::Text, "name", "Player name").stored("game", "", "player_name").as_switch("-name");
     Control& port = stored(model.add("online", Kind::Number, "port", "Port"), "own", "");
     port.with_range(1, 65535)
         .with_help("Empty: 28800. To host over the internet, forward this TCP port in your router.")
@@ -427,6 +427,24 @@ FolderState Launcher::check_folder(const std::string& folder) {
     if (found.state == setup::FolderState::Known)
         return {true, Severity::Ok, tr("Found Gruntz %1.", {narrow(found.version)})};
     return {true, Severity::Warning, tr("Gruntz found, but this version is unknown to re-gruntz. It may not work.")};
+}
+
+// Launchers before GRU-7627 kept the player name in launcher.ini: offered until the first save, then removed there.
+void Launcher::loaded() {
+    IniFile own(true);
+    if (background() || !model.value("name").empty() || !own.load(join_path(dir(), "launcher.ini"))) return;
+    const std::optional<std::string> old = own.get("launcher", "name");
+    if (old && !old->empty()) model.set("name", *old);
+}
+
+bool Launcher::save() {
+    if (!re::launcher::Launcher::save()) return false;
+    const std::string path = join_path(dir(), "launcher.ini");
+    IniFile own(true);
+    if (background() || !own.load(path)) return true;
+    const std::optional<std::string> old = own.get("launcher", "name");
+    if (old && !old->empty() && own.set("launcher", "name", "")) own.save(path);
+    return true;
 }
 
 // A number out of range in options.ini: the engine clamps it (GameOptions::clamp), so does the launcher.

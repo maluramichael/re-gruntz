@@ -137,6 +137,7 @@ Ein kleiner UDP-Server zeigt an, wer gerade ein Netzspiel hostet. Er leitet nie 
 - **Setting:** `lobby_server` in `options.ini` (launcher, page Online), default `games.devnetik.de:26201`, `none` asks no server. The switch `-lobby <host[:port]>|none` goes first. The server is asked only while the JOIN page or an own lobby is open.
 - **Background mode** asks no server, unless `-lobby` names one on `127.0.0.1` (enforced in `OnlineLobby::set_server`).
 - **No answer:** after 4 questions (about 4 s) the JOIN page and the lobby of the host say so, and the game asks on every 5 s. Joining by address does not need the server.
+- **Player name:** `player_name` in `options.ini`, written when it is typed on the JOIN or HOST page or saved in the launcher. The switch `-name` goes first and is not written by itself.
 - **Addresses of players** appear neither on screen nor in the log, also not when somebody types one.
 
 **Behind a router the introduction of the server does not help.** `Join` and `Introduce` open a way for UDP: the server knows the UDP port of the host, and the host sends a UDP packet to the player. A router keeps UDP and TCP mappings apart, so the TCP connection to the host still finds a closed port. This follows from how routers work, it was not measured with two routers. So the game does not use `Join`, which would only hand the address of the player to the host. The host has to forward the TCP port; the lobby of the host says so, and so does the message when a game of the list does not answer.
@@ -202,6 +203,6 @@ Code: `engine/flow/match_reporter.*` (what is sent), `Session::end_report` (when
 - Test mit zwei Rechnern, Test unter Windows XP.
 - Die eigene Adresse zeigt die Lobby nicht an.
 - Kein Spielname, keine Suche im LAN, kein Chat (Original: Enter).
-- Name und letzte Adresse merkt sich nur der Launcher (Name und Port), nicht das Spielmenü.
+- Die letzte Adresse merkt sich niemand: die Liste der offenen Spiele ersetzt das Tippen. Den Port merkt sich nur der Launcher.
 - Hello trägt keine Programmfassung, nur die Protokollversion (`kProtocolVersion`). Sie wird bei Regeländerungen von Hand hochgezählt (4 seit GRU-7606: ein voller Goo-Brunnen kocht für jedes Team, sobald ein Ofen frei wird); vergisst das jemand, fällt es erst als "Out of sync" auf.
 - Eigene Karten (`Custom`) stehen nicht zur Wahl.

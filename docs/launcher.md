@@ -21,8 +21,8 @@ They lie beside the launcher, where the engine reads them. Only changed values a
 | File | Keys |
 |---|---|
 | `gruntz.ini` | `window`, `fullscreen`, `integer_scale`, `borders` |
-| `options.ini` | `skip_intro`, `sound_volume`, `voice_volume`, `music_volume`, `scroll_speed`, `easy_mode`, `menu_key`, `battle_opponent1..3`, `battle_max_gruntz`, `cheats`, `lobby_server`, `load_mods`, `performance_display`, `performance_corner` |
-| `launcher.ini`, section `[launcher]` | `game`, `res`, `scale`, `name`, `port` |
+| `options.ini` | `skip_intro`, `sound_volume`, `voice_volume`, `music_volume`, `scroll_speed`, `easy_mode`, `menu_key`, `battle_opponent1..3`, `battle_max_gruntz`, `cheats`, `lobby_server`, `load_mods`, `performance_display`, `performance_corner`, `player_name` |
+| `launcher.ini`, section `[launcher]` | `game`, `res`, `scale`, `port` |
 | `mods/load_order.txt` | one mod folder per line, the top line wins, `# <folder>` is off ([modding.md](modding.md)) |
 
 ## Pages
@@ -34,7 +34,8 @@ They lie beside the launcher, where the engine reads them. Only changed values a
 | Picture | picture size, window size | `-res`, `-scale` (stored in `launcher.ini`) |
 | Sound | effects, voices, music | stored in `options.ini` |
 | Controls | key of the in-game menu | stored in `options.ini` |
-| Online | player name, port, open a lobby, join an address | `-name`, `-port`, `-host`, `-join` |
+| Online | player name | `player_name` in `options.ini`, `-name` |
+| Online | port, open a lobby, join an address | `-port`, `-host`, `-join` |
 | Online | lobby server | stored in `options.ini` (`lobby_server`) |
 | Online | anonymous match report (off), an example of it, the page that explains it | `match_report` in `options.ini`, `-matchreport` |
 | Mods | play with mods | stored in `options.ini` (`load_mods`) |

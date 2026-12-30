@@ -377,10 +377,16 @@ void Frontend::type_text(const std::string& typed, bool backspace) {
     const bool address = focus_ == "ADDRESS";
     std::string& field = address ? net_address_ : net_name_;
     const size_t max = address ? 64 : 16;
+    const std::string before = field;
     if (backspace && !field.empty()) field.pop_back();
     for (const char c : typed) {
         const bool letter = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9');
         if (field.size() < max && (letter || c == '.' || c == '-' || (address ? c == ':' : c == ' '))) field += c;
+    }
+    // Only a name the player changed is kept, the address of another player never (docs/module-netz.md).
+    if (!address && field != before) {
+        options_.player_name = field;
+        options_changed_ = true;
     }
     layout_page();
 }

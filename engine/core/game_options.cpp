@@ -15,10 +15,11 @@ std::string trimmed(const std::string& text) {
     return first == std::string::npos ? std::string() : text.substr(first, text.find_last_not_of(blank) - first + 1);
 }
 
-// The two keys of the performance display (anvil re/perf.h), literal here for test_launcher.
+// The performance keys are those of anvil (re/perf.h), literal here for test_launcher.
 void read_other(const std::string& key, const std::string& value, GameOptions& o) {
     if (key == "match_report") o.match_report = value == "1";
     if (key == "load_mods") o.load_mods = value != "0";
+    if (key == "player_name") o.player_name = value;
     if (key == "performance_display") o.performance_display = re::perf::level_from(value);
     if (key == "performance_corner") o.performance_corner = re::perf::corner_from(value);
 }
@@ -104,6 +105,8 @@ bool write_game_options(const std::string& path, const GameOptions& o) {
         << "cheats = " << (o.cheats ? 1 : 0) << "\n"
         << "# Server with the list of open network games, host:port or none\n"
         << "lobby_server = " << o.lobby_server << "\n"
+        << "# Player name in network games\n"
+        << "player_name = " << o.player_name << "\n"
         << "# Anonymous match report after a network game you host (1), off by default\n"
         << "match_report = " << (o.match_report ? 1 : 0) << "\n"
         << "# Mods of mods/load_order.txt: load them (1) or play the plain game (0)\n"

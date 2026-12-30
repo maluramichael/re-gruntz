@@ -234,6 +234,7 @@ private:
     int quest_level(const std::string& path) const;
     void level_completed();
     std::string options_path_;
+    bool name_from_switch_ = false;  // -name goes before the name of the options file
     std::string save_path_;
     std::string record_path_;
     void record();

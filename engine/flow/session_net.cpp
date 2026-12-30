@@ -54,7 +54,10 @@ int humans(const net::LobbyInfo& lobby) {
 }  // namespace
 
 void Session::set_net(const std::string& name, int port, bool loopback) {
-    if (!name.empty()) frontend_.set_net_name(net::clean_name(name, "Player"));
+    if (!name.empty()) {
+        frontend_.set_net_name(net::clean_name(name, "Player"));
+        name_from_switch_ = true;
+    }
     if (port > 0 && port < 65536) net_port_ = port;
     net_loopback_ = loopback;
 }

@@ -342,9 +342,16 @@ GRUNTZ_TEST(launcher_keeps_ini_files_of_players) {
               rig.value("port") == "28801",
           "what the old launcher wrote");
     // -data is for this start only: the folder is not remembered.
-    check(rig.launcher.save() && rig.ini("gruntz.ini") == display && rig.ini("options.ini") == game &&
-              rig.ini("launcher.ini") == own,
-          "nothing changed, nothing written");
+    // The name moves from launcher.ini to options.ini with the first save (GRU-7627), nothing else is written.
+    check(rig.launcher.save() && rig.ini("gruntz.ini") == display, "save without a change of the player");
+    gruntz::GameOptions taken;
+    read_game_options(join_path(rig.dir, "options.ini"), taken);
+    check(taken.player_name == "Zed", "the name is in options.ini: " + taken.player_name);
+    const std::string kept = content(join_path(rig.dir, "options.ini"));
+    check(write_game_options(join_path(tmp, "again.ini"), taken) && kept == content(join_path(tmp, "again.ini")),
+          "only the name changed in options.ini");
+    check(rig.ini("launcher.ini") == "[launcher]\r\nres=800x600\r\nscale=2x\r\nname=\r\nport=28801\r\n",
+          "the old name is gone: " + rig.ini("launcher.ini"));
 
     rig.launcher.set("window", "fullscreen");
     rig.launcher.set("music_volume", "9");
@@ -363,6 +370,19 @@ GRUNTZ_TEST(launcher_keeps_ini_files_of_players) {
     Rig beyond("beyond", {{"options.ini", "sound_volume = 20\r\n"}});
     check(beyond.value("sound_volume") == "10" && beyond.launcher.problems(false).empty(),
           "a number out of range is clamped like in the engine: " + beyond.value("sound_volume"));
+}
+
+// Launchers before GRU-7627 stored the name in launcher.ini: taken over once, never over a name of the game.
+GRUNTZ_TEST(launcher_takes_over_the_old_player_name) {
+    const std::string own = "[launcher]\r\nname=Zed\r\n";
+    Rig newer("name-newer", {{"options.ini", "player_name = Ann\r\n"}, {"launcher.ini", own}});
+    check(newer.value("name") == "Ann", "the name of the game goes first: " + newer.value("name"));
+
+    Rig rig("name-old", {{"launcher.ini", own}});
+    check(rig.value("name") == "Zed", "taken over: " + rig.value("name"));
+    check(rig.launcher.set("name", "") && rig.launcher.save(), "cleared and saved");
+    rig.launcher.reload();
+    check(rig.value("name").empty(), "a cleared name stays cleared: " + rig.value("name"));
 }
 
 // The list, the order and the conflicts of the Mods page are those of the engine (docs/modding.md).

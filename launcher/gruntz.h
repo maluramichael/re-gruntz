@@ -20,6 +20,7 @@ public:
 
     // Public for the tests: the command line with -cam in two arguments and the end of unattended runs.
     std::vector<std::string> arguments() override;
+    bool save() override;
 
 protected:
     void declare() override;
@@ -29,6 +30,7 @@ protected:
                                           const re::launcher::IniRef& ref) override;
     // As the engine sees them (mods/mod_set.h): only files and texts that both mods really replace.
     std::vector<re::launcher::ModConflict> mod_conflicts() override;
+    void loaded() override;
 
 private:
     void declare_mods();

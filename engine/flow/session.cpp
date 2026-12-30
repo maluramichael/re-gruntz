@@ -99,6 +99,7 @@ void Session::set_options_file(const std::string& path) {
     GameOptions o = frontend_.options();
     read_game_options(path, o);
     frontend_.set_options(o);
+    if (!name_from_switch_ && !o.player_name.empty()) frontend_.set_net_name(net::clean_name(o.player_name, "Player"));
     apply_options();
 }
 

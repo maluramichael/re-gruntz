@@ -509,6 +509,53 @@ GRUNTZ_TEST_DATA(flow_net_menu) {
     check(!s.join_game(std::string("127.0.0.1:99999")) && !s.match(), "unmöglicher Port abgelehnt");
 }
 
+// The name typed on the JOIN page is kept in options.ini; a name of -name goes first and is not written (GRU-7627).
+GRUNTZ_TEST_DATA(flow_net_name_is_remembered) {
+    const GameData data(game_dir);
+    const char* const temp = std::getenv("TEMP");
+    const std::string folder = path_join(temp ? temp : ".", "re-gruntz-net-name");
+    _mkdir(folder.c_str());
+    const std::string file = path_join(folder, "options.ini");
+    std::remove(file.c_str());
+    const auto stored = [&file] {
+        GameOptions o;
+        read_game_options(file, o);
+        return o.player_name;
+    };
+    {
+        Session s(data, 640, 480, nullptr);
+        s.set_options_file(file);
+        check(s.frontend().net_name() == "Player", "no name stored: " + s.frontend().net_name());
+        s.jump_to("main");
+        s.update(16, SessionInput());
+        check(click(s, "MULTIPLAYER") && click(s, "JOIN") && click(s, "NAME"), "JOIN, field NAME");
+        for (int i = 0; i < 8; ++i) {
+            SessionInput in;
+            in.keys = {i < 6 ? int(key::Back) : i == 6 ? 'E' : 'D'};
+            s.update(16, in);
+        }
+        check(s.frontend().net_name() == "ed" && stored() == "ed", "typed and written: " + stored());
+    }
+    {
+        Session s(data, 640, 480, nullptr);
+        s.set_options_file(file);
+        check(s.frontend().net_name() == "ed", "the next start: " + s.frontend().net_name());
+    }
+    for (const bool switch_first : {true, false}) {
+        Session s(data, 640, 480, nullptr);
+        if (switch_first) s.set_net("Ann", 0, kLoopbackOnly);
+        s.set_options_file(file);
+        if (!switch_first) s.set_net("Ann", 0, kLoopbackOnly);
+        check(s.frontend().net_name() == "Ann" && stored() == "ed", "-name goes first: " + s.frontend().net_name());
+    }
+    GameOptions long_name;
+    long_name.player_name = "  A\x01name that is far too long";
+    check(write_game_options(file, long_name), "written");
+    Session s(data, 640, 480, nullptr);
+    s.set_options_file(file);
+    check(s.frontend().net_name() == "Aname that is fa", "cleaned: " + s.frontend().net_name());
+}
+
 // Derselbe Ablauf über echte Sockets auf 127.0.0.1.
 GRUNTZ_TEST_DATA(flow_net_game_tcp) {
     const FineSleep fine;
