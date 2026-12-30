@@ -35,7 +35,8 @@ GRUNTZ_TEST(core_text_file) {
     const char* temp = std::getenv("TEMP");
     const std::string path = path_join(temp ? temp : ".", "re-gruntz-test-text-file.txt");
     std::string text = "stale";
-    check(write_text_file(path, "a\nb\n") && read_text_file(path, text) && text == "a\nb\n", "text file round trip: " + text);
+    check(write_text_file(path, "a\nb\n") && read_text_file(path, text) && text == "a\nb\n",
+          "text file round trip: " + text);
     write_file(path, {'a', '\r', '\n', 'b'});
     read_text_file(path, text);
 #ifdef _WIN32
