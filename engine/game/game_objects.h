@@ -14,8 +14,6 @@ namespace gruntz {
 
 // Benannte Wahrheitswerte für Aufrufe (sauber: kein bool-Literal am Aufruf).
 inline constexpr bool kBlockGrunts = true;    // Wegsuche: andere Gruntz versperren den Weg
-inline constexpr bool kByExplosion = true;    // break_tile: durch eine Explosion
-inline constexpr bool kEdgeBlast = false;     // Explosion: Rand
 inline constexpr bool kForeignToy = false;    // play_toy: Spielzeug eines anderen
 inline constexpr bool kIgnoreGrunts = false;  // Wegsuche: andere Gruntz stehen nicht im Weg
 inline constexpr bool kMiddleBlast = true;    // Explosion: Mitte
@@ -44,13 +42,6 @@ inline constexpr int kDropHeight = 160;
 inline constexpr const char* kCloudImages = "AREA7/IMAGEZ/RAINCLOUD";
 inline constexpr const char* kCloudAni = "AREA7/ANIZ/RAINCLOUD.ANI";  // one picture, asks for CLOUDHAZARDMOVE every 5 s
 inline constexpr int kSlimeRate = 2000;  // ATTRIBUTEZ [Hazardz] KitchenSlimeTimePerTile, wenn das Level keine setzt
-inline constexpr uint32_t kGauntletzDelay = 1200;  // GAUNTLETZ_DELAY (ToolController)
-// Goober (ToolController): ansetzen, saugen, ausruhen; Kochen im Team (GOOBER_*_DELAY), Abwurf eines gekochten
-// Grunts (GruntController.init: drop 1840 ms).
-inline constexpr uint32_t kGooberStart = 800;
-inline constexpr uint32_t kGooberFinish = 3300;
-inline constexpr uint32_t kGooberIdle = 2000;
-inline constexpr uint32_t kGooberCook = 5000;
 // Abwurf eines gekochten Grunts (GruntController.init: drop 1840 ms).
 inline constexpr uint32_t kDropEntrance = 1840;
 // Wurmlöcher (WormholeController, GruntController.teleport): öffnen und schließen je 1000 ms, das kurze Wurmloch am
@@ -59,15 +50,12 @@ inline constexpr uint32_t kDropEntrance = 1840;
 inline constexpr uint32_t kWormholeOpen = 1000;
 inline constexpr uint32_t kWormholeClose = 1000;
 inline constexpr uint32_t kWormholeEphemeral = 3370;
-inline constexpr uint32_t kFinishDelay = 600;  // FINISH_DELAY (ToolController)
-inline constexpr uint32_t kShovelDelays[4] = {600, 1200, 1200,
-                                              800};  // SHOVEL_DIG1..3, SHOVEL_FINISH_DIG (ToolController)
-inline constexpr uint32_t kSpikesHurtDelay = 1000;   // SPIKES_HURT_DELAY (TileController)
-inline constexpr int kSpikesDamage = 2;              // SPIKES_DAMAGE (TileController)
-inline constexpr uint32_t kCrumbleDelay = 1000;      // CRUMBLE_DELAY (TileController)
-inline constexpr uint32_t kDestructDelay = 4460;     // Dauer von WARLORDZ/KING/DEATH.ANI
-inline constexpr uint32_t kStartSwimming = 1400;     // START_SWIMMING_DELAY (MoveController)
-inline constexpr uint32_t kFinishSwimming = 1520;    // FINISH_SWIMMING_DELAY (MoveController)
+inline constexpr uint32_t kSpikesHurtDelay = 1000;  // SPIKES_HURT_DELAY (TileController)
+inline constexpr int kSpikesDamage = 2;             // SPIKES_DAMAGE (TileController)
+inline constexpr uint32_t kCrumbleDelay = 1000;     // CRUMBLE_DELAY (TileController)
+inline constexpr uint32_t kDestructDelay = 4460;    // Dauer von WARLORDZ/KING/DEATH.ANI
+inline constexpr uint32_t kStartSwimming = 1400;    // START_SWIMMING_DELAY (MoveController)
+inline constexpr uint32_t kFinishSwimming = 1520;   // FINISH_SWIMMING_DELAY (MoveController)
 inline constexpr uint32_t kFlyRate =
     500;  // FLY_RATE (MoveController), Flugzeit 20 Stufen        // MEGAPHONE_DELAY (PickupController)
 inline constexpr uint32_t kUnfreezeDuration = 2000;  // UNFREEZE_DURATION (DeathController)
@@ -77,16 +65,7 @@ inline constexpr uint32_t kWalkRetryDelay = 300;
 inline constexpr int kWalkRetries = 5;
 inline constexpr uint32_t kThinkDelay = 500;
 inline constexpr uint32_t kAttackRetryDelay = 100;
-inline constexpr uint32_t kSpyDelay = 1920;      // SPY_DELAY (ToolController)
-inline constexpr uint32_t kWandDelay = 1120;     // WAND_DELAY
-inline constexpr uint32_t kBrickDelay = 2400;    // BRICK_DELAY
-inline constexpr uint32_t kBombDelay = 400;      // BOMB_DELAY (ToolController): anzünden, dann loslaufen
-inline constexpr int kBombRunRate = 200;         // MoveController.run
-inline constexpr uint32_t kTimeBombDelay = 800;  // TIMEBOMB_DELAY (ToolController)
-inline constexpr uint32_t kTimeBombSlowTick = 1000,
-                          kTimeBombSlow = 4000;  // SLOW_TICK, ATTRIBUTEZ [Projectile] TimeBombSlowTime
-inline constexpr uint32_t kTimeBombFastTick = 200, kTimeBombFast = 1000;  // FAST_TICK, FAST_DURATION
-inline constexpr uint32_t kTimeBombHidden = 2000;  // HIDDEN_DURATION: Zeitbombe unter einem Fels tickt gleich schnell
+inline constexpr uint32_t kBombDelay = 400;  // BOMB_DELAY (ToolController): anzünden, dann loslaufen
 
 // Fernwaffen (Dizgruntled GruntInfo.ts range, throwDuration, attackSounds; ProjectileController.getSoundName).
 // WINGZ: Tornado (Spielhilfe "Wingz"), Reichweite ATTRIBUTEZ [WINGZGRUNT] ToolAA (Dizgruntled nimmt 5), Flug

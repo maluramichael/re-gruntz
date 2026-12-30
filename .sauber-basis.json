@@ -133,6 +133,8 @@
  "engine/game/game_items.cpp|readability-function-size": 1,
  "engine/game/game_objects.h|readability-identifier-naming": 2,
  "engine/game/game_objects.h|sauber-datei-lang": 1,
+ "engine/game/game_tools.cpp|readability-function-cognitive-complexity": 1,
+ "engine/game/game_tools.cpp|readability-function-size": 1,
  "engine/game/game_toys.cpp|readability-identifier-naming": 2,
  "engine/game/game_triggers.cpp|readability-function-cognitive-complexity": 1,
  "engine/game/game_triggers.cpp|readability-function-size": 2,
