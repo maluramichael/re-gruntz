@@ -51,7 +51,7 @@ std::string utf8_or_ansi(const std::string& bytes);
 
 // folders.cpp
 
-// Names of the files in dir with this ending in any case (".wwd"), sorted; empty without the folder.
+// Names of the files in dir with this ending in any case (".wwd", "" for all), sorted; empty without the folder.
 std::vector<std::string> list_files(const std::string& dir, const std::string& ending);
 struct DirEntry {
     std::string name;  // without the path

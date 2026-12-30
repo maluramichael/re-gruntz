@@ -4,6 +4,7 @@
 
 #include "core/file.h"
 #include "core/ini_rules.h"
+#include "re/strings.h"
 
 namespace gruntz {
 
@@ -32,8 +33,9 @@ constexpr const char* kNewFile =
     "# Performance display (Ctrl+F11): off, small, detailed, and its corner top_left ... bottom_right\n"
     "performance_display = \nperformance_corner = \n";
 
+// Without outer blanks, which IniFile keeps in quotes: a name is cut to its length after that.
 void read_text(const re::IniFile& ini, const char* key, std::string& value) {
-    if (const auto text = ini.get("", key)) value = *text;
+    if (const auto text = ini.get("", key)) value = re::trim(*text);
 }
 
 // Leading digits count and a word is 0, not get_int: the launcher reads its sliders the same way.

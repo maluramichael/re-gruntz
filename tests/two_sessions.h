@@ -105,7 +105,7 @@ public:
         write_file(path_join(dir_, name), bytes);
     }
     void clear() const {
-        for (const std::string& name : list_files(dir_, "*")) std::remove(path_join(dir_, name).c_str());
+        for (const std::string& name : list_files(dir_, "")) std::remove(path_join(dir_, name).c_str());
     }
 
 private:

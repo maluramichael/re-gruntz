@@ -212,6 +212,12 @@ GRUNTZ_TEST(settings_game_options_values) {
     check(options_from(file, "sound_volume 3\n# sound_volume = 3\n; sound_volume = 3\n") == defaults,
           "a line without = and comments are skipped");
 
+    GameOptions named;
+    named.player_name = "  Ann ";
+    check(write_game_options(file, named), "a name with outer blanks is written");
+    read_game_options(file, named);
+    check(named.player_name == "Ann", "and read without them: " + named.player_name);
+
     const GameOptions crlf = options_from(file, "sound_volume = 3\r\nlobby_server = example.org\r\n\r\n");
     check(crlf.sound == 3 && crlf.lobby_server == "example.org", "Windows line ends are read");
 

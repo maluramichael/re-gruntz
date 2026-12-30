@@ -407,7 +407,7 @@ GRUNTZ_TEST(launcher_and_engine_keep_the_settings_of_0_9_0) {
         "# Taste des internen Men\u00fcs im Spiel: Nummer der F-Taste, 1 bis 12\r\nmenu_key = 5\r\neasy_mode = 1\r\n"
         "# Teleporter for testers in the in-game menu (1)\r\ncheats = 1\r\n";
     const std::string own = "[launcher]\r\nres=800x600\r\nscale=2x\r\nname=Zed\r\nport=28801\r\n";
-    Rig rig("from-0.9.0", {{"gruntz.ini", display}, {"options.ini", game}, {"launcher.ini", own}});
+    const Rig rig("from-0.9.0", {{"gruntz.ini", display}, {"options.ini", game}, {"launcher.ini", own}});
     const std::map<std::string, std::string> expected = {{"window", "borderless"},  {"fullscreen", "exclusive"},
                                                          {"integer_scale", "0"},    {"sound_volume", "1"},
                                                          {"voice_volume", "2"},     {"music_volume", "3"},

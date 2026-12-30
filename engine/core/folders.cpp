@@ -14,7 +14,8 @@ constexpr const char* kGameFile = "GRUNTZ.REZ";
 
 std::vector<std::string> list_files(const std::string& dir, const std::string& ending) {
     std::vector<std::string> out;
-    for (const std::string& name : re::list_dir(dir, false))
+    constexpr bool kFolders = false;
+    for (const std::string& name : re::list_dir(dir, kFolders))
         if (name.size() >= ending.size() && re::iequals(name.substr(name.size() - ending.size()), ending))
             out.push_back(name);
     std::sort(out.begin(), out.end());
