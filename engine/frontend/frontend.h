@@ -1,11 +1,13 @@
 #pragma once
 #include <map>
 #include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
 #include "assets/animation.h"
 #include "core/game_options.h"
+#include "frontend/booty_counts.h"
 #include "frontend/font.h"
 #include "gfx/surface.h"
 
@@ -82,14 +84,11 @@ struct NetLobbyView {
 };
 
 // Werte für den Bootybildschirm nach einem Level (liefert die Spiellogik).
-struct BootyStats {
+struct BootyStats : BootyCounts {
     std::string level_path;  // wie bei StartLevel
-    std::string level_name;  // Anzeigename, leer = aus dem Pfad
-    int time_ms = 0;
-    int coins = 0, coins_total = 0;
-    int secrets = 0, secrets_total = 0;
-    int deaths = 0;
-    int survivors = 0, tools = 0, toys = 0, powerups = 0;
+    bool won = false;        // the show of the original (warpstone, texts, "Perfect") only after a win
+    // Sums over the area, once its last stage is won: a click shows them after the numbers of the level.
+    std::optional<BootyCounts> world;
     std::string letters;  // in diesem Level gefundene WARP-Buchstaben, z. B. "W"
     int letters_total = 0;
     // WARP-Zeile (nur Questz-Level 1 bis 32): Stufe 1 bis 4 im Gebiet und die in allen vier Stufen gefundenen
@@ -305,6 +304,13 @@ private:
     void draw_menu(Surface& s, int ox, int oy);
     void draw_loading(Surface& s, int ox, int oy);
     void draw_booty(Surface& s, int ox, int oy);
+    void draw_booty_rows(Surface& s, int ox, int oy);
+    void draw_warpstones(Surface& s, int ox, int oy);
+    void draw_booty_letters(Surface& s, int ox, int oy);
+    std::string booty_text() const;
+    void update_booty();
+    bool click_booty();  // true: the booty screen is over
+    int warpstone_pieces() const;
     void draw_credits(Surface& s, int ox, int oy);
     void draw_cursor_coin(Surface& s, int cx, int cy);
     void draw_name(Surface& s, int cx, int y, const std::string& text, uint32_t color, int shadow);
@@ -353,6 +359,9 @@ private:
     int unlocked_ = kLevelCount;
     int quick_ = 1;  // Ziel des Schnellstarts: ohne Spielstand Level 1
     BootyStats booty_;
+    int booty_land_ms_ = 0;  // time_ms_ at which the warpstone piece lands, everything else appears with it
+    bool booty_landed_ = false;
+    int booty_world_ms_ = -1;  // time_ms_ of the click to the numbers of the area, -1: numbers of the level
     GameOptions options_;
     bool options_changed_ = false;
     std::string custom_dir_;

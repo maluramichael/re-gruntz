@@ -50,6 +50,8 @@ int32_t pickup_index(const std::string& item);
 // Nachbau von getPickupItemFromImage; nimmt den rohen WWD-Verweis oder einen Archivpfad.
 std::string pickup_item_from_image(const std::string& image_ref);
 ItemType item_type(const std::string& item);
+// The warpstone or one of its pieces (WARPSTONEZ1 to 4): a tool that no statistic counts.
+bool is_warpstone(const std::string& item);
 // May a mod hand out this item as `type`? Everything with a pickup number, except the warpstone: its piece belongs to
 // the level (WARPSTONEZ1 to 4).
 bool mod_may_give(const std::string& item, ItemType type);

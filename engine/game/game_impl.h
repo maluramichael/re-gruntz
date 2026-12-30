@@ -483,6 +483,7 @@ struct Game::Impl {
     // ---- Aufheben (PickupController) ----
     static std::string pickup_animation_name(const std::string& item);
     void remove_item(ItemObj& it);
+    void count_found(const std::string& item);
     void pickup(Grunt& g, ItemObj& it);
     void add_megaphone_item(const WwdObject& o);
     std::string next_megaphone_item() const;

@@ -298,6 +298,7 @@ void Session::set_progress_file(const std::string& path) {
     progress_path_ = path;
     int unlocked = 1;
     for (int& w : warp_) w = 0;
+    for (std::optional<BootyCounts>& s : stats_) s.reset();
     completed_ = false;
     std::istringstream in = text_stream(path);
     std::string line;
@@ -312,6 +313,10 @@ void Session::set_progress_file(const std::string& path) {
         if (key.compare(0, 4, "warp") == 0) {
             const int n = std::atoi(key.c_str() + 4);
             if (n >= 1 && n <= Frontend::kLevelCount) warp_[n - 1] = value & 15;
+        }
+        if (key.compare(0, 5, "stats") == 0) {
+            const int n = std::atoi(key.c_str() + 5);
+            if (n >= 1 && n <= Frontend::kLevelCount) stats_[n - 1] = BootyCounts::from_text(line.substr(eq + 1));
         }
     }
     frontend_.set_unlocked(unlocked);
@@ -336,6 +341,14 @@ std::string Session::warp_letters(int area) const {
     return out;
 }
 
+std::optional<BootyCounts> Session::area_statistics(int area) const {
+    if (area < 1 || area > 8 || !stats_[area * 4 - 1]) return std::nullopt;
+    BootyCounts sum;
+    for (int stage = 0; stage < 4; ++stage)
+        if (const std::optional<BootyCounts>& s = stats_[(area - 1) * 4 + stage]) sum += *s;
+    return sum;
+}
+
 // Sieg: nächstes Level freischalten, WARP-Buchstaben merken, progress.ini schreiben.
 void Session::level_completed() {
     if (jumped_) return;
@@ -350,11 +363,14 @@ void Session::level_completed() {
     for (const char c : level_->game().secret_letters())
         for (int i = 0; i < 4; ++i)
             if (c == "WARP"[i]) warp_[n - 1] |= 1 << i;
+    stats_[n - 1] = level_->booty();
     if (progress_path_.empty()) return;
     std::ostringstream out;
     out << "unlocked = " << frontend_.unlocked() << "\n";
     for (int i = 0; i < Frontend::kLevelCount; ++i)
         if (warp_[i]) out << "warp" << i + 1 << " = " << warp_[i] << "\n";
+    for (int i = 0; i < Frontend::kLevelCount; ++i)
+        if (stats_[i]) out << "stats" << i + 1 << " = " << stats_[i]->to_text() << "\n";
     if (completed_) out << "completed = 1\n";
     write_text_file(progress_path_, out.str());
     log_line("Spielstand: Level 1 bis %d frei (%s)", frontend_.unlocked(), progress_path_.c_str());
@@ -412,6 +428,7 @@ void Session::leave_level(bool booty) {
         if (const int n = quest_level(level_->path())) {
             last_booty_.stage = (n - 1) % 4 + 1;
             last_booty_.warp_letters = warp_letters((n - 1) / 4 + 1);
+            if (last_booty_.won && !jumped_) last_booty_.world = area_statistics((n - 1) / 4 + 1);
         }
         last_booty_.net = net;
         log_line("Level %s beendet (%s): %d ms, Münzen %d von %d, Geheimnisse %d von %d, %d Tode",

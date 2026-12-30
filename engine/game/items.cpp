@@ -132,9 +132,13 @@ std::string pickup_item_from_image(const std::string& image_ref) {
     return item;
 }
 
+bool is_warpstone(const std::string& item) {
+    return item.compare(0, 9, "WARPSTONE") == 0;
+}
+
 ItemType item_type(const std::string& item) {
     if (item.empty()) return ItemType::None;
-    if (contains(kTools, item) || item.compare(0, 9, "WARPSTONE") == 0) return ItemType::Tool;
+    if (contains(kTools, item) || is_warpstone(item)) return ItemType::Tool;
     if (contains(kToys, item)) return ItemType::Toy;
     if (contains(kPowerups, item)) return ItemType::Powerup;
     if (contains(kUtilities, item)) return ItemType::Utility;

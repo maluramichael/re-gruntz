@@ -231,7 +231,8 @@ bool Frontend::jump_to(const std::string& target) {
     else if (target == "booty") {
         // Vorführwerte, keine Spielergebnisse.
         BootyStats demo;
-        demo.level_path = level_path(1, 1);
+        demo.level_path = level_path(1, 3);
+        demo.won = true;
         demo.time_ms = 4 * 60 * 1000 + 17 * 1000;
         demo.coins = demo.coins_total = 20;
         demo.secrets = 1;
@@ -243,8 +244,10 @@ bool Frontend::jump_to(const std::string& target) {
         demo.deaths = 3;
         demo.survivors = 2;
         demo.tools = 5;
-        demo.toys = 1;
+        demo.tools_total = 7;
+        demo.toys = demo.toys_total = 1;
         demo.powerups = 2;
+        demo.powerups_total = 4;
         show_booty(demo);
     } else
         return false;
@@ -875,7 +878,8 @@ FrontendResult Frontend::update(int ms, const FrontendInput& in) {
             }
             break;
         case State::Booty:
-            if (time_ms_ >= kBootyLockMs && (press || esc_press || enter_press)) {
+            update_booty();
+            if (time_ms_ >= kBootyLockMs && (press || esc_press || enter_press) && click_booty()) {
                 sound(kSoundActivate);
                 if (booty_.net)
                     enter_page(Page::Multiplayer);

@@ -54,6 +54,16 @@ bool has_button(const Frontend& f, const std::string& id) {
     return false;
 }
 
+long long diff_in(const Surface& a, const Surface& b, int left, int top, int w, int h) {
+    long long d = 0;
+    for (int y = top; y < top + h; ++y)
+        for (int x = left; x < left + w; ++x) {
+            const size_t i = size_t(y) * size_t(a.width()) + size_t(x);
+            d += a.pixels()[i] != b.pixels()[i];
+        }
+    return d;
+}
+
 long long diff(const Surface& a, const Surface& b) {
     long long d = 0;
     for (size_t i = 0; i < size_t(a.width()) * size_t(a.height()); ++i) d += a.pixels()[i] != b.pixels()[i];
@@ -260,29 +270,88 @@ GRUNTZ_TEST_DATA(feature_menu_booty) {
           "danach zurück zur Levelwahl von Gebiet 2");
 }
 
-// Booty mit vier Geheimbuchstaben (Karte 3264): gefundene drehen sich, verpasste tragen MISSED; andere Buchstaben,
-// anderes Bild in der Zeile Secretz, und ein gefundener Buchstabe ändert sich mit der Zeit.
+// The letters of the area: one held up by a grunt looks different from a missed one, and a level still to come shows
+// the dim letter, which turns.
 GRUNTZ_TEST_DATA(feature_booty_letters) {
-    auto shot = [&](const std::string& letters, int wait) {
+    auto shot = [&](const std::string& letters, int stage, int wait) {
         BootyStats s;
         s.level_path = "AREA1/WORLDZ/LEVEL1.WWD";
-        s.stage = 4;
+        s.stage = stage;
         s.warp_letters = letters;
         Menu m(game_dir);
         m.f.show_booty(s);
         m.f.update(16 + wait, FrontendInput());
         return m.draw();
     };
-    const Surface none = shot("", 0), two = shot("WA", 0), two_later = shot("WA", 250);
-    long long row = 0, spin = 0;
-    for (int y = 360; y < 410; ++y)
-        for (int x = 215; x < 425; ++x) {
-            const size_t i = size_t(y * 640 + x);
-            row += none.pixels()[i] != two.pixels()[i];
-            spin += two.pixels()[i] != two_later.pixels()[i];
-        }
-    check(row > 50, "gefundene Buchstaben sehen anders aus als verpasste (" + num(row) + " Pixel)");
-    check(spin > 10, "gefundene Buchstaben drehen sich (" + num(spin) + " Pixel)");
+    const Surface none = shot("", 4, 2000), two = shot("WA", 4, 2000);
+    check(diff_in(none, two, 390, 170, 110, 90) > 200 && diff_in(none, two, 505, 170, 110, 90) == 0,
+          "W and A look different when found, R and P do not");
+    const Surface dim = shot("", 1, 0), dim_later = shot("", 1, 250);
+    check(diff_in(dim, dim_later, 450, 190, 160, 60) > 50, "the letters still to come turn");
+}
+
+BootyStats won_level(int level) {
+    BootyStats s;
+    s.level_path = "AREA" + num((level - 1) / 4 + 1) + "/WORLDZ/LEVEL" + num(level) + ".WWD";
+    s.stage = (level - 1) % 4 + 1;
+    s.won = true;
+    return s;
+}
+
+// The piece of the warpstone flies in a spiral into the hole of the plate and carries the golden glitter, which stays
+// there and goes on moving (Gruntz.exe 1.01, 0x00419550 and 0x004196d0).
+GRUNTZ_TEST_DATA(feature_booty_glitter) {
+    Menu m(game_dir);
+    check(m.data.list("GAME/IMAGEZ/GLITTERGOLD").size() > 1, "glitter pictures in the archive");
+    for (const char* sound : {"STATEZ/BOOTY/SOUNDZ/WARP.WAV", "STATEZ/BOOTY/SOUNDZ/BOOM.WAV",
+                              "STATEZ/BOOTY/SOUNDZ/PERFECT.WAV", "GRUNTZ/SOUNDZ/WANDGRUNT/WANDZGRUNTI3A.WAV"})
+        check(m.data.find(sound) != nullptr, std::string("in the archive: ") + sound);
+    m.f.show_booty(won_level(1));
+    m.f.update(33, FrontendInput());
+    const Surface flying = m.draw();
+    m.f.update(3300, FrontendInput());
+    const Surface landed = m.draw();
+    m.f.update(100, FrontendInput());
+    const Surface later = m.draw();
+    check(diff_in(flying, landed, 445, 75, 54, 54) > 100, "nothing at the place of piece 1 before it lands");
+    check(diff_in(landed, later, 445, 75, 54, 54) > 10, "the glitter moves on the landed piece");
+    check(diff_in(landed, later, 500, 75, 54, 100) == 0, "and nowhere else in the hole");
+    const std::vector<std::string> sounds = m.f.take_sounds();
+    check(std::count(sounds.begin(), sounds.end(), "STATEZ/BOOTY/SOUNDZ/BOOM.WAV") == 1, "one bang on landing");
+
+    Menu skipped(game_dir);
+    skipped.f.show_booty(won_level(1));
+    skipped.f.update(600, FrontendInput());
+    const Surface before = skipped.draw();
+    click_at(skipped.f, 320, 240);
+    check(skipped.f.state() == Frontend::State::Booty && diff(before, skipped.draw()) > 5000,
+          "a click during the flight shows the numbers at once");
+    click_at(skipped.f, 320, 240);
+    check(skipped.f.state() == Frontend::State::Menu, "the next one leaves");
+}
+
+// After the last stage of an area a click changes to the sums of the area (0x0041ce70), the one after that leaves.
+GRUNTZ_TEST_DATA(feature_booty_world) {
+    BootyStats s = won_level(8);
+    s.time_ms = 60000;
+    s.world = BootyCounts();
+    s.world->time_ms = 600000;
+    s.world->tools = 17;
+    s.world->tools_total = 23;
+    Menu m(game_dir);
+    m.f.show_booty(s);
+    m.f.update(4000, FrontendInput());
+    const Surface level = m.draw();
+    click_at(m.f, 320, 240);
+    const Surface world = m.draw();
+    check(m.f.state() == Frontend::State::Booty, "still the booty screen");
+    check(diff_in(level, world, 0, 36, 440, 64) > 200, "World Completed! instead of Level Completed!");
+    check(diff_in(level, world, 245, 92, 172, 70) > 50 && diff_in(level, world, 245, 240, 172, 40) > 50,
+          "time and tools of the area");
+    check(diff_in(level, world, 245, 405, 172, 40) == 0, "the same Secretz, 0 of 0");
+    click_at(m.f, 320, 240);
+    check(m.f.state() == Frontend::State::Menu && m.f.page() == Frontend::Page::Area && m.f.area() == 2,
+          "then the levels of area 2");
 }
 
 // Menu | Help screens: alle Hilfeseiten aus STATEZ/HELP/SCREENZ erreichbar, Klick zurück ins Hauptmenü.

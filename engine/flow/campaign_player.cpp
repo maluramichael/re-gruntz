@@ -127,7 +127,8 @@ bool CampaignPlayer::menu_to_level(int index) {
         click_at(320, 240);
         frames(200);
     }
-    if (s_.frontend().state() == Frontend::State::Booty) {
+    // The clicks: the warpstone lands, the numbers of the area (after its fourth stage), on to the menu.
+    for (int click = 0; click < 3 && s_.frontend().state() == Frontend::State::Booty; ++click) {
         frames(600);
         click_at(320, 240);
         frames(200);

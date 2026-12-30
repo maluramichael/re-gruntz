@@ -2,6 +2,8 @@
 #include <algorithm>
 #include <cstdio>
 #include <fstream>
+#include <iterator>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -90,6 +92,8 @@ GRUNTZ_TEST_DATA(hilfe_quest_stats) {
     m.icon(5, 4, "GAME_INGAMEICONZ_POWERUPZ_ROIDZ");
     m.add("ExitTrigger", 12, 4);
     m.start();
+    const LevelTotals t = count_level_totals(m.level);
+    check(t.tools == 1 && t.toys == 1 && t.powerups == 1, "one of each in the level");
     const int32_t me = m.ready(2, 4);
     for (int x = 3; x <= 5; ++x) m.walk(me, x, 4);
     const Game::QuestStats q = m.game.quest_stats();
@@ -100,6 +104,26 @@ GRUNTZ_TEST_DATA(hilfe_quest_stats) {
     m.run_until(20000, [&] { return m.game.state() == GameState::Won; });
     check(m.game.state() == GameState::Won && m.game.quest_stats().survivors == 2,
           "beide überleben (" + num(m.game.quest_stats().survivors) + ")");
+}
+
+// A megaphone counts as the tool it calls out, the warpstone not at all, a giant rock hides a toy (Gruntz.exe 1.01,
+// 0x004d6600 and 0x00465d50).
+GRUNTZ_TEST_DATA(hilfe_quest_stats_kinds) {
+    Mini m(game_dir, 16, 10);
+    m.grunt(2, 4);
+    WwdObject& phone = m.add("InGameIcon", 3, 4);
+    phone.image_set = "GAME_INGAMEICONZ_MEGAPHONEZ";
+    phone.points = pickup_index("SHOVEL");
+    m.icon(4, 4, "GAME_INGAMEICONZ_TOOLZ_WARPSTONEZ1");
+    m.add("GiantRock", 8, 8).powerup = pickup_index("BEACHBALL");
+    m.start();
+    const LevelTotals t = count_level_totals(m.level);
+    check(t.tools == 1 && t.toys == 1 && t.powerups == 0,
+          "in the level: one tool, one toy (" + num(t.tools) + ", " + num(t.toys) + ")");
+    const int32_t me = m.ready(2, 4);
+    m.walk(me, 3, 4);
+    m.walk(me, 4, 4);
+    check(m.game.quest_stats().tools == 1, "found: one tool (" + num(m.game.quest_stats().tools) + ")");
 }
 
 // Secretz: der geheime Schalter und der geheime Teleporter, nicht die WARP-Buchstaben.
@@ -182,6 +206,50 @@ GRUNTZ_TEST_DATA(hilfe_warp_letters_saved) {
     std::remove(file.c_str());
     check(s.warp_letters(1) == "WA" && s.warp_letters(2).empty() && s.frontend().unlocked() == 5,
           "gespeichert, Freischaltung bleibt");
+}
+
+// The numbers of the four levels of an area stay in progress.ini and are summed after its fourth stage; a file from
+// before the statistics loads, a broken line counts nothing.
+GRUNTZ_TEST_DATA(hilfe_area_statistics) {
+    const GameData data(game_dir);
+    const std::string file = "area_statistics_test.ini";
+    auto load = [&](const std::string& text) {
+        std::ofstream(file, std::ios::trunc) << text;
+        auto s = std::make_unique<Session>(data, 640, 480, nullptr);
+        s->set_progress_file(file);
+        return s;
+    };
+    const std::string old = "unlocked = 5\nwarp2 = 2\n";
+    check(!load(old)->area_statistics(1) && load(old)->warp_letters(1) == "A", "old file: no statistics, letter kept");
+    const std::string first = "stats1 = 1000 2 1 3 4 1 1 0 2 5 6 1 2\nstats2 = 2000 3 0 1 1 0 2 1 1 7 7 2 2\n";
+    check(!load(old + first)->area_statistics(1), "nothing before the fourth stage");
+    const std::string all =
+        old + first + "stats3 = 4000 1 5 2 2 1 1 3 3 1 9 0 2\nstats4 = 8000 4 2 6 8 2 3 1 1 2 2 1 2\n";
+    const std::optional<BootyCounts> sum = load(all)->area_statistics(1);
+    check(sum && sum->to_text() == "15000 10 8 12 15 4 7 5 7 15 24 4 8",
+          "sums of four levels (" + (sum ? sum->to_text() : "none") + ")");
+    const std::optional<BootyCounts> broken =
+        load("stats3 = 5 x\nstats4 = 1 1 1 1 1 1 1 1 1 1 1 1 1\n")->area_statistics(1);
+    check(broken && broken->time_ms == 1, "a broken line counts nothing");
+
+    std::unique_ptr<Session> s = load(all);
+    s->start_level(find_level_path(data, "1"));
+    const bool won = solve_level(*s->level()).won;
+    s->update(20, SessionInput());
+    std::ifstream in(file);
+    const std::string saved((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    in.close();
+    std::remove(file.c_str());
+    const BootyStats& b = s->last_booty();
+    BootyCounts expected = b;
+    for (const char* other :
+         {"2000 3 0 1 1 0 2 1 1 7 7 2 2", "4000 1 5 2 2 1 1 3 3 1 9 0 2", "8000 4 2 6 8 2 3 1 1 2 2 1 2"})
+        expected += *BootyCounts::from_text(other);
+    check(won && b.won && b.world && b.world->to_text() == expected.to_text(),
+          "a level of a finished area won again: its new numbers are in the sums");
+    check(saved.find("stats1 = " + b.to_text() + "\n") != std::string::npos &&
+              saved.find("stats2 = 2000 ") != std::string::npos,
+          "a win replaces the numbers of its level, the others stay");
 }
 
 // Statz Page: wer stirbt, behält seine Zeile mit Totenkopf.

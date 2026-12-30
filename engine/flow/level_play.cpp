@@ -608,8 +608,12 @@ BootyStats LevelPlay::booty() const {
     b.letters_total = totals_.letters;
     b.survivors = q.survivors;
     b.tools = q.tools;
+    b.tools_total = totals_.tools;
     b.toys = q.toys;
+    b.toys_total = totals_.toys;
     b.powerups = q.powerups;
+    b.powerups_total = totals_.powerups;
+    b.won = state() == GameState::Won;
     b.deaths = deaths_;
     if (game_.is_battle()) {
         b.battle = true;

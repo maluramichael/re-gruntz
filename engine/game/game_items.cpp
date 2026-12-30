@@ -33,6 +33,15 @@ void Game::Impl::remove_item(ItemObj& it) {
     c.item = it.item;
     object_changes.push_back(c);
 }
+void Game::Impl::count_found(const std::string& item) {
+    const ItemType type = item_type(item);
+    if (type == ItemType::Tool && !is_warpstone(item))
+        ++found_tools;
+    else if (type == ItemType::Toy)
+        ++found_toys;
+    else if (type == ItemType::Powerup)
+        ++found_powerups;
+}
 void Game::Impl::pickup(Grunt& g, ItemObj& it) {
     interrupt(g);
     remove_item(it);
@@ -44,15 +53,9 @@ void Game::Impl::pickup(Grunt& g, ItemObj& it) {
     }
     const ItemType type = item_type(it.item);
     // Spielhilfe "Completing a Questz Level": gefundene Werkzeuge, Spielzeuge und Powerups. Was aus der
-    // Grunt-Maschine kommt (ohne Gegenstandsnummer), ist nicht gefunden (vermutet).
-    if (g.team == 0 && it.id) {
-        if (type == ItemType::Tool)
-            ++found_tools;
-        else if (type == ItemType::Toy)
-            ++found_toys;
-        else if (type == ItemType::Powerup)
-            ++found_powerups;
-    }
+    // Grunt-Maschine kommt (ohne Gegenstandsnummer), ist nicht gefunden: es zählte schon mit dem Megaphon
+    // (Gruntz.exe 1.01, 0x00465d50 und 0x004d1b90).
+    if (g.team == 0 && it.id) count_found(it.item == "MEGAPHONEZ" ? next_megaphone_item() : it.item);
     if (battle && g.team >= 0 && g.team < 4) {
         if (type == ItemType::Tool)
             ++bt[g.team].tools;

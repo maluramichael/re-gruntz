@@ -1,6 +1,8 @@
 // The booty screen after a level, and the statistics of a Battlez game.
 #include <algorithm>
+#include <cmath>
 #include <cstdio>
+#include <cstdlib>
 
 #include "frontend/button.h"
 #include "frontend/font.h"
@@ -11,30 +13,163 @@ namespace gruntz {
 
 namespace {
 
-std::string format_time(int ms) {
-    const int s = (std::max)(0, ms) / 1000;
-    char buf[32];
-    std::snprintf(buf, sizeof(buf), "%d:%02d:%02d", s / 3600, (s / 60) % 60, s % 60);
-    return buf;
+// The booty screen of the original: docs/module-frontend.md, "Booty screen" (Gruntz.exe 1.01, class CBootyState from
+// 0x00418840 on). All places are pixels in 640x480, texts stand in the middle of their rectangle.
+constexpr int kTickMs = 33;        // one step of the original, 0x0041c220
+constexpr int kFlightTicks = 100;  // until the radius of the spiral is 0
+constexpr int kPerfectLeft = -130, kPerfectRight = 769, kPerfectY = 240, kPerfectStep = 10;
+constexpr int kLetterX[4] = {420, 475, 530, 585}, kLetterY = 220;
+constexpr int kStoneX[4] = {472, 525, 474, 525}, kStoneY[4] = {101, 98, 146, 144};
+struct TextBox {
+    int x, y, w, h;
+};
+constexpr TextBox kTitleRect{0, 36, 490, 64};
+constexpr TextBox kQuestTextRect{404, 230, 207, 250}, kTrainingTextRect{404, 170, 207, 310};
+
+struct Row {
+    const char* label;
+    TextBox label_rect, value_rect;
+    int icon_x, icon_y;
+    const char *images, *ani, *color;  // ani "": every picture for 100 ms (CYCLE100.ANI)
+};
+const Row kQuestRows[8] = {
+    {"Time:", {105, 106, 85, 49}, {245, 92, 172, 70}, 234, 128, "GAME/IMAGEZ/INGAMEICONZ/POWERUPZ/STOPWATCH", "", ""},
+    {"Survivorz:",
+     {26, 149, 156, 50},
+     {245, 135, 172, 70},
+     236,
+     174,
+     "GRUNTZ/IMAGEZ/EXITZ",
+     "GAME/ANIZ/GRUNTFLEX.ANI",
+     "ORANGE"},
+    {"Deathz:",
+     {72, 192, 115, 48},
+     {245, 180, 172, 70},
+     235,
+     227,
+     "GRUNTZ/IMAGEZ/NORMALGRUNT/DEATH",
+     "GAME/ANIZ/GRUNTTWITCH.ANI",
+     "ORANGE"},
+    {"Toolz:",
+     {87, 238, 98, 50},
+     {245, 227, 172, 70},
+     233,
+     267,
+     "GAME/IMAGEZ/INGAMEICONZ/TOOLZ/GAUNTLETZ",
+     "",
+     "ORANGE"},
+    {"Toyz:",
+     {94, 281, 91, 51},
+     {245, 266, 172, 74},
+     233,
+     303,
+     "GAME/IMAGEZ/INGAMEICONZ/TOYZ/BEACHBALLZ",
+     "",
+     "ORANGE"},
+    {"Powerupz:",
+     {31, 324, 151, 50},
+     {245, 310, 172, 70},
+     231,
+     345,
+     "GAME/IMAGEZ/INGAMEICONZ/POWERUPZ/ROIDZ",
+     "",
+     "ORANGE"},
+    {"Coinz:", {89, 360, 92, 51}, {245, 351, 172, 70}, 232, 380, "GAME/IMAGEZ/INGAMEICONZ/POWERUPZ/COIN", "", "ORANGE"},
+    {"Secretz:",
+     {59, 400, 121, 49},
+     {245, 392, 172, 70},
+     233,
+     424,
+     "GAME/IMAGEZ/WORMHOLE",
+     "GAME/ANIZ/TELEPORTER.ANI",
+     "#0088FF"},
+};
+
+// Yellow with a black shadow, wrapped, in the middle of the rectangle (0x00515a60). draw_prompt keeps 20 pixels free
+// on both sides, the original does not here.
+void draw_text(Surface& s, const BitmapFont* f, const std::string& text, int ox, int oy, const TextBox& r) {
+    if (f && !text.empty()) draw_prompt(s, *f, text, ox + r.x - 20, oy + r.y, r.w + 40, r.h);
 }
 
-// Alles gefunden: Münzen, Secretz und der WARP-Buchstabe des Levels (Bedingung für "Perfect" vermutet).
-bool perfect_run(const BootyStats& s) {
+std::string value_text(const BootyCounts& c, int row) {
+    auto of = [](int found, int total) {
+        return std::to_string((std::min)(found, total)) + " of " + std::to_string(total);
+    };
+    switch (row) {
+        case 0: {
+            const int s = (std::max)(0, c.time_ms) / 1000;
+            char buf[32];
+            std::snprintf(buf, sizeof(buf), "%d:%02d", s / 60, s % 60);
+            return buf;
+        }
+        case 1:
+            return std::to_string(c.survivors);
+        case 2:
+            return std::to_string(c.deaths);
+        case 3:
+            return of(c.tools, c.tools_total);
+        case 4:
+            return of(c.toys, c.toys_total);
+        case 5:
+            return of(c.powerups, c.powerups_total);
+        case 6:
+            return of(c.coins, c.coins_total);
+        default:
+            return of(c.secrets, c.secrets_total);
+    }
+}
+
+bool all_rewards(const BootyStats& s) {
     return s.coins >= s.coins_total && s.secrets >= s.secrets_total && int(s.letters.size()) >= s.letters_total;
+}
+
+// 0x004fcea0: everything the level holds, and its letter.
+bool perfect_run(const BootyStats& s) {
+    return all_rewards(s) && !s.letters.empty() && s.tools >= s.tools_total && s.toys >= s.toys_total &&
+           s.powerups >= s.powerups_total;
 }
 
 }  // namespace
 
 void Frontend::show_booty(const BootyStats& stats) {
     booty_ = stats;
-    if (booty_.level_name.empty()) booty_.level_name = level_name(stats.level_path);
     state_ = State::Booty;
     area_ = area_of(stats.level_path);
     time_ms_ = 0;
     buttons_.clear();
     hover_ = pressed_ = -1;
-    const bool perfect = perfect_run(stats);
-    sound(perfect ? "STATEZ/BOOTY/SOUNDZ/PERFECT.WAV" : "STATEZ/BOOTY/SOUNDZ/FANFARE.WAV");
+    booty_world_ms_ = -1;
+    const bool show = stats.won && !stats.battle;
+    booty_landed_ = !show;
+    booty_land_ms_ = show ? kFlightTicks * kTickMs : 0;
+    if (show)
+        sound("STATEZ/BOOTY/SOUNDZ/WARP.WAV");
+    else
+        // The original has no such screen for a lost level: own choice.
+        sound(stats.battle && all_rewards(stats) ? "STATEZ/BOOTY/SOUNDZ/PERFECT.WAV"
+                                                 : "STATEZ/BOOTY/SOUNDZ/FANFARE.WAV");
+}
+
+void Frontend::update_booty() {
+    if (booty_landed_ || time_ms_ < booty_land_ms_) return;
+    booty_landed_ = true;
+    sound("STATEZ/BOOTY/SOUNDZ/BOOM.WAV");
+    if (perfect_run(booty_)) sound("STATEZ/BOOTY/SOUNDZ/PERFECT.WAV");
+}
+
+// 0x0041ce70: the first click ends the flight, the next one shows the numbers of the area.
+bool Frontend::click_booty() {
+    if (!booty_landed_) {
+        booty_land_ms_ = time_ms_;
+        update_booty();
+        return false;
+    }
+    if (booty_.world && booty_world_ms_ < 0) {
+        booty_world_ms_ = time_ms_;
+        sound("GRUNTZ/SOUNDZ/WANDGRUNT/WANDZGRUNTI3A.WAV");
+        return false;
+    }
+    return true;
 }
 
 void Frontend::draw_name(Surface& s, int cx, int y, const std::string& text, uint32_t color, int shadow) {
@@ -90,55 +225,99 @@ void Frontend::draw_booty(Surface& s, int ox, int oy) {
         draw_battle_booty(s, ox, oy);
         return;
     }
-    // Eigenes Level: CUSTOMLEVEL.PCX statt BG.PCX (liegt daneben im Archiv, Zuordnung vermutet).
-    if (const Sprite* b = pcx(custom_started_ ? "STATEZ/BOOTY/SCREENZ/CUSTOMLEVEL.PCX" : "STATEZ/BOOTY/SCREENZ/BG.PCX"))
-        s.blit(*b, ox, oy);
-    // Münze dreht sich im Loch oben rechts (Lage aus dem Bild gemessen, Verwendung vermutet).
-    draw_cursor_coin(s, ox + 497, oy + 123);
-    const uint32_t yellow = rgb(255, 216, 0), white = rgb(255, 255, 255);
-    if (font_large_) font_large_->draw_shadowed(s, ox + 60, oy + 40, "Booty!", yellow);
-    if (font_medium_) {
-        draw_name(s, ox + kScreenW / 2, oy + 185, booty_.level_name, white, 2);
-        // Acht Zeilen in der Reihenfolge der Spielhilfe, in zwei Spalten (Anordnung eigene Wahl). Kein "/": das
-        // Zeichen ist in den Schriften nur ein Platzhalterkästchen (docs/module-frontend.md).
-        auto of = [](int a, int b) { return std::to_string(a) + " of " + std::to_string(b); };
-        const std::pair<const char*, std::string> rows[8] = {
-            {"Time", format_time(booty_.time_ms)},           {"Survivorz", std::to_string(booty_.survivors)},
-            {"Deathz", std::to_string(booty_.deaths)},       {"Toolz", std::to_string(booty_.tools)},
-            {"Toyz", std::to_string(booty_.toys)},           {"Powerupz", std::to_string(booty_.powerups)},
-            {"Coinz", of(booty_.coins, booty_.coins_total)}, {"Secretz", of(booty_.secrets, booty_.secrets_total)},
-        };
-        for (int i = 0; i < 8; ++i) {
-            const int left = ox + (i < 4 ? 50 : 350), y = oy + 225 + (i % 4) * 34;
-            font_medium_->draw_shadowed(s, left, y, rows[i].first, yellow);
-            font_medium_->draw_shadowed(s, left + 240 - font_medium_->text_width(rows[i].second), y, rows[i].second,
-                                        white);
-        }
+    if (const Sprite* b = pcx("STATEZ/BOOTY/SCREENZ/BG.PCX")) s.blit(*b, ox, oy);
+    if (booty_landed_) {
+        draw_text(s, font_large_.get(),
+                  !booty_.won            ? "Booty!"
+                  : booty_world_ms_ >= 0 ? "World Completed!"
+                                         : "Level Completed!",
+                  ox, oy, kTitleRect);
+        draw_booty_rows(s, ox, oy);
+        draw_text(s, font_small_.get(), booty_text(), ox, oy, area_ == 0 ? kTrainingTextRect : kQuestTextRect);
+        draw_booty_letters(s, ox, oy);
     }
-    // WARP-Buchstaben des Gebiets (Karte 3456): STATEZ/BOOTY/IMAGEZ/DIMSECRET<W|A|R|P> (je 15 Bilder), gefundene drehen
-    // sich mit CYCLE100.ANI (Bild 0 = alle Bilder des Ordners je 100 ms), verpasste stehen still mit MISSED darüber,
-    // die der noch offenen Stufen ohne. Lage und Bedeutung vermutet, nicht am Original gesehen.
-    if (booty_.stage > 0) {
-        int x = ox + 242;
-        for (int i = 0; i < 4; ++i) {
-            const char c = "WARP"[i];
-            const std::string set = std::string("STATEZ/BOOTY/IMAGEZ/DIMSECRET") + c;
-            const bool found = booty_.warp_letters.find(c) != std::string::npos;
-            const SpriteClip* clip = found ? sprites_.clip(set, "") : nullptr;  // CYCLE100: alle Bilder je 100 ms
-            const Sprite* l = clip ? clip->at(clock_ms_, PlayMode::Loop) : sprites_.frame(set, 1);
-            if (l) s.blit_anchored(*l, x, oy + 385);
-            if (!found && i < booty_.stage)
-                if (const Sprite* m = sprites_.frame("STATEZ/BOOTY/IMAGEZ/MISSED", 1)) s.blit_anchored(*m, x, oy + 385);
-            x += 52;
-        }
-        // Die Belohnung des Originals sind Cheatcodes, die die Engine nicht hat: nur die Meldung (eigener Wortlaut).
-        if (booty_.stage == 4 && booty_.warp_letters.size() == 4 && font_small_)
-            font_small_->draw_centered(s, ox + kScreenW / 2, oy + 408, "All four WARP letterz of this world found!",
-                                       yellow, 2);
-    }
-    if (perfect_run(booty_))
+    if (booty_.won) draw_warpstones(s, ox, oy);
+    // "Perfect" crosses the screen once (0x0041c100).
+    const int x = kPerfectLeft + (time_ms_ - booty_land_ms_) / kTickMs * kPerfectStep;
+    if (booty_.won && booty_landed_ && x <= kPerfectRight && perfect_run(booty_))
         if (const Sprite* p = sprites_.image("STATEZ/BOOTY/IMAGEZ/PERFECT/PERFECT.PID"))
-            s.blit(*p, ox + 60, oy + 112);  // unten ist kein Platz mehr
+            s.blit_anchored(*p, ox + x, oy + kPerfectY);
+}
+
+void Frontend::draw_booty_rows(Surface& s, int ox, int oy) {
+    const BootyCounts& counts = booty_world_ms_ >= 0 ? *booty_.world : booty_;
+    for (int i = 0; i < 8; ++i) {
+        const Row& r = kQuestRows[i];
+        draw_text(s, font_medium_.get(), r.label, ox, oy, r.label_rect);
+        draw_text(s, font_medium_.get(), value_text(counts, i), ox, oy, r.value_rect);
+        if (const SpriteClip* clip = sprites_.clip(r.images, r.ani, r.color))
+            if (const Sprite* icon = clip->at(clock_ms_, PlayMode::Loop))
+                s.blit_anchored(*icon, ox + r.icon_x, oy + r.icon_y);
+    }
+}
+
+// Which piece of the warpstone the level brings, 1 to 4: its place in the area, in the training too; always the first
+// for a level from the Custom folder (0x00485fd0).
+int Frontend::warpstone_pieces() const {
+    if (custom_started_) return 1;
+    const size_t digits = booty_.level_path.find_last_not_of("0123456789", booty_.level_path.rfind('.') - 1) + 1;
+    const int number = std::atoi(booty_.level_path.c_str() + digits);
+    return number > 0 ? (number - 1) % 4 + 1 : 1;
+}
+
+// The pieces of the area lie in the hole of the plate. The new one flies there in a spiral, with golden glitter on it
+// that stays (0x00419550, 0x004196d0).
+void Frontend::draw_warpstones(Surface& s, int ox, int oy) {
+    const int last = warpstone_pieces() - 1;
+    int x = kStoneX[last], y = kStoneY[last];
+    if (!booty_landed_) {
+        const int tick = time_ms_ / kTickMs;
+        const int radius = tick == 0 ? 200 : 350 - tick * 7 / 2;
+        const double angle = (tick * 5 + 225) * 3.14159265358979 / 180;
+        x += int(std::sin(angle) * radius);
+        y += int(std::cos(angle) * radius);
+    }
+    const int shown = booty_world_ms_ >= 0 ? 4 : last + 1;
+    for (int i = 0; i < shown; ++i)
+        if (const Sprite* stone = sprites_.frame("GAME/IMAGEZ/STATUSBAR/TABZ/GAMETAB/WARPSTONE", i + 2))
+            s.blit_anchored(*stone, ox + (i == last ? x : kStoneX[i]), oy + (i == last ? y : kStoneY[i]));
+    if (const SpriteClip* glitter = sprites_.clip("GAME/IMAGEZ/GLITTERGOLD", ""))
+        if (const Sprite* g = glitter->at(clock_ms_, PlayMode::Loop)) s.blit_anchored(*g, ox + x, oy + y);
+}
+
+// One place per level of the area: a grunt that holds up the letter, or stands there without it, and the dim letter
+// for a level still to come (0x0041b6a0, state after its walk-in).
+void Frontend::draw_booty_letters(Surface& s, int ox, int oy) {
+    if (booty_.stage == 0) return;
+    const bool world = booty_world_ms_ >= 0;
+    for (int i = 0; i < 4; ++i) {
+        const char c = "WARP"[i];
+        const Sprite* sprite = nullptr;
+        if (i >= booty_.stage && !world) {
+            const SpriteClip* dim = sprites_.clip(std::string("STATEZ/BOOTY/IMAGEZ/DIMSECRET") + c, "");
+            if (dim) sprite = dim->at(clock_ms_, PlayMode::Loop);
+        } else if (booty_.warp_letters.find(c) != std::string::npos) {
+            const SpriteClip* hold =
+                sprites_.clip("GRUNTZ/IMAGEZ/PICKUPS", std::string("GRUNTZ/ANIZ/PICKUPS/") + c + ".ANI", "ORANGE");
+            if (hold) sprite = hold->at(time_ms_ - (world ? booty_world_ms_ : booty_land_ms_), PlayMode::Once);
+        } else {
+            const SpriteClip* idle =
+                sprites_.clip("GRUNTZ/IMAGEZ/NORMALGRUNT/SOUTH/IDLE", "GRUNTZ/ANIZ/NORMALGRUNT/IDLE4.ANI", "ORANGE");
+            if (idle) sprite = idle->at(clock_ms_, PlayMode::Loop);
+        }
+        if (sprite) s.blit_anchored(*sprite, ox + kLetterX[i], oy + kLetterY);
+    }
+}
+
+// The texts of the original (0x0041c220) but for the two that promise its cheat codes, which the engine does not have.
+std::string Frontend::booty_text() const {
+    if (!booty_.won || custom_started_) return "";
+    if (area_ == 0) return "You are closer to achieving mastery! Keep training!";
+    if (booty_.stage == 0) return "";
+    if (booty_.stage == 4 || booty_.world)
+        return booty_.warp_letters.size() == 4 ? "All four WARP letterz of this world found!"
+                                               : "WARP letterz not recovered! No cheatz for you.";
+    return booty_.letters.empty() ? "Collect all four WARP letterz of this world!" : "Keep finding those WARP letterz!";
 }
 
 }  // namespace gruntz
