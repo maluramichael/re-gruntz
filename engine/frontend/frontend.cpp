@@ -514,7 +514,7 @@ void Frontend::layout_page() {
                 if (name.size() > 4) name.resize(name.size() - 4);
                 add_text_button("CUSTOM" + std::to_string(i + 1), name, true);
             }
-            if (custom_paths_.size() > kCustomRows) add_text_button("MORE", "MORE LEVELZ", true);
+            if (custom_paths_.size() > kCustomRows) add_text_button("MORE", "MORE LEVELZ", kEnabled);
             add_button("BACK", true, std::string(kMenuImages) + "/SINGLEPLAYER/BACK");
             break;
         }
