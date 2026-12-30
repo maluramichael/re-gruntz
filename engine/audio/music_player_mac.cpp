@@ -87,7 +87,7 @@ MusicPlayer::MusicPlayer(const GameData& data, UINT) : data_(data) {
             synth_->out = std::make_unique<re::sdl::AudioOutput>(
                 kRate,
                 [this, &sf2](int16_t* frames, size_t count) {
-                    const ScopedLock guard(lock_);
+                    const re::LockGuard guard(lock_);
                     sf2.play(seq_, frames, count);
                 },
                 "GRUNTZ_BACKGROUND");
@@ -111,7 +111,7 @@ MusicPlayer::~MusicPlayer() {
     stop_cv_.notify_all();
     if (thread_.joinable()) thread_.join();
     {
-        ScopedLock guard(lock_);
+        re::LockGuard guard(lock_);
         seq_.stop([this](uint32_t m) { send(m); });
     }
     synth_.reset();
@@ -138,7 +138,7 @@ void MusicPlayer::run() {
         if (dt > 0.25) dt = 0.25;
         wait.unlock();
         {
-            ScopedLock guard(lock_);
+            re::LockGuard guard(lock_);
             seq_.advance(dt, sink);
         }
         wait.lock();

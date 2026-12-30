@@ -55,7 +55,7 @@ So a blocked game still shows up in the JOIN list and cannot be joined.
 
 | Teil | Windows | macOS |
 |---|---|---|
-| Typen, Tastencodes | `windows.h` | `engine/platform/os.h`: `RECT`, `HWND`, `VK_*` mit denselben Werten (aus `re/vk.h`, anvil) |
+| Typen, Tastencodes | `windows.h` | `re/os.h` (anvil): `RECT`, `HWND`, `VK_*` mit denselben Werten |
 | Fenster, Eingabe, Bild | `platform/window.cpp` (Win32, GDI) | `platform/window_sdl.cpp`, Adapter auf `re::sdl::Window` (anvil::sdl) plus ein SDL-Ereignisbeobachter für Mausrad, Zeichentasten `[ ] - + =` und die Tempotasten des Schaufensters |
 | Ton | `audio/audio_device_dsound.cpp` | `audio/audio_device_sdl.cpp`, Adapter auf `re::sdl::AudioOutput`, der Mischer wird vom Audiofaden gezogen |
 | Musik (XMI) | `audio/music_player_win32.cpp` (midiOut) | `audio/music_player_mac.cpp`: derselbe Sequenzer, Nachrichten an den DLS-Synthesizer von Apple (AudioToolbox, `gs_instruments.dls` des Systems) |
@@ -63,7 +63,7 @@ So a blocked game still shows up in the JOIN list and cannot be joined.
 | Netz | Winsock | BSD-Sockets, dieselbe Datei `net/tcp.cpp` mit kleiner Schicht oben |
 | Start | `WinMain` | `main(argc, argv)`, `set_command_line` |
 
-Gemeinsamer Code kennt nur `platform/os.h` und `platform/window.h`. Aufruf von `gruntz.exe` und `gruntz` ist sonst derselbe, mit allen Schaltern (`-shot`, `-script`, `-headless`, `-solve`, `-showcase` und so weiter).
+Gemeinsamer Code kennt nur `platform/win_types.h` und `platform/window.h`. Aufruf von `gruntz.exe` und `gruntz` ist sonst derselbe, mit allen Schaltern (`-shot`, `-script`, `-headless`, `-solve`, `-showcase` und so weiter).
 
 ## Eigenheiten
 

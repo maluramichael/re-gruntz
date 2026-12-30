@@ -11,7 +11,7 @@
 #include "assets/world.h"
 #include "check.h"
 #include "core/file.h"
-#include "core/inflate.h"
+#include "re/inflate.h"
 #include "scene/level_view.h"
 #include "scene/sprite_cache.h"
 
@@ -69,7 +69,7 @@ GRUNTZ_TEST(inflate_known_vector) {
         0xf4, 0xf8, 0xc9, 0xd3, 0x67, 0xcf, 0x5f, 0xbc, 0x7c, 0xf5, 0xfa, 0xcd, 0xdb, 0x77, 0xef, 0x3f, 0x7c, 0xfc,
         0xf4, 0xf9, 0xcb, 0xd7, 0x6f, 0xdf, 0x7f, 0xfc, 0xfc, 0xf5, 0xfb, 0xcf, 0xdf, 0x7f, 0xff, 0x01, 0xb0, 0x10,
         0xef, 0x39};
-    const std::vector<uint8_t> out = zlib_decompress(ByteView(packed, sizeof(packed)));
+    const std::vector<uint8_t> out = re::zlib_decompress(ByteView(packed, sizeof(packed)));
     bool same = out.size() == 576;
     for (size_t i = 0; same && i < 320; ++i) same = out[i] == uint8_t("Gruntz! "[i % 8]);
     for (size_t i = 0; same && i < 256; ++i) same = out[320 + i] == uint8_t(i);

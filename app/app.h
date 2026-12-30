@@ -1,9 +1,10 @@
 #pragma once
 // gruntz.exe, gemeinsame Teile: Optionen, Uhr, die beiden Abläufe (Spiel mit Menü, Vorschau der Pakete).
+#include <chrono>
 #include <cstdint>
 #include <string>
 
-#include "platform/os.h"
+#include "platform/win_types.h"
 
 namespace gruntz {
 

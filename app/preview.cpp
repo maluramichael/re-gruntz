@@ -14,6 +14,7 @@
 #include "flow/session.h"
 #include "gfx/surface.h"
 #include "platform/window.h"
+#include "re/clock.h"
 #include "scene/level_view.h"
 #include "scene/sprite_cache.h"
 
@@ -89,7 +90,7 @@ int run_preview(const Options& opt, const GameData& data) {
             shot_done = true;
             if (opt.quit_after <= 0) break;
         }
-        sleep_ms(10);
+        re::sleep_ms(10);
     }
     return 0;
 }

@@ -6,7 +6,7 @@
 #include "audio/audio_device.h"
 #include "audio/music_player.h"
 #include "flow/sound_sink.h"
-#include "platform/os.h"
+#include "platform/win_types.h"
 
 namespace gruntz {
 

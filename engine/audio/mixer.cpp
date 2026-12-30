@@ -15,7 +15,7 @@ Mixer::Voice* Mixer::find(SoundHandle h) {
 
 SoundHandle Mixer::play(std::shared_ptr<const SoundClip> clip, float volume, bool loop, float pan) {
     if (!clip || clip->frames() == 0 || clip->rate == 0) return 0;
-    const ScopedLock guard(lock_);
+    const re::LockGuard guard(lock_);
     if (voices_.size() >= kMaxVoices) {
         // Den ältesten Ton ohne Schleife verdrängen; laufen nur Schleifen, bleibt der neue stumm.
         auto it = std::find_if(voices_.begin(), voices_.end(), [](const Voice& v) { return !v.loop; });
@@ -35,44 +35,44 @@ SoundHandle Mixer::play(std::shared_ptr<const SoundClip> clip, float volume, boo
 }
 
 void Mixer::stop(SoundHandle h) {
-    const ScopedLock guard(lock_);
+    const re::LockGuard guard(lock_);
     voices_.erase(std::remove_if(voices_.begin(), voices_.end(), [h](const Voice& v) { return v.handle == h; }),
                   voices_.end());
 }
 
 void Mixer::stop_all() {
-    const ScopedLock guard(lock_);
+    const re::LockGuard guard(lock_);
     voices_.clear();
 }
 
 void Mixer::set_volume(SoundHandle h, float volume) {
-    const ScopedLock guard(lock_);
+    const re::LockGuard guard(lock_);
     if (Voice* v = find(h)) v->volume = volume;
 }
 
 void Mixer::set_pan(SoundHandle h, float pan) {
-    const ScopedLock guard(lock_);
+    const re::LockGuard guard(lock_);
     if (Voice* v = find(h)) v->pan = (std::max)(-1.0f, (std::min)(1.0f, pan));
 }
 
 bool Mixer::playing(SoundHandle h) {
-    const ScopedLock guard(lock_);
+    const re::LockGuard guard(lock_);
     return h != 0 && find(h) != nullptr;
 }
 
 int Mixer::position_ms(SoundHandle h) {
-    const ScopedLock guard(lock_);
+    const re::LockGuard guard(lock_);
     const Voice* v = h ? find(h) : nullptr;
     return v ? int((v->pos >> 32) * 1000 / v->clip->rate) : -1;
 }
 
 size_t Mixer::voice_count() {
-    const ScopedLock guard(lock_);
+    const re::LockGuard guard(lock_);
     return voices_.size();
 }
 
 void Mixer::set_master_volume(float v) {
-    const ScopedLock guard(lock_);
+    const re::LockGuard guard(lock_);
     master_ = (std::max)(0.0f, v);
 }
 
@@ -106,7 +106,7 @@ bool Mixer::mix_voice(Voice& v, size_t frames) {
 }
 
 void Mixer::render(int16_t* out, size_t frames) {
-    const ScopedLock guard(lock_);
+    const re::LockGuard guard(lock_);
     mix_.assign(frames * 2, 0.0f);
     for (size_t i = 0; i < voices_.size();) {
         if (mix_voice(voices_[i], frames))

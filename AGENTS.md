@@ -63,7 +63,7 @@ Write simple, direct code that reads from top to bottom, and leave every place y
 
 - The original behaviour is the default or stays selectable. An improvement is an option.
 - A new setting (ini key) gets its control in `launcher/gruntz.cpp` in the same commit, or the tests fail. A developer switch in `app/options.cpp` gets a line in [docs/launcher.md](docs/launcher.md) and an entry in `command_line_only` in `tests/test_launcher.cpp`.
-- Platform code only in `*_sdl`, `*_mac`, `*_posix` (Mac and Linux), `*_linux` (Linux only) and `window.cpp`, `*_win32`, `*_dsound` (Windows); everything else goes through `platform/os.h`. Windows XP has to keep working: 32 bit, no newer imports.
+- Platform code only in `*_sdl`, `*_mac`, `*_posix` (Mac and Linux), `*_linux` (Linux only) and `window.cpp`, `*_win32`, `*_dsound` (Windows); everything else goes through `platform/win_types.h` (`re/os.h` of anvil). Windows XP has to keep working: 32 bit, no newer imports.
 - Windows, tests and `-shot` run unseen and silent (`GRUNTZ_BACKGROUND=1`). A test never opens a visible window.
 - Never name a variable `near` or `far`: the Windows headers define both.
 - Code comments, commit messages and new documentation in English. No em-dashes in documentation. `docs/progress.*` and the status block in the README are generated, do not edit them.

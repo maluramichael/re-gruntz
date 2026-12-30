@@ -45,7 +45,7 @@ MusicPlayer::~MusicPlayer() {
     CloseHandle(thread_);
     CloseHandle(stop_event_);
     {
-        const ScopedLock guard(lock_);
+        const re::LockGuard guard(lock_);
         seq_.stop([this](uint32_t m) { send(m); });
     }
     if (out_) {
@@ -75,7 +75,7 @@ void MusicPlayer::run() {
         last = now;
         // Nach langem Stillstand (Haltepunkt, Ruhezustand) nicht alle verpassten Noten auf einmal spielen.
         if (dt > 0.25) dt = 0.25;
-        const ScopedLock guard(lock_);
+        const re::LockGuard guard(lock_);
         seq_.advance(dt, sink);
     }
 }

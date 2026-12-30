@@ -5,7 +5,7 @@
 #include <stdexcept>
 #include <string>
 
-#include "core/inflate.h"
+#include "re/inflate.h"
 
 namespace gruntz {
 namespace {
@@ -127,7 +127,8 @@ PngImage decode_png(ByteView data) {
     if (c.header[12] != 0) throw std::runtime_error("PNG: interlaced pictures are not read");
     const uint8_t type = c.header[9];
     const size_t channels = channels_of(type), stride = width * channels;
-    const std::vector<uint8_t> raw = zlib_decompress(ByteView{c.packed.data(), c.packed.size()}, height * (stride + 1));
+    const std::vector<uint8_t> raw =
+        re::zlib_decompress(ByteView{c.packed.data(), c.packed.size()}, height * (stride + 1), height * (stride + 1));
     const std::vector<uint8_t> plain = unfiltered(raw, height, stride, channels);
     PngImage out;
     out.width = int(width);

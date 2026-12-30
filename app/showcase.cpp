@@ -25,8 +25,9 @@
 #include "flow/showcase.h"
 #include "frontend/font.h"
 #include "gfx/surface.h"
-#include "platform/os.h"
+#include "platform/win_types.h"
 #include "platform/window.h"
+#include "re/clock.h"
 #include "re/video_recorder.h"
 #include "recorder.h"
 
@@ -86,7 +87,7 @@ public:
         if (seconds() - due_ > kMaxLagSeconds) due_ = seconds();
         while (seconds() < due_) {
             if (!window_.pump_messages() || window_.key_down(VK_ESCAPE)) return false;
-            sleep_ms(1);
+            re::sleep_ms(1);
         }
         return true;
     }
@@ -98,7 +99,7 @@ public:
         while (window_.pump_messages() && !window_.key_down(VK_ESCAPE) &&
                (opt_.showcase_hold || seconds() - end < kShowcaseLinger)) {
             draw();
-            sleep_ms(50);
+            re::sleep_ms(50);
         }
     }
 

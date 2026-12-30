@@ -5,8 +5,8 @@
 #include <memory>
 #include <string>
 
-#include "audio/lock.h"
 #include "audio/wave.h"
+#include "re/lock.h"
 
 namespace gruntz {
 
@@ -22,7 +22,7 @@ public:
 
 private:
     const GameData& data_;
-    CriticalSection lock_;
+    re::Lock lock_;
     std::map<std::string, std::shared_ptr<const SoundClip>> clips_;  // nullptr: missing, already logged
 };
 

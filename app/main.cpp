@@ -63,8 +63,10 @@
 #include "gfx/dissolve.h"
 #include "gfx/surface.h"
 #include "mods/mod_set.h"
-#include "platform/os.h"
+#include "platform/win_types.h"
 #include "platform/window.h"
+#include "re/clock.h"
+#include "re/file.h"
 #include "scripting/level_mods.h"
 
 namespace gruntz {
@@ -331,12 +333,12 @@ int run_session(const Options& opt, const GameData& data, const ModSet& active_m
         if (stop) break;
         // Mit Netz läuft auch ein unbeaufsichtigter Lauf nicht schneller als die Uhr: Fristen und Züge stimmen sonst
         // nicht mit dem Gegenüber überein.
-        if (automated && session.match()) sleep_ms(kAutomatedStepMs);
+        if (automated && session.match()) re::sleep_ms(kAutomatedStepMs);
         if (opt.headless) continue;
         session.draw(screen);
         if (!automated) dissolve.apply(screen, session.screen_id(), ms);
         window.present(screen, fit.dest_x, fit.dest_y, fit.dest_w, fit.dest_h);
-        sleep_ms(10);
+        re::sleep_ms(10);
     }
     return exit_code;
 }
@@ -345,7 +347,7 @@ namespace {
 
 int run() {
     const Options opt = parse_options();
-    log_open(path_join(program_directory(), "gruntz.log"));
+    log_open(re::from_ansi(path_join(program_directory(), "gruntz.log")));  // the log takes UTF-8, our paths are ANSI
     log_start(opt.data_dir);
     const std::string mods_dir = mods_folder(opt, background_mode());
     const ModSet active_mods = mods_dir.empty() ? ModSet() : ModSet::load(mods_dir);

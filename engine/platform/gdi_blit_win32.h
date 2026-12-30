@@ -1,6 +1,6 @@
 #pragma once
 // Puts the game's picture on a device context with GDI (every XP has it), with the performance display of anvil on top.
-#include "platform/os.h"
+#include "platform/win_types.h"
 
 namespace re::perf {
 struct Image;

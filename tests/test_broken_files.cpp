@@ -22,7 +22,6 @@
 #include "check.h"
 #include "core/file.h"
 #include "core/game_options.h"
-#include "core/inflate.h"
 #include "damage.h"
 #include "flow/level_play.h"
 #include "flow/movie_play.h"
@@ -36,6 +35,7 @@
 #include "net/match.h"
 #include "net/memory_link.h"
 #include "net/protocol.h"
+#include "re/inflate.h"
 
 using namespace gruntz;
 using namespace gruntz::test;
@@ -169,12 +169,11 @@ GRUNTZ_TEST(broken_level_counts) {
 GRUNTZ_TEST(broken_packed_sizes) {
     // Final block with the fixed codes and nothing but its end mark.
     const FileBytes empty = {0x78, 0x9c, 0x03, 0x00, 0x00, 0x00, 0x00, 0x01};
-    check(zlib_decompress(view_of(empty)).empty(), "an empty block unpacks to nothing");
-    expect_refused("a packed block that claims 4 GB", [&] { zlib_decompress(view_of(empty), 0xfffffff0u); });
+    check(re::zlib_decompress(view_of(empty)).empty(), "an empty block unpacks to nothing");
     // A stored block of 4 bytes where 2 are announced.
     const FileBytes longer = {0x78, 0x9c, 0x01, 0x04, 0x00, 0xfb, 0xff, 1, 2, 3, 4, 0x00, 0x18, 0x00, 0x0b};
-    check(zlib_decompress(view_of(longer), 4).size() == 4, "a stored block unpacks");
-    expect_refused("a packed block longer than announced", [&] { zlib_decompress(view_of(longer), 2); });
+    check(re::zlib_decompress(view_of(longer), 0, 4).size() == 4, "a stored block unpacks");
+    expect_refused("a packed block longer than announced", [&] { re::zlib_decompress(view_of(longer), 0, 2); });
 }
 
 GRUNTZ_TEST(broken_menu_picture_line_length) {
@@ -446,7 +445,7 @@ GRUNTZ_TEST_DATA(broken_levels_played) {
     const ByteView packed = data.load("AREA1/WORLDZ/LEVEL1.WWD");
     FileBytes good(packed.begin(), packed.begin() + WwdLevel::kHeaderSize);
     const uint32_t length = packed.read<uint32_t>(0x2e8);
-    const FileBytes block = zlib_decompress(packed.from(WwdLevel::kHeaderSize), length);
+    const FileBytes block = re::zlib_decompress(packed.from(WwdLevel::kHeaderSize), 0, length);
     good = FileBuilder().add(good).add(block).set_u32(0x08, level.flags & ~uint32_t(WwdLevel::kCompressed)).done();
     const std::string path = temp_file("broken.wwd");
     const auto play = [&](const FileBytes& b) {

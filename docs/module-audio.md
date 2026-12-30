@@ -14,7 +14,7 @@ Ordner `engine/audio/`, Test `tests/test_audio.cpp`. Eigene Ausgabe über Direct
 | `midi.h/.cpp` | `MidiSong::parse` (SMF 0/1, Running Status, Tempo, SMPTE), `MidiSequencer` (Abspiellogik ohne Gerät: Schleife, Intro dann Thema, FOR/NEXT, Lautstärke über Controller 7, hängende Noten abschalten) |
 | `music_player.h/.cpp` | `MusicPlayer`: `midiOutOpen(MIDI_MAPPER)` und `midiOutShortMsg`, eigener Taktgeber-Faden alle 2 ms nach der Leistungsuhr, `timeBeginPeriod(1)`; ohne MIDI-Gerät still weiter |
 | `sound_table.h/.cpp` | Welche Musik und welche Töne wann: Levelmusik, Stimmen, Geräusche, Ambient-Objekte, ANI-Ereignisse |
-| `lock.h`, `com_ptr.h` | `CriticalSection`/`ScopedLock` (XP-tauglich), besitzender `ComPtr` für DirectSound |
+| `re/lock.h`, `re/com_ptr.h` (anvil) | `re::Lock`/`re::LockGuard` (XP-tauglich), besitzender `re::ComPtr` für DirectSound |
 
 Abhängigkeiten: `audio` → `assets` (nur `GameData`, `normalize_rez_path`) → `core`. `audio` kennt weder `scene` noch `game`.
 

@@ -5,7 +5,7 @@
 
 #include "assets/rez_archive.h"
 #include "core/file.h"
-#include "core/inflate.h"
+#include "re/inflate.h"
 
 namespace gruntz {
 namespace {
@@ -112,7 +112,7 @@ WwdLevel WwdLevel::decode(ByteView data) {
     // Hauptblock entpacken und hinter den Kopf legen, damit die Offsets ab Dateianfang stimmen.
     std::vector<uint8_t> full(data.data, data.data + kHeaderSize);
     if (w.flags & kCompressed) {
-        const std::vector<uint8_t> block = zlib_decompress(data.from(kHeaderSize), main_block_length);
+        const std::vector<uint8_t> block = re::zlib_decompress(data.from(kHeaderSize), 0, main_block_length);
         if (block.size() != main_block_length) throw std::runtime_error("WWD: entpackter Hauptblock hat falsche Länge");
         full.insert(full.end(), block.begin(), block.end());
     } else {

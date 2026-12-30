@@ -11,7 +11,7 @@
 // Apple-DLS-Synthesizer (AudioToolbox, Klangbank gs_instruments.dls des Systems) hinter den Standardausgang.
 //
 // Linux: TinySoundFont with TimGM6mb.sf2 (sf2_synth.h) on its own SDL device; its callback moves the sequencer.
-#include "platform/os.h"
+#include "platform/win_types.h"
 
 #ifdef _WIN32
 #include <mmsystem.h>
@@ -25,8 +25,8 @@
 #include <memory>
 #include <string>
 
-#include "audio/lock.h"
 #include "audio/midi.h"
+#include "re/lock.h"
 
 namespace gruntz {
 
@@ -72,7 +72,7 @@ private:
     void send(uint32_t message);
 
     const GameData& data_;
-    CriticalSection lock_;
+    re::Lock lock_;
     MidiSequencer seq_;
     std::map<std::string, std::shared_ptr<const MidiSong>> cache_;
 #ifdef _WIN32

@@ -4,7 +4,7 @@
 #include <string>
 #include <vector>
 
-#include "platform/os.h"
+#include "platform/win_types.h"
 
 #ifndef _WIN32
 namespace re::sdl {

@@ -15,7 +15,7 @@
 
 #include "check.h"
 #include "core/file.h"
-#include "platform/os.h"
+#include "platform/win_types.h"
 #include "re/leak_check.h"
 #include "re/mem_limit.h"
 

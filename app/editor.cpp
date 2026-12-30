@@ -15,6 +15,7 @@
 #include "mods/level_files.h"
 #include "mods/mod_set.h"
 #include "platform/window.h"
+#include "re/clock.h"
 
 namespace gruntz {
 namespace {
@@ -103,7 +104,7 @@ int run_editor(const Options& opt, const GameData& data) {
         last = now;
         editor.draw(screen);
         window.present(screen, fit.dest_x, fit.dest_y, fit.dest_w, fit.dest_h);
-        sleep_ms(10);
+        re::sleep_ms(10);
     }
     return 0;
 }
