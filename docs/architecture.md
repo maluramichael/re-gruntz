@@ -91,7 +91,7 @@ Three notions of "team" are kept apart: the team of a command, whether a human p
 | Level editor | `engine/editor`, `app/editor.cpp`, see `docs/editor.md` |
 | Network games | `engine/net` (protocol, lockstep), `engine/flow` (`net_game`, `session_net`) |
 | List of open games | `engine/net` (`lobby_client`, `lan` for the home network, `udp`), `engine/flow` (`online_lobby`, `session_online`), `engine/frontend/join_page.cpp` |
-| Lobby server (list of hosted games) | `lobby_server/` (program, Dockerfile), `engine/net/lobby.*`, `lobby_protocol.*` (registry and protocol, no sockets) |
+| Lobby server (list of hosted games) | `lobby_server/` (program, Dockerfile), `engine/net/lobby.*` (registry, no sockets), `lobby_protocol.h` (magic, version and port of this game; the packets are `re/lobby_protocol.h` of anvil) |
 | Settings files (`gruntz.ini`, `options.ini`) | `engine/core` (`display_ini`, `game_options`) on `re::IniFile` of anvil, shared with the launcher; comments and unknown keys stay |
 | Installer and game-folder check | `setup/` (the check is reused by the launcher) |
 | Launcher | `launcher/` on `anvil::launcher` and `anvil::launcher_ui` (`gruntz.cpp` declares one control per engine switch and ini key; tests enforce it) |

@@ -11,7 +11,7 @@ int main(int argc, char** argv) {
     static const re::lobby::ServerSpec spec{"gruntz-lobby",
                                             "Lobby-Server fuer re-gruntz (zeigt, wer hostet; kein Spielverkehr)",
                                             "GRUNTZ_LOBBY",
-                                            gruntz::net::kDefaultLobbyPort,
+                                            gruntz::net::kSpec.default_port,
                                             300,
                                             "gzlb-1",
                                             "gruntz"};

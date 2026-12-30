@@ -1,0 +1,1 @@
+engine/net/lobby_protocol.*  only the ProtocolSpec of this game and forwards to re/lobby_protocol.h, the callers keep their names (GRU-6572)
