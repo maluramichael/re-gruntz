@@ -13,6 +13,8 @@ Nach re-sacredgold `setup/` und `docs/installer.md` (Playbook HANDBUCH.md Abschn
 
 Filme (Karte 3265): Beim Installieren sucht das Setup `MOVIEZ\GRUNTZ.FEC` (sonst `GRUNTZLO.FEC`), zuerst in `/movies`, dann im Spielordner, dann auf jedem CD-Laufwerk. Es kopiert die Datei nach `<Installationsordner>\MOVIEZ`, wo die Engine sie neben sich findet. Ohne Datei geht die Installation ohne Filme weiter (Protokoll). Beim Deinstallieren wird die Kopie entfernt.
 
+The setup creates, patches and rebuilds no file of the original game. The film file is the only one it touches, and it copies it unchanged from the player's own folder or CD.
+
 Still: `re-gruntz-setup.exe /S /game <ordner> [/desktop] [/force] [/movies <ordner>]` und `/S /uninstall`. Exitcodes 0 ok, 1 Fehler, 2 unbekannte Fassung ohne `/force`, 3 keine Spieldaten. Protokoll in `%TEMP%\re-gruntz-setup.log`.
 
 ## Bekannte Fassungen

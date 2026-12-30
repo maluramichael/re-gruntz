@@ -1,5 +1,6 @@
 #pragma once
 // gruntz.exe, gemeinsame Teile: Optionen, Uhr, die beiden Abläufe (Spiel mit Menü, Vorschau der Pakete).
+#include <cstdint>
 #include <string>
 
 #include "platform/os.h"
@@ -80,32 +81,40 @@ std::string mods_folder(const Options& o, bool background);
 // Anzeige-Einstellungen nach gruntz.ini schreiben (nach Alt+Enter). Fehler werden nur geloggt.
 void save_display_settings(const Options& o);
 
-#ifdef _WIN32
+// Milliseconds between two readings of a counter with `frequency` steps per second. The readings are subtracted as
+// whole numbers first, so it does not matter how long the system has been running.
+inline double elapsed_ms(int64_t now, int64_t before, int64_t frequency) {
+    return double(now - before) * 1000.0 / double(frequency);
+}
+
+// Time since the clock was made. QueryPerformanceCounter on Windows: std::chrono of v141 is not reliable on XP.
 class Clock {
 public:
-    Clock() {
-        QueryPerformanceFrequency(&freq_);
-        QueryPerformanceCounter(&start_);
-    }
-    double seconds() const {
+    double seconds() const { return elapsed_ms(counter(), start_, frequency()) / 1000.0; }
+
+private:
+#ifdef _WIN32
+    static int64_t counter() {
         LARGE_INTEGER now;
         QueryPerformanceCounter(&now);
-        return double(now.QuadPart - start_.QuadPart) / double(freq_.QuadPart);
+        return now.QuadPart;
     }
-
-private:
-    LARGE_INTEGER freq_ = {}, start_ = {};
-};
+    static int64_t frequency() {
+        LARGE_INTEGER steps;
+        QueryPerformanceFrequency(&steps);
+        return steps.QuadPart;
+    }
 #else
-class Clock {
-public:
-    Clock() : start_(std::chrono::steady_clock::now()) {}
-    double seconds() const { return std::chrono::duration<double>(std::chrono::steady_clock::now() - start_).count(); }
-
-private:
-    std::chrono::steady_clock::time_point start_;
+    static int64_t counter() { return std::chrono::steady_clock::now().time_since_epoch().count(); }
+    static int64_t frequency() {
+        using Step = std::chrono::steady_clock::period;
+        return Step::den / Step::num;
+    }
+#endif
+    const int64_t start_ = counter();
 };
 
+#ifndef _WIN32
 // Kommandozeile des Prozesses für parse_options() ohne Argumente (unter Windows kommt sie aus __argc, __argv).
 void set_command_line(int argc, char** argv);
 #endif

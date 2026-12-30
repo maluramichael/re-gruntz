@@ -8,7 +8,8 @@ Ordner `engine/audio/`, Test `tests/test_audio.cpp`. Eigene Ausgabe über Direct
 |---|---|
 | `wave.h/.cpp` | `WaveSound::decode` (RIFF/WAVE, nur PCM), `SoundClip` (Proben als 16 Bit verschränkt), `encode_wav` (Prüfdateien) |
 | `mixer.h/.cpp` | `Mixer`: Software-Mischer, bis 32 Töne, Lautstärke, Balance, Schleife, lineares Umrechnen der Abtastrate, Ausgabe 16 Bit Stereo 22050 Hz. Kennt kein Gerät, fadensicher |
-| `audio_device.h/.cpp` | `AudioDevice`: DirectSound 8, Ringpuffer 500 ms, eigener Faden füllt alle 10 ms rund 100 ms voraus; WAV-Zwischenspeicher je Archivpfad; ohne Soundkarte still weiter |
+| `audio_device.h/.cpp` | `AudioDevice`: DirectSound 8, Ringpuffer 500 ms, eigener Faden füllt alle 10 ms rund 100 ms voraus; ohne Soundkarte still weiter |
+| `clip_cache.h/.cpp` | `ClipCache`: the WAV files of the archives, decoded once per path, a missing one logged once. No sound device; used by `AudioDevice` and the video recorder |
 | `xmi.h/.cpp` | `xmi_to_smf`: XMI (Miles Extended MIDI) nach Standard-MIDI Format 0 |
 | `midi.h/.cpp` | `MidiSong::parse` (SMF 0/1, Running Status, Tempo, SMPTE), `MidiSequencer` (Abspiellogik ohne Gerät: Schleife, Intro dann Thema, FOR/NEXT, Lautstärke über Controller 7, hängende Noten abschalten) |
 | `music_player.h/.cpp` | `MusicPlayer`: `midiOutOpen(MIDI_MAPPER)` und `midiOutShortMsg`, eigener Taktgeber-Faden alle 2 ms nach der Leistungsuhr, `timeBeginPeriod(1)`; ohne MIDI-Gerät still weiter |
