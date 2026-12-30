@@ -17,11 +17,10 @@
 #include "core/file.h"
 #include "platform/os.h"
 #include "re/leak_check.h"
+#include "re/mem_limit.h"
 
 #ifdef _WIN32
 #include <crtdbg.h>
-
-#include "mem_limit.h"
 #else
 #include <sys/stat.h>
 #include <unistd.h>
@@ -30,8 +29,6 @@
 #include <condition_variable>
 #include <mutex>
 #include <thread>
-
-#include "re/mem_limit.h"
 #endif
 
 namespace gruntz::test {
@@ -219,10 +216,8 @@ int main(int argc, char** argv) {
     using namespace gruntz::test;
 #ifdef _WIN32
     quiet_crt();
-    limit_test_memory();
-#else
-    re::limit_memory("GRUNTZ_TEST_MEM_MB");
 #endif
+    re::limit_memory("GRUNTZ_TEST_MEM_MB");
     own_temp_dir();
     const std::string game = argc > 1 ? argv[1] : ".local/game";
     const std::string filter = argc > 2 ? argv[2] : "";

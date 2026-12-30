@@ -43,7 +43,7 @@ BACKGROUND_ENV = "GRUNTZ_BACKGROUND"  # handbook 18
 CMAKE_ARGS: list[str] = []
 DATA_ENV = ""
 BUILD_TARGET = ""  # "" = all
-# Memory limit of the test program (tests/mem_limit.h): ASan with game data needs 3072 MB. A value that is set stays.
+# Memory limit of the test program (re/mem_limit.h of anvil): ASan with game data needs 3072 MB. A value that is set stays.
 # The time limit per case (GRUNTZ_TEST_TIMEOUT_S, default 1800) is in tests/main.cpp.
 TEST_ENV = {"GRUNTZ_TEST_MEM_MB": os.environ.get("GRUNTZ_TEST_MEM_MB") or "3072"}
 BUILD_LOCK = ""  # tools/build.py has no build lock
