@@ -5,6 +5,7 @@
 
 #include "core/file.h"
 #include "gfx/surface.h"
+#include "mods/mod_text.h"
 
 namespace gruntz {
 namespace {
@@ -60,6 +61,13 @@ const BitmapFont::Glyph* BitmapFont::glyph(unsigned char c) const {
     if (c >= glyphs_.size()) return nullptr;
     const Glyph& g = glyphs_[c];
     return g.width > 0 && g.height > 0 ? &g : nullptr;
+}
+
+std::string BitmapFont::drawable(const std::string& utf8) const {
+    std::string text = utf8_to_font_text(utf8);
+    for (char& c : text)
+        if (static_cast<unsigned char>(c) >= 0x80 && !glyph(static_cast<unsigned char>(c))) c = '?';
+    return text;
 }
 
 int BitmapFont::text_width(const std::string& text) const {

@@ -27,7 +27,7 @@ engine/assets              REZ/VRZ/ZZZ archives, PID images, ANI, WWD levels, Sm
 engine/core                files, bytes, inflate, logging, ini files, options
 ```
 
-Dependencies point downward. `engine/game` does not include anything from `scene`, `flow`, `frontend` or the platform layer, so tests run the rules without a window. `engine/net` depends on nothing but `core` and Winsock; `engine/flow` connects it to the game.
+Dependencies point downward. `engine/game` does not include anything from `scene`, `flow`, `frontend` or the platform layer, so tests run the rules without a window. Paths are UTF-8 everywhere in the engine; only `engine/core/file_win32.cpp` turns them into wide text for Windows. `engine/net` depends on nothing but `core` and Winsock; `engine/flow` connects it to the game.
 
 There is one time source: the app loop counts milliseconds with `re::Timeline` ([anvil](https://github.com/maluramichael/anvil), shared code of the re projects, fetched by CMake) and hands them to `Session::update`. Anything that keeps its own position (movie audio, ambient loops) realigns after jumps; the picture of a movie follows its audio.
 

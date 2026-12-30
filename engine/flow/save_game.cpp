@@ -4,6 +4,7 @@
 #include <sstream>
 
 #include "core/file.h"
+#include "re/file.h"
 
 namespace gruntz {
 
@@ -25,6 +26,12 @@ bool read_battle(std::istream& in, Game::BattleSetup& battle) {
         return false;
     for (int t = 0; t < 4; ++t) battle.active[t] = active[t] != 0;
     return true;
+}
+
+// Up to 0.11.0 the path of a custom level was written in the ANSI code page of Windows.
+std::string saved_level_path(const std::string& path) {
+    const std::string old = re::from_ansi(path);
+    return !file_exists(path) && file_exists(old) ? old : path;
 }
 
 // A command line starts with its time, which the caller has read already.
@@ -69,7 +76,7 @@ bool read_save_game(const std::string& path, SaveGame& s) {
     while (std::getline(in, line)) {
         if (!line.empty() && line.back() == '\r') line.pop_back();
         if (line.compare(0, 6, "level ") == 0) {
-            s.level_path = line.substr(6);
+            s.level_path = saved_level_path(line.substr(6));
             continue;
         }
         if (line.compare(0, 10, "mod_names ") == 0) {

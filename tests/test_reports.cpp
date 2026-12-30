@@ -387,10 +387,6 @@ GRUNTZ_TEST(report_start_failure_log) {
 
 // Player names bring such letters into the paths of the game.
 GRUNTZ_TEST(report_folder_names_umlaut_cyrillic_space) {
-#ifdef _WIN32
-    check(true, "waits for GRU-7643");
-    std::printf("report_folder_names_umlaut_cyrillic_space: waits for GRU-7643\n");
-#else
     const std::string folder = folder_with_archive("report gr\u00fcn \u0416");
     const GameData data(folder);
     check(data.find("AREA1/001.PID") != nullptr, "the archive opens in " + folder);
@@ -411,7 +407,6 @@ GRUNTZ_TEST(report_folder_names_umlaut_cyrillic_space) {
     SaveGame loaded;
     check(read_save_game(save_path, loaded) && loaded.level_path == saved.level_path && loaded.time_ms == 1234,
           "and read back");
-#endif
 }
 
 GRUNTZ_TEST(report_readme) {

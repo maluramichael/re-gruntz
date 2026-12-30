@@ -53,6 +53,8 @@ public:
     int height() const { return height_; }
     const Glyph* glyph(unsigned char c) const;
 
+    // UTF-8, such as a file name, as text for draw and text_width: '?' for every character the font does not have.
+    std::string drawable(const std::string& utf8) const;
     int text_width(const std::string& text) const;
     // Zeichnet Text mit linker oberer Ecke bei (x, y) in der Farbe color, die Deckkraft kommt aus der Schrift.
     // Fehlende Zeichen werden als Lücke in der Breite eines Leerzeichens übersprungen.

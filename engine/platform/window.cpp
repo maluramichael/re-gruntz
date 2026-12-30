@@ -8,6 +8,7 @@
 #include <re/background.h>
 #include <re/perf.h>
 #include "core/background.h"
+#include "core/wide_win32.h"
 #include "gfx/surface.h"
 #include "platform/gdi_blit_win32.h"
 
@@ -104,7 +105,7 @@ void Window::show(const Tile* tile) {
 }
 
 void show_error_box(const char* title, const char* text) {
-    MessageBoxA(nullptr, text, title, MB_ICONERROR | MB_OK);
+    MessageBoxW(nullptr, wide(text).c_str(), wide(title).c_str(), MB_ICONERROR | MB_OK);
 }
 
 bool Window::has_focus() const {

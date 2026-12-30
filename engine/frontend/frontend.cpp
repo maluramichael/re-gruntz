@@ -512,6 +512,7 @@ void Frontend::layout_page() {
             for (size_t i = custom_pages_.first; i < end; ++i) {
                 std::string name = custom_paths_[i].substr(custom_paths_[i].find_last_of("/\\") + 1);
                 if (name.size() > 4) name.resize(name.size() - 4);
+                if (font_medium_) name = font_medium_->drawable(name);
                 add_text_button("CUSTOM" + std::to_string(i + 1), name, true);
             }
             if (custom_paths_.size() > kCustomRows) add_text_button("MORE", "MORE LEVELZ", kEnabled);

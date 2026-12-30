@@ -110,6 +110,7 @@ std::string Frontend::level_name(const std::string& path) {
         const size_t slash = key.find_last_of('/');
         name = key.substr(slash == std::string::npos ? 0 : slash + 1);
         if (name.size() > 4) name.resize(name.size() - 4);
+        if (font_small_) name = font_small_->drawable(name);
     }
     level_names_[key] = name;
     return name;

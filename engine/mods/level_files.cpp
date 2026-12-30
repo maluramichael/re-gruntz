@@ -2,7 +2,6 @@
 
 #include <algorithm>
 #include <cctype>
-#include <cstdio>
 #include <exception>
 #include <stdexcept>
 
@@ -90,7 +89,7 @@ void write_level_diff(const std::string& mods_dir, const std::string& folder, co
     if (!valid_mod_folder(folder)) throw std::runtime_error("no name for a mod folder: " + folder);
     const std::string path = diff_path(mods_dir, folder, diff.level);
     if (diff.empty()) {
-        std::remove(path.c_str());
+        remove_file(path);
         return;
     }
     create_mod(mods_dir, folder);

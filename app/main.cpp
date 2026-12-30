@@ -66,7 +66,7 @@
 #include "platform/win_types.h"
 #include "platform/window.h"
 #include "re/clock.h"
-#include "re/file.h"
+#include "re/os.h"
 #include "scripting/level_mods.h"
 
 namespace gruntz {
@@ -347,7 +347,7 @@ namespace {
 
 int run() {
     const Options opt = parse_options();
-    log_open(re::from_ansi(path_join(program_directory(), "gruntz.log")));  // the log takes UTF-8, our paths are ANSI
+    log_open(path_join(program_directory(), "gruntz.log"));
     log_start(opt.data_dir);
     const std::string mods_dir = mods_folder(opt, background_mode());
     const ModSet active_mods = mods_dir.empty() ? ModSet() : ModSet::load(mods_dir);
@@ -366,7 +366,7 @@ int run() {
 int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
 #else
 int main(int argc, char** argv) {
-    gruntz::set_command_line(argc, argv);
+    re::set_command_line(argc, argv);
 #endif
     try {
         return gruntz::run();

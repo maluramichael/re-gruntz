@@ -7,7 +7,7 @@
 namespace gruntz {
 
 std::vector<uint8_t> read_file(const std::string& path) {
-    std::unique_ptr<FILE, int (*)(FILE*)> f(std::fopen(path.c_str(), "rb"), &std::fclose);
+    std::unique_ptr<FILE, int (*)(FILE*)> f(open_file(path, "rb"), &std::fclose);
     if (!f) throw std::runtime_error("Datei nicht lesbar: " + path);
     std::fseek(f.get(), 0, SEEK_END);
     const long size = std::ftell(f.get());
@@ -20,14 +20,14 @@ std::vector<uint8_t> read_file(const std::string& path) {
 }
 
 void write_file(const std::string& path, const std::vector<uint8_t>& data) {
-    std::unique_ptr<FILE, int (*)(FILE*)> f(std::fopen(path.c_str(), "wb"), &std::fclose);
+    std::unique_ptr<FILE, int (*)(FILE*)> f(open_file(path, "wb"), &std::fclose);
     if (!f) throw std::runtime_error("Datei nicht schreibbar: " + path);
     if (!data.empty() && std::fwrite(data.data(), 1, data.size(), f.get()) != data.size())
         throw std::runtime_error("Datei unvollständig geschrieben: " + path);
 }
 
 bool read_text_file(const std::string& path, std::string& text) {
-    const std::unique_ptr<FILE, int (*)(FILE*)> f(std::fopen(path.c_str(), "r"), &std::fclose);
+    const std::unique_ptr<FILE, int (*)(FILE*)> f(open_file(path, "r"), &std::fclose);
     if (!f) return false;
     text.clear();
     char block[4096];
@@ -40,7 +40,7 @@ bool read_text_file(const std::string& path, std::string& text) {
 }
 
 bool write_text_file(const std::string& path, const std::string& text) {
-    const std::unique_ptr<FILE, int (*)(FILE*)> f(std::fopen(path.c_str(), "w"), &std::fclose);
+    const std::unique_ptr<FILE, int (*)(FILE*)> f(open_file(path, "w"), &std::fclose);
     return f && std::fwrite(text.data(), 1, text.size(), f.get()) == text.size() && std::fflush(f.get()) == 0;
 }
 

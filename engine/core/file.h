@@ -1,11 +1,13 @@
 #pragma once
 #include <cstdint>
+#include <cstdio>
 #include <sstream>
 #include <string>
 #include <vector>
 
 #include "core/bytes.h"
 
+// Every path and file name is UTF-8, on Windows too.
 namespace gruntz {
 
 // Liest eine ganze Datei. Wirft std::runtime_error mit Pfad, wenn das nicht geht.
@@ -19,7 +21,11 @@ bool write_text_file(const std::string& path, const std::string& text);
 // The text of the file as a stream for a line parser; empty when the file cannot be opened.
 std::istringstream text_stream(const std::string& path);
 
+// fopen, for file.cpp.
+FILE* open_file(const std::string& path, const char* mode);
+
 bool file_exists(const std::string& path);
+void remove_file(const std::string& path);
 // Dateinamen (ohne Pfad) in dir, die auf pattern passen (z. B. "*.wwd"), nach Namen sortiert; leer ohne Ordner.
 std::vector<std::string> list_files(const std::string& dir, const std::string& pattern);
 

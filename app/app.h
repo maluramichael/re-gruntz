@@ -68,7 +68,7 @@ struct Options {
     bool preview() const { return preview_grunts || grunt_gallery || !music.empty() || !sound.empty(); }
 };
 
-// Ohne Argumente die Kommandozeile des Prozesses (__argc, __argv); mit Argumenten für tests/test_launcher.cpp.
+// Ohne Argumente die Kommandozeile des Prozesses (re::command_line, UTF-8); mit Argumenten für tests/test_launcher.cpp.
 // Jeder Schalter hier braucht ein Bedienelement im Launcher (launcher/gruntz.cpp), der Test prüft das; Ausnahmen stehen
 // dort in command_line_only.
 Options parse_options();
@@ -114,11 +114,6 @@ private:
 #endif
     const int64_t start_ = counter();
 };
-
-#ifndef _WIN32
-// Kommandozeile des Prozesses für parse_options() ohne Argumente (unter Windows kommt sie aus __argc, __argv).
-void set_command_line(int argc, char** argv);
-#endif
 
 // Spiel: Menü, Level, Bootybildschirm (engine/flow/session.h).
 int run_session(const Options& opt, const GameData& data, const ModSet& active_mods);

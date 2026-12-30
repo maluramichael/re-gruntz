@@ -29,6 +29,14 @@ std::string bundle_of(const std::string& exe_dir) {
 
 }  // namespace
 
+FILE* open_file(const std::string& path, const char* mode) {
+    return std::fopen(path.c_str(), mode);
+}
+
+void remove_file(const std::string& path) {
+    unlink(path.c_str());
+}
+
 bool file_exists(const std::string& path) {
     struct stat st = {};
     return stat(path.c_str(), &st) == 0 && S_ISREG(st.st_mode);

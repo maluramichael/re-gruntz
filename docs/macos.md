@@ -61,7 +61,7 @@ So a blocked game still shows up in the JOIN list and cannot be joined.
 | Musik (XMI) | `audio/music_player_win32.cpp` (midiOut) | `audio/music_player_mac.cpp`: derselbe Sequenzer, Nachrichten an den DLS-Synthesizer von Apple (AudioToolbox, `gs_instruments.dls` des Systems) |
 | Dateien | `core/file_win32.cpp` | `core/file_posix.cpp` (mmap, `fnmatch` ohne Groß/klein, `/` als Trenner) |
 | Netz | Winsock | BSD-Sockets, dieselbe Datei `net/tcp.cpp` mit kleiner Schicht oben |
-| Start | `WinMain` | `main(argc, argv)`, `set_command_line` |
+| Start | `WinMain` | `main(argc, argv)`, `re::set_command_line` |
 
 Gemeinsamer Code kennt nur `platform/win_types.h` und `platform/window.h`. Aufruf von `gruntz.exe` und `gruntz` ist sonst derselbe, mit allen Schaltern (`-shot`, `-script`, `-headless`, `-solve`, `-showcase` und so weiter).
 

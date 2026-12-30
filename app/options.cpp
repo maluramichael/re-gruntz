@@ -3,10 +3,7 @@
 #include <cstdlib>
 #include <fstream>
 #include <string>
-
-#ifdef _WIN32
-#include <windows.h>
-#endif
+#include <vector>
 
 #include "app.h"
 #include "core/background.h"
@@ -16,6 +13,11 @@
 #include "core/log.h"
 #include "flow/showcase.h"
 #include "mods/mod_set.h"
+#include "re/os.h"
+
+#ifdef _WIN32
+#include "core/wide_win32.h"
+#endif
 
 namespace gruntz {
 namespace {
@@ -44,16 +46,19 @@ void load_ini(Options& o) {
 // launcher/gruntz.cpp).
 std::string remembered_game_dir() {
 #ifdef _WIN32
-    char buf[MAX_PATH] = {};
-    GetPrivateProfileStringA("launcher", "game", "", buf, MAX_PATH, path_join(exe_directory(), "launcher.ini").c_str());
-    if (buf[0] && file_exists(path_join(buf, "GRUNTZ.REZ"))) return buf;
+    wchar_t buf[MAX_PATH] = {};
+    const std::wstring ini = wide(path_join(exe_directory(), "launcher.ini"));
+    GetPrivateProfileStringW(L"launcher", L"game", L"", buf, MAX_PATH, ini.c_str());
+    std::string remembered = narrow(buf);
+    if (!remembered.empty() && file_exists(path_join(remembered, "GRUNTZ.REZ"))) return remembered;
     HKEY key = nullptr;
-    const char* const uninstall = "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\re-gruntz";
-    if (RegOpenKeyExA(HKEY_CURRENT_USER, uninstall, 0, KEY_READ, &key) != ERROR_SUCCESS) return "";
-    char dir[MAX_PATH] = {};
-    DWORD size = sizeof(dir) - 1, type = 0;
-    const LONG r = RegQueryValueExA(key, "GruntzDir", nullptr, &type, reinterpret_cast<BYTE*>(dir), &size);
+    const wchar_t* const uninstall = L"Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\re-gruntz";
+    if (RegOpenKeyExW(HKEY_CURRENT_USER, uninstall, 0, KEY_READ, &key) != ERROR_SUCCESS) return "";
+    wchar_t value[MAX_PATH] = {};
+    DWORD size = sizeof(value) - sizeof(wchar_t), type = 0;
+    const LONG r = RegQueryValueExW(key, L"GruntzDir", nullptr, &type, reinterpret_cast<BYTE*>(value), &size);
     RegCloseKey(key);
+    const std::string dir = narrow(value);
     return r == ERROR_SUCCESS && type == REG_SZ && file_exists(path_join(dir, "GRUNTZ.REZ")) ? dir : "";
 #else
     return "";  // Mac: program_directory() already is the game folder (core/file.h)
@@ -81,25 +86,12 @@ void save_display_settings(const Options& o) {
         log_line("Einstellungen nicht schreibbar: %s", o.ini_path.c_str());
 }
 
-#ifdef _WIN32
 Options parse_options() {
-    return parse_options(__argc, __argv);
+    std::vector<std::string> args = re::command_line();
+    std::vector<char*> argv = {nullptr};  // the place of the program name, never read
+    for (std::string& arg : args) argv.push_back(&arg[0]);
+    return parse_options(int(argv.size()), argv.data());
 }
-#else
-namespace {
-int g_argc = 0;
-char** g_argv = nullptr;
-}  // namespace
-
-void set_command_line(int argc, char** argv) {
-    g_argc = argc;
-    g_argv = argv;
-}
-
-Options parse_options() {
-    return parse_options(g_argc, g_argv);
-}
-#endif
 
 Options parse_options(int argc, char** argv) {
     Options o;
