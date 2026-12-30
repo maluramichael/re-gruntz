@@ -27,7 +27,7 @@ void write_file(const std::string& path, const std::vector<uint8_t>& data) {
 }
 
 bool read_text_file(const std::string& path, std::string& text) {
-    std::unique_ptr<FILE, int (*)(FILE*)> f(std::fopen(path.c_str(), "r"), &std::fclose);
+    const std::unique_ptr<FILE, int (*)(FILE*)> f(std::fopen(path.c_str(), "r"), &std::fclose);
     if (!f) return false;
     text.clear();
     char block[4096];
@@ -40,8 +40,14 @@ bool read_text_file(const std::string& path, std::string& text) {
 }
 
 bool write_text_file(const std::string& path, const std::string& text) {
-    std::unique_ptr<FILE, int (*)(FILE*)> f(std::fopen(path.c_str(), "w"), &std::fclose);
+    const std::unique_ptr<FILE, int (*)(FILE*)> f(std::fopen(path.c_str(), "w"), &std::fclose);
     return f && std::fwrite(text.data(), 1, text.size(), f.get()) == text.size() && std::fflush(f.get()) == 0;
+}
+
+std::istringstream text_stream(const std::string& path) {
+    std::string text;
+    read_text_file(path, text);
+    return std::istringstream(text);
 }
 
 }  // namespace gruntz

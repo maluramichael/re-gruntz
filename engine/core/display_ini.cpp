@@ -15,9 +15,7 @@ std::string trim(const std::string& s) {
 }  // namespace
 
 void read_display_ini(const std::string& path, DisplaySettings& s) {
-    std::string text;
-    read_text_file(path, text);
-    std::istringstream in(text);
+    std::istringstream in = text_stream(path);
     std::string line;
     while (std::getline(in, line)) {
         if (line.empty() || line[0] == '#' || line[0] == ';') continue;

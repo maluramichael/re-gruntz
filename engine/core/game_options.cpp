@@ -42,9 +42,7 @@ void GameOptions::clamp() {
 }
 
 void read_game_options(const std::string& path, GameOptions& o) {
-    std::string text;
-    read_text_file(path, text);
-    std::istringstream in(text);
+    std::istringstream in = text_stream(path);
     std::string line;
     while (std::getline(in, line)) {
         if (line.empty() || line[0] == '#' || line[0] == ';') continue;

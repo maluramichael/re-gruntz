@@ -1,5 +1,6 @@
 #pragma once
 #include <cstdint>
+#include <sstream>
 #include <string>
 #include <vector>
 
@@ -15,6 +16,8 @@ void write_file(const std::string& path, const std::vector<uint8_t>& data);
 // written.
 bool read_text_file(const std::string& path, std::string& text);
 bool write_text_file(const std::string& path, const std::string& text);
+// The text of the file as a stream for a line parser; empty when the file cannot be opened.
+std::istringstream text_stream(const std::string& path);
 
 bool file_exists(const std::string& path);
 // Dateinamen (ohne Pfad) in dir, die auf pattern passen (z. B. "*.wwd"), nach Namen sortiert; leer ohne Ordner.

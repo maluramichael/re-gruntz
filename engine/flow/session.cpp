@@ -293,9 +293,7 @@ void Session::set_progress_file(const std::string& path) {
     int unlocked = 1;
     for (int& w : warp_) w = 0;
     completed_ = false;
-    std::string text;
-    read_text_file(path, text);
-    std::istringstream in(text);
+    std::istringstream in = text_stream(path);
     std::string line;
     while (std::getline(in, line)) {
         const size_t eq = line.find('=');

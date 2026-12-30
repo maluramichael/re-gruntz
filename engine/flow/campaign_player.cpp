@@ -51,9 +51,7 @@ std::string route_file(int index) {
 
 std::vector<std::string> read_lines(const std::string& path) {
     std::vector<std::string> out;
-    std::string text;
-    read_text_file(path, text);
-    std::istringstream in(text);
+    std::istringstream in = text_stream(path);
     for (std::string line; std::getline(in, line);) {
         if (!line.empty() && line.back() == '\r') line.pop_back();
         out.push_back(line);

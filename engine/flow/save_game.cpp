@@ -28,9 +28,7 @@ bool write_save_game(const std::string& path, const SaveGame& s) {
 }
 
 bool read_save_game(const std::string& path, SaveGame& s) {
-    std::string text;
-    read_text_file(path, text);
-    std::istringstream in(text);
+    std::istringstream in = text_stream(path);
     std::string line;
     if (!std::getline(in, line) || line.compare(0, 16, "re-gruntz save 1") != 0) return false;
     s = SaveGame();
