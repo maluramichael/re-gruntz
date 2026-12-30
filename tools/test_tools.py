@@ -12,12 +12,14 @@ import sys
 import tarfile
 import tempfile
 import unittest
+import zipfile
 from pathlib import Path
 from unittest import mock
 
 TOOLS = Path(__file__).resolve().parent
 sys.path.insert(0, str(TOOLS))
 import build
+import build_setup
 import check
 import check_names
 import desktop_link
@@ -48,6 +50,20 @@ class Check(unittest.TestCase):
         text = (TOOLS / "check.py").read_text(encoding="utf-8")
         for name in ("ARCH", "FOLDERS", "EXTENSIONS", "TEST_EXE", "BACKGROUND_ENV", "TIDY_SKIP"):
             self.assertRegex(text, rf'(?m)^{name} = "', name)
+
+
+class Portable(unittest.TestCase):
+    def test_portable_holds_the_names_of_the_setup(self):
+        with tempfile.TemporaryDirectory() as folder:
+            for source, _ in build_setup.PORTABLE:
+                (Path(folder) / source).parent.mkdir(parents=True, exist_ok=True)
+                (Path(folder) / source).write_bytes(b"x")
+            archive = build_setup.portable("1.2.3", Path(folder))
+            self.assertEqual(archive.name, "re-gruntz-1.2.3-portable.zip")
+            names = ("re-gruntz.exe", "re-gruntz-launcher.exe", "LICENSE.txt", "NOTICE.txt", "THIRD_PARTY.txt",
+                     "OFL-Archivo.txt", "README.txt")
+            with zipfile.ZipFile(archive) as packed:
+                self.assertEqual(packed.namelist(), [f"re-gruntz/{name}" for name in names])
 
 
 class Names(unittest.TestCase):

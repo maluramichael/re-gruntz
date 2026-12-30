@@ -17,6 +17,10 @@ The setup creates, patches and rebuilds no file of the original game. The film f
 
 Still: `re-gruntz-setup.exe /S /game <ordner> [/desktop] [/force] [/movies <ordner>]` und `/S /uninstall`. Exitcodes 0 ok, 1 Fehler, 2 unbekannte Fassung ohne `/force`, 3 keine Spieldaten. Protokoll in `%TEMP%\re-gruntz-setup.log`.
 
+## Portable zip
+
+`uv run --no-project python -I tools/build_setup.py --portable` also packs `.local/bin/re-gruntz-<version|dev>-portable.zip` with one folder `re-gruntz/`: `re-gruntz.exe`, `re-gruntz-launcher.exe`, `LICENSE.txt`, `NOTICE.txt`, `THIRD_PARTY.txt`, `OFL-Archivo.txt` and a generated `README.txt`. The names are those the setup installs. No installer, no registry entry, no admin rights: settings and saves stay beside the program. The engine only reads the value `GruntzDir` of an installed setup. The folder of the original comes from the launcher, from `re-gruntz.exe -data <folder>`, or is the folder the programs lie in. The workflow keeps the zip as artifact `re-gruntz-portable` and attaches it to a release.
+
 ## Bekannte Fassungen
 
 | Fassung | Quelle | SHA256 `Gruntz.exe` | SHA256 `GRUNTZ.REZ` |

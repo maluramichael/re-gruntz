@@ -1,5 +1,5 @@
-# Builds engine, setup and Linux archive on every push and keeps both as artifacts; a tag v* makes a GitHub release
-# with both. Without a push to master: gh workflow run build --ref <branch>.
+# Builds engine, setup, portable zip and Linux archive on every push and keeps them as artifacts; a tag v* makes a
+# GitHub release with them. Without a push to master: gh workflow run build --ref <branch>.
 # Vorlage: re-playbook/templates/.github/workflows/build.yml (HANDBUCH.md Abschnitt 13).
 # Im Projekt nur den Block env anpassen. Lokal baut tools/build_setup.py dasselbe, Tags setzt tools/release.py.
 name: build
@@ -86,7 +86,7 @@ jobs:
         shell: pwsh
         run: |
           $version = if ($env:GITHUB_REF_TYPE -eq "tag") { $env:GITHUB_REF_NAME.TrimStart("v") } else { "dev-$($env:GITHUB_SHA.Substring(0, 7))" }
-          python -I tools/build_setup.py --version $version
+          python -I tools/build_setup.py --version $version --portable
           if ($LASTEXITCODE -ne 0) { throw "tools/build_setup.py fehlgeschlagen" }
 
       # Setup samt eingebetteter PEs: x86, höchstens 5.1, nur Importe, die XP SP3 exportiert (HANDBUCH.md Abschnitt 1).
@@ -101,6 +101,12 @@ jobs:
         with:
           name: ${{ env.PROJECT }}-setup
           path: .local/bin/${{ env.PROJECT }}-setup.exe
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ env.PROJECT }}-portable
+          path: .local/bin/${{ env.PROJECT }}-*-portable.zip
           if-no-files-found: error
 
       - uses: actions/upload-artifact@v7
@@ -128,7 +134,7 @@ jobs:
           path: .local/bin/${{ env.PROJECT }}-linux-x86_64.tar.gz
           if-no-files-found: error
 
-  # Only a tag, and only when both downloads are there.
+  # Only a tag, and only when all downloads are there.
   release:
     if: github.ref_type == 'tag'
     needs: [build, linux]
@@ -148,4 +154,5 @@ jobs:
           if [ -f tools/release-notes.md ]; then set -- --notes-file tools/release-notes.md; else set -- --generate-notes; fi
           # LICENSE and NOTICE are assets of their own: Apache-2.0 asks for both with every distribution.
           gh release create "$GITHUB_REF_NAME" ".local/bin/$PROJECT-setup.exe" ".local/bin/$PROJECT-linux-x86_64.tar.gz" \
+            ".local/bin/$PROJECT-${GITHUB_REF_NAME#v}-portable.zip" \
             LICENSE NOTICE --title "$PROJECT ${GITHUB_REF_NAME#v}" "$@"
