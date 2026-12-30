@@ -107,7 +107,7 @@ void declare_game(re::launcher::Model& model, const GameOptions& options) {
     team.with_range(1, 15).in_group("Battlez");
     team.whole = true;
     stored(model.add("game", Kind::Check, "cheats", "Cheats"), "game", "0")
-        .with_help("Shows the tab Cheats in the in-game menu (F10) with the teleporter into every level.");
+        .with_help("Shows the tab Teleporter in the in-game menu (F10), which takes you into every level.");
 }
 
 void declare_picture(re::launcher::Model& model) {

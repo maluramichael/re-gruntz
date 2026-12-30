@@ -5,30 +5,41 @@
 >
 > **Testers and helpers wanted.** Do you remember how Gruntz played? Pick a level, play it next to the original and tell us what is off: the timing of tools and hazards, damage, enemies, or the texts and voices in your language. You need your copy of the game, no code. [How to help with testing](https://github.com/maluramichael/re-gruntz/blob/master/docs/testing.md), or come and say hi on [Discord](https://malura.de/go/discord?ref=re-gruntz).
 
-re-gruntz now has a teleporter into every level for testers, and it handles damaged game files safely.
+Gruntz 0.10.0 brings a Linux download, a portable zip for Windows, mods with a level editor, and network games you can find without typing an address.
 
-![The launcher with its new art](https://raw.githubusercontent.com/maluramichael/re-gruntz/v0.9.0/docs/images/launcher.png)
+![The launcher](https://raw.githubusercontent.com/maluramichael/re-gruntz/v0.10.0/docs/images/launcher.png)
 
-**For testers**
-- Tick "Teleporter for testers" on the Workshop page of the launcher, press F10 in the game and open the tab Teleporter. It takes you into any level, also from within a level.
-- Winning a level reached that way leaves your progress as it is.
-- What to look at and how to report it: [Help us test](https://github.com/maluramichael/re-gruntz/blob/v0.9.0/docs/testing.md).
+**Downloads**
+- `re-gruntz-setup.exe`: the installer for Windows XP and later.
+- `re-gruntz-0.10.0-portable.zip`: Windows without an installer. Unpack it, start `re-gruntz-launcher.exe`, choose your Gruntz folder.
+- `re-gruntz-linux-x86_64.tar.gz`: new. Unpack it, start `re-gruntz-launcher`, choose your Gruntz folder. Needs glibc 2.28 or newer (Debian 10, Ubuntu 20.04, Fedora 29, SteamOS 3 or later).
+
+**Mods**
+- Folders in `mods` beside the program replace pictures, sounds and texts, change levels, or change the game with Lua scripts. Tick and sort them on the page Mods of the launcher. [How to make a mod](https://github.com/maluramichael/re-gruntz/blob/v0.10.0/docs/modding.md).
+- A [level editor](https://github.com/maluramichael/re-gruntz/blob/v0.10.0/docs/editor.md): start `gruntz -editor my-mod -level 5`, change tiles and values, save the difference as a mod.
+- Network games run without mods.
+
+**Network games**
+- Everybody in a match needs 0.10.0, it does not play with 0.9.0.
+- Open games show up in a list, games in your home network without any address.
+- The host can pick a level from the `Custom` folder.
+- The game remembers your player name.
+- Ctrl+F11 shows the frame rate and the latency.
+- An anonymous match report can help us find problems. It is off unless you tick it on the Online page.
+- On a Mac the game says when macOS blocks the home network.
 
 **Launcher**
-- New art, composed from the pictures of the game.
-- It remembers the size of its window.
-- It comes up above other windows when it starts.
+- The pages were reorganised. The teleporter for testers is now "Cheats" on the page Game, then F10 in the game, tab Teleporter.
+- The launcher also runs on Linux.
 
-**Damaged files**
-- Damaged game files, levels, films and saves no longer crash or hang the game or take all your memory.
-- They are refused, and where the game cannot go on it says why. A damaged film just ends.
-
-**Recording**
-- `-showcase-nomusic` runs the autopilot window and its video without music. Effects and voices stay, films play silent.
-
-**macOS and Linux (build it yourself, no download)**
-- On macOS the launcher is now built along with the game.
-- The code now builds on Linux with clang and plays music there. Linux is new, treat it as experimental.
+**Fixes and small things**
+- The F10 menu sits on the playfield and no longer covers the side bar.
+- Battlez: a full goo well of any team starts cooking when an oven gets free.
+- Battlez: a saved match comes back with the opponents it was saved with.
+- A missing game file is now named.
+- `gruntz.log` starts with your version and system, please send it with a bug report.
+- The menu background draws about four times faster.
+- The window has the Gruntz icon.
 
 You need your own copy of Gruntz. No game data is included. The setup is not signed, so Windows SmartScreen warns on the first start.
 

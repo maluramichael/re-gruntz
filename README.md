@@ -55,7 +55,7 @@ Bring your own copy of the game, the engine does the rest.
 
 Take these numbers with a grain of salt. "Known" is our own list of what the game can do, and we have surely missed things. "Tested" means an automated test passes, not that it feels like the original. Found something that is not on the list? Tell us.
 
-Still missing: a test on a real Windows XP machine for every release. The setup only knows game versions 1.00 (CD) and 1.01 (patch). Linux has a download (x86_64) from the next release on; there is none for macOS yet, you build it yourself.
+Still missing: a test on a real Windows XP machine for every release. The setup only knows game versions 1.00 (CD) and 1.01 (patch). There is no download for macOS yet, you build it yourself.
 
 ## Your ideas wanted
 
@@ -102,12 +102,14 @@ The pictures are from the engine itself and show data of the original game.
 2. Point it to your Gruntz folder, the one with `GRUNTZ.REZ` and `GRUNTZ.VRZ`.
 3. Start the launcher and press Play.
 
+No installer wanted? Unpack the `portable.zip` of the release instead and pick your Gruntz folder in its launcher.
+
 The setup is not signed, so Windows SmartScreen warns: "More info", then "Run anyway". Everything else is in the [manual](docs/manual.md).
 
 ## What you need
 
 - **Windows**: 64 bit Windows 10 and Windows 11 work, and so does Windows XP.
-- **Linux** (x86_64): take the `.tar.gz` of the [latest release](https://github.com/maluramichael/re-gruntz/releases/latest), from the first release that has one. Until then, [build it](docs/linux.md).
+- **Linux** (x86_64): take the `.tar.gz` of the [latest release](https://github.com/maluramichael/re-gruntz/releases/latest), or [build it yourself](docs/linux.md).
 - **macOS** (Apple Silicon): no download yet, [build it yourself](docs/macos.md).
 - **The game**: your own copy, version 1.00 (CD) or 1.01 (patch).
 - **If something fails**: `gruntz.log` lies beside the program (on macOS with `Gruntz.app`, in the game folder). Its first lines say which version and system you have, the last `step:` line where the start stopped. Send it with the [issue form](https://github.com/maluramichael/re-gruntz/issues/new/choose) or on [Discord](https://malura.de/go/discord?ref=re-gruntz).

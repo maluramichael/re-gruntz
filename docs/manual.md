@@ -10,7 +10,7 @@ You need Windows XP SP3 (32 bit) or newer and your own copy of Gruntz. Nothing e
 
 The setup is not signed, so Windows SmartScreen warns on the first start: "More info", then "Run anyway". Every release setup is checked statically for XP (x86, subsystem 5.1, only imports that XP SP3 has); it has not been run on XP hardware for every release. Details, also for a silent install: [installer.md](installer.md) (German).
 
-Instead of installing you can put `gruntz.exe` next to `GRUNTZ.REZ`.
+Without installing: unpack `re-gruntz-<version>-portable.zip` of the release anywhere you can write to, start `re-gruntz-launcher.exe` and pick your Gruntz folder.
 
 ## Launcher
 
@@ -27,7 +27,7 @@ Every setting has a control, developer switches stay on the command line. Files 
 - The keys follow the original: pages of the side bar on A, S, D, F, G, groups on the digit keys, forts on H and Tab, map points on Space, the numeric keypad grabs items from the Grunt Machine.
 - The arrow keys and the screen edge scroll.
 - Battlez against computer players is under Single Player.
-- F10 opens the menu with the settings and saved games. For testers: with "Teleporter for testers" ticked in the launcher (page Workshop), its tab Teleporter jumps into any level.
+- F10 opens the menu with the settings and saved games. For testers: with "Cheats" ticked in the launcher (page Game), its tab Teleporter jumps into any level.
 - The window can be resized freely: the picture keeps its proportions and a larger or wider window shows more of the level (at least 640x480 pixels). Pixels are scaled by whole factors where that does not shrink the picture much. Around the 640x480 menus the free space shows a blurred, darkened copy of the menu, or plain black.
 - Alt+Enter switches between window and fullscreen, the choice is kept in `gruntz.ini` next to the program.
 - Ctrl+F11 shows the frame rate, and in a network game the latency: small, detailed, off. Level and corner are also in the F10 menu (tab Graphics) and in the launcher (page Picture).
@@ -56,7 +56,9 @@ re-gruntz also builds natively for macOS on Apple Silicon (clang and SDL2 throug
 
 ## Linux
 
-Game and launcher build natively on Linux too, there is no download yet:
+For x86_64 take `re-gruntz-linux-x86_64.tar.gz` of the [latest release](https://github.com/maluramichael/re-gruntz/releases/latest), unpack it, start `re-gruntz-launcher` and choose the folder of your installation. `README.txt` in it says more.
+
+Or build it yourself:
 
 1. Install cmake, a C++ compiler and SDL2 with its headers, then `sh tools/build-linux.sh`.
 2. Copy the data files of your installation to `~/Games/gruntz` (the same as on macOS, spelled exactly like that), and `sh tools/build-linux.sh -i` installs the programs beside them.
