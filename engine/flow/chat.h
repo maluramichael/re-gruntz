@@ -5,11 +5,11 @@
 #include <memory>
 #include <string>
 
+#include "frontend/font.h"
 #include "scene/sprite_cache.h"
 
 namespace gruntz {
 
-class BitmapFont;
 class GameData;
 class Surface;
 
@@ -27,9 +27,6 @@ public:
     static constexpr size_t kMaxLines = 8;   // 0x004d00d0
 
     explicit Chat(const GameData& data);
-    ~Chat();
-    Chat(const Chat&) = delete;
-    Chat& operator=(const Chat&) = delete;
 
     bool is_open() const { return open_; }
     void open();

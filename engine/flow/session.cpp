@@ -178,8 +178,7 @@ FrontendResult Session::step_frontend(int ms, const SessionInput& in) {
     }
     fi.typed = typed_text(in.keys, in.pointer.shift);
     const FrontendResult r = frontend_.update(ms, fi);
-    for (const std::string& s : frontend_.take_sounds())
-        if (sink_) sink_->play(s, 1.0f, 0.0f, false);
+    for (const std::string& s : frontend_.take_sounds()) play_sound(s);
     if (frontend_.take_options_changed()) {
         apply_options();
         if (!options_path_.empty() && !write_game_options(options_path_, frontend_.options()))
@@ -456,6 +455,10 @@ void Session::update_music() {
     if (m == music_) return;
     music_ = m;
     if (sink_) sink_->music("", m);
+}
+
+void Session::play_sound(const std::string& path) {
+    if (sink_) sink_->play(path, 1.0f, 0.0f, false);
 }
 
 void Session::update(int ms, const SessionInput& input) {

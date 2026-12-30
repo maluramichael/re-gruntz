@@ -87,6 +87,37 @@ void read_lobby(Reader& r, LobbyInfo& l) {
     l.map_hash = r.u32();
 }
 
+void write_commands(Writer& w, const std::vector<NetCommand>& commands) {
+    const size_t n = (std::min)(commands.size(), kMaxCommandsPerMessage);
+    w.u8(uint32_t(n));
+    for (size_t i = 0; i < n; ++i) {
+        const NetCommand& c = commands[i];
+        w.u8(c.team);
+        w.u8(c.kind);
+        w.u8(c.add ? 1 : 0);
+        w.u32(uint32_t(c.a));
+        w.u32(uint32_t(c.b));
+        w.u32(uint32_t(c.c));
+        w.u32(uint32_t(c.d));
+    }
+}
+
+void read_commands(Reader& r, std::vector<NetCommand>& commands) {
+    const size_t n = r.u8();
+    if (n > kMaxCommandsPerMessage) r.ok = false;
+    for (size_t i = 0; r.ok && i < n; ++i) {
+        NetCommand c;
+        c.team = uint8_t(r.below(r.u8(), kSeats));
+        c.kind = uint8_t(r.u8());
+        c.add = r.below(r.u8(), 2) != 0;
+        c.a = int32_t(r.u32());
+        c.b = int32_t(r.u32());
+        c.c = int32_t(r.u32());
+        c.d = int32_t(r.u32());
+        if (r.ok) commands.push_back(c);
+    }
+}
+
 // Printable ASCII only, at most max characters, no spaces at the ends.
 std::string clean_text(const std::string& text, size_t max) {
     std::string out;
@@ -125,22 +156,10 @@ Bytes encode(const Message& m) {
             w.u32(m.sum);
             break;
         case MessageType::Input:
-        case MessageType::Turn: {
+        case MessageType::Turn:
             if (m.type == MessageType::Turn) w.u32(m.turn);
-            const size_t n = (std::min)(m.commands.size(), kMaxCommandsPerMessage);
-            w.u8(uint32_t(n));
-            for (size_t i = 0; i < n; ++i) {
-                const NetCommand& c = m.commands[i];
-                w.u8(c.team);
-                w.u8(c.kind);
-                w.u8(c.add ? 1 : 0);
-                w.u32(uint32_t(c.a));
-                w.u32(uint32_t(c.b));
-                w.u32(uint32_t(c.c));
-                w.u32(uint32_t(c.d));
-            }
+            write_commands(w, m.commands);
             break;
-        }
         case MessageType::Ack:
             w.u32(m.turn);
             w.u32(m.sum);
@@ -195,23 +214,10 @@ bool decode(const Bytes& bytes, Message& m) {
             m.sum = r.u32();
             break;
         case MessageType::Input:
-        case MessageType::Turn: {
+        case MessageType::Turn:
             if (m.type == MessageType::Turn) m.turn = r.u32();
-            const size_t n = r.u8();
-            if (n > kMaxCommandsPerMessage) r.ok = false;
-            for (size_t i = 0; r.ok && i < n; ++i) {
-                NetCommand c;
-                c.team = uint8_t(r.below(r.u8(), kSeats));
-                c.kind = uint8_t(r.u8());
-                c.add = r.below(r.u8(), 2) != 0;
-                c.a = int32_t(r.u32());
-                c.b = int32_t(r.u32());
-                c.c = int32_t(r.u32());
-                c.d = int32_t(r.u32());
-                if (r.ok) m.commands.push_back(c);
-            }
+            read_commands(r, m.commands);
             break;
-        }
         case MessageType::Ack:
             m.turn = r.u32();
             m.sum = r.u32();

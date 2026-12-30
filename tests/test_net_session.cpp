@@ -25,10 +25,15 @@
 #include "os_compat.h"
 #include "re/lobby_server.h"
 #include "re/match_report.h"
+#include "two_sessions.h"
 
 using namespace gruntz;
 using gruntz::test::check;
+using gruntz::test::click;
+using gruntz::test::CustomFolder;
 using gruntz::test::kNetMap;
+using gruntz::test::shot;
+using gruntz::test::Two;
 
 namespace {
 
@@ -38,68 +43,6 @@ struct FineSleep {
     ~FineSleep() { timeEndPeriod(1); }
     FineSleep(const FineSleep&) = delete;
     FineSleep& operator=(const FineSleep&) = delete;
-};
-
-bool click(Session& s, const std::string& id) {
-    ScriptStep st;
-    st.kind = ScriptStep::Kind::Button;
-    st.text = id;
-    SessionInput in;
-    if (!s.locate(st, in.pointer.x, in.pointer.y)) return false;
-    s.update(16, in);
-    in.pointer.left = true;
-    s.update(16, in);
-    in.pointer.left = false;
-    s.update(16, in);
-    return true;
-}
-
-struct Two {
-    explicit Two(const std::string& dir, SoundSink* guest_sink = nullptr)
-        : data(dir), host(data, 640, 480, nullptr), guest(data, 640, 480, guest_sink) {
-        host.set_net("Ann", 0, true);
-        guest.set_net("Bob", 0, true);
-    }
-    GameData data;
-    Session host, guest;
-    bool sockets = false;
-
-    void step(int ms = 20) {
-        const SessionInput idle;
-        host.update(ms, idle);
-        guest.update(ms, idle);
-        if (sockets) Sleep(0);
-    }
-    template <class F>
-    bool until(F done, int ms = 20, int rounds = 4000) {
-        for (int i = 0; i < rounds; ++i) {
-            if (done()) return true;
-            step(ms);
-            if (sockets && i > 100) Sleep(1);
-        }
-        return done();
-    }
-    bool in_lobby() {
-        return until([&] { return guest.match() && guest.match()->phase() == net::Phase::Lobby; });
-    }
-    bool playing() {
-        return until([&] {
-            return host.level() && guest.level() && host.match() && guest.match() && host.match()->turns_done() > 2 &&
-                   guest.match()->turns_done() > 2;
-        });
-    }
-    // Beide auf dieselbe Spielzeit bringen und die Prüfsummen vergleichen.
-    bool same_state() {
-        const SessionInput idle;
-        for (int i = 0; i < 2000; ++i) {
-            if (!host.level() || !guest.level()) return false;
-            const uint32_t a = host.level()->game().time_ms(), b = guest.level()->game().time_ms();
-            if (a == b) return host.level()->game().checksum() == guest.level()->game().checksum();
-            (a < b ? host : guest).update(10, idle);
-            if (sockets) Sleep(1);
-        }
-        return false;
-    }
 };
 
 // Befehle des Testspielers durch die öffentlichen Befehlsfunktionen: im Netzspiel gehen sie an die Senke.
@@ -145,14 +88,6 @@ void play(Two& t, uint32_t turns) {
             return now >= turns;
         },
         50, 20000);
-}
-
-void shot(Session& s, const char* name) {
-    const char* dir = std::getenv("GRUNTZ_SHOT_DIR");
-    if (!dir) return;
-    Surface screen(640, 480);
-    s.draw(screen);
-    screen.save_bmp(std::string(dir) + "/" + name);
 }
 
 // Stands in for the lobby server on 127.0.0.1: takes and answers the match reports, ignores the list.
@@ -364,112 +299,6 @@ GRUNTZ_TEST_DATA(flow_net_game_memory) {
           "Klick führt zur Mehrspieler-Seite, Verbindung zu");
 }
 
-namespace {
-
-struct SoundList : SoundSink {
-    std::vector<std::string> played;
-    Handle play(const std::string& path, float, float, bool) override {
-        played.push_back(path);
-        return 1;
-    }
-    void stop(Handle) override {}
-    void set_volume(Handle, float) override {}
-    void stop_all() override {}
-    void music(const std::string&, const std::string&) override {}
-    long chats() const { return long(std::count(played.begin(), played.end(), "GAME/SOUNDZ/CHAT")); }
-};
-
-// One frame with a key down, then one without.
-void tap(Session& s, int code, const std::string& text = std::string()) {
-    SessionInput in;
-    in.keys = {code};
-    in.text = text;
-    in.escape = code == key::Esc;
-    in.tool_key = code == 'T';
-    s.update(20, in);
-    s.update(20, SessionInput());
-}
-
-void type_line(Session& s, const std::string& text) {
-    tap(s, key::Enter);
-    for (const char c : text) tap(s, c >= 'a' && c <= 'z' ? c - 'a' + 'A' : c, std::string(1, c));
-}
-
-std::string last_line(const Session& s) {
-    return s.chat().lines().empty() ? std::string() : s.chat().lines().back().text;
-}
-
-}  // namespace
-
-GRUNTZ_TEST_DATA(flow_net_chat) {
-    SoundList sounds;
-    Two t(game_dir, &sounds);
-    auto door = std::make_unique<net::MemoryAcceptor>();
-    net::MemoryAcceptor* d = door.get();
-    check(t.host.host_game(std::move(door), kNetMap), "hosted");
-    t.guest.join_game(d->connect());
-    check(t.in_lobby(), "both in the lobby");
-    t.step();
-
-    type_line(t.guest, "hi, ready?");
-    check(t.guest.chat().typed() == "hi, ready?", "typed in the lobby: " + t.guest.chat().typed());
-    shot(t.guest, "chat-lobby-typing.bmp");
-    tap(t.guest, key::Enter);
-    t.step();
-    check(
-        !t.guest.chat().is_open() && last_line(t.guest) == "Bob: hi, ready?" && last_line(t.host) == "Bob: hi, ready?",
-        "both see the line in the lobby: " + last_line(t.host));
-    shot(t.host, "chat-lobby.bmp");
-    check(t.host.match()->phase() == net::Phase::Lobby && sounds.chats() == 0, "still in the lobby, no sound");
-    tap(t.host, key::Down);
-    tap(t.host, key::Enter);
-    check(!t.host.chat().is_open(), "Enter on a button chosen with the arrow keys belongs to the button");
-
-    // BACK, then START: the button picked with the keys must not keep Enter from the chat in the level.
-    for (const int code : {key::Up, key::Up, key::Enter}) tap(t.host, code);
-    check(t.playing(), "match started with the keys");
-    if (!t.host.level() || !t.guest.level()) return;
-    check(t.guest.chat().lines().empty(), "the level begins without the lines of the lobby");
-
-    SideBar& bar = *t.guest.level()->side_bar();
-    const SideBar::Tab before = bar.tab();
-    const std::vector<int32_t> selected = t.guest.level()->game().selection();
-    type_line(t.guest, "fast grab -+[] d1");
-    check(bar.tab() == before && bar.pos() == SideBar::Pos::Right, "typed letters do not reach the hotkeys");
-    check(t.guest.level()->game().selection() == selected && t.guest.level()->armed() == LevelPlay::Armed::None,
-          "neither groups nor T");
-    tap(t.guest, key::Back);
-    check(t.guest.chat().typed() == "fast grab -+[] d", "backspace: " + t.guest.chat().typed());
-    shot(t.guest, "chat-level-typing.bmp");
-    tap(t.guest, key::Enter);
-    tap(t.host, key::Enter);
-    tap(t.host, key::Enter);
-    check(t.host.chat().is_open(), "Enter on an empty line leaves it open");
-    check(last_line(t.host) == "Bob: fast grab -+[] d", "the line arrives in the level: " + last_line(t.host));
-    check(sounds.chats() == 0, "the own line makes no sound");
-    for (const char c : std::string("ok")) tap(t.host, c - 'a' + 'A', std::string(1, c));
-    tap(t.host, key::Enter);
-    t.step();
-    check(last_line(t.guest) == "Ann: ok" && sounds.chats() == 1, "the line of another player makes one sound");
-    shot(t.guest, "chat-level.bmp");
-
-    // Esc closes the line and nothing else, also while it is still held down.
-    tap(t.guest, key::Enter);
-    SessionInput esc;
-    esc.escape = true;
-    for (int i = 0; i < 5; ++i) t.guest.update(20, esc);
-    check(!t.guest.chat().is_open() && !t.guest.level()->quit_dialog(), "Esc closes only the line");
-    t.guest.update(20, SessionInput());
-    tap(t.guest, 'S');
-    check(bar.tab() == SideBar::Tab::Resource, "afterwards the hotkeys work again");
-    tap(t.guest, key::Esc);
-    check(t.guest.level()->quit_dialog(), "and so does Esc");
-
-    for (int i = 0; i < 300; ++i) t.step(50);
-    check(t.guest.chat().lines().empty() && t.host.chat().lines().empty(), "the lines go away");
-    check(t.same_state(), "same checksum on both sides");
-}
-
 // Abweichender Stand wird erkannt; verlässt ein Spieler die Partie, gewinnt der andere; geht der Host, endet sie.
 GRUNTZ_TEST_DATA(flow_net_game_desync_and_leaving) {
     const auto start = [](Two& t) {
@@ -588,33 +417,6 @@ GRUNTZ_TEST_DATA(flow_net_map_checks) {
 }
 
 namespace {
-
-// A Custom folder of one player, empty at the start and removed again.
-class CustomFolder {
-public:
-    explicit CustomFolder(const std::string& name) {
-        const char* const temp = std::getenv("TEMP");
-        dir_ = path_join(temp ? temp : ".", name);
-        make_directory(dir_);
-        clear();
-    }
-    ~CustomFolder() { clear(); }
-    CustomFolder(const CustomFolder&) = delete;
-    CustomFolder& operator=(const CustomFolder&) = delete;
-    CustomFolder(CustomFolder&&) = delete;
-    CustomFolder& operator=(CustomFolder&&) = delete;
-
-    const std::string& dir() const { return dir_; }
-    void put(const std::string& name, const std::vector<uint8_t>& bytes) const {
-        write_file(path_join(dir_, name), bytes);
-    }
-    void clear() const {
-        for (const std::string& name : list_files(dir_, "*")) std::remove(path_join(dir_, name).c_str());
-    }
-
-private:
-    std::string dir_;
-};
 
 constexpr char kCustomMap[] = "CUSTOM/My Map.wwd";
 
@@ -747,34 +549,6 @@ GRUNTZ_TEST(net_custom_map_files) {
         check(!own_net_map(data, folder.dir(), map), std::string("refused: ") + map);
     check(custom_net_maps("").empty() && custom_net_maps(path_join(folder.dir(), "none")).empty(),
           "no folder, no maps");
-}
-
-// A line stays 5 s, with four or more 3 s, one after the other, at most eight.
-GRUNTZ_TEST(net_chat_lines) {
-    const CustomFolder folder("re-gruntz-chat-lines");
-    folder.put("GRUNTZ.REZ", test::made_up_archive());
-    const GameData data(folder.dir());
-    Chat chat(data);
-    chat.add("Ann", "one", 0);
-    chat.update(4000);
-    chat.add("Bob", "two", 1);
-    chat.update(999);
-    check(chat.lines().size() == 2, "both stand");
-    chat.update(1);
-    check(chat.lines().size() == 1 && chat.lines()[0].text == "Bob: two", "the first goes after 5 s");
-    chat.update(4999);
-    check(chat.lines().size() == 1, "the second has its own 5 s");
-    for (int i = 0; i < 12; ++i) chat.add("Ann", std::to_string(i), 0);
-    check(chat.lines().size() == Chat::kMaxLines && chat.lines().back().text == "Ann: 11", "at most eight");
-    chat.update(1);
-    chat.update(2999);
-    check(chat.lines().size() == Chat::kMaxLines - 1, "a line stays there");
-    chat.update(1);
-    check(chat.lines().size() == Chat::kMaxLines - 2, "3 s while many stand");
-
-    chat.open();
-    check(chat.type(std::string(200, 'x'), 0, true).size() == Chat::kMaxTyped, "at most 80 characters");
-    check(!chat.is_open(), "sent and closed");
 }
 
 // Menüseiten: HOST und JOIN sind wählbar, die Felder nehmen Tasten an.

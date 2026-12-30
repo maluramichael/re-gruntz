@@ -145,7 +145,7 @@ FNV-1a über Spielzeit, Zufallsgenerator, Aufgabenwarteschlange (Anzahl und lauf
 |---|---|---|
 | `tests/test_net.cpp` | Protokoll samt abgeschnittener, überlanger und zufälliger Pakete; Lockstep mit einer Ersatzsimulation über Speicher (3000 Züge, drei Spieler) und TCP auf 127.0.0.1 (1000 Züge); Abweichung, Weggang, Rauswurf, volle Lobby, feindliche Gegenüber, Warten und Trennen; chat with a false seat and a flood | nein, läuft auf GitHub |
 | `tests/test_multiplayer.cpp` | fremde Gruntz, fünf Spielstände mit verschiedenem lokalem Team über 900 Züge gleich, Partieende, Befehlssenke | ja |
-| `tests/test_net_session.cpp` | zwei Sessions in einem Prozess vom Menü bis zur Statistik, über Speicher und TCP, Out of sync, Verlassen, abweichende Karte, Textfelder, maps of the Custom folder (same, missing, changed; `net_custom_map_files` with broken files and hostile names needs no game data), chat in lobby and level (`flow_net_chat`) | ja |
+| `tests/test_net_session.cpp`, `tests/test_net_chat.cpp` | zwei Sessions in einem Prozess vom Menü bis zur Statistik, über Speicher und TCP, Out of sync, Verlassen, abweichende Karte, Textfelder, maps of the Custom folder (same, missing, changed; `net_custom_map_files` with broken files and hostile names needs no game data), chat in lobby and level (`flow_net_chat_...`) | ja |
 
 Die Tests lauschen nur auf 127.0.0.1. Die Engine tut das im Hintergrundmodus ebenfalls, erzwungen an der Stelle, die den Port öffnet.
 

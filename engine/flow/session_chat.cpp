@@ -57,7 +57,7 @@ void Session::take_chat_lines(int ms) {
     for (const net::ChatLine& line : match_->take_chat()) {
         chat_.add(line.name, line.text, line.seat);
         // The original plays the sound for the lines of others, and only in the level (0x004b9740).
-        if (sink_ && level_ && line.seat != match_->seat()) sink_->play(sound::kChat, 1.0f, 0.0f, false);
+        if (level_ && line.seat != match_->seat()) play_sound(sound::kChat);
     }
 }
 

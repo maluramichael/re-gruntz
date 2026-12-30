@@ -273,7 +273,7 @@ int run_session(const Options& opt, const GameData& data, const ModSet& active_m
                 in.pointer = sf.pointer;
                 in.escape = sf.escape;
                 in.keys = sf.keys;
-                in.text = typed_text(sf.keys, false);
+                in.text = typed_text(sf.keys, sf.pointer.shift);
                 in.pointer.ctrl = in.ctrl = sf.ctrl;
                 for (const std::string& m : sf.messages) log_line("%s", m.c_str());
                 if (sf.camera && session.level()) session.level()->set_camera(sf.cam_x, sf.cam_y);

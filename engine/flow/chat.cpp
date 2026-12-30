@@ -7,7 +7,6 @@
 #include "assets/rez_archive.h"
 #include "core/file.h"
 #include "core/log.h"
-#include "frontend/font.h"
 #include "gfx/surface.h"
 
 namespace gruntz {
@@ -20,7 +19,7 @@ constexpr size_t kCrowded = 4;
 constexpr int kCaretMs = 200;  // on and off, 0x00421e70
 
 // The box (0x00420f50, 0x00420540): its picture has two sizes, the second one is for the folded side bar.
-const char kBoxPicture[] = "GAME/IMAGEZ/CHATBOX";
+constexpr const char* kBoxPicture = "GAME/IMAGEZ/CHATBOX";
 constexpr int kBoxHeight = 66, kPictureMidY = 32;
 constexpr int kBoxWidth = 480, kWideBoxWidth = 640;
 constexpr int kTextX = 76, kTextMidY = 49;
@@ -57,8 +56,6 @@ std::string tail(const BitmapFont& font, std::string text, int width) {
 }  // namespace
 
 Chat::Chat(const GameData& data) : data_(data), sprites_(data) {}
-
-Chat::~Chat() = default;
 
 void Chat::open() {
     open_ = true;

@@ -182,6 +182,7 @@ private:
     // Ctrl+F11 everywhere: the next level of the performance display. The game never sees that key press.
     SessionInput take_performance_key(SessionInput in);
     void report_network();
+    void play_sound(const std::string& path);  // once, in the middle
     // Chat (session_chat.cpp). Where it is right now, nothing: no chat on this screen.
     std::optional<ChatArea> chat_area() const;
     SessionInput take_chat_input(SessionInput in);  // what is left for menu and level
