@@ -13,7 +13,6 @@
 namespace gruntz {
 
 // Benannte Wahrheitswerte für Aufrufe (sauber: kein bool-Literal am Aufruf).
-inline constexpr bool kAttackCost = true;     // charge_stamina: Kosten eines Angriffs
 inline constexpr bool kBlockGrunts = true;    // Wegsuche: andere Gruntz versperren den Weg
 inline constexpr bool kByExplosion = true;    // break_tile: durch eine Explosion
 inline constexpr bool kEdgeBlast = false;     // Explosion: Rand
@@ -41,10 +40,6 @@ inline constexpr int kConversionDamage = 1;
 inline constexpr uint32_t kEntranceSafe = 7000;
 inline constexpr uint32_t kSafeBlink = 150;
 inline constexpr int kKnockBack = 150;  // ATTRIBUTEZ [Grunt] KnockBackTimePerTile
-// ATTRIBUTEZ [Projectile] BoomerangProjectileTimePerTile 200: der ganze Kreis dauert 400 ms je Kachel Abstand.
-inline constexpr int kBoomerangMsPerTile = 400;
-// ATTRIBUTEZ [Projectile] WingzProjectileTimePerTile; dass der Wert hier wirklich je Kachel gilt, ist vermutet.
-inline constexpr int kTornadoMsPerTile = 500;
 inline constexpr int kDropHeight = 160;
 inline constexpr const char* kCloudImages = "AREA7/IMAGEZ/RAINCLOUD";
 inline constexpr const char* kCloudAni = "AREA7/ANIZ/RAINCLOUD.ANI";  // one picture, asks for CLOUDHAZARDMOVE every 5 s
@@ -56,6 +51,7 @@ inline constexpr uint32_t kGooberStart = 800;
 inline constexpr uint32_t kGooberFinish = 3300;
 inline constexpr uint32_t kGooberIdle = 2000;
 inline constexpr uint32_t kGooberCook = 5000;
+// Abwurf eines gekochten Grunts (GruntController.init: drop 1840 ms).
 inline constexpr uint32_t kDropEntrance = 1840;
 // Wurmlöcher (WormholeController, GruntController.teleport): öffnen und schließen je 1000 ms, das kurze Wurmloch am
 // Ziel steht 3370 ms, ein grünes öffnet sich danach neu (EPHEMERAL + OPEN + CLOSE); der Grunt landet nach 4600 ms
@@ -91,10 +87,6 @@ inline constexpr uint32_t kTimeBombSlowTick = 1000,
                           kTimeBombSlow = 4000;  // SLOW_TICK, ATTRIBUTEZ [Projectile] TimeBombSlowTime
 inline constexpr uint32_t kTimeBombFastTick = 200, kTimeBombFast = 1000;  // FAST_TICK, FAST_DURATION
 inline constexpr uint32_t kTimeBombHidden = 2000;  // HIDDEN_DURATION: Zeitbombe unter einem Fels tickt gleich schnell
-inline constexpr uint32_t kHitTick = 50;           // HIT_TICK (ProjectileController): Bumerang trifft unterwegs
-inline constexpr int32_t kHitDistance = 16;        // HIT_DISTANCE (ProjectileController), Pixel
-inline constexpr int kThrowArc = 60;               // Scheitelhöhe der Würfe, Pixel (draw_projectile)
-inline constexpr int32_t kBoomerangLift = 10;      // Bumerang über seinem Schatten, Pixel
 
 // Fernwaffen (Dizgruntled GruntInfo.ts range, throwDuration, attackSounds; ProjectileController.getSoundName).
 // WINGZ: Tornado (Spielhilfe "Wingz"), Reichweite ATTRIBUTEZ [WINGZGRUNT] ToolAA (Dizgruntled nimmt 5), Flug
