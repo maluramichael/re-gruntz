@@ -18,7 +18,7 @@ Before a pull request: `uv run --no-project python -I tools/check.py` (format, l
 
 `tests/test_broken_files.cpp` gives every file reader damaged files: files made up in `tests/made_up_files.h` and, with game data, those of your installation. A reader may read them or throw an exception with a message, nothing else. The damage comes from a fixed seed, so a failure repeats. `GRUNTZ_TEST_BROKEN_ROUNDS=8000` tries more versions of each file than the normal run.
 
-The job `sanitizers` in `.github/workflows/platforms.yml` runs the tests without game data on Linux with the address, leak and undefined behaviour checks of clang. For a run with game data take the commands from there and pass the folder of the game instead of `/nonexistent`. `tests/lsan.supp` lists leaks of system libraries only.
+The job `sanitizers` in `.github/workflows/linux-tests.yml` runs the tests without game data on Linux with the address, leak and undefined behaviour checks of clang. For a run with game data take the commands from there and pass the folder of the game instead of `/nonexistent`. `tests/lsan.supp` lists leaks of system libraries only.
 
 ## Running
 

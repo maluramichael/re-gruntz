@@ -1,6 +1,5 @@
-# Builds engine, setup, portable zip and Linux archive on every push and keeps them as artifacts; a tag v* makes a
-# GitHub release with them. Without a push to master: gh workflow run build --ref <branch>.
-# Vorlage: re-playbook/templates/.github/workflows/build.yml (HANDBUCH.md Abschnitt 13).
+# Baut Engine und Setup bei jedem Push und hängt das Setup als Artefakt an; ein Tag v* legt ein GitHub-Release
+# mit dem Setup an, mit LINUX_ARCHIVE: "1" auch mit dem Archiv für Linux. Vorlage: re-playbook/templates/.github/workflows/build.yml (HANDBUCH.md Abschnitt 13).
 # Im Projekt nur den Block env anpassen. Lokal baut tools/build_setup.py dasselbe, Tags setzt tools/release.py.
 name: build
 
@@ -27,6 +26,7 @@ env:
   PROJECT: re-gruntz  # Setup heißt re-gruntz-setup.exe und liegt nach dem Build in .local/bin
   XP_TOOLSET: "true"  # "false" für Projekte ohne XP-Ziel oder ohne v141_xp (HANDBUCH.md Abschnitt 1)
   XP_SKIP: ""  # Dritt-DLLs, die das Setup erst ab Windows 7/8 ablegt
+  LINUX_ARCHIVE: "1"  # "1": job linux builds the Linux archive with tools/linux_package.py, a release carries it
 
 jobs:
   build:
@@ -46,6 +46,20 @@ jobs:
         run: |
           if ((Test-Path tools/progress.py) -and (Select-String -Quiet -SimpleMatch -- "--check" tools/progress.py)) { python -I tools/progress.py --check; if ($LASTEXITCODE -ne 0) { throw "Fortschritt veraltet" } }
           if ((Test-Path tools/shots.py) -and (Test-Path docs/images/shots.txt)) { python -I tools/shots.py --check; if ($LASTEXITCODE -ne 0) { throw "Galerie veraltet" } }
+
+      # The tools test themselves (handbook 26): every tools/test_*.py, so a new one is picked up by itself. All of them
+      # run, then the step fails with the list. Before the long steps: a red tool test ends the job in seconds.
+      - name: Test the tools
+        if: hashFiles('tools/test_*.py') != ''
+        shell: pwsh
+        run: |
+          $failed = @()
+          foreach ($test in Get-ChildItem tools/test_*.py) {
+            Write-Host "== $($test.Name)"
+            python -I $test.FullName
+            if ($LASTEXITCODE -ne 0) { $failed += $test.Name }
+          }
+          if ($failed) { throw "failed: $($failed -join ', ')" }
 
       # Kein Runner-Image bringt v141_xp und das Windows SDK 7.1A mit (Liste der Komponenten in
       # actions/runner-images, images/windows/Windows2022-Readme.md). Nachinstallieren dauert einige Minuten.
@@ -70,7 +84,7 @@ jobs:
 
       # Format, Lint der geänderten Dateien, Tests mit AddressSanitizer und Leckprüfung (HANDBUCH.md Abschnitt 26).
       - name: Code prüfen
-        if: hashFiles('tools/check.py') != ''
+        if: hashFiles('tools/check.py', 'tools/check.ps1') != ''
         shell: pwsh
         env:
           BEFORE: ${{ github.event.pull_request.base.sha || github.event.before }}
@@ -78,16 +92,18 @@ jobs:
           $base = $env:BEFORE
           git cat-file -e "$base^{commit}" 2>$null
           if (-not $base -or $LASTEXITCODE -ne 0) { $base = "HEAD~1" }  # neuer Zweig, Tag, erzwungener Push
-          python -I tools/check.py --full --base $base
-          if ($LASTEXITCODE -ne 0) { throw "tools/check.py fehlgeschlagen" }
+          if (Test-Path tools/check.py) { python -I tools/check.py --full --base $base }
+          else { pwsh -File tools/check.ps1 -Full -Base $base }  # not ported yet
+          if ($LASTEXITCODE -ne 0) { throw "Code prüfen fehlgeschlagen" }
 
       # Version: beim Tag v1.2.3 "1.2.3", sonst "dev-<commit>".
       - name: Engine und Setup bauen, Tests ohne Spieldaten
         shell: pwsh
         run: |
           $version = if ($env:GITHUB_REF_TYPE -eq "tag") { $env:GITHUB_REF_NAME.TrimStart("v") } else { "dev-$($env:GITHUB_SHA.Substring(0, 7))" }
-          python -I tools/build_setup.py --version $version --portable
-          if ($LASTEXITCODE -ne 0) { throw "tools/build_setup.py fehlgeschlagen" }
+          if (Test-Path tools/build_setup.py) { python -I tools/build_setup.py --version $version --portable }
+          else { pwsh -File tools/build-setup.ps1 -Version $version }  # not ported yet
+          if ($LASTEXITCODE -ne 0) { throw "Setup-Build fehlgeschlagen" }
 
       # Setup samt eingebetteter PEs: x86, höchstens 5.1, nur Importe, die XP SP3 exportiert (HANDBUCH.md Abschnitt 1).
       - name: XP-Prüfung des Setups
@@ -116,8 +132,19 @@ jobs:
           path: .local/bin/test-results.json
           if-no-files-found: ignore
 
-  # The Linux download, built in a container with an old glibc and started on another distribution (docs/linux.md).
+  # A job cannot read env in its "if", so this one hands the switch on.
+  switch:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      linux: ${{ env.LINUX_ARCHIVE }}
+    steps:
+      - run: "true"
+
+  # The Linux download, built in a container with an old glibc and started on another distribution.
   linux:
+    needs: switch
+    if: needs.switch.outputs.linux == '1'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -134,10 +161,12 @@ jobs:
           path: .local/bin/${{ env.PROJECT }}-linux-x86_64.tar.gz
           if-no-files-found: error
 
-  # Only a tag, and only when all downloads are there.
+  # Only a tag, and only when every download of the game is there: a skipped job linux is one the game does not have.
   release:
-    if: github.ref_type == 'tag'
-    needs: [build, linux]
+    needs: [build, switch, linux]
+    if: >-
+      !cancelled() && github.ref_type == 'tag' && needs.build.result == 'success' && needs.switch.result == 'success'
+      && (needs.linux.result == 'success' || needs.linux.result == 'skipped')
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -152,7 +181,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           if [ -f tools/release-notes.md ]; then set -- --notes-file tools/release-notes.md; else set -- --generate-notes; fi
-          # LICENSE and NOTICE are assets of their own: Apache-2.0 asks for both with every distribution.
-          gh release create "$GITHUB_REF_NAME" ".local/bin/$PROJECT-setup.exe" ".local/bin/$PROJECT-linux-x86_64.tar.gz" \
-            ".local/bin/$PROJECT-${GITHUB_REF_NAME#v}-portable.zip" \
-            LICENSE NOTICE --title "$PROJECT ${GITHUB_REF_NAME#v}" "$@"
+          if [ "$LINUX_ARCHIVE" = 1 ]; then set -- ".local/bin/$PROJECT-linux-x86_64.tar.gz" "$@"; fi
+          set -- ".local/bin/$PROJECT-${GITHUB_REF_NAME#v}-portable.zip" "$@"
+          # LICENSE und NOTICE als eigene Assets: Apache-2.0 verlangt beide bei jeder Weitergabe (re-nfsu).
+          gh release create "$GITHUB_REF_NAME" ".local/bin/$PROJECT-setup.exe" LICENSE NOTICE --title "$PROJECT ${GITHUB_REF_NAME#v}" "$@"

@@ -44,7 +44,7 @@ The aarch64 archive was started on Debian 12 in a container (software OpenGL, vi
 
 ## Tests
 
-The CI (`.github/workflows/platforms.yml`) builds everything with clang on Ubuntu 24.04, runs the launcher tests with the normal build and all tests without game data with the sanitizers of clang. Left out are the cases for Win32 only: `test_display`, `test_hotkeys`, `test_setup`, `test_showcase`, `test_original*`.
+The CI builds everything with clang on Ubuntu 24.04 (`.github/workflows/platforms.yml`); `linux-tests.yml` runs the launcher tests with the normal build and all tests without game data with the sanitizers of clang. Left out are the cases for Win32 only: `test_display`, `test_hotkeys`, `test_setup`, `test_showcase`, `test_original*`.
 
 Tried on Ubuntu 24.04 (arm64 container, software OpenGL, virtual X screen): the launcher finds the data beside it, a click on Play starts the game with the chosen settings.
 
