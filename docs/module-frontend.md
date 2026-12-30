@@ -37,7 +37,7 @@ frontend.buttons(); frontend.button_center("STAGE2", x, y);  // Knöpfe der aktu
 - Pfeil hoch und runter wandern über die wählbaren Knöpfe (mit Umlauf, vermutet), Enter löst aus (Spielhilfe "Menu Navigation", Karte 3456). Eine ruhende Maus nimmt die Wahl nicht zurück.
 - Klicks lösen beim Loslassen über demselben Knopf aus, auf dem gedrückt wurde. Tasten, die beim Start schon gedrückt sind, lösen nichts aus.
 - Esc führt eine Seite zurück, im Hauptmenü meldet es `Quit`. Auf Titelbild, Hilfe, Abspann und Booty wirkt Esc wie ein Klick.
-- `BootyStats`: `level_path`, `level_name` (leer = aus der Namensliste), `time_ms`, `survivors`, `deaths`, `tools`, `toys`, `powerups`, `coins`/`coins_total`, `secrets`/`secrets_total` (geheimer Schalter und geheimer Teleporter), `letters`/`letters_total`, `stage` und `warp_letters` (WARP-Zeile).
+- `BootyStats`: `level_path`, `won`, the numbers (`BootyCounts`: time, survivors, deaths, tools, toys, powerups, coins and secrets, the last five each with its total), `world` (sums of the area, set when its fourth stage is won), `letters`/`letters_total`, `stage` and `warp_letters`.
 - Sprungziele: `attract`, `main`, `single`, `questz`, `training`, `area1` bis `area8`, `multi`, `host`, `join`, `moviez`, `help`, `credits`, `loading` (Level 1), `booty` (Vorführwerte, keine Spielergebnisse).
 
 ## Formatbefunde
@@ -107,14 +107,14 @@ Zustände: `Attract` (Titelbilder) → `Menu` (Seiten) → `Loading` → Ergebni
 | Single Player | Quick Start, Questz, Battlez, Load Game (mit Spielstand), Custom Levelz, Back (Reihenfolge wie im Original) |
 | Multiplayer | HOST, JOIN, BACK (Karte 3440). HOST: Feld Name und die Karten aus `GAME/MULTI`; JOIN: Felder Name und Adresse, CONNECT, darunter die Liste offener Spiele (`join_page.cpp`); Lobby: Karte, vier Plätze, MaxGruntz, START. Die drei Seiten sind eigene Gestaltung (das Original nutzt Dialoge), Sprungziele `host` und `join`; Näheres in `docs/module-netz.md` |
 | Optionz | Sound Effectz, Voicez und Music 0 bis 10, Scroll Speed 1 bis 5, je mit "-" und "+", fünfte Zeile "Skip Intro Movies" ON/OFF (Karte 3424); jede Änderung gilt sofort (Ton über `SoundSink::set_levels` und `set_voice_level`, Scrollen über `LevelPlay::set_scroll_speed`) und steht in `options.ini` neben der Exe (`core/game_options.h`) |
-| Custom Levelz | Questz-Level aus `<Spielordner>/Custom/*.wwd` als Schriftknöpfe mit dem Dateinamen (höchstens 8), Klick startet über den Ladebildschirm; Esc und Booty führen zurück auf diese Seite, Booty mit `CUSTOMLEVEL.PCX` |
+| Custom Levelz | Questz-Level aus `<Spielordner>/Custom/*.wwd` als Schriftknöpfe mit dem Dateinamen (höchstens 8), Klick startet über den Ladebildschirm; Esc und Booty führen zurück auf diese Seite |
 | Questz | Training und 8 Gebiete |
 | Gebiet | Stage 1 bis 4 (gesperrt, wenn das Level fehlt), darunter der Levelname des gewählten Stage |
 | Moviez | Creditz (Abspann aus `STATEZ/CREDITZ/CREDITZ.TXT` über `CREDITS.PCX`); Intro, Final, Logo spielen die Smacker-Filme, wenn `MOVIEZ/GRUNTZ.FEC` im Spielordner liegt, sonst gesperrt (`docs/module-movies.md`); Final erst nach dem Sieg in Level 32 (`completed` in `progress.ini`, Karte 3456) |
 | Loading | Gebietsbild, oben Gebietsname und "Stage n", unten Levelname, Ladebalken (1,5 s), "Loading..."; danach auf halbe Helligkeit mit "Click a mouse button or press any key to continue...", Maus oder Taste ergibt `StartLevel`. Lagen und Schriften pixelgenau am Original gemessen (Karte 3465); die Überschriften für Training, eigene Level und Battlez sind vermutet |
-| Booty | `BG.PCX`, "Booty!", Levelname, die acht Zahlen der Spielhilfe in zwei Spalten (Time, Survivorz, Deathz, Toolz, Toyz, Powerupz, Coinz, Secretz), in Questz-Leveln die WARP-Buchstaben des Gebiets (gefundene drehen sich, verpasste Stufen mit `MISSED`), "PERFECT!" bei allen Münzen, Secretz und dem Buchstaben, Münze im Loch |
+| Booty | See [Booty screen](#booty-screen) |
 
-Töne: `SELECT.WAV` beim Wechsel auf einen anderen Knopf, `ACTIVATE.WAV` beim Auslösen, `PERFECT.WAV` oder `FANFARE.WAV` beim Bootybildschirm. Musik (`music()`): Titel `ATTRACT/SOUNDZ/TITLE.WAV`, Menü `MENU/SOUNDZ/MENU.WAV`, Abspann `CREDITZ/MIDIZ/PLAY.XMI`, Booty `BOOTY/SOUNDZ/LOOP.WAV`.
+Töne: `SELECT.WAV` beim Wechsel auf einen anderen Knopf, `ACTIVATE.WAV` beim Auslösen, beim Bootybildschirm `WARP.WAV`, `BOOM.WAV` und `PERFECT.WAV`, nach einer Niederlage `FANFARE.WAV`. Musik (`music()`): Titel `ATTRACT/SOUNDZ/TITLE.WAV`, Menü `MENU/SOUNDZ/MENU.WAV`, Abspann `CREDITZ/MIDIZ/PLAY.XMI`, Booty `BOOTY/SOUNDZ/LOOP.WAV`.
 
 ### Belegt und vermutet
 
@@ -124,16 +124,42 @@ Vermutet (nicht aus dem Original belegt, Dizgruntled baut das Originalmenü nich
 
 - Hintergrund: abgedunkeltes Titelbild (35 % Helligkeit). Der Unity-Nachbau zeigt TITLE1 als Menühintergrund (`Scenez/Menuz/MainMenu.unity`, Bild `MenuBackground_01.png`). Im Archiv gibt es kein eigenes Menühintergrundbild.
 - Lage eigener Seiten (Optionz, Custom, Battlez): Überschrift oben mittig, Knöpfe als Spalte mittig. Die Seiten des Originals sind gemessen: Überschrift bei y 8, erster Knopf 20 darunter, dann je 10 Abstand (Höhen auf gerade Zahlen abgerundet). Reihenfolge auf Moviez vermutet.
-- Münze aus `CURSOR` als Markierung links neben dem gewählten Knopf und im Loch des Bootybildschirms. `CURSOR.ANI` nennt Bilder bis 19, es gibt 15: die Nummer wird umgebrochen.
+- Münze aus `CURSOR` als Markierung links neben dem gewählten Knopf. `CURSOR.ANI` nennt Bilder bis 19, es gibt 15: die Nummer wird umgebrochen.
 - Gedrückt: kein eigenes Bild, der hervorgehobene Knopf rückt um 2 Pixel.
 - Gesperrt ohne `FRAME003`: `FRAME001` auf 45 % abgedunkelt.
 - Ladebalken: Lage gemessen, die Schrittweite der überlappenden Füllstücke und die Dauer von 1,5 s sind vermutet (das Original lädt, so lange es dauert).
 - Punktweiser Übergang zwischen Menübildschirmen (`gfx/dissolve.h`, 300 ms): im Original gesehen, Dauer und Pixelreihenfolge eigene Wahl; nur im bedienten Fenster, Aufnahmen bleiben unberührt.
-- Bootybildschirm: Anordnung und Beschriftung (englisch wie das Spiel, die Schriften haben keine Umlaute); Anordnung nicht am Original gesehen.
 - Abspann: Zeilen ohne Einrückung als Überschrift (MEDIUM, gelb), eingerückte als Namen (SMALL, weiß), 40 Pixel je Sekunde.
 - Töne und Musik je Zustand wie oben.
 - Optionz und Custom Levelz: das Original öffnete dafür Windows-Dialoge der Exe (Ressourcen in `Gruntz.exe` 1.01: "Sound Effectz", "Music", "Scroll Speed", "Disable Sound Effectz", "Disable Music", "Load Custom Level"; Zeichenketten "\custom\*.wwd", "Custom Questz Level: "). Gewünscht waren (06.12.2026) Menüseiten im Stil des Spiels; Anordnung, Wertebereiche und die Geschwindigkeiten 200, 300, 400, 550, 700 Pixel je Sekunde sind eigene Wahl. Titel ist jeweils das Knopfbild, das zur Seite führt (`MAINMENU/OPTIONZ`, `SINGLEPLAYER/CUSTOMLEVELZ`). "<", ">" und "%" zeichnen die Spielschriften als leere Kästchen, deshalb "-", "+" und Zahlen ohne Prozent. Battlez-Karten erkennt die Liste am Namen im Kopf ("Gruntz - Battlez n", vermutet, alle Beispielkarten des Editors heißen so) und lässt sie weg (Karte 3406). Ein eigenes Level schaltet nichts frei; Musik: erste Stufe seines Gebiets.
 - Levelnamen: die WWD-Köpfe tragen nur "Gruntz - Level Set n" (alle 37 Questlevel in `GRUNTZ.REZ` und die 7 im Patch, Feld bei 0x10), die Schlachtfelder "Gruntz - Battlez n". Die angezeigten Namen ("the giant rock" ...) stehen in der Stringtabelle von `Gruntz.exe` (33143 bis 33178); die Liste aus Dizgruntled `client/src/ui/Menu.tsx` (MIT) ist nur noch der Ersatz ohne Exe.
+
+## Booty screen
+
+Code: `engine/frontend/frontend_booty.cpp`, `booty_counts.h`. Tests: `feature_menu_booty`, `feature_booty_letters`, `feature_booty_glitter`, `feature_booty_world`, `hilfe_quest_stats`, `hilfe_area_statistics`.
+
+### Proven
+
+Read in Gruntz.exe 1.01 (class `CBootyState`, setup 0x00418840, step 0x0041c220, at least 33 ms a step), not seen in a running original. Places are pixels in 640x480.
+
+- **Background:** always `STATEZ/BOOTY/SCREENZ/BG.PCX`, for custom levels too. `CUSTOMLEVEL.PCX` belongs to the loading screen. The program names neither `MISSED`, `FANFARE` nor `GLITTER1`, so these files are unused.
+- **Warpstone and glitter** (0x00419550, 0x004196d0): the pieces lie at (472,101), (525,98), (474,146) and (525,144), pictures 2 to 5 of `GAME/IMAGEZ/STATUSBAR/TABZ/GAMETAB/WARPSTONE`. Those of the earlier stages are there from the start. The new one flies in on a spiral: angle 225 degrees plus 5 per step, radius 200 in the first step, then 350 minus 3.5 per step, landed after 100 steps (3.3 s). The golden glitter `GAME/IMAGEZ/GLITTERGOLD` (all pictures, 100 ms each) is drawn over it, flies along and stays on the newest piece. Training 1 to 4 brings pieces 1 to 4, a custom level piece 1. Sounds: `WARP` at the start, `BOOM` on landing.
+- **Rows** (0x0041a050, 0x0041a710, numbers 0x0041af80): Time, Survivorz, Deathz, Toolz, Toyz, Powerupz, Coinz, Secretz, each with a moving icon. Time as `m:ss`, Survivorz and Deathz as a number, the rest as "found of total", found never above the total.
+- **What counts** (totals 0x004d6600, found 0x00465d50): pickups lying in the open, under a tile and under a giant rock. Pickup numbers 1 to 22 are toolz, but not the warpstone (20), 23 to 32 toyz, 54 to 60 powerupz, 80 coinz. A megaphone counts as the tool or toy it calls out. What comes out of the grunt machine afterwards does not count again.
+- **Letters** (0x0041b460, 0x0041b6a0), questz only: one place per stage at x 420, 475, 530 and 585, y 220. A grunt holds up a found letter, without one it stands there idle. Stages still to come show the turning letter `DIMSECRET`.
+- **Perfect** (0x004fcea0, 0x0041c100): letter found and toolz, toyz, powerupz, coinz and secretz all complete. The picture crosses the screen once from the left at y 240, 10 pixels a step, with its own sound.
+- **Area statistics** (0x0041ce70, 0x004fcc00, 0x004fd050 to 0x004fd410): when all four levels of the area are won, a click changes the same screen to "World Completed!". The eight rows then hold the sums over the four levels, all four pieces and letter places are shown, a voice speaks (`GRUNTZ/SOUNDZ/WANDGRUNT/WANDZGRUNTI3A`). The last win of a level counts, it replaces the one before (0x004fd460). This also happens when a level of a finished area is won again.
+- **Clicks** (0x0041ce70): during the show a click jumps to its end. Then come the area statistics, the cheat page and the next level.
+- **Texts at the right:** "Keep finding those WARP letterz!" with the letter of the level, "Collect all four WARP letterz to receive secret bonus!" without it; after the area "WARP letterz recovered! Prepare to receive your cheat codez!" or "WARP letterz not recovered! No cheatz for you."; in the training "You are closer to achieving mastery! Keep training!".
+- **Cheat page** (0x00418f10), only with all four letters of the area: title "Secret Bonus Acquired:" on `MULTI.PCX`, below it the name and the description of one to three cheats. One with less than half of the coinz of the area, two with at least half, three with all. `[BootyCheatz]` names the three per area. When all 32 levels are perfect (0x004fce20) a further page follows, "The Secret of Secretz:", with one more cheat.
+
+### Different in the engine
+
+- No cheat codes and no cheat page. The two sentences that promise them read "All four WARP letterz of this world found!" and "Collect all four WARP letterz of this world!".
+- After the last click comes the level choice of the area, as before, not the next level.
+- The rows, letters and texts appear together when the piece lands (see [open points](#offene-punkte)).
+- The numbers per level are in `progress.ini` (`statsN`, see [module-flow.md](module-flow.md)). A file from an older version has none: the sums then count the levels won since, and the area statistics come once the fourth stage has been won again.
+- A lost level shows the numbers at once, without warpstone, texts and "Perfect".
 
 ## Beweisbilder
 
@@ -146,8 +172,8 @@ Tests `feature_menu_options`, `feature_menu_custom_levels` (`tests/test_menu_opt
 ## Offene Punkte
 
 - Battlez: siehe docs/module-battlez.md (Kartenliste, Setup, Statz-Seite). Optionen ohne "High Detail" und Videoauflösung (die steht beim Launcher bzw. in `gruntz.ini`). Mehr als 8 eigene Level werden nicht geblättert.
-- Bootybildschirm ohne Glitzern (`GLITTER1.ANI`) und ohne Weltstatistik nach der vierten Stufe.
-- Sind alle vier WARP-Buchstaben eines Gebiets da, gibt das Original nach der vierten Stufe Cheatcodes aus (`[BootyCheatz]` in ATTRIBUTEZ nennt je Gebiet drei Einträge). Die Engine hat keine Cheats und zeigt nur eine Meldung.
+- Booty screen: the entrance of the original is not rebuilt (go-karts and bomb gruntz that bring the rows, gruntz that walk in with the letters, eight gruntz that cross the screen during the flight, their voices). The engine shows the end state of these scenes at once.
+- Whether the original shows a booty screen after a lost level: no path to it was found in the program (searched from the place that stores the result, 0x00485fd0), assumed not. The engine shows it with the title "Booty!".
 - Ob die FNT-Pixelwerte Deckkraft oder Palettenindizes sind, ist offen.
 - Lauf auf dem XP-Testrechner steht aus (dieses Paket lief nur auf dem Entwicklungsrechner).
 

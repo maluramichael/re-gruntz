@@ -85,8 +85,8 @@ So ist die Tabelle entstanden: `gen.py` disassembliert die acht Funktionen mit `
 | Entscheidung | Begründung |
 |---|---|
 | "Secretz" gelten als gefunden, wenn ein eigener Grunt den geheimen Schalter drückt bzw. den unsichtbaren Auslöser des geheimen Teleporters betritt | Die Hilfe nennt beide als die Secretz, nicht den Zeitpunkt. Vermutet |
-| In "Toolz", "Toyz", "Powerupz" zählt nur, was vom Boden aufgehoben wird, nichts aus der Grunt-Maschine | Die Hilfe spricht von "found". Vermutet |
-| Bootybildschirm: acht Zahlen in zwei Spalten, WARP-Zeile des Gebiets darunter, "PERFECT!" oben links | Die Lage im Original ist nicht gesehen |
+| In "Toolz", "Toyz", "Powerupz" zählt nur, was vom Boden aufgehoben wird, nichts aus der Grunt-Maschine | Proven since 2026-12-30: Gruntz.exe 1.01, 0x00465d50 (`module-frontend.md`, "Booty screen") |
+| Booty screen: since 2026-12-30 the layout of the original, before that an own one with two columns | The places were read in the program (`module-frontend.md`, "Booty screen") |
 | WARP-Buchstaben eines Gebiets sind die Vereinigung der vier Level, gespeichert wird nur bei einem Sieg; statt der Cheatcodes des Originals steht eine Meldung | Die Engine hat keine Cheats |
 | Destruct wirkt beim ersten Klick, ohne Rückfrage | Die Hilfe sagt "If you left-click the Destruct Button ... all of your Gruntz will self destruct"; ob das Original warnt (`DestructButtonWarningDelay`, sieben Knopfbilder), ist nicht geprüft |
 | Easy Mode nachgebaut, ab Werk aus (#3553) | Wirkung an der Exe belegt, nur Questz (Liste in `module-game.md`). Schalter im internen Menü und im Launcher (`easy_mode` in `options.ini`), gilt ab dem nächsten Levelstart, steht im Spielstand. Der Autopilot spielt ohne |
