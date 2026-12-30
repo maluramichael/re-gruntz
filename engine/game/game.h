@@ -342,7 +342,7 @@ public:
     std::shared_ptr<const Impl> snapshot() const;
     void restore(const std::shared_ptr<const Impl>& s);
 
-    // Impl: nur in game.cpp definiert (öffentlich deklariert für Hilfsfunktionen dort)
+    // Impl: defined in game/game_impl.h, private to engine/game/ (declared public for the helper functions there)
 
 private:
     // Anfang jeder Befehlsfunktion: true = ausführen (und ins Protokoll), false = an die Senke gegeben.
