@@ -3,7 +3,7 @@
 # Windows: Visual Studio 2022 mit Toolset v141_xp (C++17, Windows SDK 7.1A, XP SP3 als Mindestversion), Aufbau wie re-nfsu.
 # macOS und Linux: clang und SDL2 über anvil::sdl, ohne Setup.
 cmake_minimum_required(VERSION 3.20)
-project(gruntz LANGUAGES CXX)
+project(gruntz VERSION 0.11.0 LANGUAGES CXX)  # tools/release.py tags v<this>
 
 # RE_CHECK: Prüf-Builds von tools/check.py (Ninja, v143), siehe cmake/ReCheck.cmake.
 if(WIN32 AND NOT RE_CHECK AND (NOT CMAKE_GENERATOR_TOOLSET STREQUAL "v141_xp" OR NOT CMAKE_SIZEOF_VOID_P EQUAL 4))
@@ -53,7 +53,10 @@ endif()
 # Errors of MSVC that clang reports only on request.
 include(cmake/ReWarnings.cmake)
 
-set(GRUNTZ_VERSION "dev" CACHE STRING "Version in setup, apps entry, launcher and match report (tools/build.py --version)")
+# GRUNTZ_VERSION in setup, apps entry, launcher and match report: -DGRUNTZ_VERSION=x.y.z (tools/build.py --version), else
+# the tag of HEAD, else dev-<commit>.
+include(cmake/Version.cmake)
+re_version(gruntz)
 
 add_subdirectory(engine)
 add_subdirectory(app)

@@ -35,7 +35,7 @@ Volle Werte in `setup/game_check.cpp`, gemessen am 05.12.2026. Andere Sprachen u
 - `uv run --no-project python -I tools/build.py [--version 0.1.0]`: baut auch das Setup nach `.local/bin/re-gruntz-setup.exe`; ohne `--version` bleibt die zuletzt gesetzte Nummer im CMake-Cache (`GRUNTZ_VERSION`).
 - `uv run --no-project python -I tools/build_setup.py [--version 0.1.0] [--full]`: derselbe Ablauf wie auf GitHub, Tests gegen einen leeren Ordner (Fälle mit `GRUNTZ_TEST_DATA` werden übersprungen), mit `--full` zusätzlich gegen `.local/game`.
 - `.github/workflows/build.yml` (from the playbook template): on every push to `master` the job `build` on `windows-2022` installs v141_xp and SDK 7.1A and keeps the setup as an artifact, the job `linux` builds the Linux archive and starts it on Debian 12 ([linux.md](linux.md#archive)). A tag `v*` makes a GitHub release with both (job `release`).
-- `uv run --no-project python -I tools/release.py 0.1.0 [--dry-run]`: prüft den Stand und setzt das Tag, den Rest macht der Workflow.
+- `uv run --no-project python -I tools/release.py [--dry-run]`: taggt `v<Version aus CMakeLists.txt>`, vorher prüft es Stand, `tools/release-notes.md` (Versionsnummer und "## New since") und den grünen Build samt Artefakten. Den Rest macht der Workflow.
 
 ## Tests (06.12.2026, Windows 11)
 
