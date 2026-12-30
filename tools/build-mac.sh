@@ -19,7 +19,7 @@ rm -rf "$bin/routes" && cp -R "$root/routes" "$bin/routes"
 game="${GRUNTZ_GAME_DIR:-$HOME/Games/gruntz}"
 for opt in "$@"; do
   case "$opt" in
-    -t) "$bin/gruntz_test" "$game" ;;
+    -t) GRUNTZ_BACKGROUND=1 SDL_AUDIODRIVER=dummy "$bin/gruntz_test" "$game" ;;
     -i)
       mkdir -p "$game"
       rm -f "$game/gruntz"  # overwriting a signed program in place ends in "Killed: 9"
