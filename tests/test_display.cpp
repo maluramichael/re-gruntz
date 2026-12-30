@@ -1,12 +1,15 @@
 // Automatische Tests für Anzeige und Steuerung, unsichtbar und ohne Spieldaten (re-playbook HANDBUCH.md Abschnitt 22,
 // nach templates/tests/test_display.cpp). Fenster unsichtbar, Eingaben per SendMessage an genau dieses Fenster, nie
 // ClipCursor, SendInput oder exklusives Vollbild. Nicht übernommen, weil re-gruntz das nicht hat: Kamera-Drehung (8)
-// und D3D9-Geräteverlust (9, Ausgabe über GDI).
+// und D3D9-Geräteverlust (9, Ausgabe über GDI). Stil und Lage der Vollbildarten und den Wechsel der Auflösung prüft
+// anvil selbst (tests/test_win32_window.cpp dort).
 #include <windows.h>
 
 #include <algorithm>
 #include <cstdlib>
+#include <functional>
 #include <string>
+#include <thread>
 #include <tuple>
 #include <vector>
 
@@ -16,8 +19,8 @@
 #include "core/background.h"
 #include "flow/pointer.h"
 #include "gfx/surface.h"
-#include "platform/gdi_blit_win32.h"
 #include "platform/window.h"
+#include "re/viewport.h"
 
 using namespace gruntz;
 using gruntz::test::check;
@@ -27,6 +30,30 @@ constexpr bool kVisible = true;  // Window: sichtbar angefordert (im Hintergrund
 constexpr bool kHidden = false;  // Window: nie sichtbar, nur für Tests am Fenster
 std::string n(long long v) {
     return std::to_string(v);
+}
+
+// Runs body with windows that are really shown, on a desktop of their own that no user sees.
+void on_own_desktop(const std::function<void()>& body) {
+    const HDESK desktop = CreateDesktopA("gruntz_test", nullptr, nullptr, 0, GENERIC_ALL, nullptr);
+    check(desktop != nullptr, "a desktop of its own");
+    if (!desktop) return;
+    const std::string background = std::getenv("GRUNTZ_BACKGROUND") ? std::getenv("GRUNTZ_BACKGROUND") : "";
+    std::string error;
+    std::thread([&] {
+        if (!SetThreadDesktop(desktop)) {  // never go on: the window would come up in front of the user
+            error = "SetThreadDesktop";
+            return;
+        }
+        _putenv_s("GRUNTZ_BACKGROUND", "");
+        try {
+            body();
+        } catch (const std::exception& e) {
+            error = e.what();
+        }
+    }).join();
+    _putenv_s("GRUNTZ_BACKGROUND", background.c_str());
+    CloseDesktop(desktop);
+    check(error.empty(), "no error on that desktop " + error);
 }
 }  // namespace
 
@@ -72,28 +99,58 @@ GRUNTZ_TEST(display_mouse_roundtrip) {
     }
 }
 
-// 3. Fenster und randlos am unsichtbaren Fenster: Stil und Lage, zurück mit alter Zeichenfläche. Nie exklusiv.
+// The rectangle the game reckons with for the mouse is the one anvil draws the picture into.
+GRUNTZ_TEST(display_picture_place) {
+    int wrong = 0;
+    for (int w = 600; w <= 3900; w += 37)
+        for (int h = 460; h <= 2200; h += 41) {
+            const ViewFit f = fit_view(w, h, 640, 480, kIntegerScale);
+            if (f.scale == 0) continue;  // stretched over the whole window
+            const re::ViewRect r = re::fit_view(f.view_w, f.view_h, w, h, kIntegerScale);
+            wrong += r.x != f.dest_x || r.y != f.dest_y || r.w != f.dest_w || r.h != f.dest_h;
+        }
+    check(wrong == 0, "whole factors: same place in every window size, " + n(wrong) + " differ");
+}
+
+// 3. Fenster und randlos: Stil und Lage, zurück mit alter Zeichenfläche. Nie exklusiv, das bleibt vorgemerkt.
 GRUNTZ_TEST(display_window_modes) {
+    on_own_desktop([] {
+        Window window("display_window_modes", 320, 240, kVisible);
+        window.pump_messages();
+        HWND h = window.handle();
+        RECT before = {};
+        GetClientRect(h, &before);
+        window.set_mode(re::WindowMode::Borderless);
+        MONITORINFO mi = {sizeof(mi)};
+        GetMonitorInfoA(MonitorFromWindow(h, MONITOR_DEFAULTTONEAREST), &mi);
+        RECT r = {};
+        GetWindowRect(h, &r);
+        check((GetWindowLongA(h, GWL_STYLE) & WS_POPUP) != 0 && (GetWindowLongA(h, GWL_STYLE) & WS_CAPTION) == 0,
+              "randlos: WS_POPUP ohne Titelleiste");
+        check(EqualRect(&r, &mi.rcMonitor) != 0, "randlos: Fenster deckt den Monitor");
+        window.set_mode(re::WindowMode::Windowed);
+        RECT c = {};
+        GetClientRect(h, &c);
+        check((GetWindowLongA(h, GWL_STYLE) & WS_CAPTION) != 0, "Fenster: mit Titelleiste");
+        check(c.right == before.right && c.bottom == before.bottom, "Fenster: alte Zeichenfläche " + n(before.right) +
+                                                                        "x" + n(before.bottom) + " (" + n(c.right) +
+                                                                        "x" + n(c.bottom) + ")");
+    });
+
     Window window("display_window_modes", 320, 240, kHidden);
-    HWND h = window.handle();
-    RECT before = {};
-    GetClientRect(h, &before);
-    window.set_mode(Window::Mode::Borderless);
+    const re::Rect place = window.planned_rect();
     MONITORINFO mi = {sizeof(mi)};
-    GetMonitorInfoA(MonitorFromWindow(h, MONITOR_DEFAULTTONEAREST), &mi);
-    RECT r = {};
-    GetWindowRect(h, &r);
-    check((GetWindowLongA(h, GWL_STYLE) & WS_POPUP) != 0 && (GetWindowLongA(h, GWL_STYLE) & WS_CAPTION) == 0,
-          "randlos: WS_POPUP ohne Titelleiste");
-    check(EqualRect(&r, &mi.rcMonitor) != 0, "randlos: Fenster deckt den Monitor");
-    check(!IsWindowVisible(h), "Testfenster bleibt unsichtbar");
-    window.set_mode(Window::Mode::Windowed);
-    RECT c = {};
-    GetClientRect(h, &c);
-    check((GetWindowLongA(h, GWL_STYLE) & WS_CAPTION) != 0, "Fenster: mit Titelleiste");
-    check(c.right == before.right && c.bottom == before.bottom, "Fenster: alte Zeichenfläche " + n(before.right) + "x" +
-                                                                    n(before.bottom) + " (" + n(c.right) + "x" +
-                                                                    n(c.bottom) + ")");
+    GetMonitorInfoA(MonitorFromWindow(window.handle(), MONITOR_DEFAULTTONEAREST), &mi);
+    window.set_mode(re::WindowMode::Exclusive);
+    const re::Rect full = window.planned_rect();
+    check(window.mode() == re::WindowMode::Exclusive && full.left == mi.rcMonitor.left &&
+              full.top == mi.rcMonitor.top && full.right == mi.rcMonitor.right && full.bottom == mi.rcMonitor.bottom,
+          "exklusiv: deckte den Monitor");
+    check(!IsWindowVisible(window.handle()), "Testfenster bleibt unsichtbar");
+    window.set_mode(re::WindowMode::Windowed);
+    const re::Rect back = window.planned_rect();
+    check(back.left == place.left && back.top == place.top && back.right == place.right && back.bottom == place.bottom,
+          "Fenster: alte Lage");
 }
 
 // 4. Alt+Enter (Abschnitt 7): einmal umschalten, gehalten nicht nochmal, hin und her statt im Kreis, Enter keine
@@ -103,15 +160,14 @@ GRUNTZ_TEST(display_alt_enter) {
     HWND h = window.handle();
     const LPARAM alt = LPARAM(1) << 29, repeat = LPARAM(1) << 30;
     SendMessageA(h, WM_SYSKEYDOWN, VK_RETURN, alt);
-    check(window.take_fullscreen_toggle(), "Alt+Enter schaltet um");
-    check(window.mode() == Window::Mode::Borderless, "Fenster -> eingestellter Vollbildmodus (randlos)");
+    check(window.take_mode_changed(), "Alt+Enter schaltet um");
+    check(window.mode() == re::WindowMode::Borderless, "Fenster -> eingestellter Vollbildmodus (randlos)");
     check(!window.key_down(VK_RETURN), "Enter von Alt+Enter ist keine Taste");
     SendMessageA(h, WM_SYSKEYDOWN, VK_RETURN, alt | repeat);
-    check(!window.take_fullscreen_toggle() && window.mode() == Window::Mode::Borderless,
+    check(!window.take_mode_changed() && window.mode() == re::WindowMode::Borderless,
           "gehalten: kein zweites Umschalten");
     SendMessageA(h, WM_SYSKEYDOWN, VK_RETURN, alt);
-    check(window.take_fullscreen_toggle() && window.mode() == Window::Mode::Windowed,
-          "zweiter Druck: zurück ins Fenster");
+    check(window.take_mode_changed() && window.mode() == re::WindowMode::Windowed, "zweiter Druck: zurück ins Fenster");
     check(SendMessageA(h, WM_SYSCHAR, VK_RETURN, alt) == 0, "WM_SYSCHAR mit Enter verschluckt (kein Warnton)");
     SendMessageA(h, WM_KEYDOWN, VK_RETURN, 0);
     check(window.key_down(VK_RETURN), "Enter allein bleibt eine Taste");
@@ -283,7 +339,7 @@ GRUNTZ_TEST(display_background_never_foreground) {
     check(GetForegroundWindow() != window.handle(), "Fenster nie im Vordergrund");
     check(GetForegroundWindow() == before, "Vordergrund unverändert");
     SendMessageA(window.handle(), WM_SYSKEYDOWN, VK_RETURN, LPARAM(1) << 29);
-    check(window.mode() == Window::Mode::Windowed, "Alt+Enter wirkungslos");
+    check(window.mode() == re::WindowMode::Windowed, "Alt+Enter wirkungslos");
     SendMessageA(window.handle(), WM_LBUTTONDOWN, MK_LBUTTON, MAKELPARAM(10, 10));
     check(!window.capture_target(true).has_value(), "Maus nie fangen");
 }
@@ -329,49 +385,62 @@ GRUNTZ_TEST(test_memory_limit_active) {
           "Job Object begrenzt den Prozess auf " + std::to_string(info.ProcessMemoryLimit / (1024 * 1024)) + " MB");
 }
 
-// The display is put on the presented picture only: inside its rectangle it shows, everywhere else and in the game's
-// picture nothing changes.
-GRUNTZ_TEST(display_performance_overlay) {
+static void check_overlay() {
+    Window window("display_performance_overlay", 640, 480, kVisible);
+    window.pump_messages();
+    const int w = window.width(), h = window.height();
+    const uint32_t green = rgb(20, 120, 40);
     Surface frame(320, 240);
-    frame.clear(rgb(20, 120, 40));
-    re::perf::Display perf;
-    perf.set_level(re::perf::Level::Detailed);
-    for (int i = 0; i < 40; ++i) perf.frame(i / 60.0);
-    const re::perf::Image* image = perf.image(640, 480);
-    check(image != nullptr, "detailed: a picture");
-    if (!image) return;
-
-    Surface plain(640, 480), shown(640, 480);
-    const auto present = [&](Surface& out, const re::perf::Image* overlay) {
+    frame.clear(green);
+    const auto shown = [&] {
+        window.present(frame, kIntegerScale);
+        Surface out(w, h);
         BITMAPINFO bi = {};
         bi.bmiHeader.biSize = sizeof(bi.bmiHeader);
-        bi.bmiHeader.biWidth = out.width();
-        bi.bmiHeader.biHeight = -out.height();
+        bi.bmiHeader.biWidth = w;
+        bi.bmiHeader.biHeight = -h;
         bi.bmiHeader.biPlanes = 1;
         bi.bmiHeader.biBitCount = 32;
-        void* bits = nullptr;
-        HDC dc = CreateCompatibleDC(nullptr);
-        HBITMAP bitmap = CreateDIBSection(dc, &bi, DIB_RGB_COLORS, &bits, nullptr, 0);
+        HDC from = GetDC(window.handle()), dc = CreateCompatibleDC(from);
+        HBITMAP bitmap = CreateCompatibleBitmap(from, w, h);
         HGDIOBJ before = SelectObject(dc, bitmap);
-        gdi_blit(dc, frame, RECT{0, 0, 640, 480}, overlay);
-        GdiFlush();
-        for (int i = 0; i < out.width() * out.height(); ++i)
-            out.pixels()[i] = static_cast<uint32_t*>(bits)[i] & 0xFFFFFFu;
+        BitBlt(dc, 0, 0, w, h, from, 0, 0, SRCCOPY);
         SelectObject(dc, before);
+        GetDIBits(dc, bitmap, 0, UINT(h), out.pixels(), &bi, DIB_RGB_COLORS);
         DeleteObject(bitmap);
         DeleteDC(dc);
+        ReleaseDC(window.handle(), from);
+        for (int i = 0; i < w * h; ++i) out.pixels()[i] &= 0xFFFFFFu;
+        return out;
     };
-    present(plain, nullptr);
-    present(shown, image);
+    const Surface plain = shown();
+    check(std::count(plain.pixels(), plain.pixels() + w * h, green) == w * h, "without it: only the game's picture");
+
+    re::perf::Display perf;
+    perf.set_level(re::perf::Level::Detailed);
+    window.set_overlay(&perf);
+    const Surface with = shown();
+    window.set_overlay(nullptr);
+    const re::perf::Image* image = perf.image(w, h);
+    check(image != nullptr, "detailed: a picture");
+    if (!image) return;
     const RECT box = {image->x, image->y, image->x + image->width * image->scale,
                       image->y + image->height * image->scale};
     int inside = 0, outside = 0;
-    for (int y = 0; y < 480; ++y)
-        for (int x = 0; x < 640; ++x) {
-            const bool differs = plain.pixels()[y * 640 + x] != shown.pixels()[y * 640 + x];
+    for (int y = 0; y < h; ++y)
+        for (int x = 0; x < w; ++x) {
+            const bool differs = plain.pixels()[y * w + x] != with.pixels()[y * w + x];
             const POINT p = {x, y};
             (PtInRect(&box, p) ? inside : outside) += differs ? 1 : 0;
         }
     check(inside > (box.right - box.left) * (box.bottom - box.top) / 2 && outside == 0,
           "only the display's rectangle differs: " + n(inside) + " inside, " + n(outside) + " outside");
+    check(std::count(frame.pixels(), frame.pixels() + 320 * 240, green) == 320 * 240,
+          "the game's picture is untouched");
+}
+
+// The display is put on the presented picture only: inside its rectangle it shows, everywhere else and in the game's
+// picture nothing changes.
+GRUNTZ_TEST(display_performance_overlay) {
+    on_own_desktop(check_overlay);
 }

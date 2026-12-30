@@ -8,7 +8,7 @@ Entschieden beim Bauen, ohne Rückfrage.
 
 | Entscheidung | Begründung |
 |---|---|
-| Fenster als Adapter `window_sdl.cpp` auf `re::sdl::Window` (anvil), Mausrad, Zeichentasten und Tempotasten über `SDL_AddEventWatch` | anvil liefert Bild, Vollbild und Maus, aber kein Rad und keine getippten Zeichen; ein eigener Beobachter braucht keinen neuen anvil-Tag. Der Ausbau von anvil (Rad, Zeichen) ist ein Vorschlag für den Playbook-Eingang |
+| The window is a thin class over `re::Window` of anvil on every system (`engine/platform/window.h`), keys, typed characters and speed keys come from its event list | One window for all rebuilds: a fix reaches every game. The own Win32 window, the GDI output and the SDL adapter with its event watch are gone (GRU-6595) |
 | Das Bild geht in Fenstergröße an anvil, `present` streckt selbst auf das Zielrechteck von `fit_view` | Das Spiel passt das Bild selbst ein (die Ansicht wächst mit dem Fenster), anvil würde sonst ein zweites Mal einpassen |
 | Musik über den DLS-Synthesizer von Apple (AudioToolbox) mit demselben Sequenzer, Taktgeber als `std::thread` | macOS hat kein `midiOut`; der DLS-Synthesizer mit der Klangbank des Systems braucht keine eigene Datei. Es klingt anders als der Microsoft-Synthesizer unter Windows (nicht verglichen) |
 | Ohne Setup, Launcher und die Win32-Testfälle | Beide Programme sind Win32; ein App-Bundle mit Icon ist eine eigene Karte |

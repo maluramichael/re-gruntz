@@ -35,7 +35,7 @@ include(FetchContent)
 FetchContent_Declare(anvil GIT_REPOSITORY https://github.com/maluramichael/anvil.git GIT_TAG v0.55.1)
 set(ANVIL_BUILD_TESTS OFF)
 if(NOT WIN32)
-  set(ANVIL_SDL ON)  # Fenster, Ton und Tasten über SDL2 (engine/platform/window_sdl.cpp, re/audio_output.h)
+  set(ANVIL_SDL ON)  # Fenster, Ton und Tasten über SDL2 (re/window.h, re/audio_output.h)
 endif()
 FetchContent_MakeAvailable(anvil)
 

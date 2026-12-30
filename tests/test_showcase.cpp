@@ -56,24 +56,25 @@ GRUNTZ_TEST(showcase_switch_values_and_captions) {
 
 GRUNTZ_TEST(showcase_window_is_a_quiet_tile) {
     // Kachel außerhalb aller Bildschirme: nicht in der Taskleiste, nichts blitzt auf.
-    const Window::Tile tile{re::kBackgroundPos, re::kBackgroundPos, 400, 300};
+    const int left = re::kBackgroundPos, top = re::kBackgroundPos, w = 400, h_tile = 300;
+    const re::Rect tile = {left, top, left + w, top + h_tile};
     Window window("showcase", 320, 240, tile);
     const HWND h = window.handle();
     RECT rc;
     GetWindowRect(h, &rc);
-    check(rc.left == tile.x && rc.top == tile.y && rc.right - rc.left == tile.w && rc.bottom - rc.top == tile.h,
+    check(rc.left == tile.left && rc.top == tile.top && rc.right == tile.right && rc.bottom == tile.bottom,
           "das Fenster liegt genau auf der Kachel");
     const LONG ex = GetWindowLongA(h, GWL_EXSTYLE);
     check((ex & WS_EX_NOACTIVATE) != 0 && (ex & WS_EX_TOPMOST) == 0 && (ex & WS_EX_APPWINDOW) == 0,
           "ohne Fokus, nicht oben, außerhalb des Bildschirms nicht in der Taskleiste");
-    check(window.width() > 0 && window.width() < tile.w && window.height() > 0 && window.height() < tile.h,
+    check(window.width() > 0 && window.width() < w && window.height() > 0 && window.height() < h_tile,
           "die Bildfläche ist das Innenmaß der Kachel: " + std::to_string(window.width()) + "x" +
               std::to_string(window.height()));
 
     // Alt+Enter schaltet nicht um, ein Klick fängt die Maus nicht.
     SendMessageA(h, WM_SYSKEYDOWN, VK_RETURN, (1 << 29));
     window.pump_messages();
-    check(window.mode() == Window::Mode::Windowed, "Alt+Enter ist wirkungslos");
+    check(window.mode() == re::WindowMode::Windowed, "Alt+Enter ist wirkungslos");
     SendMessageA(h, WM_LBUTTONDOWN, MK_LBUTTON, MAKELPARAM(10, 10));
     SendMessageA(h, WM_LBUTTONUP, 0, MAKELPARAM(10, 10));
     check(!window.capture_target(true), "die Maus wird nie gefangen");

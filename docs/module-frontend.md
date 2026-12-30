@@ -11,7 +11,7 @@ Ordner `engine/frontend/`: PCX-Leser, Schriften (`*.FNT`), Menü mit allen Zwisc
 | `engine/frontend/frontend.h/.cpp` | `Frontend`: Titelbilder, Menüseiten, Hilfe, Abspann, Ladebildschirm, Bootybildschirm |
 | `tests/test_frontend.cpp` | alle 35 PCX, alle 4 FNT, Menüablauf per simulierter Maus bis "Level starten" |
 | `app/main.cpp` | Option `-menu [ziel[:KNOPF]]` |
-| `engine/platform/window.h/.cpp` | `Window::set_escape_closes(bool)`, siehe Integration |
+| `engine/platform/window.h` | `Window::set_escape_closes(bool)`, siehe Integration |
 
 ## API
 
@@ -180,7 +180,7 @@ Tests `feature_menu_options`, `feature_menu_custom_levels`, `feature_menu_custom
 ## Integration
 
 - Geänderte Bestandsdateien:
-  - `engine/platform/window.h/.cpp`: neuer Schalter `set_escape_closes(bool)` (Vorgabe `true`, Verhalten unverändert). Das Menü braucht Esc als "zurück", deshalb schaltet `-menu` ihn ab.
+  - `engine/platform/window.h`: neuer Schalter `set_escape_closes(bool)` (Vorgabe `true`, Verhalten unverändert). Das Menü braucht Esc als "zurück", deshalb schaltet `-menu` ihn ab.
   - `app/main.cpp`: Option `-menu [ziel[:KNOPF]]` und Funktion `run_menu`. `StartLevel` wird dort nur geloggt, danach `show_menu()`. Bei Bildaufnahmen (`-shot`) steht die Maus auf `KNOPF`, sonst nirgends.
 - Für den Spielablauf: `Frontend` neben der Levelansicht halten; Hauptschleife zeichnet entweder `frontend.draw` oder das Level. Bei `StartLevel` den Ladebildschirm weiter zeigen, das Level laden (`WwdLevel::decode(data.load(r.level_path))`), dann ins Spiel. Am Levelende `show_booty(...)` mit Werten aus der Spiellogik, dann wieder Frontend. Esc im Spiel muss die Integration selbst behandeln (Window schließt sonst).
 - Mauskoordinaten auf den Surface umrechnen: `x * surface_breite / window.width()` (siehe `run_menu`).

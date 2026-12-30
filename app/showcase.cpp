@@ -124,7 +124,7 @@ private:
             font_->draw(screen_, screen_.width() - w + 4, 3, text, kCaptionColor);
         }
         take_shot();
-        window_.present(screen_, fit.dest_x, fit.dest_y, fit.dest_w, fit.dest_h);
+        window_.present(screen_, fit.scale > 0);
     }
 
     // -shot <datei> mit -shot-at <s>: das Bild samt Einblendung einmal speichern (Belege für Berichte, kein Abzug
@@ -227,21 +227,18 @@ private:
 };
 
 // Außenmaß der Kachel: aus -showcase-window, sonst das Fenster, in dem das Bild genau -res groß ist.
-Window::Tile tile_of(const Options& opt) {
-    Window::Tile t;
+re::Rect tile_of(const Options& opt) {
     if (!opt.showcase_window.empty()) {
         const std::optional<ShowcaseTile> given = parse_showcase_tile(opt.showcase_window);
         if (!given) throw std::runtime_error("-showcase-window: x,y,b,h erwartet");
-        return Window::Tile{given->x, given->y, given->w, given->h};
+        return {given->x, given->y, given->x + given->w, given->y + given->h};
     }
     RECT rc = {0, 0, opt.width, opt.height};
 #ifdef _WIN32
     AdjustWindowRect(&rc, WS_OVERLAPPEDWINDOW, FALSE);
 #endif
-    t.x = t.y = 80;
-    t.w = rc.right - rc.left;
-    t.h = rc.bottom - rc.top;
-    return t;
+    constexpr int kCorner = 80;
+    return {kCorner, kCorner, kCorner + int(rc.right - rc.left), kCorner + int(rc.bottom - rc.top)};
 }
 
 std::unique_ptr<BitmapFont> load_caption_font(const Options& opt) {

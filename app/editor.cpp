@@ -103,7 +103,7 @@ int run_editor(const Options& opt, const GameData& data) {
         editor.update(int((std::min)(now - last, 0.1) * 1000), window_input(window, fit));
         last = now;
         editor.draw(screen);
-        window.present(screen, fit.dest_x, fit.dest_y, fit.dest_w, fit.dest_h);
+        window.present(screen, fit.scale > 0);
         re::sleep_ms(10);
     }
     return 0;

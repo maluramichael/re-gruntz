@@ -13,7 +13,7 @@ Every level (1 to 32), 40 frames each, three runs, load average 16 to 22. Times 
 | 960x540 (default: whole factor 4) | 0.38 to 0.40 | 6.1 to 6.2 | 6.5 to 6.7 | 7.4 to 8.0 |
 | 3840x2160 (typed picture size, `-res 3840x2160`) | 2.2 to 2.3 | 4.3 to 4.5 | 6.6 to 7.0 | 10.7 to 11.2 |
 
-- In the default case, about 1.8 ms of "show" is the game stretching the picture to window size on the CPU (`Window::present` in `engine/platform/window_sdl.cpp`). The rest is the upload to the graphics card.
+- In the default case, about 1.8 ms of "show" is the game stretching the picture to window size on the CPU (`Window::present` in `engine/platform/game_window.cpp`, since GRU-6595 only with a free factor). The rest is the upload to the graphics card.
 - With a typed picture size of 3840x2160 the heaviest levels take 6.3 to 6.7 ms to draw, so they end up slightly above 10 ms. The launcher offers nothing larger than 1280x960.
 - With the machine busy (load average 27 to 38) the default case was 0.7 ms to draw and 8 to 10 ms to show.
 
@@ -25,4 +25,4 @@ Not included: compositor and vsync of a visible window, Windows (GDI) and Linux.
 
 ## If it becomes too slow
 
-Hand the picture over in its own size and let `re::sdl::Window::present` scale it. That removes the stretch on the CPU and shrinks the upload. If drawing is the slow part, draw on more threads.
+Since GRU-6595 the picture goes out in its own size when the factor is whole, and `re::sdl::Window::present` scales it: no stretch on the CPU and a smaller upload (not measured again). If drawing is the slow part, draw on more threads.
