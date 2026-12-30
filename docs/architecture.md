@@ -70,9 +70,20 @@ Three notions of "team" are kept apart: the team of a command, whether a human p
 | Topic | Location |
 |---|---|
 | Original data formats | `engine/assets` |
-| Rules, tiles, items | `engine/game` (`game.cpp`, `tile_rules`, `items`) |
-| Battlez (teams, forts, computer players, curses) | `engine/game/game_battle.inc` |
-| Side bar, cursor, hotkeys | `engine/flow` (`side_bar`, `level_keys`, `level_pointer`, `keys.h`) |
+| Rules, tiles, items | `engine/game` (the class `Game::Impl` in `game_impl.h`, `tile_rules`, `items`) |
+| Rules: scheduler, events, tiles, puddles, public API | `engine/game/game.cpp` |
+| Rules: loading a level | `engine/game/game_load.cpp` |
+| Rules: commands of the players, replay, checksum | `engine/game/game_commands.cpp` |
+| Rules: walking, path finding, the tile under a grunt | `engine/game/game_movement.cpp` |
+| Rules: computer control | `engine/game/game_ai.cpp` |
+| Rules: combat, ranged weapons, deaths | `engine/game/game_combat.cpp` |
+| Rules: tool use | `engine/game/game_tools.cpp` |
+| Rules: toys and spells | `engine/game/game_toys.cpp` |
+| Rules: items, megaphone, help books | `engine/game/game_items.cpp` |
+| Rules: wormholes, switches, bridges, checkpoints, level end | `engine/game/game_triggers.cpp` |
+| Rules: traps, spot lights, movers, rolling balls | `engine/game/game_hazards.cpp` |
+| Battlez (teams, forts, computer players, curses) | `engine/game/game_battle.cpp` |
+| Side bar, cursor, hotkeys | `engine/flow` (`side_bar`, `level_keys.cpp`, `level_pointer.cpp`, `level_overlays.cpp`, `level_minimap.cpp`, `level_sound.cpp`, `keys.h`) |
 | Speed mode (`-speed`, `-headless`, autopilot, record/replay) | `app/main.cpp`, `engine/flow` (`autopilot`, `script`, `save_game`) |
 | Menus and screens | `engine/frontend` |
 | In-game settings menu (F10) | `engine/flow/internal_menu.*` on the shared `re::menu` (anvil), see `docs/internes-menue.md` |
@@ -99,7 +110,3 @@ Module notes in German, with evidence for rules and measured values, are in `doc
 - `tools/progress.py` turns the recorded test run into `docs/progress.md` and the progress graph.
 - `tools/shots.py` regenerates the screenshots in the README from the engine itself.
 - `tools/check.py` runs clang-format, clang-tidy on the changed files and the tests under AddressSanitizer with the tools of Visual Studio 2022 (separate v143 builds, `cmake/ReCheck.cmake`); the pre-push hook calls it, and CI calls it with `--full`, which adds a leak check that runs every test case twice on the debug heap. The XP build with `v141_xp` is untouched by these check builds.
-
-## Known debt
-
-- `engine/game/game.cpp` holds almost all rules in one class (`Game::Impl`, about 3,700 lines). The Battlez rules live in a separate file that is included into that class. Splitting `Impl` into real modules (movement, combat, items, triggers, battle) is the next structural step and needs its tests to stay green after each move.
