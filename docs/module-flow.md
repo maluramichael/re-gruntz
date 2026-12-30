@@ -152,7 +152,7 @@ The engine does the same: `Game::lost_reason` and `Game::lost_dialog_delay` say 
 - Battlez has only "Statz", never "Observe". The time until the dialog there (2 s after the defeat is certain) is assumed.
 - A network game goes on to the statistics without the dialog.
 
-Tests: `integration_lost_*` (`tests/test_integration.cpp`), `item_warpstone_lost`, `item_time_up_lost`.
+Tests: `integration_lost_*` (`tests/test_lost.cpp`), `item_warpstone_lost`, `item_time_up_lost`.
 
 ## Side Tabz, Grunt-Kamera, Lage der Leiste (Karte 3512)
 
@@ -211,7 +211,7 @@ Level 1 ganz per Skript (nach der Reihenfolge von `game_win_level1`): `integrati
 
 ## Prüfung
 
-`tests/test_integration.cpp`, 7 Fälle, 70 Prüfungen: Mausumrechnung und Klick/Rahmen/Rechtsklick, Skript lesen und abspielen (auch Fehler), Tonlage, Kachelwechsel, Effekt, Münze aufheben (Pose, Ansicht, Booty-Zähler), ganzer Ablauf Titel -> Menü -> Quick Start -> Level 1 -> Auswahl -> Laufen -> Esc (mit aufgezeichneten Tönen und Musik), Niederlage -> Dialog -> Replay Level, Quit, Tasten R, Q, S und F9, Statz in Battlez (`integration_lost_*`), Werkzeuge Gauntletz und Schaufel mit Effekt, Ton und Kachel.
+`tests/test_integration.cpp`, 7 Fälle, 70 Prüfungen: Mausumrechnung und Klick/Rahmen/Rechtsklick, Skript lesen und abspielen (auch Fehler), Tonlage, Kachelwechsel, Effekt, Münze aufheben (Pose, Ansicht, Booty-Zähler), ganzer Ablauf Titel -> Menü -> Quick Start -> Level 1 -> Auswahl -> Laufen -> Esc (mit aufgezeichneten Tönen und Musik), Niederlage -> Dialog -> Replay Level, Quit, Tasten R, Q, S und F9, Statz in Battlez (`integration_lost_*`, `tests/test_lost.cpp`), Werkzeuge Gauntletz und Schaufel mit Effekt, Ton und Kachel.
 
 ## Offene Punkte
 

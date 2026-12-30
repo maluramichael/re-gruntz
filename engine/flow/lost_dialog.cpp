@@ -8,7 +8,7 @@
 namespace gruntz {
 
 namespace {
-const char kPictures[] = "GAME/IMAGEZ/STATUSBAR/TABZ/DIALOG";
+constexpr char kPictures[] = "GAME/IMAGEZ/STATUSBAR/TABZ/DIALOG";
 constexpr int kMissionFailed = 2;  // picture of MISSIONSTATUS, 1 is "Mission Succeeded!"
 // Upper left corners from the middle of the playfield. The sizes are those of the pictures.
 constexpr int kBoxX = -142, kBoxY = -72, kStatusY = -49, kReasonX = -124, kReasonY = -17;
@@ -21,9 +21,9 @@ struct Button {
     bool battle;
     LostDialog::Choice choice;
 };
-const Button kButtons[] = {{"REPLAY", "/REPLAYLEVEL", -125, false, LostDialog::Choice::Replay},
-                           {"QUIT", "/QUITTOMAINMENU", 0, false, LostDialog::Choice::Quit},
-                           {"STATZ", "/STATZ", -57, true, LostDialog::Choice::Statz}};
+constexpr Button kButtons[] = {{"REPLAY", "/REPLAYLEVEL", -125, false, LostDialog::Choice::Replay},
+                               {"QUIT", "/QUITTOMAINMENU", 0, false, LostDialog::Choice::Quit},
+                               {"STATZ", "/STATZ", -57, true, LostDialog::Choice::Statz}};
 
 // The original halves the last pixel, not the size.
 int mid_x(const LostDialog::Area& a) {

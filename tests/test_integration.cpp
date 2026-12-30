@@ -11,8 +11,6 @@
 #include "assets/rez_archive.h"
 #include "audio/sound_table.h"
 #include "check.h"
-#include "flow/campaign_player.h"
-#include "flow/keys.h"
 #include "flow/level_play.h"
 #include "flow/pointer.h"
 #include "flow/script.h"
@@ -20,47 +18,12 @@
 #include "flow/sound_sink.h"
 #include "gfx/surface.h"
 #include "scene/sprite_cache.h"
+#include "session_run.h"
 
 using namespace gruntz;
-using gruntz::test::check;
+using namespace gruntz::test;
 
 namespace {
-
-std::string num(long long v) {
-    return std::to_string(v);
-}
-
-bool starts_with(const std::string& s, const std::string& p) {
-    return s.compare(0, p.size(), p) == 0;
-}
-
-// Zeichnet alle Aufrufe auf, statt Ton auszugeben.
-class RecordingSink : public SoundSink {
-public:
-    struct Play {
-        std::string path;
-        float volume = 0, pan = 0;
-        bool loop = false;
-    };
-    std::vector<Play> plays;
-    std::vector<std::pair<std::string, std::string>> musics;
-    int stops = 0, stop_alls = 0;
-
-    Handle play(const std::string& path, float volume, float pan, bool loop) override {
-        plays.push_back({path, volume, pan, loop});
-        return Handle(plays.size());
-    }
-    void stop(Handle) override { ++stops; }
-    void set_volume(Handle, float) override {}
-    void stop_all() override { ++stop_alls; }
-    void music(const std::string& intro, const std::string& theme) override { musics.emplace_back(intro, theme); }
-
-    bool played(const std::string& prefix) const {
-        for (const Play& p : plays)
-            if (starts_with(p.path, prefix)) return true;
-        return false;
-    }
-};
 
 size_t diff_pixels(const Surface& a, const Surface& b) {
     size_t d = 0;
@@ -74,24 +37,6 @@ size_t lit_pixels(const Surface& s) {
     for (size_t i = 0; i < size_t(s.width()) * size_t(s.height()); ++i)
         if (s.pixels()[i] != 0) ++n;
     return n;
-}
-
-// Bilder zu 16 ms mit Skript, bis cond() gilt oder max_ms vergangen sind. Liefert die Ablaufzeit danach.
-template <class F>
-int32_t run_frames(Session& s, ScriptPlayer* script, int32_t& clock, int32_t max_ms, F cond) {
-    const int32_t end = clock + max_ms;
-    while (clock < end && !cond()) {
-        clock += 16;
-        SessionInput in;
-        if (script) {
-            const ScriptFrame f =
-                script->frame(clock, [&](const ScriptStep& st, int& x, int& y) { return s.locate(st, x, y); });
-            in.pointer = f.pointer;
-            in.escape = f.escape;
-        }
-        s.update(16, in);
-    }
-    return clock;
 }
 
 }  // namespace
@@ -387,11 +332,11 @@ GRUNTZ_TEST_DATA(integration_session_flow) {
           "Start: Titelbilder");
 
     ScriptPlayer menu(parse_script("t=100:click 320 240; t=400:button SINGLEPLAYER; t=700:button QUICKSTART"));
-    run_frames(s, &menu, clock, 5000, [&] { return s.mode() == Session::Mode::Level; });
+    run_frames({s, clock}, &menu, 5000, [&] { return s.mode() == Session::Mode::Level; });
     check(s.mode() == Session::Mode::Frontend && s.frontend().loading_waits() && s.levels_started() == 0,
           "Quick Start: Ladebildschirm wartet auf Klick oder Taste");
     ScriptPlayer go(parse_script("t=" + num(clock + 50) + ":click 320 240"));
-    run_frames(s, &go, clock, 1000, [&] { return s.mode() == Session::Mode::Level; });
+    run_frames({s, clock}, &go, 1000, [&] { return s.mode() == Session::Mode::Level; });
     check(s.mode() == Session::Mode::Level && s.levels_started() == 1 && s.level()->path() == "AREA1/WORLDZ/LEVEL1.WWD",
           "Titel -> Hauptmenü -> Single Player -> Quick Start -> Laden -> Klick -> Level 1 nach " + num(clock) + " ms");
     if (!s.level()) return;
@@ -404,7 +349,7 @@ GRUNTZ_TEST_DATA(integration_session_flow) {
     check(sink.played("STATEZ/MENU/SOUNDZ/ACTIVATE"), "Menütöne aus Frontend::take_sounds");
 
     // Eintritt (6370 ms) abwarten, dann Grunt 1 wählen und per Rechtsklick laufen lassen.
-    run_frames(s, nullptr, clock, 7000, [] { return false; });
+    run_frames({s, clock}, nullptr, 7000, [] { return false; });
     LevelPlay& lp = *s.level();
     int32_t id = 0;
     for (const GruntInfo& g : lp.game().grunts())
@@ -421,11 +366,11 @@ GRUNTZ_TEST_DATA(integration_session_flow) {
     sink.plays.clear();
     ScriptPlayer cmd(parse_script("t=" + num(clock + 50) + ":grunt 1; +200:rtile 19 15"));
     bool walked = false;
-    run_frames(s, &cmd, clock, 400, [] { return false; });
+    run_frames({s, clock}, &cmd, 400, [] { return false; });
     const std::vector<int32_t> sel = lp.game().selection();
     check(sel.size() == 1 && sel[0] == id, "Skript \"grunt 1\": Startgrunt ausgewählt");
     check(sink.played("VOICES/ACKNOWLEDGE/SELECTGRUNT"), "Stimme bei Auswahl (Game::take_events -> SoundSink)");
-    run_frames(s, nullptr, clock, 4000, [&] {
+    run_frames({s, clock}, nullptr, 4000, [&] {
         for (const GruntPose& p : lp.poses())
             if (p.id == id && p.action == GruntAction::Walk) walked = true;
         GruntInfo i;
@@ -446,234 +391,31 @@ GRUNTZ_TEST_DATA(integration_session_flow) {
 
     // Esc fragt nach; "No" und ein zweites Esc lassen das Level weiterlaufen.
     ScriptPlayer esc(parse_script("t=" + num(clock + 50) + ":esc"));
-    run_frames(s, &esc, clock, 200, [] { return false; });
+    run_frames({s, clock}, &esc, 200, [] { return false; });
     check(s.mode() == Session::Mode::Level && lp.quit_dialog(), "Esc im Level: Rückfrage \"Quit, are you sure?\"");
     const uint32_t asked = lp.game().time_ms();
     // Gesperrt ist solange alles andere: ein Klick auf einen Reiter tut nichts.
     int tx = 0, ty = 0;
     lp.side_bar()->button_center("TAB:STATZTAB", lp.play_w(), tx, ty);
     ScriptPlayer tab(parse_script("t=" + num(clock + 50) + ":click " + num(tx) + " " + num(ty)));
-    run_frames(s, &tab, clock, 500, [] { return false; });
+    run_frames({s, clock}, &tab, 500, [] { return false; });
     check(lp.side_bar()->tab() == SideBar::Tab::Game && lp.quit_dialog() && lp.game().time_ms() == asked,
           "Rückfrage offen: Spiel steht, Reiter gesperrt");
     ScriptPlayer no(parse_script("t=" + num(clock + 50) + ":button NO"));
-    run_frames(s, &no, clock, 500, [] { return false; });
+    run_frames({s, clock}, &no, 500, [] { return false; });
     check(s.mode() == Session::Mode::Level && !lp.quit_dialog() && lp.game().time_ms() > asked, "No: weiter im Level");
     ScriptPlayer twice(parse_script("t=" + num(clock + 50) + ":esc; +300:esc"));
-    run_frames(s, &twice, clock, 600, [] { return false; });
+    run_frames({s, clock}, &twice, 600, [] { return false; });
     check(s.mode() == Session::Mode::Level && !lp.quit_dialog(), "Esc, Esc: Rückfrage wieder zu");
     // Yes: zurück zur Levelwahl von Gebiet 1, Tasten danach erst nach dem Loslassen.
     ScriptPlayer yes(parse_script("t=" + num(clock + 50) + ":esc; +300:button YES"));
-    run_frames(s, &yes, clock, 800, [] { return false; });
+    run_frames({s, clock}, &yes, 800, [] { return false; });
     check(s.mode() == Session::Mode::Frontend && s.frontend().state() == Frontend::State::Menu &&
               s.frontend().page() == Frontend::Page::Area && s.frontend().area() == 1,
           "Yes: zurück zur Levelwahl Gebiet 1");
     check(sink.stop_alls > 0, "Leveltöne beim Verlassen gestoppt");
     s.draw(screen);
     check(lit_pixels(screen) > 10000, "Menü gezeichnet");
-}
-
-namespace {
-// Level 1 with both own gruntz in the water.
-struct LostLevel {
-    explicit LostLevel(const std::string& game_dir) : data(game_dir), s(data, 640, 480, &sink) {
-        s.set_side_bar(true);
-        s.start_level(find_level_path(data, "1"));
-        frames(7000);
-        drown();
-    }
-    void drown() {
-        Game& g = s.level()->game();
-        for (const GruntInfo& i : g.grunts())
-            if (i.team == 0) g.set_tile(i.tile, 157);
-    }
-    void frames(int ms) {
-        run_frames(s, nullptr, clock, ms, [] { return false; });
-    }
-    bool to_dialog() {
-        run_frames(s, nullptr, clock, 15000, [&] { return s.level()->lost_dialog(); });
-        return s.level() && s.level()->lost_dialog();
-    }
-    void script(const std::string& steps) {
-        ScriptPlayer player(parse_script("t=" + num(clock + 50) + ":" + steps));
-        run_frames(s, &player, clock, 600, [] { return false; });
-    }
-    void press(int code) {
-        SessionInput in;
-        in.keys = {code};
-        in.restart = code == 'R';
-        in.checkpoint = code == key::F9;
-        s.update(20, in);
-        s.update(20, SessionInput());
-    }
-    bool restarted() {
-        return s.levels_started() == 2 && s.level() && s.level()->path() == "AREA1/WORLDZ/LEVEL1.WWD" &&
-               !s.level()->lost_dialog() && s.level()->game().state() == GameState::Running &&
-               s.level()->game().time_ms() < 1000;
-    }
-    bool in_menu() { return s.mode() == Session::Mode::Frontend && s.frontend().state() == Frontend::State::Menu; }
-
-    const GameData data;
-    RecordingSink sink;
-    Session s;
-    int32_t clock = 0;
-};
-}  // namespace
-
-// The original stays in the level: the king dies, one second later the dialog stands over the game.
-GRUNTZ_TEST_DATA(integration_lost_dialog) {
-    LostLevel t(game_dir);
-    LevelPlay& level = *t.s.level();
-    level.set_bar_pos(SideBar::Pos::Hidden);
-    run_frames(t.s, nullptr, t.clock, 10000, [&] { return level.state() == GameState::Lost; });
-    check(level.game().lost_reason() == LostReason::NoGruntz && level.game().lost_dialog_delay() == 5460,
-          "both gruntz drowned: lost all gruntz, the king takes 4460 ms and the dialog 1000 more");
-    t.frames(5000);
-    check(t.s.level() && !level.lost_dialog(), "no dialog while the king dies");
-    check(t.to_dialog(), "then the dialog, still in the level");
-    check(level.side_bar()->pos() == SideBar::Pos::Right && level.side_bar()->tab() == SideBar::Tab::Game,
-          "the folded side bar is back on the Game page");
-    const uint32_t stopped = level.game().time_ms();
-    t.script("esc; +100:click 560 225; +100:click 100 100");
-    check(level.lost_dialog() && !level.quit_dialog() && !t.s.paused() && level.game().time_ms() == stopped,
-          "Esc and clicks beside the buttons do nothing, the game stands still");
-
-    Surface screen(640, 480);
-    t.s.draw(screen);
-    if (const char* dir = std::getenv("GRUNTZ_SHOT_DIR")) screen.save_bmp(std::string(dir) + "/lost-dialog.bmp");
-    const auto shows = [&](const std::string& picture, int frame, int x, int y) {
-        SpriteCache sprites(t.data);
-        const Sprite* p = sprites.frame("GAME/IMAGEZ/STATUSBAR/TABZ/" + picture, frame);
-        if (!p) return false;
-        for (int row = 0; row < p->height; ++row)
-            for (int col = 0; col < p->width; ++col) {
-                const size_t i = size_t(row) * size_t(p->width) + size_t(col);
-                if (p->opaque[i] && (p->pixels[i] ^ screen.pixels()[(y + row) * 640 + x + col]) & 0xFFFFFF)
-                    return false;
-            }
-        return true;
-    };
-    check(shows("DIALOG/MISSIONSTATUS", 2, 97, 190) && shows("DIALOG/REASON", 3, 115, 222) &&
-              shows("DIALOG/REPLAYLEVEL", 1, 114, 262) && shows("DIALOG/QUITTOMAINMENU", 1, 239, 262) &&
-              shows("GAMETAB/MISSIONSTATUS", 2, 480, 215),
-          "Mission Failed!, Lost all Gruntz, Replay Level and Quit where the original puts them");
-}
-
-GRUNTZ_TEST_DATA(integration_lost_replay) {
-    LostLevel t(game_dir);
-    check(t.to_dialog(), "dialog");
-    t.script("button REPLAY");
-    check(t.restarted() && t.sink.played("GAME/SOUNDZ/TABHIGHLIGHT1"), "Replay Level: the same level from the start");
-}
-
-GRUNTZ_TEST_DATA(integration_lost_quit) {
-    LostLevel t(game_dir);
-    check(t.to_dialog(), "dialog");
-    t.script("button QUIT");
-    check(t.in_menu(), "Quit: menu, no booty screen");
-    LostLevel u(game_dir);
-    check(u.to_dialog(), "dialog");
-    playthrough::CampaignPlayer(u.s).leave_level();
-    check(u.in_menu(), "the autopilot finds the way out as well");
-}
-
-GRUNTZ_TEST_DATA(integration_lost_keys) {
-    {
-        LostLevel t(game_dir);
-        check(t.to_dialog(), "dialog");
-        t.press('R');
-        check(t.restarted(), "R in the dialog: the level again");
-        t.drown();
-        run_frames(t.s, nullptr, t.clock, 20000, [&] { return t.s.level()->state() == GameState::Lost; });
-        t.press('R');
-        check(t.s.levels_started() == 3 && t.s.level()->state() == GameState::Running, "R before the dialog as well");
-    }
-    LostLevel t(game_dir);
-    check(t.to_dialog(), "dialog");
-    t.press('Q');
-    check(t.in_menu(), "Q: menu");
-}
-
-GRUNTZ_TEST_DATA(integration_lost_checkpoint) {
-    LostLevel t(game_dir);
-    LevelPlay& level = *t.s.level();
-    level.save_checkpoint();
-    const uint32_t saved = level.game().time_ms();
-    run_frames(t.s, nullptr, t.clock, 10000, [&] { return level.state() == GameState::Lost; });
-    t.press(key::F9);
-    check(level.state() == GameState::Running && level.game().time_ms() < saved + 100, "F9 before the dialog");
-    check(t.to_dialog(), "lost again: the full delay and the dialog");
-    t.press(key::F9);
-    check(!level.lost_dialog() && level.state() == GameState::Running && level.game().time_ms() < saved + 100,
-          "F9 in the dialog: back at the checkpoint");
-}
-
-// Battlez: the choice is Statz alone, the keys of Questz do nothing.
-GRUNTZ_TEST_DATA(integration_lost_battlez) {
-    const GameData data(game_dir);
-    Session s(data, 640, 480, nullptr);
-    s.set_side_bar(true);
-    s.start_level("GAME/BATTLEZ/RUMBLE IN THE ROCKZ.WWD");
-    int32_t clock = 0;
-    run_frames(s, nullptr, clock, 200, [] { return false; });
-    check(s.level() && s.level()->game().is_battle(), "Battlez map runs");
-    if (!s.level()) return;
-    Game& g = s.level()->game();
-    TilePos fort;
-    for (const WwdObject& o : s.level()->level().main_plane().objects)
-        if (o.logic == "ExitTrigger" && o.smarts == 0) fort = tile_at(o.x, o.y);
-    int32_t raider = 0;
-    for (const GruntInfo& i : g.grunts())
-        if (i.team == 1 && i.alive) raider = i.id;
-    g.place_grunt(raider, TilePos{fort.x + 1, fort.y + 1}, kArrive);
-    run_frames(s, nullptr, clock, 15000, [&] { return s.level()->lost_dialog(); });
-    check(s.level()->lost_dialog() && g.lost_reason() == LostReason::FortTaken,
-          "fort lost: dialog, Fortress overtaken");
-    Surface screen(640, 480);
-    s.draw(screen);
-    if (const char* dir = std::getenv("GRUNTZ_SHOT_DIR")) screen.save_bmp(std::string(dir) + "/lost-battlez.bmp");
-    int x = 0, y = 0;
-    check(!s.level()->lost_dialog_button("REPLAY", x, y) && !s.level()->lost_dialog_button("QUIT", x, y),
-          "neither Replay Level nor Quit");
-    SessionInput keys;
-    keys.keys = {'Q', 'S'};
-    s.update(20, keys);
-    check(s.level() && s.level()->lost_dialog(), "Q and S do nothing");
-    ScriptPlayer statz(parse_script("t=" + num(clock + 50) + ":button STATZ"));
-    run_frames(s, &statz, clock, 600, [] { return false; });
-    check(s.frontend().state() == Frontend::State::Booty && s.last_booty().battle, "Statz: the statistics");
-}
-
-GRUNTZ_TEST_DATA(integration_lost_booty) {
-    LostLevel t(game_dir);
-    const GameData& data = t.data;
-    RecordingSink& sink = t.sink;
-    Session& s = t.s;
-    int32_t& clock = t.clock;
-    check(t.to_dialog(), "dialog");
-    t.press('S');
-    check(s.mode() == Session::Mode::Frontend && s.frontend().state() == Frontend::State::Booty,
-          "S in the dialog: booty screen");
-    const BootyStats& b = s.last_booty();
-    check(b.deaths == 2 && b.coins == 0 && b.coins_total == 3 && b.level_path == "AREA1/WORLDZ/LEVEL1.WWD",
-          "Booty: 2 Tode, 0 von 3 Münzen");
-    ScriptPlayer click(parse_script("t=" + num(clock + 3000) + ":click 320 240"));
-    run_frames(s, &click, clock, 3500, [&] { return s.frontend().state() == Frontend::State::Menu; });
-    bool booty_music = false;
-    for (const auto& m : sink.musics)
-        if (m.second == "STATEZ/BOOTY/SOUNDZ/LOOP.WAV") booty_music = true;
-    check(booty_music && sink.played("STATEZ/BOOTY/SOUNDZ/FANFARE"), "Booty: Fanfare und Schleife");
-    check(s.frontend().state() == Frontend::State::Menu && s.frontend().page() == Frontend::Page::Area,
-          "Klick auf dem Bootybildschirm: zurück zur Levelwahl");
-    check(find_level_path(data, "AREA1/WORLDZ/LEVEL2") == "AREA1/WORLDZ/LEVEL2.WWD",
-          "Levelpfad ohne Endung wird ergänzt");
-    bool thrown = false;
-    try {
-        find_level_path(data, "99");
-    } catch (const std::runtime_error&) {
-        thrown = true;
-    }
-    check(thrown, "Level 99 gibt es nicht");
 }
 
 GRUNTZ_TEST_DATA(integration_tool_use) {
@@ -787,7 +529,7 @@ GRUNTZ_TEST_DATA(flow_unlock_levels) {
     t.frontend().set_loading_auto_ms(0);  // der Ladebildschirm selbst ist anderswo geprüft
     ScriptPlayer quick(parse_script("t=100:click 320 240; t=400:button SINGLEPLAYER; t=700:button QUICKSTART"));
     int32_t clock = 0;
-    run_frames(t, &quick, clock, 5000, [&] { return t.mode() == Session::Mode::Level; });
+    run_frames({t, clock}, &quick, 5000, [&] { return t.mode() == Session::Mode::Level; });
     check(t.level() && t.level()->path() == "AREA2/WORLDZ/LEVEL6.WWD", "Schnellstart: Level 6");
 }
 
