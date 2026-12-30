@@ -40,7 +40,6 @@ Begründung der Toleranz: Anfang und Ende werden in beiden nur je Bild erkannt (
 **Wiederholt** wird ein Lauf nur bei einem Fehler des Werkzeugs (Torprüfung, Absturz, keine Lage im Speicher gefunden, Bild des Originals länger als 100 ms während des Laufs), höchstens zweimal. Ändert sich das Verfahren selbst, laufen alle Level neu.
 
 ### Stand 07.12.2026: 29 von 36, seit Karte 3536 30 von 36
-
 Alle 36 Level aufgenommen (Level 1 zuerst als Probe, die übrigen 35 in einer Reihe), jeder Lauf mit geprüftem ersten Bild und ohne Verstoß, keiner wiederholt. Der Rechtsklick lag bei rund 9,6 s Levelzeit. In den 29 gleichen Leveln braucht die Engine 1 bis 199 ms länger als das Original, im Mittel 75 ms (knappster Abstand zur Grenze: 19 ms in 22). Diese Zahlen gelten für den Stand vor Karte 3537; seitdem braucht die Engine in denselben Leveln 4 bis 70 ms länger, im Mittel 34 ms.
 
 Nach dem ersten Vergleich an der Auswertung berichtigt: Der Wert 0x80000000 heißt "Grunt tot" und beendet die Spur, Wegkacheln zählen nur an ihrer Mitte. Toleranz und Regeln blieben, die Zahl auch.
@@ -64,7 +63,6 @@ Die 7 beim ersten Vergleich übrigen:
 Die Ziele von 14, 23, 25, 28 und 24 hat die Engine vor der Korrektur der Wegsuche gewählt, damals kam sie dort an. Die Wahl bleibt, wie oben festgelegt.
 
 ### Stand 11.12.2026: 35 von 36
-
 Bei sechs Leveln (07, 14, 23, 24, 25, 28) kam mit den alten Zielen in keinem der beiden Spiele ein Grunt heil an; 14, 23, 24, 25 und 28 stammten aus der Zeit vor der Korrektur der Wegsuche. Auf Entscheidung des Projektinhabers sind sie mit derselben Regel neu gewählt und am Original neu aufgenommen. Eine Änderung an der Wahl selbst: Die Engine plant den Rechtsklick jetzt bei 9,6 s Levelzeit statt 10,3 s, weil er in den Aufnahmen bei 9,57 bis 9,62 s liegt. Mit 10,3 s hatte sie für 24 und 25 Ziele gewählt, die zur Zeit der Aufnahme tödlich waren. Toleranz und Zählregel sind unverändert, die übrigen 30 Aufnahmen auch.
 
 Level 25 ist geklärt (14.12.2026, #3916): Die Regenwolke bei (12,61) trifft jetzt wie in `Gruntz.exe` im Kasten (`FUN_004b43e0`, 42 Pixel je Achse, Deutung der Bildfelder vermutet) statt im Kreis mit Radius 32. Damit stirbt der Grunt in beiden kurz vor dem Ziel auf demselben Weg. Das Level zählt trotzdem nicht, weil niemand ankommt: Die Zahl bleibt 35 von 36, an Ziel und Regel ist nichts geändert.
