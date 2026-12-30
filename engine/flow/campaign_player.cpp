@@ -1,7 +1,8 @@
 #include "flow/campaign_player.h"
 
-#include <fstream>
+#include <sstream>
 
+#include "core/file.h"
 #include "flow/route.h"
 
 namespace gruntz::playthrough {
@@ -50,7 +51,9 @@ std::string route_file(int index) {
 
 std::vector<std::string> read_lines(const std::string& path) {
     std::vector<std::string> out;
-    std::ifstream in(path);
+    std::string text;
+    read_text_file(path, text);
+    std::istringstream in(text);
     for (std::string line; std::getline(in, line);) {
         if (!line.empty() && line.back() == '\r') line.pop_back();
         out.push_back(line);

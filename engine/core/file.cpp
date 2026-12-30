@@ -26,4 +26,18 @@ void write_file(const std::string& path, const std::vector<uint8_t>& data) {
         throw std::runtime_error("Datei unvollständig geschrieben: " + path);
 }
 
+bool read_text_file(const std::string& path, std::string& text) {
+    std::unique_ptr<FILE, int (*)(FILE*)> f(std::fopen(path.c_str(), "r"), &std::fclose);
+    if (!f) return false;
+    text.clear();
+    char block[4096];
+    for (size_t n; (n = std::fread(block, 1, sizeof block, f.get())) > 0;) text.append(block, n);
+    return true;
+}
+
+bool write_text_file(const std::string& path, const std::string& text) {
+    std::unique_ptr<FILE, int (*)(FILE*)> f(std::fopen(path.c_str(), "w"), &std::fclose);
+    return f && std::fwrite(text.data(), 1, text.size(), f.get()) == text.size() && std::fflush(f.get()) == 0;
+}
+
 }  // namespace gruntz

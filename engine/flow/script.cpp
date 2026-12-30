@@ -3,10 +3,11 @@
 #include <algorithm>
 #include <cctype>
 #include <cstdlib>
-#include <fstream>
 #include <sstream>
 #include <stdexcept>
 #include <utility>
+
+#include "core/file.h"
 
 namespace gruntz {
 namespace {
@@ -50,8 +51,9 @@ const Command kCommands[] = {
 
 std::string load_script_text(const std::string& arg) {
     if (arg.empty() || arg[0] != '@') return arg;
-    std::ifstream in(arg.substr(1));
-    if (!in) throw std::runtime_error("Skriptdatei nicht lesbar: " + arg.substr(1));
+    std::string text;
+    if (!read_text_file(arg.substr(1), text)) throw std::runtime_error("Skriptdatei nicht lesbar: " + arg.substr(1));
+    std::istringstream in(text);
     std::string out, line;
     while (std::getline(in, line)) {
         const std::string t = trim(line);

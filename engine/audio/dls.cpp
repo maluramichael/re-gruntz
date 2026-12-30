@@ -7,10 +7,9 @@
 #include <algorithm>
 #include <cmath>
 #include <cstring>
-#include <fstream>
-#include <iterator>
 #include <stdexcept>
 
+#include "core/file.h"
 #include "core/log.h"
 
 namespace gruntz {
@@ -268,9 +267,7 @@ std::shared_ptr<const DlsBank> DlsBank::system_gm() {
     const std::string path = "/System/Library/Components/CoreAudio.component/Contents/Resources/gs_instruments.dls";
 #endif
     try {
-        std::ifstream in(path, std::ios::binary);
-        if (!in) throw std::runtime_error("fehlt");
-        const std::vector<uint8_t> bytes((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+        const std::vector<uint8_t> bytes = read_file(path);
         return parse(ByteView(bytes.data(), bytes.size()));
     } catch (const std::exception& e) {
         log_line("Musik: gm.dls: %s", e.what());

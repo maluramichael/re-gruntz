@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <cstdlib>
 #include <exception>
-#include <fstream>
+#include <sstream>
 #include <stdexcept>
 
 #include "assets/rez_archive.h"
@@ -293,7 +293,9 @@ void Session::set_progress_file(const std::string& path) {
     int unlocked = 1;
     for (int& w : warp_) w = 0;
     completed_ = false;
-    std::ifstream in(path);
+    std::string text;
+    read_text_file(path, text);
+    std::istringstream in(text);
     std::string line;
     while (std::getline(in, line)) {
         const size_t eq = line.find('=');
@@ -345,11 +347,12 @@ void Session::level_completed() {
         for (int i = 0; i < 4; ++i)
             if (c == "WARP"[i]) warp_[n - 1] |= 1 << i;
     if (progress_path_.empty()) return;
-    std::ofstream out(progress_path_, std::ios::trunc);
+    std::ostringstream out;
     out << "unlocked = " << frontend_.unlocked() << "\n";
     for (int i = 0; i < Frontend::kLevelCount; ++i)
         if (warp_[i]) out << "warp" << i + 1 << " = " << warp_[i] << "\n";
     if (completed_) out << "completed = 1\n";
+    write_text_file(progress_path_, out.str());
     log_line("Spielstand: Level 1 bis %d frei (%s)", frontend_.unlocked(), progress_path_.c_str());
 }
 

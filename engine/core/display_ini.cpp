@@ -1,6 +1,8 @@
 #include "core/display_ini.h"
 
-#include <fstream>
+#include <sstream>
+
+#include "core/file.h"
 
 namespace gruntz {
 namespace {
@@ -13,7 +15,9 @@ std::string trim(const std::string& s) {
 }  // namespace
 
 void read_display_ini(const std::string& path, DisplaySettings& s) {
-    std::ifstream in(path);
+    std::string text;
+    read_text_file(path, text);
+    std::istringstream in(text);
     std::string line;
     while (std::getline(in, line)) {
         if (line.empty() || line[0] == '#' || line[0] == ';') continue;
@@ -32,13 +36,13 @@ void read_display_ini(const std::string& path, DisplaySettings& s) {
 }
 
 bool write_display_ini(const std::string& path, const DisplaySettings& s) {
-    std::ofstream out(path, std::ios::trunc);
+    std::ostringstream out;
     out << "# re-gruntz, Anzeige (Alt+Enter und der Launcher speichern hier)\n"
         << "window = " << (s.mode == "window" ? "windowed" : s.mode) << "\n"
         << "fullscreen = " << (s.fullscreen_mode == "fullscreen" ? "exclusive" : "borderless") << "\n"
         << "integer_scale = " << (s.integer_scale ? 1 : 0) << "\n"
         << "borders = " << (s.blur_borders ? "blur" : "black") << "\n";
-    return bool(out);
+    return write_text_file(path, out.str());
 }
 
 }  // namespace gruntz

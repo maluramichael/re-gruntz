@@ -1,7 +1,9 @@
 #include "core/game_options.h"
 
 #include <cstdlib>
-#include <fstream>
+#include <sstream>
+
+#include "core/file.h"
 
 namespace gruntz {
 
@@ -40,7 +42,9 @@ void GameOptions::clamp() {
 }
 
 void read_game_options(const std::string& path, GameOptions& o) {
-    std::ifstream in(path);
+    std::string text;
+    read_text_file(path, text);
+    std::istringstream in(text);
     std::string line;
     while (std::getline(in, line)) {
         if (line.empty() || line[0] == '#' || line[0] == ';') continue;
@@ -82,7 +86,7 @@ void read_game_options(const std::string& path, GameOptions& o) {
 }
 
 bool write_game_options(const std::string& path, const GameOptions& o) {
-    std::ofstream out(path, std::ios::trunc);
+    std::ostringstream out;
     out << "# re-gruntz, Optionen aus dem Menü (0 bis 10, Scrollgeschwindigkeit 1 bis 5)\n"
         << "sound_volume = " << o.sound << "\n"
         << "voice_volume = " << o.voice << "\n"
@@ -109,7 +113,7 @@ bool write_game_options(const std::string& path, const GameOptions& o) {
         << "# Performance display (Ctrl+F11): off, small, detailed, and its corner top_left ... bottom_right\n"
         << re::perf::kLevelKey << " = " << re::perf::kLevelNames[int(o.performance_display)] << "\n"
         << re::perf::kCornerKey << " = " << re::perf::kCornerNames[int(o.performance_corner)] << "\n";
-    return bool(out);
+    return write_text_file(path, out.str());
 }
 
 }  // namespace gruntz

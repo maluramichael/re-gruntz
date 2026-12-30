@@ -1,6 +1,7 @@
 // Leser gegen die echten Spieldaten (Gruntz 1.01: GRUNTZ.REZ 77.280.710 Byte, GRUNTZ.ZZZ, GRUNTZ.VRZ).
 // Die Sollzahlen stammen aus einer Zählung der Verzeichnisse beim Aufbau (30.11.2026 auf dem Entwicklungsrechner).
 #include <cstdio>
+#include <cstdlib>
 #include <map>
 #include <string>
 
@@ -9,6 +10,7 @@
 #include "assets/rez_archive.h"
 #include "assets/world.h"
 #include "check.h"
+#include "core/file.h"
 #include "core/inflate.h"
 #include "scene/level_view.h"
 #include "scene/sprite_cache.h"
@@ -28,6 +30,23 @@ std::string num(size_t v) {
 }
 
 }  // namespace
+
+GRUNTZ_TEST(core_text_file) {
+    const char* temp = std::getenv("TEMP");
+    const std::string path = path_join(temp ? temp : ".", "re-gruntz-test-text-file.txt");
+    std::string text = "stale";
+    check(write_text_file(path, "a\nb\n") && read_text_file(path, text) && text == "a\nb\n", "text file round trip: " + text);
+    write_file(path, {'a', '\r', '\n', 'b'});
+    read_text_file(path, text);
+#ifdef _WIN32
+    check(text == "a\nb", "Windows line ends are translated: " + text);
+#else
+    check(text == "a\r\nb", "line ends stay as they are: " + text);
+#endif
+    std::remove(path.c_str());
+    check(!read_text_file(path, text), "missing file is reported: " + path);
+    check(!write_text_file(path_join(path, "missing"), "x"), "unwritable file is reported: " + path);
+}
 
 GRUNTZ_TEST(inflate_known_vector) {
     // zlib.compress(b"Gruntz! " * 40 + bytes(range(256)), 9) aus Python: dynamische Huffman-Codes und Rückverweise.

@@ -11,6 +11,11 @@ namespace gruntz {
 std::vector<uint8_t> read_file(const std::string& path);
 void write_file(const std::string& path, const std::vector<uint8_t>& data);
 
+// Text mode, so Windows line ends become "\n" on read and back on write. false when the file cannot be opened or
+// written.
+bool read_text_file(const std::string& path, std::string& text);
+bool write_text_file(const std::string& path, const std::string& text);
+
 bool file_exists(const std::string& path);
 // Dateinamen (ohne Pfad) in dir, die auf pattern passen (z. B. "*.wwd"), nach Namen sortiert; leer ohne Ordner.
 std::vector<std::string> list_files(const std::string& dir, const std::string& pattern);

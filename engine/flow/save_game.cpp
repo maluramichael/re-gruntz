@@ -1,8 +1,9 @@
 #include "flow/save_game.h"
 
 #include <cstdlib>
-#include <fstream>
 #include <sstream>
+
+#include "core/file.h"
 
 namespace gruntz {
 
@@ -12,7 +13,7 @@ constexpr uint32_t kMaxLevelTimeMs = 24u * 60 * 60 * 1000;
 }  // namespace
 
 bool write_save_game(const std::string& path, const SaveGame& s) {
-    std::ofstream out(path, std::ios::trunc);
+    std::ostringstream out;
     out << "re-gruntz save 1\n"
         << "level " << s.level_path << "\n"
         << "time " << s.time_ms << "\n"
@@ -23,11 +24,13 @@ bool write_save_game(const std::string& path, const SaveGame& s) {
     for (const GameCommand& c : s.commands)
         out << c.time_ms << " " << char(c.kind) << " " << c.a << " " << c.b << " " << c.c << " " << c.d << " "
             << (c.add ? 1 : 0) << "\n";
-    return bool(out);
+    return write_text_file(path, out.str());
 }
 
 bool read_save_game(const std::string& path, SaveGame& s) {
-    std::ifstream in(path);
+    std::string text;
+    read_text_file(path, text);
+    std::istringstream in(text);
     std::string line;
     if (!std::getline(in, line) || line.compare(0, 16, "re-gruntz save 1") != 0) return false;
     s = SaveGame();
