@@ -8,6 +8,7 @@
  "engine/core/file_posix.cpp|cppcoreguidelines-pro-type-const-cast": 1,
  "engine/core/file_posix.cpp|cppcoreguidelines-pro-type-member-init": 3,
  "engine/flow/side_bar.cpp|readability-qualified-auto": 1,
+ "engine/game/game_objects.h|cppcoreguidelines-pro-type-member-init": 1,
  "engine/net/tcp.cpp|readability-identifier-naming": 4,
  "engine/platform/window.h|clang-diagnostic-unused-private-field": 3,
  "engine/platform/window_sdl.cpp|misc-const-correctness": 4,
