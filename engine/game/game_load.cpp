@@ -9,20 +9,9 @@
 #include <vector>
 
 #include "game/game_impl.h"
+#include "game/object_links.h"
 
 namespace gruntz {
-
-namespace {
-// Verknüpfung von Schaltern mit WWD-Rechtecken: jeder Wert ungleich 0 in move/hit/attack_rect ist
-// x * 256 + y einer Kachel (Dizgruntled buildLogic.ts getLinks).
-std::vector<TilePos> read_links(const WwdObject& o) {
-    std::vector<TilePos> r;
-    for (const WwdRect* rc : {&o.move_rect, &o.hit_rect, &o.attack_rect})
-        for (const int32_t v : {rc->left, rc->top, rc->right, rc->bottom})
-            if (v) r.push_back(TilePos{v / 256, v % 256});
-    return r;
-}
-}  // namespace
 
 void Game::Impl::build_asset_index(const GameData& data) {
     auto waves = std::make_shared<std::set<std::string>>();

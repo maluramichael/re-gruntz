@@ -15,6 +15,10 @@ namespace gruntz {
 
 class Surface;
 
+// Where the pictures of a plane's tiles lie in the archive, "AREA1/TILEZ/ACTION", and the file of one number in there.
+std::string tile_folder(const WwdLevel& level, const WwdPlane& plane);
+std::string tile_file(const std::string& folder, int32_t tile);
+
 // Zeichnet ein Level: Kachelebenen (Hintergrund, dann die Hauptebene), darüber die Objekte (animiert nach
 // anim/object_anim.h) und die Grunts der Spiellogik. Reihenfolge: Boden (BehindCandy, Pfützen, Pickups), dann Objekte
 // und Grunts nach WWD-z und Unterkante y, zuletzt Anzeigen (Lebensbalken).

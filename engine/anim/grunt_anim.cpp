@@ -168,27 +168,35 @@ std::vector<GruntAnimRef> grunt_animation_candidates(const GruntPose& pose) {
     return c;
 }
 
+GruntPose starting_grunt_pose(const WwdObject& start) {
+    GruntPose p;
+    p.x = start.x;
+    p.y = start.y;
+    p.facing = Facing::South;
+    p.action = GruntAction::Idle;
+    const char* ai = pick(kAi, start.points);
+    const std::string ai_name = ai ? ai : "";
+    const char* tool = ai_tool(ai_name);
+    if (!tool) tool = pick(kTools, start.powerup - 1);
+    p.tool = tool ? tool : "NORMAL";
+    const char* color =
+        (ai_name.empty() && start.smarts > 0) ? pick(kTeamColors, start.smarts) : pick(kColors, start.points);
+    p.color = color ? color : "";
+    return p;
+}
+
 std::vector<GruntPose> starting_grunt_poses(const WwdLevel& level) {
     std::vector<GruntPose> out;
     const WwdPlane& plane = level.main_plane();
     constexpr int kTile = 32;  // Rückfall; sonst Kachelmaß der Hauptebene (Dizgruntled TILE_SIZE = 32)
     for (const WwdObject& o : plane.objects) {
         if (o.logic != "GruntStartingPoint") continue;
-        GruntPose p;
+        GruntPose p = starting_grunt_pose(o);
         p.id = int32_t(out.size()) + 1;
         const int tw = plane.tile_width > 0 ? plane.tile_width : kTile;
         const int th = plane.tile_height > 0 ? plane.tile_height : kTile;
         p.x = (o.x / tw) * tw + tw / 2;
         p.y = (o.y / th) * th + th / 2;
-        p.facing = Facing::South;
-        p.action = GruntAction::Idle;
-        const char* ai = pick(kAi, o.points);
-        const std::string ai_name = ai ? ai : "";
-        const char* tool = ai_tool(ai_name);
-        if (!tool) tool = pick(kTools, o.powerup - 1);
-        p.tool = tool ? tool : "NORMAL";
-        const char* color = (ai_name.empty() && o.smarts > 0) ? pick(kTeamColors, o.smarts) : pick(kColors, o.points);
-        p.color = color ? color : "";
         out.push_back(p);
     }
     return out;

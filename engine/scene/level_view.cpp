@@ -20,15 +20,24 @@ bool is_back_plane(const WwdPlane& p) {
 }
 }  // namespace
 
+std::string tile_folder(const WwdLevel& level, const WwdPlane& plane) {
+    return normalize_rez_path(level.tile_directory) + "/" +
+           (plane.image_sets.empty() ? std::string("ACTION") : plane.image_sets.front());
+}
+
+std::string tile_file(const std::string& folder, int32_t tile) {
+    // Kacheldateien heißen nach ihrer Nummer, mindestens dreistellig ("001.PID", "323.PID"; belegt in AREA1..8).
+    char name[24];
+    std::snprintf(name, sizeof(name), "/%03d.PID", tile);
+    return folder + name;
+}
+
 LevelView::LevelView(SpriteCache& sprites, const WwdLevel& level) : sprites_(sprites), grunts_(sprites) {
-    const std::string tile_root = normalize_rez_path(level.tile_directory);
     for (const WwdPlane& plane : level.planes) {
         PlaneView pv;
         pv.plane = &plane;
         pv.tiles = plane.tiles;
-        const std::string set = plane.image_sets.empty() ? std::string("ACTION") : plane.image_sets.front();
-        pv.tile_dir = tile_root;
-        pv.tile_dir.append("/").append(set);
+        pv.tile_dir = tile_folder(level, plane);
         int32_t max_tile = -1;
         for (int32_t t : plane.tiles) max_tile = (std::max)(max_tile, t);
         pv.tile_sprites.assign(size_t(max_tile + 1), nullptr);
@@ -119,10 +128,7 @@ const Sprite* LevelView::tile_sprite(PlaneView& pv, int32_t t) {
     }
     if (!pv.tile_loaded[size_t(t)]) {
         pv.tile_loaded[size_t(t)] = true;
-        // Kacheldateien heißen nach ihrer Nummer, mindestens dreistellig ("001.PID", "323.PID"; belegt in AREA1..8).
-        char name[24];
-        std::snprintf(name, sizeof(name), "/%03d.PID", t);
-        pv.tile_sprites[size_t(t)] = sprites_.image(pv.tile_dir + name);
+        pv.tile_sprites[size_t(t)] = sprites_.image(tile_file(pv.tile_dir, t));
     }
     return pv.tile_sprites[size_t(t)];
 }

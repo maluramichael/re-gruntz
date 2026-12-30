@@ -25,6 +25,7 @@
 namespace gruntz {
 
 struct WwdLevel;
+struct WwdObject;
 
 // Ein Kandidat: ANI-Pfad (mit .ANI) und Bildordner. Der erste Kandidat, dessen ANI es gibt und dessen Bilder
 // vollständig sind, gilt (Rückfall z. B. IDLE3 in Schrägrichtung -> IDLE1).
@@ -76,6 +77,8 @@ constexpr int kGruntToyRaisedOffsetY = -56;
 //   Farbe: ohne KI und Team > 0 TEAM_COLORS[team] (ORANGE, GREEN, BLUE, RED), sonst COLORS[points] (Team 0 ohne KI:
 //   ORANGE). Position: Mitte der Kachel (snapPosition).
 std::vector<GruntPose> starting_grunt_poses(const WwdLevel& level);
+// The same for one GruntStartingPoint, on the spot where the object stands.
+GruntPose starting_grunt_pose(const WwdObject& start);
 
 // Prüfbild: Zeilen verschiedener Werkzeuge und Teamfarben, Spalten die 8 Richtungen (N, NO, O, SO, S, SW, W, NW),
 // abwechselnd Laufen und Leerlauf; die erste Zeile ist ausgewählt und hat halbe Lebenskraft und Ausdauer. Linke obere
