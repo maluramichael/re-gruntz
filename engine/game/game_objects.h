@@ -49,13 +49,7 @@ inline constexpr int kKnockBack = 150;  // ATTRIBUTEZ [Grunt] KnockBackTimePerTi
 inline constexpr int kBoomerangMsPerTile = 400;
 // ATTRIBUTEZ [Projectile] WingzProjectileTimePerTile; dass der Wert hier wirklich je Kachel gilt, ist vermutet.
 inline constexpr int kTornadoMsPerTile = 500;
-inline constexpr int kHazardAniPad =
-    500;  // ATTRIBUTEZ [Hazardz] AniPad: Fallenfenster = Animation + AniPad (FUN_004fb8d0)
-// ATTRIBUTEZ [Hazardz] ObjectDropperDelay, DroppedObjectYOffset, DroppedObjectTimePerTile (200 ms je 32 Pixel).
-inline constexpr uint32_t kDropperDelay = 5000;
 inline constexpr int kDropHeight = 160;
-inline constexpr uint32_t kDropFall = kDropHeight / 32 * 200;
-inline constexpr uint32_t kCloudFlashTime = 2000;  // ATTRIBUTEZ [Hazardz] RainCloudFlashTime
 inline constexpr const char* kCloudImages = "AREA7/IMAGEZ/RAINCLOUD";
 inline constexpr const char* kCloudAni = "AREA7/ANIZ/RAINCLOUD.ANI";  // one picture, asks for CLOUDHAZARDMOVE every 5 s
 inline constexpr int kSlimeRate = 2000;  // ATTRIBUTEZ [Hazardz] KitchenSlimeTimePerTile, wenn das Level keine setzt
