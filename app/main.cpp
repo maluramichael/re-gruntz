@@ -58,6 +58,7 @@
 #include "flow/pointer.h"
 #include "flow/script.h"
 #include "flow/session.h"
+#include "flow/start_log.h"
 #include "gfx/dissolve.h"
 #include "gfx/surface.h"
 #include "mods/mod_set.h"
@@ -78,6 +79,7 @@ int run_session(const Options& opt, const GameData& data, const ModSet& active_m
         throw std::runtime_error("-headless braucht -script, -shot, -quit oder -solve, sonst endet der Lauf nie");
 
     Surface screen(opt.width, opt.height);
+    log_step("window");
     Window window("Gruntz (re-gruntz)", opt.width * opt.scale, opt.height * opt.scale);
     window.set_escape_closes(false);  // Esc: im Level Rückfrage zum Verlassen, im Menü eine Seite zurück
     window.set_fullscreen_size(opt.width, opt.height);
@@ -100,9 +102,11 @@ int run_session(const Options& opt, const GameData& data, const ModSet& active_m
     };
     // Hintergrundmodus: kein Ton (core/background.h).
     std::unique_ptr<DeviceSink> sink;
+    log_step("sound");
     if (!background_mode() && opt.speed == 1)
         sink = std::make_unique<DeviceSink>(window.handle(), data);  // Zeitraffer stumm
     scripting::LevelMods level_mods(active_mods, data.folder());
+    log_step("menu");
     Session session(data, opt.width, opt.height, sink.get());
     if (!active_mods.empty()) session.set_mods(active_mods, &level_mods);
     // The F10 menu never opens in background mode or under the autopilot. A test may ask for it (GRUNTZ_MENU_TEST),
@@ -337,11 +341,11 @@ namespace {
 int run() {
     const Options opt = parse_options();
     log_open(path_join(program_directory(), "gruntz.log"));
-    log_line("gruntz: Spielverzeichnis %s", opt.data_dir.c_str());
+    log_start(opt.data_dir);
     const std::string mods_dir = mods_folder(opt, background_mode());
     const ModSet active_mods = mods_dir.empty() ? ModSet() : ModSet::load(mods_dir);
     active_mods.log_summary();
-    const GameData data(opt.data_dir, active_mods.overlay());
+    const GameData data = open_archives(opt.data_dir, active_mods.overlay());
     if (opt.preview()) return run_preview(opt, data);
     if (opt.editor) return run_editor(opt, data.without_mods());
     if (opt.showcase) return run_showcase(opt, data);

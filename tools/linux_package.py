@@ -49,7 +49,7 @@ LAUNCHER = ("re-gruntz-launcher", "-background", "-shot", "/try/launcher.png", "
 GAME = ("gruntz", "-data", "/game", "-background", "-menu", "main", "-shot", "/try/menu.bmp", "-shot-at", "1",
         "-quit", "2")
 LOG = "gruntz.log"  # the log of the game beside the program
-READY = "gruntz: Spielverzeichnis /game"  # in the log: the game started (app/main.cpp)
+READY = "game folder: /game"  # in the log: the game started (app/main.cpp)
 MISSING = "Abbruch:"  # in the log without game data: it stopped and said why
 MISSING_EXIT = 1  # exit code of the game without game data
 

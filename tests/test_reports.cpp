@@ -17,10 +17,13 @@
 #include "audio/mixer.h"
 #include "check.h"
 #include "core/file.h"
+#include "core/game_options.h"
 #include "core/log.h"
 #include "flow/movie_play.h"
 #include "flow/pointer.h"
+#include "flow/save_game.h"
 #include "flow/session.h"
+#include "flow/start_log.h"
 #include "made_up_files.h"
 
 using namespace gruntz;
@@ -121,6 +124,18 @@ bool reaches_main_menu(Session& s) {
     s.update(50, idle);
     return !s.movie() && s.mode() == Session::Mode::Frontend && s.frontend().state() == Frontend::State::Menu &&
            s.frontend().page() == Frontend::Page::Main;
+}
+
+std::string text_of(const std::string& path) {
+    const std::vector<uint8_t> bytes = read_file(path);
+    return std::string(bytes.begin(), bytes.end());
+}
+
+// The folder of the sources, two levels above this file.
+std::string source_root() {
+    const std::string here = __FILE__;
+    const std::string tests = here.substr(0, here.find_last_of("\\/"));
+    return tests.substr(0, tests.find_last_of("\\/"));
 }
 
 // Words of hand written machine code. Put together at run time, so that this file does not count itself.
@@ -225,8 +240,7 @@ GRUNTZ_TEST(report_other_edition_no_patch_no_voices) {
         check(mixer.play(clips.get("VOICES/ACKNOWLEDGE/SELECTGRUNT1A"), 1.0f, false, 0.0f) == 0,
               "a voice that is not there is not played");
 
-    const std::vector<uint8_t> bytes = read_file(log_path);
-    const std::string log(bytes.begin(), bytes.end());
+    const std::string log = text_of(log_path);
     for (const char* missing : {"GRUNTZ.ZZZ", "GRUNTZ.VRZ", "VOICES/ACKNOWLEDGE/SELECTGRUNT1A.WAV"})
         check(count_in(log, missing) == 1, std::string("the log names ") + missing + " once");
 }
@@ -314,9 +328,7 @@ GRUNTZ_TEST(report_movies_unreadable_is_skipped) {
 
 // Nothing of the original program is in the sources: no machine code and no unexplained table of numbers.
 GRUNTZ_TEST(report_no_original_content) {
-    const std::string here = __FILE__;
-    const std::string tests = here.substr(0, here.find_last_of("\\/"));
-    const std::string root = tests.substr(0, tests.find_last_of("\\/"));
+    const std::string root = source_root();
     std::vector<std::string> files;
     for (const char* dir : {"engine", "app", "launcher", "setup", "tools", "tests"}) source_files(root, dir, files);
     check(files.size() > 200, "the sources are found: " + std::to_string(files.size()) + " files below " + root);
@@ -340,4 +352,69 @@ GRUNTZ_TEST(report_no_original_content) {
     for (int i = 0; i < 300; ++i) table += std::to_string(i) + ", ";
     check(table_entries(table + "};", Digits::Cpp) == 300 && has_word(words[0] + " { nop }", words[0]),
           "a table of 300 numbers and machine code are recognised");
+}
+
+// The first lines of the log are all a helper gets from a player whose game does not start.
+GRUNTZ_TEST(report_start_failure_log) {
+    const std::string folder = report_folder("report-start-failure");
+    const std::string log_path = path_join(folder, "gruntz.log");
+    log_open(log_path);
+    log_start(folder);
+    std::string error;
+    try {
+        open_archives(folder, {});
+    } catch (const std::exception& ex) {
+        error = ex.what();
+    }
+    check(count_in(error, "GRUNTZ.REZ") == 1, "the error names the file: " + error);
+
+    const std::string log = text_of(log_path);
+    for (const char* head : {"version: ", "system: ", "game folder: ", "edition: "})
+        check(count_in(log, head) == 1, std::string("the log has the line ") + head + "\n" + log);
+    check(count_in(log, "GRUNTZ.REZ no, GRUNTZ.ZZZ no, GRUNTZ.VRZ no, MOVIEZ no") == 1, "what is there\n" + log);
+    const std::string last = "step: open archives\n";
+    check(ends_with(log, last), "the last line names where it stopped\n" + log);
+
+    const std::string patched = folder_with_archive("report-start-edition");
+    std::remove(path_join(patched, "GRUNTZ.ZZZ").c_str());  // left by the run before
+    check(count_in(start_log_lines(patched).back(), "(1.00)") == 1, "the archive alone is 1.00");
+    write_file(path_join(patched, "GRUNTZ.ZZZ"), made_up_archive());
+    make_directory(path_join(patched, "MOVIEZ"));
+    const std::string edition = start_log_lines(patched).back();
+    check(edition == "edition: GRUNTZ.REZ yes, GRUNTZ.ZZZ yes, GRUNTZ.VRZ no, MOVIEZ yes (1.01)", edition);
+}
+
+// Player names bring such letters into the paths of the game.
+GRUNTZ_TEST(report_folder_names_umlaut_cyrillic_space) {
+#ifdef _WIN32
+    check(true, "waits for GRU-7643");
+    std::printf("report_folder_names_umlaut_cyrillic_space: waits for GRU-7643\n");
+#else
+    const std::string folder = folder_with_archive("report gr\u00fcn \u0416");
+    const GameData data(folder);
+    check(data.find("AREA1/001.PID") != nullptr, "the archive opens in " + folder);
+
+    const std::string options_path = path_join(folder, "options.ini");
+    GameOptions written;
+    written.cheats = true;
+    check(write_game_options(options_path, written), "the settings are written");
+    GameOptions read;
+    read_game_options(options_path, read);
+    check(read.cheats, "and read back");
+
+    const std::string save_path = path_join(folder, "savegame.txt");
+    SaveGame saved;
+    saved.level_path = "AREA1/WORLDZ/LEVEL1";
+    saved.time_ms = 1234;
+    check(write_save_game(save_path, saved), "the save game is written");
+    SaveGame loaded;
+    check(read_save_game(save_path, loaded) && loaded.level_path == saved.level_path && loaded.time_ms == 1234,
+          "and read back");
+#endif
+}
+
+GRUNTZ_TEST(report_readme) {
+    const std::string readme = text_of(path_join(source_root(), "README.md"));
+    for (const char* word : {"Windows 10", "Windows 11", "64 bit", "Linux", "macOS", "1.01", "gruntz.log"})
+        check(readme.find(word) != std::string::npos, std::string("README.md says ") + word);
 }

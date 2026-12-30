@@ -164,13 +164,13 @@ class LinuxPackage(unittest.TestCase):
         return linux_package.try_problems(self.root, with_data)
 
     def test_without_data_the_game_stops_and_says_why(self):
-        missing = "gruntz: Spielverzeichnis /game\nAbbruch: Datei nicht lesbar: /game/GRUNTZ.REZ"
+        missing = "game folder: /game\nAbbruch: Datei nicht lesbar: /game/GRUNTZ.REZ"
         self.assertEqual(self.problems(missing, "1\n", False, False), [])
         self.assertEqual(self.problems(missing, "139\n", False, False), ["the game did not stop with the reason"])
         self.assertEqual(len(self.problems("", "139\n", False, False)), 2)
 
     def test_with_data_the_game_draws_its_menu(self):
-        started = "gruntz: Spielverzeichnis /game"
+        started = "game folder: /game"
         self.assertEqual(self.problems(started, "0\n", False, True), ["the game drew no picture"])
         self.assertEqual(self.problems(started, "0\n", True, True), [])
 
