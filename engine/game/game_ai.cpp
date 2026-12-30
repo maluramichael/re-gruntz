@@ -57,13 +57,13 @@ bool Game::Impl::chase(Grunt& g, Grunt& e) {
     return continue_walk(g);
 }
 bool Game::Impl::find_enemy(Grunt& g) {
-    std::vector<Grunt*> near;
+    std::vector<Grunt*> threats;
     for (Grunt& o : grunts)
-        if (poses_threat(g, o)) near.push_back(&o);
-    std::stable_sort(near.begin(), near.end(), [&](const Grunt* a, const Grunt* b) {
+        if (poses_threat(g, o)) threats.push_back(&o);
+    std::stable_sort(threats.begin(), threats.end(), [&](const Grunt* a, const Grunt* b) {
         return chebyshev(a->occupied(), g.tile) < chebyshev(b->occupied(), g.tile);
     });
-    for (Grunt* e : near) {
+    for (Grunt* e : threats) {
         if (g.ai == "SmartChaser" && is_weaker(g, *e)) continue;
         if (g.ai == "Toyer" && (g.toy.empty() || g.toy == "SCROLL")) continue;
         // Spielhilfe "Tool Thievez": wird erst auf einen Grunt mit Werkzeug aufmerksam. Hat der Dieb schon eines,
