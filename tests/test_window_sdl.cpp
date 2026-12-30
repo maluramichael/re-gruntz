@@ -14,12 +14,11 @@ namespace {
 
 constexpr bool kHidden = false;
 
-void key(SDL_Keycode code, bool down = true, int modifiers = KMOD_NONE, bool repeat = false) {
+void key(SDL_EventType type, SDL_Keycode code, int repeat = 0) {
     SDL_Event e = {};
-    e.type = down ? SDL_KEYDOWN : SDL_KEYUP;
+    e.type = type;
     e.key.keysym.sym = code;
-    e.key.keysym.mod = Uint16(modifiers);
-    e.key.repeat = repeat ? 1 : 0;
+    e.key.repeat = Uint8(repeat);
     SDL_PushEvent(&e);
 }
 
@@ -36,8 +35,8 @@ GRUNTZ_TEST(window_sdl_keys) {
     using Keys = std::vector<int>;
     Window window("window_sdl_keys", 160, 120, kHidden);
     const auto press = [&](SDL_Keycode code) {
-        key(code);
-        key(code, false);
+        key(SDL_KEYDOWN, code);
+        key(SDL_KEYUP, code);
         window.pump_messages();
         return window.take_keys();
     };
@@ -50,9 +49,9 @@ GRUNTZ_TEST(window_sdl_keys) {
     check(press(SDLK_LSHIFT).empty(), "Shift alone is no key");
     check(window.take_speed_steps() == Keys({1, -1}), "speed keys");
 
-    constexpr bool kDown = true, kRepeated = true;
-    key(SDLK_w);
-    key(SDLK_w, kDown, KMOD_NONE, kRepeated);
+    constexpr int kRepeated = 1;
+    key(SDL_KEYDOWN, SDLK_w);
+    key(SDL_KEYDOWN, SDLK_w, kRepeated);
     window.pump_messages();
     check(window.take_keys() == Keys{'W'} && window.key_down('W'), "held: one press");
 }
