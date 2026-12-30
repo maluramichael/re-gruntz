@@ -15,6 +15,7 @@ static constexpr uint32_t kOvenBakeMs = 5000;  // GruntOvenDelay 200 ms mal 25 S
 static constexpr uint32_t kTimePerResource =
     15000;  // [Multiplayer] TimePerResource: Grunt-Maschine liefert einen Gegenstand
 static constexpr uint32_t kBattleEndDelay = 3000;    // Verzögerung bis Sieg/Niederlage (FUN_0047c2a0)
+static constexpr uint32_t kBattleLostDelay = 2000;   // from there to the dialog, assumed: the warlord still dies
 static constexpr uint32_t kBattleExitMs = 2000;      // Ausgangs-Animation des erobernden Grunts (Dauer vermutet)
 static constexpr uint32_t kCurseMs = 30000;          // Fluchdauer (FUN_004d8a30 und Geschwister)
 static constexpr int kGruntRatio = 25;               // [Battlez] GruntRatio
@@ -313,6 +314,7 @@ void Game::Impl::battle_end() {
     // Internes Ergebnis: hat ein Mensch gewonnen? Was der lokale Spieler sieht, sagt Game::state().
     const bool won = battle_winner >= 0 && bt[battle_winner].difficulty < 0;
     state = won ? GameState::Won : GameState::Lost;
+    lost_delay = kBattleLostDelay;
     push_event(won ? GameEventKind::Won : GameEventKind::Lost, 0, 0);
 }
 
@@ -322,7 +324,7 @@ void Game::Impl::battle_check_no_grunts() {
     bool out = false;
     for (int t = 0; t < 4; ++t) {
         if (!human(t) || bt[t].defeated || alive_count(t) != 0 || oven_count(t) != 0) continue;
-        bt[t].defeated = true;
+        bt[t].defeated = bt[t].out_of_gruntz = true;
         out = true;
     }
     if (out) battle_check_end();
@@ -398,6 +400,7 @@ void Game::Impl::add_time(uint32_t ms) {
 void Game::Impl::time_up() {
     if (!time_limit_end || now < time_limit_end || state != GameState::Running) return;
     time_limit_end = 0;
+    time_expired = true;
     for (Grunt& g : grunts)
         if (human(g.team) && g.alive() && !g.exiting) explode(g);
 }

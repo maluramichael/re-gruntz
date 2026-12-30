@@ -50,7 +50,11 @@ inline constexpr uint32_t kDropEntrance = 1840;
 inline constexpr uint32_t kWormholeOpen = 1000;
 inline constexpr uint32_t kWormholeClose = 1000;
 inline constexpr uint32_t kWormholeEphemeral = 3370;
-inline constexpr uint32_t kDestructDelay = 4460;  // Dauer von WARLORDZ/KING/DEATH.ANI
+inline constexpr uint32_t kKingDeath = 4460;  // Dauer von WARLORDZ/KING/DEATH.ANI
+// From the defeat to its dialog (Gruntz.exe 1.01): 3000 ms (0x0047c434), but as long as the king is there it waits, and
+// when he is gone the clock starts again with 1000 ms (0x00444dee).
+inline constexpr uint32_t kLostDelay = 3000;
+inline constexpr uint32_t kKingGoneDelay = 1000;
 inline constexpr uint32_t kFlyRate =
     500;  // FLY_RATE (MoveController), Flugzeit 20 Stufen        // MEGAPHONE_DELAY (PickupController)
 inline constexpr uint32_t kUnfreezeDuration = 2000;  // UNFREEZE_DURATION (DeathController)

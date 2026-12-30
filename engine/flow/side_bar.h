@@ -110,6 +110,8 @@ public:
     void draw(Surface& s, int left, const Game& game, int warpstones);
     // In der Pause heißt der Knopf "Resume Game".
     void set_paused(bool on) { paused_ = on; }
+    // After a defeat the Game page shows "Mission Failed!" instead of its buttons (Gruntz.exe 1.01, 0x005016b0).
+    void set_lost(bool on) { lost_ = on; }
     // Statz-Seite: eigene Gruntz auf festen Zeilen, auch die gefallenen. sync gibt neuen die erste freie Zeile; die
     // beim Start schon vorhandenen kommen in absteigender Nummer (im Original stand in Level 1 der zweite Grunt oben,
     // die Regel ist vermutet).
@@ -154,6 +156,7 @@ private:
     SpriteCache& sprites_;
     Tab tab_ = Tab::Game;
     bool paused_ = false;
+    bool lost_ = false;
     std::array<int32_t, kStatzRows> rows_ = {};
     int left_ = 0;  // linke Kante beim letzten update/draw
     int mouse_x_ = -1, mouse_y_ = -1;

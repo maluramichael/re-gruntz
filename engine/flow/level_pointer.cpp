@@ -128,7 +128,7 @@ std::string LevelPlay::cursor_set() const {
     std::string hand = "GAME/IMAGEZ/CURSORZ/POINTER";  // nicht const: wird beim Zurückgeben verschoben
     const std::vector<int32_t> sel = game_.selection();
     GruntInfo g;
-    if (dialog_open_ || sel.size() != 1 || !game_.grunt(sel.front(), g)) return hand;
+    if (dialog_open_ || lost_dialog() || sel.size() != 1 || !game_.grunt(sel.front(), g)) return hand;
     const int bx = last_pointer_.x - box_x_, by = last_pointer_.y - box_y_;
     if (action_grunt_ && bx >= 0 && bx < kActionW && by >= 0 && by < kActionH) return hand;
     std::string dir;

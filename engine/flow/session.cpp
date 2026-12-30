@@ -8,6 +8,7 @@
 
 #include "assets/custom_levels.h"
 #include "assets/rez_archive.h"
+#include "audio/sound_table.h"
 #include "core/file.h"
 #include "core/log.h"
 #include "flow/autopilot.h"
@@ -547,6 +548,10 @@ void Session::update(int ms, const SessionInput& input) {
             net_idle(ms);
             return;
         }
+        if (level_->lost_dialog()) {
+            step_lost_dialog(eff);
+            return;
+        }
         const bool esc_press = eff.escape && !escape_was_down_;
         escape_was_down_ = eff.escape;
         if (level_->quit_dialog()) {
@@ -595,12 +600,7 @@ void Session::update(int ms, const SessionInput& input) {
             set_paused(!paused_);
             log_line(paused_ ? "Pause" : "weiter");
         }
-        const bool restart_press = eff.restart && !restart_was_down_,
-                   checkpoint_press = eff.checkpoint && !checkpoint_was_down_;
-        restart_was_down_ = eff.restart;
-        checkpoint_was_down_ = eff.checkpoint;
-        if (restart_press && restart_level()) return;
-        if (checkpoint_press && restart_from_checkpoint()) return;
+        if (take_restart_keys(eff)) return;
         if (paused_) return;  // Spiel, Kamera und Ton stehen; gezeichnet wird weiter dasselbe Bild
         LevelInput li;
         li.pointer = eff.pointer;
@@ -664,8 +664,34 @@ void Session::check_level_end(int ms) {
     } else if (level_->state() == GameState::Lost) {
         if (end_timer_ms_ < 0) end_timer_ms_ = 0;
         end_timer_ms_ += ms;
-        if (end_timer_ms_ >= kLostDelayMs) leave_level(true);
+        if (end_timer_ms_ < int(level_->game().lost_dialog_delay())) return;
+        if (level_->networked())
+            leave_level(true);
+        else
+            level_->open_lost_dialog();
     }
+}
+
+bool Session::take_restart_keys(const SessionInput& in) {
+    const bool restart_press = in.restart && !restart_was_down_,
+               checkpoint_press = in.checkpoint && !checkpoint_was_down_;
+    restart_was_down_ = in.restart;
+    checkpoint_was_down_ = in.checkpoint;
+    return (restart_press && restart_level()) || (checkpoint_press && restart_from_checkpoint());
+}
+
+// The game stands still behind the dialog. Esc does nothing, as in the original.
+void Session::step_lost_dialog(const SessionInput& in) {
+    escape_was_down_ = in.escape;
+    if (!take_restart_keys(in)) {
+        const LostDialog::Choice choice = level_->lost_dialog_input(in.pointer, in.keys);
+        if (choice == LostDialog::Choice::None) return;
+        if (choice == LostDialog::Choice::Replay)
+            restart_level();
+        else
+            leave_level(choice == LostDialog::Choice::Statz);
+    }
+    play_sound(sound::kTabHighlight);  // last, because leaving a level stops all sounds
 }
 
 void Session::net_idle(int ms) {
@@ -715,6 +741,7 @@ bool Session::locate(const ScriptStep& step, int& x, int& y) {
         case ScriptStep::Kind::Button:
             // Im Level: Knöpfe und Reiter der Seitenleiste ("PAUSE", "QUIT", "TAB:GAMETAB").
             if (level_ && !frontend_.over_level()) {
+                if (level_->lost_dialog()) return level_->lost_dialog_button(step.text, x, y);
                 if (level_->quit_dialog()) return level_->quit_dialog_button(step.text, x, y);
                 return level_->side_bar() && level_->side_bar()->button_center(step.text, level_->bar_x(), x, y);
             }

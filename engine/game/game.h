@@ -28,6 +28,10 @@ struct TilePos {
 
 enum class GameState : uint8_t { Running, Won, Lost };
 
+// Why the local player lost. The numbers are those of the original and of the pictures DIALOG/REASON (Gruntz.exe 1.01,
+// 0x0047c2a0): "Lost all Gruntz", "Time expired", "Fortress overtaken", "Lost Warpstone".
+enum class LostReason : uint8_t { None = 0, NoGruntz = 3, TimeUp = 4, FortTaken = 5, WarpstoneLost = 6 };
+
 enum class GameEventKind : uint8_t {
     Sound,        // Geräusch an Position: sound = Archivpfad mit .WAV (GRUNTZ.REZ)
     Voice,        // Grunt spricht: sound = Pfad in GRUNTZ.VRZ ("VOICES/...WAV"), grunt_id gesetzt
@@ -228,6 +232,8 @@ public:
     std::vector<ObjectChange> take_object_changes();
     std::vector<GameEvent> take_events();
     GameState state() const;
+    LostReason lost_reason() const;      // None unless state() is Lost
+    uint32_t lost_dialog_delay() const;  // ms from Lost to the dialog of the defeat
     uint32_t time_ms() const;
 
     // Zustand

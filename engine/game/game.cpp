@@ -449,17 +449,8 @@ bool Game::command_destruct() {
     m.sel().clear();
     for (Grunt& g : m.grunts)
         if (g.team == 0 && g.alive()) m.explode(g);
-    for (const FortObj& f : m.forts) {
-        if (f.team != 0) continue;
-        ObjectChange c;
-        c.kind = ObjectChange::Kind::PlayExtra;
-        c.wwd_index = f.wwd_index;
-        c.image_set = "GRUNTZ/IMAGEZ/WARLORDZ/KING/DEATH";
-        c.ani = "GRUNTZ/ANIZ/WARLORDZ/KING/DEATH.ANI";
-        c.color = team_color_name(0);
-        m.object_changes.push_back(c);
-    }
-    m.schedule(kDestructDelay, Task{TaskKind::DestructDone, 0, 0, {}, 0});
+    m.king_dies();
+    m.schedule(kKingDeath, Task{TaskKind::DestructDone, 0, 0, {}, 0});
     return true;
 }
 
@@ -591,6 +582,15 @@ GameState Game::state() const {
     if (m.battle && m.battle_started && m.state != GameState::Running)
         return m.battle_winner == local_team_ ? GameState::Won : GameState::Lost;
     return m.state;
+}
+LostReason Game::lost_reason() const {
+    if (state() != GameState::Lost) return LostReason::None;
+    const Impl& m = *impl_;
+    if (m.battle) return m.bt[local_team_].out_of_gruntz ? m.no_gruntz_reason() : LostReason::FortTaken;
+    return m.warpstone_lost ? LostReason::WarpstoneLost : m.no_gruntz_reason();
+}
+uint32_t Game::lost_dialog_delay() const {
+    return impl_->lost_delay;
 }
 uint32_t Game::time_ms() const {
     return impl_->now;

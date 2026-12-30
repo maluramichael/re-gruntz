@@ -101,9 +101,11 @@ constexpr const char* kTeleportLoop = "GAME/SOUNDZ/TELEPORTLOOP";  // Schleife
 constexpr const char* kTeleporterClose = "GAME/SOUNDZ/TELEPORTERCLOSE";
 constexpr const char* kGooCooking = "GAME/SOUNDZ/GOOCOOKING1";
 constexpr const char* kCookingComplete = "GAME/SOUNDZ/COOKINGCOMPLETE";
-constexpr const char* kChat = "GAME/SOUNDZ/CHAT";            // a line of another player (Gruntz.exe 1.01, 0x004b9939)
-constexpr const char* kSelect = "GAME/SOUNDZ/SELECT";        // Name passt zur Auswahl, vermutet
-constexpr const char* kBadSelect = "GAME/SOUNDZ/BADSELECT";  // vermutet
+constexpr const char* kChat = "GAME/SOUNDZ/CHAT";  // a line of another player (Gruntz.exe 1.01, 0x004b9939)
+// Buttons of the dialogs (Gruntz.exe 1.01, 0x004fea40).
+constexpr const char* kTabHighlight = "GAME/SOUNDZ/TABHIGHLIGHT1";
+constexpr const char* kSelect = "GAME/SOUNDZ/SELECT";           // Name passt zur Auswahl, vermutet
+constexpr const char* kBadSelect = "GAME/SOUNDZ/BADSELECT";     // vermutet
 constexpr const char* kBootyLoop = "STATEZ/BOOTY/SOUNDZ/LOOP";  // Bootybildschirm, Schleife
 constexpr const char* kMenuLoop = "STATEZ/MENU/SOUNDZ/MENU";    // Menümusik als WAV (1,4 MB), vermutet
 constexpr const char* kMenuSelect = "STATEZ/MENU/SOUNDZ/SELECT";

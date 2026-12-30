@@ -162,4 +162,17 @@ GRUNTZ_TEST_DATA(item_warpstone_lost) {
     check(m.info(g).tool == "WARPSTONEZ1", "Träger läuft über die Keule und behält den Stein");
     const long long lost = m.run_until(20000, [&] { return m.game.state() == GameState::Lost; });
     check(lost > 0 && m.game.grunt_at(TilePos{2, 8}) != 0, "Träger tot: verloren, obwohl noch ein Grunt lebt");
+    check(m.game.lost_reason() == LostReason::WarpstoneLost && m.game.lost_dialog_delay() == 3000,
+          "reason: lost warpstone; without a king the dialog comes after 3000 ms");
+}
+
+// Rules | The end of a time limit is a reason of its own for the dialog of the defeat.
+GRUNTZ_TEST_DATA(item_time_up_lost) {
+    Mini m(game_dir, 16, 10);
+    m.grunt(2, 4);
+    m.start();
+    m.game.set_time_limit(3000);
+    check(m.game.lost_reason() == LostReason::None, "no reason while the level runs");
+    const long long lost = m.run_until(20000, [&] { return m.game.state() == GameState::Lost; });
+    check(lost > 0 && m.game.lost_reason() == LostReason::TimeUp, "time expired");
 }

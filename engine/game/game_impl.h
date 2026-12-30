@@ -239,6 +239,8 @@ struct Game::Impl {
     std::multimap<int32_t, std::string> megaphone_items;
     bool easy = false;  // Easy Mode (Gruntz.exe +0x118 in Questz)
     bool warpstone_lost = false;
+    bool time_expired = false;
+    uint32_t lost_delay = 0;  // Game::lost_dialog_delay
     std::string slots[4][12];
     uint32_t slot_time[4][12] =
         {};  // Levelzeit, zu der der Gegenstand in den Platz kam (Seitenleiste lässt ihn fallen)
@@ -479,6 +481,9 @@ struct Game::Impl {
     void goo(Grunt& g);
     void death_done(Grunt& g);
     void check_lost();
+    bool king_dies();  // false: the level has no king of the player
+    void lose(uint32_t dialog_delay);
+    LostReason no_gruntz_reason() const { return time_expired ? LostReason::TimeUp : LostReason::NoGruntz; }
 
     // ---- Aufheben (PickupController) ----
     static std::string pickup_animation_name(const std::string& item);
@@ -781,10 +786,7 @@ struct Game::Impl {
                 return;
             case TaskKind::DestructDone:
                 // Der König ist weg: verloren, auch wenn inzwischen ein Grunt nachgekommen ist.
-                if (state == GameState::Running) {
-                    state = GameState::Lost;
-                    push_event(GameEventKind::Lost, 0, 0);
-                }
+                if (state == GameState::Running) lose(kKingGoneDelay);
                 break;
             case TaskKind::WinDone:
                 for (Grunt& g : grunts)
@@ -1005,7 +1007,8 @@ struct Game::Impl {
     struct BattleTeam {
         bool in_game = false;
         bool defeated = false;
-        int difficulty = -1;  // -1 Mensch, 0 easy, 1 normal, 2 hard
+        bool out_of_gruntz = false;  // defeated without losing the fort
+        int difficulty = -1;         // -1 Mensch, 0 easy, 1 normal, 2 hard
         int max_gruntz = 8;
         int well = 0;  // Goo im Brunnen 0 bis 100
         uint32_t next_goo = 0, next_item = 0, next_grunt = 0, next_resource = 0;

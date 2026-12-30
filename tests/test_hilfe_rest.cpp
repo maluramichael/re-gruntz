@@ -515,6 +515,10 @@ GRUNTZ_TEST_DATA(hilfe_destruct) {
     run(5000);
     check(!s.level() || s.level()->state() == GameState::Lost, "verloren");
     run(5000);
+    check(s.level() && s.level()->lost_dialog(), "dialog of the defeat");
+    SessionInput statz;
+    statz.keys = {'S'};
+    s.update(20, statz);
     check(!s.level() && s.last_booty().deaths > 0, "Bootybildschirm mit den Toden");
 }
 

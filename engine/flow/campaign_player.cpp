@@ -156,6 +156,10 @@ void CampaignPlayer::leave_level() {
     SessionInput esc;
     esc.escape = true;
     frames(200);
+    if (s_.level() && s_.level()->lost_dialog()) {  // Esc does nothing there
+        click_button("QUIT");
+        return;
+    }
     update(esc);
     frames(200);
     click_button("YES");

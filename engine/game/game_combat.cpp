@@ -100,7 +100,27 @@ void Game::Impl::check_lost() {
     if (!warpstone_lost)
         for (const Grunt& g : grunts)
             if (g.team == 0 && (!g.removed)) return;
+    lose(king_dies() ? kKingDeath + kKingGoneDelay : kLostDelay);
+}
+// Warlord::PlayDeath (Gruntz.exe 1.01, 0x00445510): with the defeat the king dies as well.
+bool Game::Impl::king_dies() {
+    bool found = false;
+    for (const FortObj& f : forts) {
+        if (f.team != 0) continue;
+        ObjectChange c;
+        c.kind = ObjectChange::Kind::PlayExtra;
+        c.wwd_index = f.wwd_index;
+        c.image_set = "GRUNTZ/IMAGEZ/WARLORDZ/KING/DEATH";
+        c.ani = "GRUNTZ/ANIZ/WARLORDZ/KING/DEATH.ANI";
+        c.color = team_color_name(0);
+        object_changes.push_back(c);
+        found = true;
+    }
+    return found;
+}
+void Game::Impl::lose(uint32_t dialog_delay) {
     state = GameState::Lost;
+    lost_delay = dialog_delay;
     push_event(GameEventKind::Lost, 0, 0);
 }
 

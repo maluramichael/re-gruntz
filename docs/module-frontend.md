@@ -159,7 +159,7 @@ Read in Gruntz.exe 1.01 (class `CBootyState`, setup 0x00418840, step 0x0041c220,
 - After the last click comes the level choice of the area, as before, not the next level.
 - The rows, letters and texts appear together when the piece lands (see [open points](#offene-punkte)).
 - The numbers per level are in `progress.ini` (`statsN`, see [module-flow.md](module-flow.md)). A file from an older version has none: the sums then count the levels won since, and the area statistics come once the fourth stage has been won again.
-- A lost level shows the numbers at once, without warpstone, texts and "Perfect".
+- After a defeat the screen comes only by the key S of the dialog ([module-flow.md](module-flow.md#after-a-defeat)) and at the end of a Battlez map. It shows the numbers at once, without warpstone, texts and "Perfect".
 
 ## Beweisbilder
 
@@ -173,7 +173,7 @@ Tests `feature_menu_options`, `feature_menu_custom_levels`, `feature_menu_custom
 
 - Battlez: siehe docs/module-battlez.md (Kartenliste, Setup, Statz-Seite). Optionen ohne "High Detail" und Videoauflösung (die steht beim Launcher bzw. in `gruntz.ini`).
 - Booty screen: the entrance of the original is not rebuilt (go-karts and bomb gruntz that bring the rows, gruntz that walk in with the letters, eight gruntz that cross the screen during the flight, their voices). The engine shows the end state of these scenes at once.
-- Whether the original shows a booty screen after a lost level: no path to it was found in the program (searched from the place that stores the result, 0x00485fd0), assumed not. The engine shows it with the title "Booty!".
+- After a lost level the original has one way to this screen, the key S of its dialog (0x00486100), and crashed there in the one run tried. The engine shows the screen with the title "Booty!".
 - Ob die FNT-Pixelwerte Deckkraft oder Palettenindizes sind, ist offen.
 - Lauf auf dem XP-Testrechner steht aus (dieses Paket lief nur auf dem Entwicklungsrechner).
 

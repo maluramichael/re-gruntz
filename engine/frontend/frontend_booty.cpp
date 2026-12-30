@@ -146,7 +146,8 @@ void Frontend::show_booty(const BootyStats& stats) {
     if (show)
         sound("STATEZ/BOOTY/SOUNDZ/WARP.WAV");
     else
-        // The original has no such screen for a lost level: own choice.
+        // After a defeat the original comes here only by the key S of the dialog (flow/lost_dialog.h). What it shows
+        // then is not known: own choice.
         sound(stats.battle && all_rewards(stats) ? "STATEZ/BOOTY/SOUNDZ/PERFECT.WAV"
                                                  : "STATEZ/BOOTY/SOUNDZ/FANFARE.WAV");
 }

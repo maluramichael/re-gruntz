@@ -533,7 +533,7 @@ void LevelPlay::draw(Surface& target) {
     if (!help_text_.empty()) draw_help(target);
     if (paused_) draw_pause(target);
     if (!bar_) {
-        if (dialog_open_) draw_quit_dialog(target);
+        draw_dialogs(target);
         return;
     }
     draw_grunt_cam(target);
@@ -551,7 +551,7 @@ void LevelPlay::draw(Surface& target) {
     } else {
         bar_->draw_restore(target);
     }
-    if (dialog_open_) draw_quit_dialog(target);
+    draw_dialogs(target);
     draw_cursor(target);
 }
 
@@ -582,6 +582,8 @@ bool LevelPlay::restore_checkpoint() {
     cam_x_ = checkpoint_.cam_x;
     cam_y_ = checkpoint_.cam_y;
     deaths_ = checkpoint_.deaths;
+    lost_dialog_.close();
+    if (bar_) bar_->set_lost(false);
     if (sink_) sink_->stop_all();
     grunt_sounds_.clear();
     pickup_anim_.clear();

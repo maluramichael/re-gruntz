@@ -18,6 +18,7 @@
 #include "flow/chat.h"
 #include "flow/level_hook.h"
 #include "flow/level_totals.h"
+#include "flow/lost_dialog.h"
 #include "flow/pointer.h"
 #include "flow/save_game.h"
 #include "flow/side_bar.h"
@@ -122,6 +123,11 @@ public:
     Answer quit_dialog_input(const PointerInput& p);
     // Mitte von "YES" oder "NO" in Bildpixeln (Skripte und Tests); false ohne offene Rückfrage.
     bool quit_dialog_button(const std::string& name, int& x, int& y) const;
+    // The dialog after a defeat (flow/lost_dialog.h). While it is open the session calls only lost_dialog_input.
+    void open_lost_dialog();
+    bool lost_dialog() const { return lost_dialog_.is_open(); }
+    LostDialog::Choice lost_dialog_input(const PointerInput& p, const std::vector<int>& keys);
+    bool lost_dialog_button(const std::string& name, int& x, int& y) const;
     // Lage der Übersichtskarte in Bildpixeln und Pixel je Kachel; false, wenn sie nicht zu sehen ist (ohne Leiste und
     // auf der Game-Seite).
     struct MinimapRect {
@@ -253,6 +259,8 @@ private:
     void dialog_origin(int& x, int& y) const;
     void draw_pause(Surface& target);
     void draw_quit_dialog(Surface& target);
+    void draw_dialogs(Surface& target);
+    LostDialog::Area lost_dialog_area() const { return {play_x(), play_w(), view_h_}; }
     void draw_help(Surface& target);
     void draw_minimap(Surface& target);
     void draw_action_box(Surface& target);
@@ -297,6 +305,7 @@ private:
     bool paused_ = false;
     bool dialog_open_ = false;
     bool dialog_was_left_ = true;
+    LostDialog lost_dialog_;
     std::vector<GruntPose> poses_;
     // Tasten (Karte 3442)
     std::vector<std::string> requests_;

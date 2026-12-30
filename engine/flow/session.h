@@ -170,10 +170,6 @@ public:
     // Bildpixel eines Skriptziels (button, grunt, tile, rtile), für ScriptPlayer.
     bool locate(const ScriptStep& step, int& x, int& y);
 
-    // Wie lange nach Niederlage (kein eigener Grunt mehr) das Level noch läuft, bevor der Bootybildschirm kommt.
-    // Bei Sieg kommt er sofort: die Logik meldet Won erst nach der Abgangsanimation (4960 ms).
-    static constexpr int kLostDelayMs = 2000;
-
 private:
     // easy -1 and no battle setup: as the options say
     void enter_level(const std::string& level_path, int easy = -1,
@@ -194,8 +190,12 @@ private:
     FrontendResult step_frontend(int ms, const SessionInput& in);
     void open_over_level(bool help);
     void set_paused(bool on);
-    void check_level_end(int ms);  // Sieg sofort, Niederlage nach kLostDelayMs
-    void net_idle(int ms);         // Netzspiel läuft weiter, während Rückfrage oder Menüseite offen ist
+    // A win ends the level at once: the logic reports it only after the exit animation (4960 ms). A defeat opens its
+    // dialog after Game::lost_dialog_delay, in the network game the statistics follow without it.
+    void check_level_end(int ms);
+    void step_lost_dialog(const SessionInput& in);
+    bool take_restart_keys(const SessionInput& in);  // R and F9; true: the level starts again
+    void net_idle(int ms);  // Netzspiel läuft weiter, während Rückfrage oder Menüseite offen ist
     void update_net(int ms);
     void leave_closed_match();  // back to the menu with the reason, unless the result already stands
     void enter_net_level();

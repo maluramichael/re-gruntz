@@ -50,6 +50,7 @@ const ButtonInfo kButtons[] = {{"PAUSE", "TABZ/GAMETAB/PAUSE", -15, SideBar::Act
                                {"QUIT", "TABZ/GAMETAB/QUIT", 185, SideBar::Action::Quit}};
 
 constexpr int kDestructY = 220;
+constexpr int kMissionStatusY = 8;
 const char kDestruct[] = "TABZ/GAMETAB/DESTRUCT";
 
 // Platz i der Maschine: Spalte i / 4 (Werkzeuge, Spielzeuge, Rest), Zeile i % 4 von unten (Dizgruntled SLOT_COUNT).
@@ -549,6 +550,10 @@ void SideBar::draw(Surface& s, int left, const Game& game, int warpstones) {
             for (int i = 0; i < 4 && i < warpstones; ++i)
                 put(s, "TABZ/GAMETAB/WARPSTONE", 2 + i, stones[i][0], stones[i][1]);
             put(s, "TABZ/GAMETAB/TITLETEXT", 1, kTitleX, kTitleY);
+            if (lost_) {
+                put(s, "TABZ/GAMETAB/MISSIONSTATUS", 2, 0, kMissionStatusY);
+                break;
+            }
             for (const ButtonInfo& b : kButtons) {
                 const char* dir = b.action == Action::Pause && paused_ ? "TABZ/GAMETAB/RESUME" : b.dir;
                 put(s, dir, hit(dir, 0, b.dy, mouse_x_, mouse_y_) ? 2 : 1, 0, b.dy);

@@ -230,6 +230,34 @@ void LevelPlay::draw_quit_dialog(Surface& target) {
         target.blit(*s, ox + kNoX, oy + kDialogButtonY);
 }
 
+// PlayView::FinishGame (Gruntz.exe 1.01, 0x004d6470): what Esc would close goes, the side bar comes back and shows the
+// Game page.
+void LevelPlay::open_lost_dialog() {
+    while (close_overlay()) {
+    }
+    pointer_.reset();
+    if (bar_) {
+        if (!bar_shown()) set_bar_pos(bar_->restore_pos());
+        bar_->set_tab(SideBar::Tab::Game);
+        bar_->set_lost(true);
+    }
+    lost_dialog_.open(game_.lost_reason(), game_.is_battle(), last_pointer_);
+}
+
+LostDialog::Choice LevelPlay::lost_dialog_input(const PointerInput& p, const std::vector<int>& keys) {
+    last_pointer_ = p;
+    return lost_dialog_.input(p, keys, lost_dialog_area());
+}
+
+bool LevelPlay::lost_dialog_button(const std::string& name, int& x, int& y) const {
+    return lost_dialog_.button_center(name, lost_dialog_area(), x, y);
+}
+
+void LevelPlay::draw_dialogs(Surface& target) {
+    if (lost_dialog()) lost_dialog_.draw(target, sprites_, lost_dialog_area());
+    if (dialog_open_) draw_quit_dialog(target);
+}
+
 std::string LevelPlay::help_string(uint32_t id) {
     load_texts();
     const std::string text = game_text(data_, exe_, id);
