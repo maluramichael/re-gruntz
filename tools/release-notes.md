@@ -9,6 +9,8 @@ Gruntz 0.11.0 is for Battlez and network evenings: chat in network games, the di
 
 ![A Battlez match](https://raw.githubusercontent.com/maluramichael/re-gruntz/v0.11.0/docs/images/battlez-rumble.jpg)
 
+## New since 0.10.0
+
 **Downloads**
 - `re-gruntz-setup.exe`: the installer for Windows XP and later.
 - `re-gruntz-0.11.0-portable.zip`: Windows without an installer. Unpack it, start `re-gruntz-launcher.exe`, choose your Gruntz folder.

@@ -36,15 +36,22 @@ except ImportError:  # no pillow
 
 class Check(unittest.TestCase):
     def test_steps(self):
-        self.assertEqual(check.options([]).steps, ["format", "tidy", "asan", "linux"])
-        self.assertEqual(check.options(["--full"]).steps, list(check.STEPS))
+        self.assertEqual(check.options([]).steps, ["format", "tidy", "xp", "asan", "linux"])
+        # the CI builds the release anyway (build.yml)
+        self.assertEqual(check.options(["--full"]).steps, ["format", "tidy", "asan", "leak", "linux"])
         self.assertEqual(check.options(["--only", "format,tidy"]).steps, ["format", "tidy"])
 
     def test_anvil_only_on_a_tag(self):
-        declare = "FetchContent_Declare(anvil GIT_REPOSITORY x GIT_TAG {})"
-        self.assertEqual(check.anvil_problem(declare.format("v0.11.0")), "")
-        self.assertIn("master", check.anvil_problem(declare.format("master")))
-        self.assertIn("missing", check.anvil_problem("project(x)"))
+        with tempfile.TemporaryDirectory() as folder, contextlib.redirect_stdout(io.StringIO()):
+            def problem(cmake: str) -> str:
+                (Path(folder) / "CMakeLists.txt").write_text(cmake, encoding="utf-8")
+                return check.anvil_problem(Path(folder))
+
+            # "x" is no repository, so the tag is not looked up.
+            declare = "FetchContent_Declare(anvil GIT_REPOSITORY x GIT_TAG {})"
+            self.assertEqual(problem(declare.format("v0.11.0")), "")
+            self.assertIn("master", problem(declare.format("master")))
+            self.assertIn("no FetchContent_Declare", problem("project(x)"))
 
     def test_settings_are_lines_that_check_sh_and_sauber_can_read(self):
         text = (TOOLS / "check.py").read_text(encoding="utf-8")
@@ -103,9 +110,12 @@ class Spots(unittest.TestCase):
         self.assertEqual(known["menu"][1], [])
         self.assertEqual(known["level1"][1], ["-level", "1", "-skipintro"])
 
-    def test_release_wants_three_numbers(self):
-        with self.assertRaisesRegex(SystemExit, "0.3.0"):
-            release.main(["1.0", "--dry-run"])
+    def test_the_release_needs_what_build_yml_uploads(self):
+        workflow = (TOOLS.parent / ".github/workflows/build.yml").read_text(encoding="utf-8")
+        self.assertRegex((TOOLS.parent / "CMakeLists.txt").read_text(encoding="utf-8"), r"project\(gruntz VERSION \d")
+        for name in release.RELEASE_FILES:
+            suffix = name.removeprefix("re-gruntz-")
+            self.assertIn(f"name: ${{{{ env.PROJECT }}}}-{suffix}\n", workflow)
 
 
 class Windows(unittest.TestCase):

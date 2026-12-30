@@ -1,15 +1,14 @@
 """Takes the gallery pictures of the README and writes the gallery.
 
-The engine needs your own game data: .local/game of the main work tree, or set GAME_DIR.
-
     uv run --no-project --with pillow python -I tools/shots.py [--only a,b] [--copy <folder>]   needs the game data
     uv run --no-project python -I tools/shots.py --check        gallery fits docs/images/shots.txt, all pictures there
     uv run --no-project python -I tools/shots.py --readme       writes only the gallery, takes no pictures
 
-The list is docs/images/shots.txt, one line each:  name | caption (English) | arguments of the engine
-    menu   | Main menu                  | -menu main -shot-at 3
-    level1 | Level 1, the grunts arrive | -level 1 -shot-at 9
-Every picture: engine in background mode (no focus, no sound), fixed size, from its own frame buffer, saved
+Template: re-playbook/templates/tools/shots.py (handbook 21). A project changes only the block "Project" and writes
+docs/images/shots.txt, one line each:  name | caption (English) | arguments of the engine
+    menu   | Main menu               | -mode menu -shot-at 4
+    chapel | The hero at the chapel  | -level 1 -cam 1200,800 -shot-at 6
+Every picture: engine in background mode (no window, no focus, no sound), fixed size, from its own frame buffer, saved
 as docs/images/<name>.jpg. The engine must be deterministic then: the same scene gives the same picture.
 The gallery stands between <!-- gallery:start --> and <!-- gallery:end --> in the README, two columns.
 """
@@ -23,6 +22,9 @@ import sys
 import time
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import machine  # noqa: E402
+
 REPO = Path(__file__).resolve().parent.parent
 
 # Project
@@ -34,6 +36,7 @@ SHOT = "-shot"  # switch of the picture file (BMP)
 LIMIT_S = 120  # per picture
 WIDTH = 1280  # of the JPEG files: twice the original
 PIXEL = True  # pixel art: nearest neighbour
+MAC_DATA = "~/Games/gruntz"  # game data on a Mac without .local/game
 
 IMAGES = REPO / "docs/images"
 README = REPO / "README.md"
@@ -84,18 +87,11 @@ def check(shots) -> int:
     return 1 if bad else 0
 
 
-def game_folder() -> Path:
-    # In a worktree the game data lie in the main work tree.
-    git = subprocess.run(["git", "-C", str(REPO), "rev-parse", "--path-format=absolute", "--git-common-dir"],
-                         capture_output=True, text=True, check=True)
-    return Path(git.stdout.strip()).parent / ".local/game"
-
-
 def take(shots, copy: Path | None) -> list[str]:
     from PIL import Image
     if sys.platform not in EXE:
         raise SystemExit(f"no engine for {sys.platform} in EXE")
-    exe, data = REPO / EXE[sys.platform], Path(os.environ.get("GAME_DIR") or game_folder())
+    exe, data = REPO / EXE[sys.platform], Path(os.environ.get("GAME_DIR") or machine.game_folder(MAC_DATA))
     for path in (exe, data):
         if not path.exists():
             raise SystemExit(f"not there: {path}")
