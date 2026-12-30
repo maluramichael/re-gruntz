@@ -246,15 +246,15 @@ private:
     bool restart_was_down_ = false;
     bool checkpoint_was_down_ = false;
     bool paused_ = false;
+    bool completed_ = false;         // Level 32 gewonnen (Finale im Menü frei)
+    bool name_from_switch_ = false;  // -name goes before the name of the options file
     std::string progress_path_;
     int warp_[Frontend::kLevelCount] = {};
     std::optional<BootyCounts> stats_[Frontend::kLevelCount];
-    bool completed_ = false;  // Level 32 gewonnen (Finale im Menü frei)
     // Nummer 1 bis 32 eines Questz-Levels aus dem Archiv, sonst 0 (Training, Geheimlevel, eigene Level, Battlez).
     int quest_level(const std::string& path) const;
     void level_completed();
     std::string options_path_;
-    bool name_from_switch_ = false;  // -name goes before the name of the options file
     std::string save_path_;
     std::string record_path_;
     void record();

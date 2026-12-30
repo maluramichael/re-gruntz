@@ -232,7 +232,7 @@ GRUNTZ_TEST_DATA(hilfe_area_statistics) {
         load("stats3 = 5 x\nstats4 = 1 1 1 1 1 1 1 1 1 1 1 1 1\n")->area_statistics(1);
     check(broken && broken->time_ms == 1, "a broken line counts nothing");
 
-    std::unique_ptr<Session> s = load(all);
+    const std::unique_ptr<Session> s = load(all);
     s->start_level(find_level_path(data, "1"));
     const bool won = solve_level(*s->level()).won;
     s->update(20, SessionInput());
@@ -241,7 +241,8 @@ GRUNTZ_TEST_DATA(hilfe_area_statistics) {
     in.close();
     std::remove(file.c_str());
     const BootyStats& b = s->last_booty();
-    BootyCounts expected = b;
+    BootyCounts expected;
+    expected += b;
     for (const char* other :
          {"2000 3 0 1 1 0 2 1 1 7 7 2 2", "4000 1 5 2 2 1 1 3 3 1 9 0 2", "8000 4 2 6 8 2 3 1 1 2 2 1 2"})
         expected += *BootyCounts::from_text(other);

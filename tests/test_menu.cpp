@@ -54,10 +54,14 @@ bool has_button(const Frontend& f, const std::string& id) {
     return false;
 }
 
-long long diff_in(const Surface& a, const Surface& b, int left, int top, int w, int h) {
+struct Area {
+    int x, y, w, h;
+};
+
+long long diff_in(const Surface& a, const Surface& b, const Area& area) {
     long long d = 0;
-    for (int y = top; y < top + h; ++y)
-        for (int x = left; x < left + w; ++x) {
+    for (int y = area.y; y < area.y + area.h; ++y)
+        for (int x = area.x; x < area.x + area.w; ++x) {
             const size_t i = size_t(y) * size_t(a.width()) + size_t(x);
             d += a.pixels()[i] != b.pixels()[i];
         }
@@ -88,6 +92,14 @@ struct Menu {
         return s;
     }
 };
+
+BootyStats won_level(int level) {
+    BootyStats s;
+    s.level_path = "AREA" + num((level - 1) / 4 + 1) + "/WORLDZ/LEVEL" + num(level) + ".WWD";
+    s.stage = (level - 1) % 4 + 1;
+    s.won = true;
+    return s;
+}
 
 }  // namespace
 
@@ -284,18 +296,10 @@ GRUNTZ_TEST_DATA(feature_booty_letters) {
         return m.draw();
     };
     const Surface none = shot("", 4, 2000), two = shot("WA", 4, 2000);
-    check(diff_in(none, two, 390, 170, 110, 90) > 200 && diff_in(none, two, 505, 170, 110, 90) == 0,
+    check(diff_in(none, two, {390, 170, 110, 90}) > 200 && diff_in(none, two, {505, 170, 110, 90}) == 0,
           "W and A look different when found, R and P do not");
     const Surface dim = shot("", 1, 0), dim_later = shot("", 1, 250);
-    check(diff_in(dim, dim_later, 450, 190, 160, 60) > 50, "the letters still to come turn");
-}
-
-BootyStats won_level(int level) {
-    BootyStats s;
-    s.level_path = "AREA" + num((level - 1) / 4 + 1) + "/WORLDZ/LEVEL" + num(level) + ".WWD";
-    s.stage = (level - 1) % 4 + 1;
-    s.won = true;
-    return s;
+    check(diff_in(dim, dim_later, {450, 190, 160, 60}) > 50, "the letters still to come turn");
 }
 
 // The piece of the warpstone flies in a spiral into the hole of the plate and carries the golden glitter, which stays
@@ -313,9 +317,9 @@ GRUNTZ_TEST_DATA(feature_booty_glitter) {
     const Surface landed = m.draw();
     m.f.update(100, FrontendInput());
     const Surface later = m.draw();
-    check(diff_in(flying, landed, 445, 75, 54, 54) > 100, "nothing at the place of piece 1 before it lands");
-    check(diff_in(landed, later, 445, 75, 54, 54) > 10, "the glitter moves on the landed piece");
-    check(diff_in(landed, later, 500, 75, 54, 100) == 0, "and nowhere else in the hole");
+    check(diff_in(flying, landed, {445, 75, 54, 54}) > 100, "nothing at the place of piece 1 before it lands");
+    check(diff_in(landed, later, {445, 75, 54, 54}) > 10, "the glitter moves on the landed piece");
+    check(diff_in(landed, later, {500, 75, 54, 100}) == 0, "and nowhere else in the hole");
     const std::vector<std::string> sounds = m.f.take_sounds();
     check(std::count(sounds.begin(), sounds.end(), "STATEZ/BOOTY/SOUNDZ/BOOM.WAV") == 1, "one bang on landing");
 
@@ -345,10 +349,10 @@ GRUNTZ_TEST_DATA(feature_booty_world) {
     click_at(m.f, 320, 240);
     const Surface world = m.draw();
     check(m.f.state() == Frontend::State::Booty, "still the booty screen");
-    check(diff_in(level, world, 0, 36, 440, 64) > 200, "World Completed! instead of Level Completed!");
-    check(diff_in(level, world, 245, 92, 172, 70) > 50 && diff_in(level, world, 245, 240, 172, 40) > 50,
+    check(diff_in(level, world, {0, 36, 440, 64}) > 200, "World Completed! instead of Level Completed!");
+    check(diff_in(level, world, {245, 92, 172, 70}) > 50 && diff_in(level, world, {245, 240, 172, 40}) > 50,
           "time and tools of the area");
-    check(diff_in(level, world, 245, 405, 172, 40) == 0, "the same Secretz, 0 of 0");
+    check(diff_in(level, world, {245, 405, 172, 40}) == 0, "the same Secretz, 0 of 0");
     click_at(m.f, 320, 240);
     check(m.f.state() == Frontend::State::Menu && m.f.page() == Frontend::Page::Area && m.f.area() == 2,
           "then the levels of area 2");

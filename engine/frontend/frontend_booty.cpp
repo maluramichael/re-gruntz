@@ -22,6 +22,7 @@ constexpr int kLetterX[4] = {420, 475, 530, 585}, kLetterY = 220;
 constexpr int kStoneX[4] = {472, 525, 474, 525}, kStoneY[4] = {101, 98, 146, 144};
 struct TextBox {
     int x, y, w, h;
+    constexpr TextBox moved(int dx, int dy) const { return {x + dx, y + dy, w, h}; }
 };
 constexpr TextBox kTitleRect{0, 36, 490, 64};
 constexpr TextBox kQuestTextRect{404, 230, 207, 250}, kTrainingTextRect{404, 170, 207, 310};
@@ -32,7 +33,7 @@ struct Row {
     int icon_x, icon_y;
     const char *images, *ani, *color;  // ani "": every picture for 100 ms (CYCLE100.ANI)
 };
-const Row kQuestRows[8] = {
+constexpr Row kQuestRows[8] = {
     {"Time:", {105, 106, 85, 49}, {245, 92, 172, 70}, 234, 128, "GAME/IMAGEZ/INGAMEICONZ/POWERUPZ/STOPWATCH", "", ""},
     {"Survivorz:",
      {26, 149, 156, 50},
@@ -87,8 +88,8 @@ const Row kQuestRows[8] = {
 
 // Yellow with a black shadow, wrapped, in the middle of the rectangle (0x00515a60). draw_prompt keeps 20 pixels free
 // on both sides, the original does not here.
-void draw_text(Surface& s, const BitmapFont* f, const std::string& text, int ox, int oy, const TextBox& r) {
-    if (f && !text.empty()) draw_prompt(s, *f, text, ox + r.x - 20, oy + r.y, r.w + 40, r.h);
+void draw_text(Surface& s, const BitmapFont* f, const std::string& text, const TextBox& r) {
+    if (f && !text.empty()) draw_prompt(s, *f, text, r.x - 20, r.y, r.w + 40, r.h);
 }
 
 std::string value_text(const BootyCounts& c, int row) {
@@ -231,9 +232,9 @@ void Frontend::draw_booty(Surface& s, int ox, int oy) {
                   !booty_.won            ? "Booty!"
                   : booty_world_ms_ >= 0 ? "World Completed!"
                                          : "Level Completed!",
-                  ox, oy, kTitleRect);
+                  kTitleRect.moved(ox, oy));
         draw_booty_rows(s, ox, oy);
-        draw_text(s, font_small_.get(), booty_text(), ox, oy, area_ == 0 ? kTrainingTextRect : kQuestTextRect);
+        draw_text(s, font_small_.get(), booty_text(), (area_ == 0 ? kTrainingTextRect : kQuestTextRect).moved(ox, oy));
         draw_booty_letters(s, ox, oy);
     }
     if (booty_.won) draw_warpstones(s, ox, oy);
@@ -248,8 +249,8 @@ void Frontend::draw_booty_rows(Surface& s, int ox, int oy) {
     const BootyCounts& counts = booty_world_ms_ >= 0 ? *booty_.world : booty_;
     for (int i = 0; i < 8; ++i) {
         const Row& r = kQuestRows[i];
-        draw_text(s, font_medium_.get(), r.label, ox, oy, r.label_rect);
-        draw_text(s, font_medium_.get(), value_text(counts, i), ox, oy, r.value_rect);
+        draw_text(s, font_medium_.get(), r.label, r.label_rect.moved(ox, oy));
+        draw_text(s, font_medium_.get(), value_text(counts, i), r.value_rect.moved(ox, oy));
         if (const SpriteClip* clip = sprites_.clip(r.images, r.ani, r.color))
             if (const Sprite* icon = clip->at(clock_ms_, PlayMode::Loop))
                 s.blit_anchored(*icon, ox + r.icon_x, oy + r.icon_y);

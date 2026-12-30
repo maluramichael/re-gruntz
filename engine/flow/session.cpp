@@ -370,7 +370,7 @@ void Session::level_completed() {
     for (int i = 0; i < Frontend::kLevelCount; ++i)
         if (warp_[i]) out << "warp" << i + 1 << " = " << warp_[i] << "\n";
     for (int i = 0; i < Frontend::kLevelCount; ++i)
-        if (stats_[i]) out << "stats" << i + 1 << " = " << stats_[i]->to_text() << "\n";
+        if (const std::optional<BootyCounts>& s = stats_[i]) out << "stats" << i + 1 << " = " << s->to_text() << "\n";
     if (completed_) out << "completed = 1\n";
     write_text_file(progress_path_, out.str());
     log_line("Spielstand: Level 1 bis %d frei (%s)", frontend_.unlocked(), progress_path_.c_str());

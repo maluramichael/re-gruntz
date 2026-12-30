@@ -19,20 +19,20 @@ constexpr int kLargest = 100000000;  // keeps the sum of four levels inside an i
 }  // namespace
 
 BootyCounts& BootyCounts::operator+=(const BootyCounts& o) {
-    for (int BootyCounts::* f : kFields) this->*f += o.*f;
+    for (int BootyCounts::* const f : kFields) this->*f += o.*f;
     return *this;
 }
 
 std::string BootyCounts::to_text() const {
     std::string out;
-    for (int BootyCounts::* f : kFields) out += (out.empty() ? "" : " ") + std::to_string(this->*f);
+    for (int BootyCounts::* const f : kFields) out += (out.empty() ? "" : " ") + std::to_string(this->*f);
     return out;
 }
 
 std::optional<BootyCounts> BootyCounts::from_text(const std::string& text) {
     std::istringstream in(text);
     BootyCounts c;
-    for (int BootyCounts::* f : kFields) {
+    for (int BootyCounts::* const f : kFields) {
         if (!(in >> c.*f)) return std::nullopt;
         c.*f = (std::min)((std::max)(c.*f, 0), kLargest);
     }
