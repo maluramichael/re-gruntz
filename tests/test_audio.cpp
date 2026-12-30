@@ -85,6 +85,14 @@ std::vector<int16_t> render(Mixer& m, size_t frames) {
     return out;
 }
 
+// Renders in blocks of at most 256 frames until `out` holds `frames` frames of stereo.
+void render_until(Mixer& m, std::vector<int16_t>& out, size_t frames) {
+    while (out.size() < frames * 2) {
+        const std::vector<int16_t> block = render(m, (std::min)(size_t(256), frames - out.size() / 2));
+        out.insert(out.end(), block.begin(), block.end());
+    }
+}
+
 // Kleine SMF von Hand für die Schleifenprüfung: 60 PPQN, Tempo 500.000, eine Note je Durchlauf.
 std::vector<uint8_t> loop_smf(uint8_t repeat) {
     const uint8_t track[] = {0x00, 0xff, 0x51, 0x03,   0x07, 0xa1, 0x20,  // Tempo 500.000
@@ -305,7 +313,8 @@ GRUNTZ_TEST_DATA(audio_xmi_to_smf) {
     check(threw, "XMI ohne Stück wird abgelehnt");
 }
 
-GRUNTZ_TEST_DATA(audio_mixer) {
+// The rules of the mixer one by one, with made-up clips. The filter "audio_mixer_made_up" runs the scene too.
+GRUNTZ_TEST(audio_mixer_made_up_rules) {
     // Zwei Töne einzeln und zusammen: die Mischung ist genau die Summe (gleiche Rate, kein Umrechnen).
     const auto a = make_clip(22050, 1, 1000, saw);
     const auto b = make_clip(22050, 2, 600, square);
@@ -362,7 +371,45 @@ GRUNTZ_TEST_DATA(audio_mixer) {
         if (!first) first = h;
     }
     check(mm.voice_count() == Mixer::kMaxVoices && !mm.playing(first), "über 32 Töne verdrängt der neue den ältesten");
+}
 
+// One scene through everything Mixer::render does, pinned as a whole. All volumes are powers of two or sums of
+// them, so the float sums are exact and the checksum is the same for every compiler.
+GRUNTZ_TEST(audio_mixer_made_up) {
+    const auto mono = make_clip(22050, 1, 3000, saw);
+    const auto stereo = make_clip(22050, 2, 1500, square);
+    const auto half_rate = make_clip(11025, 1, 700, saw);
+    const auto ring = make_clip(22050, 1, 170, saw);
+    const auto burst = make_clip(22050, 2, 400, square);
+    Mixer m;
+    std::vector<int16_t> out;
+    const bool loop = true;
+    const bool once = false;
+
+    m.play(ring, 0.5f, loop);
+    m.play(mono, 0.5f, once, -1.0f);
+    m.play(stereo, 0.75f, once, 1.0f);
+    m.play(half_rate, 0.75f);
+    const SoundHandle stopped = m.play(ring, 0.75f, loop);
+    check(m.voice_count() == 5, "five voices at the start");
+    render_until(m, out, 300);
+    m.stop(stopped);
+    check(m.voice_count() == 4, "four voices after stop()");
+    render_until(m, out, 600);
+    m.set_master_volume(0.5f);
+    render_until(m, out, 1200);
+    for (size_t i = 0; i < Mixer::kMaxVoices + 1; ++i) m.play(burst, 0.75f);
+    check(m.voice_count() == Mixer::kMaxVoices, "33 more voices leave the maximum");
+    render_until(m, out, 2000);
+
+    // FNV-1a over the samples, low byte first.
+    uint64_t sum = 14695981039346656037ull;
+    for (const int16_t s : out)
+        for (const int shift : {0, 8}) sum = (sum ^ uint8_t(uint16_t(s) >> shift)) * 1099511628211ull;
+    check(sum == 9035209699789197653ull, "checksum of the scene: " + std::to_string(sum));
+}
+
+GRUNTZ_TEST_DATA(audio_mixer) {
     // Echte Töne: Stimme aus VRZ und Geräusch aus REZ zusammen, Ergebnis als WAV nach .local/audio/.
     const GameData data(game_dir);
     const auto voice = SoundClip::from_wave(WaveSound::decode(data.load("VOICES/ACKNOWLEDGE/SELECTGRUNT1A.WAV")));
