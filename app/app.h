@@ -19,7 +19,8 @@ struct Options {
     std::string fullscreen_mode = "borderless";  // Ziel von Alt+Enter: borderless oder fullscreen (ini: fullscreen)
     bool integer_scale = true;                   // -integer 0|1: ganzzahlige Skalierung (flow/pointer.h fit_view)
     bool blur_borders = true;                    // -borders blur|black: Ränder ums 640x480-Menü
-    std::string ini_path;  // gruntz.ini neben der Exe, Werte daraus gelten, wo die Kommandozeile nichts sagt
+    std::string ini_path;  // gruntz.ini (core/player_files.h), its values count where the command line says nothing
+    std::string ini_seed;  // read while ini_path does not exist
     bool cam_set = false;
     int cam_x = 0, cam_y = 0;
     double quit_after = 0;  // 0 = nie

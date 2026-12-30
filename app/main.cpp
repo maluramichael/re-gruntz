@@ -54,6 +54,7 @@
 #include "core/background.h"
 #include "core/file.h"
 #include "core/log.h"
+#include "core/player_files.h"
 #include "flow/autopilot.h"
 #include "flow/pointer.h"
 #include "flow/script.h"
@@ -126,12 +127,14 @@ int run_session(const Options& opt, const GameData& data, const ModSet& active_m
     session.set_blur_borders(opt.blur_borders);
     session.set_net(opt.name, opt.port, background_mode());
     session.set_match_report(opt.match_report);
-    // Freigeschaltete Level in progress.ini neben der Exe; Prüfläufe (Hintergrundmodus) haben alles frei.
-    if (!background_mode()) session.set_progress_file(path_join(program_directory(), "progress.ini"));
-    // Optionen aus dem Menü (Lautstärke, Scrollgeschwindigkeit) in options.ini neben der Exe, ebenso nicht im Prüflauf.
-    if (!background_mode()) session.set_options_file(path_join(program_directory(), "options.ini"));
-    // Spielstand (Seitenleiste Save/Load, Einzelspieler LOADGAME) in savegame.txt neben der Exe.
-    if (!background_mode()) session.set_save_file(path_join(program_directory(), "savegame.txt"));
+    // Progress, menu options and save game (core/player_files.h). Unattended runs have everything unlocked and store
+    // nothing.
+    if (!background_mode()) {
+        const PlayerFiles files = player_files();
+        session.set_progress_file(files.progress.path, files.progress.seed);
+        session.set_options_file(files.options.path, files.options.seed);
+        session.set_save_file(files.save.path, files.save.seed);
+    }
 
     // A hidden run reads no options.ini and asks no lobby server, unless it is told to ask one on this computer.
     const std::string& lobby = session.frontend().options().lobby_server;
@@ -347,7 +350,7 @@ namespace {
 
 int run() {
     const Options opt = parse_options();
-    log_open(path_join(program_directory(), "gruntz.log"));
+    log_open(player_files().log.path);
     log_start(opt.data_dir);
     const std::string mods_dir = mods_folder(opt, background_mode());
     const ModSet active_mods = mods_dir.empty() ? ModSet() : ModSet::load(mods_dir);

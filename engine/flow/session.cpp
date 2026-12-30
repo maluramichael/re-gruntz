@@ -11,6 +11,7 @@
 #include "audio/sound_table.h"
 #include "core/file.h"
 #include "core/log.h"
+#include "core/player_files.h"
 #include "flow/autopilot.h"
 #include "flow/keys.h"
 #include "flow/net_game.h"
@@ -98,18 +99,19 @@ bool Session::next_movie() {
     return false;
 }
 
-void Session::set_options_file(const std::string& path) {
+void Session::set_options_file(const std::string& path, const std::string& seed) {
     options_path_ = path;
     GameOptions o = frontend_.options();
-    read_game_options(path, o);
+    read_game_options(read_path(path, seed), o);
     frontend_.set_options(o);
     if (!name_from_switch_ && !o.player_name.empty()) frontend_.set_net_name(net::clean_name(o.player_name, "Player"));
     apply_options();
 }
 
-void Session::set_save_file(const std::string& path) {
+void Session::set_save_file(const std::string& path, const std::string& seed) {
     save_path_ = path;
-    frontend_.set_can_load(file_exists(path));
+    save_seed_ = seed;
+    frontend_.set_can_load(file_exists(read_path(path, seed)));
 }
 
 SaveGame Session::level_state() const {
@@ -127,7 +129,7 @@ bool Session::save_game() {
 }
 
 bool Session::load_game() {
-    return !save_path_.empty() && load_game_from(save_path_);
+    return !save_path_.empty() && load_game_from(read_path(save_path_, save_seed_));
 }
 
 bool Session::load_game_from(const std::string& path) {
@@ -295,13 +297,13 @@ bool Session::restart_from_checkpoint() {
     return true;
 }
 
-void Session::set_progress_file(const std::string& path) {
+void Session::set_progress_file(const std::string& path, const std::string& seed) {
     progress_path_ = path;
     int unlocked = 1;
     for (int& w : warp_) w = 0;
     for (std::optional<BootyCounts>& s : stats_) s.reset();
     completed_ = false;
-    std::istringstream in = text_stream(path);
+    std::istringstream in = text_stream(read_path(path, seed));
     std::string line;
     while (std::getline(in, line)) {
         const size_t eq = line.find('=');

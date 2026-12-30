@@ -19,12 +19,15 @@
 #include "core/file.h"
 #include "core/game_options.h"
 #include "core/log.h"
+#include "core/player_files.h"
 #include "flow/movie_play.h"
 #include "flow/pointer.h"
 #include "flow/save_game.h"
 #include "flow/session.h"
 #include "flow/start_log.h"
+#include "gruntz.h"
 #include "made_up_files.h"
+#include "re/user_dir.h"
 
 using namespace gruntz;
 using gruntz::test::check;
@@ -268,6 +271,53 @@ GRUNTZ_TEST(report_portable_inside_game_folder) {
     const ArchiveBesideProgram archive;
     const Options o = parse({});
     check(o.data_dir == program_directory(), "without -data the folder of the program: " + o.data_dir);
+}
+
+GRUNTZ_TEST(report_folder_names_no_write_rights) {
+    const std::string program = report_folder("report-no-rights"), user = report_folder("report-no-rights-user");
+    check(re::choose_data_dir(program, re::user_dir(kAppId), false) == re::user_dir(kAppId),
+          "a program folder that cannot be written: the user folder of this game");
+    check(re::choose_data_dir(program, re::user_dir(kAppId), true) == program, "else the program folder");
+
+    for (const std::string& write : {program, user}) {
+        const PlayerFiles files = player_files(program, user, write);
+        for (const StoredFile* f :
+             {&files.display, &files.options, &files.launcher, &files.progress, &files.save, &files.log}) {
+            const std::string name = f->path.substr(write.size() + 1);
+            check(f->path == path_join(write, name), "in the chosen folder: " + f->path);
+            check(f->seed == (write == program ? std::string() : path_join(program, name)),
+                  "read beside the program only while the user folder lacks it: " + f->seed);
+        }
+    }
+
+    // A file that once had to go to the user folder keeps winning, as for the launcher.
+    const std::string kept = path_join(user, "options.ini"), beside = path_join(program, "options.ini");
+    write_file(beside, {'a'});
+    check(read_path(kept, beside) == beside, "the settings beside the program are read at first");
+    write_file(kept, {'b'});
+    check(read_path(kept, beside) == kept && player_files(program, user, program).options.path == kept,
+          "and the ones in the user folder from then on");
+    // The session reads the settings beside the program while the user folder has none.
+    write_game_options(beside, [] {
+        GameOptions o;
+        o.sound = 3;
+        return o;
+    }());
+    remove_file(kept);
+    const GameData data(folder_with_archive("report-no-rights-data"));
+    Session session(data, 640, 480, nullptr);
+    session.set_options_file(kept, beside);
+    check(session.frontend().options().sound == 3, "the session reads them");
+    check(!file_exists(kept), "and copies nothing");
+    remove_file(beside);
+}
+
+GRUNTZ_TEST(report_start_failure) {
+    const re::launcher::Info info = launcher::info();
+    check(info.id == kAppId, "launcher and game share the user folder: " + info.id);
+    check(
+        !info.log_file.empty() && re::data_file(info.id, program_directory(), info.log_file) == player_files().log.path,
+        "the launcher names the log the engine opens: " + info.log_file);
 }
 
 GRUNTZ_TEST(report_wide_screen_3440) {

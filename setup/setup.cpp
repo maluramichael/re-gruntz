@@ -7,9 +7,9 @@
 //   re-gruntz-setup.exe /S /uninstall                          still deinstallieren
 // Exitcodes still: 0 ok, 1 Fehler, 2 unbekannte Fassung ohne /force, 3 keine Spieldaten im Ordner.
 // Installiert wird nur für den angemeldeten Benutzer nach %LOCALAPPDATA%\Programs\re-gruntz, ohne Adminrechte:
-// re-gruntz.exe schreibt gruntz.log und gruntz.ini neben sich, das muss beschreibbar sein. Der Ordner des Spiels wird
-// nur gelesen, er darf auch unter Program Files liegen. Protokoll: %TEMP%\re-gruntz-setup.log.
-// Keine Händler-Registry (GOG/Steam): die Kennungen von Gruntz sind nicht geprüft, vorbelegt wird nur aus dem eigenen
+// re-gruntz.exe schreibt gruntz.log und gruntz.ini neben sich (nur ohne Schreibrecht in den Benutzerordner). Der Ordner
+// des Spiels wird nur gelesen, er darf auch unter Program Files liegen. Protokoll: %TEMP%\re-gruntz-setup.log. Keine
+// Händler-Registry (GOG/Steam): die Kennungen von Gruntz sind nicht geprüft, vorbelegt wird nur aus dem eigenen
 // Apps-Eintrag.
 #include <windows.h>
 #include <shellapi.h>

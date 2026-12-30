@@ -112,7 +112,7 @@ The setup is not signed, so Windows SmartScreen warns: "More info", then "Run an
 - **Linux** (x86_64): take the `.tar.gz` of the [latest release](https://github.com/maluramichael/re-gruntz/releases/latest), or [build it yourself](docs/linux.md).
 - **macOS** (Apple Silicon): no download yet, [build it yourself](docs/macos.md).
 - **The game**: your own copy, version 1.00 (CD) or 1.01 (patch).
-- **If something fails**: `gruntz.log` lies beside the program (on macOS with `Gruntz.app`, in the game folder). Its first lines say which version and system you have, the last `step:` line where the start stopped. Send it with the [issue form](https://github.com/maluramichael/re-gruntz/issues/new/choose) or on [Discord](https://malura.de/go/discord?ref=re-gruntz).
+- **If something fails**: `gruntz.log` lies beside the program (on macOS with `Gruntz.app`, in the game folder; if that folder cannot be written, in the [user folder](docs/manual.md#settings-saves-and-the-log)). Its first lines say which version and system you have, the last `step:` line where the start stopped. Send it with the [issue form](https://github.com/maluramichael/re-gruntz/issues/new/choose) or on [Discord](https://malura.de/go/discord?ref=re-gruntz).
 
 ## Documentation
 

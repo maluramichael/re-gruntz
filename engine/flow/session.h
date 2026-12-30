@@ -118,7 +118,8 @@ public:
     // nur Level 1), "warpN" (in Level N gefundene WARP-Buchstaben als Bits W A R P) und "completed" (Level 32
     // gewonnen), dazu "statsN" (numbers of the last win in level N, BootyCounts::to_text). Geschrieben wird nach jedem
     // Sieg in einem Questz-Level. Ohne Aufruf bleibt alles frei und nichts wird geschrieben.
-    void set_progress_file(const std::string& path);
+    // seed, here and below: read while path does not exist yet (core/player_files.h).
+    void set_progress_file(const std::string& path, const std::string& seed = {});
     // WARP-Buchstaben eines Gebiets (1 bis 8) aus seinen vier Leveln, in der Reihenfolge W A R P.
     std::string warp_letters(int area) const;
     // Sums of the last wins in the levels of an area (1 to 8), empty until its fourth stage is won. A file from before
@@ -126,11 +127,11 @@ public:
     std::optional<BootyCounts> area_statistics(int area) const;
     // Optionen (Frontend-Seite OPTIONZ): liest path, wendet an und schreibt nach jeder Änderung. Ohne Aufruf gelten
     // die Vorgaben, nichts wird geschrieben (Hintergrundmodus).
-    void set_options_file(const std::string& path);
+    void set_options_file(const std::string& path, const std::string& seed = {});
     void apply_options();
     // Spielstand (Karte 3262): Seitenleiste "Save Game" schreibt ihn nach path, "Load Game" und Einzelspieler
     // LOADGAME laden ihn. Ohne Aufruf (Hintergrundmodus) wird nichts gespeichert.
-    void set_save_file(const std::string& path);
+    void set_save_file(const std::string& path, const std::string& seed = {});
     bool save_game();
     bool load_game();
     // Speed-Modus (Karte 3447). Aufnahme: der Befehlsstand des Levels (Format flow/save_game.h) geht beim Verlassen
@@ -256,6 +257,7 @@ private:
     void level_completed();
     std::string options_path_;
     std::string save_path_;
+    std::string save_seed_;
     std::string record_path_;
     void record();
     SaveGame level_state() const;  // of the running level, to be written to a file

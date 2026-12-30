@@ -47,6 +47,14 @@ Every setting has a control, developer switches stay on the command line. Files 
 
 The full list of mouse actions, keys, tools and toys: [handbuch-steuerung.md](handbuch-steuerung.md) (German).
 
+## Settings, saves and the log
+
+`gruntz.ini`, `options.ini`, `launcher.ini`, `progress.ini`, `savegame.txt` and `gruntz.log` lie beside the program (on macOS with `Gruntz.app`, in the game folder), so a copied folder keeps everything with it.
+
+If that folder cannot be written, for example under `Program Files` or on a read-only disk, they go to the user folder instead: `%APPDATA%\re-gruntz` on Windows, `~/Library/Application Support/re-gruntz` on macOS, `~/.config/re-gruntz` (or `$XDG_CONFIG_HOME/re-gruntz`) on Linux. Files that are already beside the program are read from there until the first change. Nothing is moved, and a file that is once in the user folder stays the one that counts.
+
+If the game ends right after Play, the launcher says so and offers to open the log.
+
 ## macOS
 
 re-gruntz also builds natively for macOS on Apple Silicon (clang and SDL2 through [anvil](https://github.com/maluramichael/anvil), no Wine or other compatibility layer). There is no download yet, you build it yourself:

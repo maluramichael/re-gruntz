@@ -11,6 +11,7 @@
 #include "core/file.h"
 #include "core/game_options.h"
 #include "core/log.h"
+#include "core/player_files.h"
 #include "flow/showcase.h"
 #include "mods/mod_set.h"
 #include "re/ini.h"
@@ -35,7 +36,7 @@ DisplaySettings display_of(const Options& o) {
 // gruntz.ini (core/display_ini.h): gilt, wo die Kommandozeile nichts sagt.
 void load_ini(Options& o) {
     DisplaySettings d = display_of(o);
-    read_display_ini(o.ini_path, d);
+    read_display_ini(read_path(o.ini_path, o.ini_seed), d);
     o.mode = d.mode;
     o.fullscreen_mode = d.fullscreen_mode;
     o.integer_scale = d.integer_scale;
@@ -47,7 +48,8 @@ void load_ini(Options& o) {
 // launcher/gruntz.cpp).
 std::string remembered_game_dir() {
     re::IniFile ini;
-    ini.load(path_join(program_directory(), "launcher.ini"));
+    const StoredFile own = player_files().launcher;
+    ini.load(read_path(own.path, own.seed));
     std::string remembered = utf8_or_ansi(ini.get("launcher", "game").value_or(""));
     if (!remembered.empty() && file_exists(path_join(remembered, "GRUNTZ.REZ"))) return remembered;
 #ifdef _WIN32
@@ -76,7 +78,8 @@ std::string mods_folder(const Options& o, bool background) {
     if (!o.mods_dir.empty()) return o.mods_dir;
     if (background || o.solve || !o.record.empty() || !o.replay.empty()) return {};
     GameOptions options;
-    read_game_options(path_join(program_directory(), "options.ini"), options);
+    const StoredFile stored = player_files().options;
+    read_game_options(read_path(stored.path, stored.seed), options);
     return options.load_mods ? default_mods_dir() : std::string();
 }
 
@@ -96,7 +99,9 @@ Options parse_options() {
 Options parse_options(int argc, char** argv) {
     Options o;
     o.data_dir = program_directory();
-    o.ini_path = path_join(program_directory(), "gruntz.ini");
+    const StoredFile display = player_files().display;
+    o.ini_path = display.path;
+    o.ini_seed = display.seed;
     // Unbeaufsichtigte Läufe (Bilder, Skripte, Tests) laufen im Hintergrundmodus und hängen nicht von gespeicherten
     // Einstellungen ab (core/background.h).
     for (int i = 1; i < argc; ++i) {

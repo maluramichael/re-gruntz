@@ -10,10 +10,12 @@
 
 #include <re/launcher/performance.h>
 #include <re/launcher/standard.h>
+#include <re/user_dir.h>
 
 #include "core/display_ini.h"
 #include "core/file.h"
 #include "core/game_options.h"
+#include "core/player_files.h"
 #include "game_check.h"
 #include "mods/mod_set.h"
 
@@ -193,7 +195,9 @@ void declare_online(re::launcher::Model& model, const GameOptions& options) {
 }  // namespace
 
 Info info() {
-    return {"re-gruntz", "Gruntz", REGRUNTZ_VERSION, "GRUNTZ", {"gruntz", "re-gruntz"}, true};
+    re::launcher::Info out{kAppId, "Gruntz", REGRUNTZ_VERSION, "GRUNTZ", {"gruntz", "re-gruntz"}, true};
+    out.log_file = "gruntz.log";  // found by anvil as the engine finds it (core/player_files.h)
+    return out;
 }
 
 ui::Theme theme() {
@@ -231,16 +235,11 @@ std::vector<re::launcher::ModConflict> Launcher::mod_conflicts() {
 
 void Launcher::declare() {
     texts.language = "en";  // the labels of this game have no other language yet, a mix of two reads badly
-    // The engine reads all three beside its exe only. gruntz.ini comes first: the one -ini names.
-    IniSpec display{"display", "gruntz.ini"};
-    display.beside_only = true;
-    IniSpec game{"game", "options.ini"};
-    game.beside_only = true;
-    IniSpec own{"own", "launcher.ini"};
-    own.beside_only = true;
-    add_ini(display);
-    add_ini(game);
-    add_ini(own);
+    // Beside the program, or in the user folder when that cannot be written (re::data_file, as the engine).
+    // gruntz.ini comes first: the one -ini names.
+    add_ini({"display", "gruntz.ini"});
+    add_ini({"game", "options.ini"});
+    add_ini({"own", "launcher.ini"});
 
     model.add("", Kind::Path, "game_dir", "Game folder")
         .with_help("The one with GRUNTZ.REZ and GRUNTZ.VRZ.")
@@ -277,14 +276,15 @@ FolderState Launcher::check_folder(const std::string& folder) {
 // Launchers before GRU-7627 kept the player name in launcher.ini: offered until the first save, then removed there.
 void Launcher::loaded() {
     IniFile own(true);
-    if (background() || !model.value("name").empty() || !own.load(join_path(dir(), "launcher.ini"))) return;
+    if (background() || !model.value("name").empty() || !own.load(re::data_file(info.id, dir(), "launcher.ini")))
+        return;
     const std::optional<std::string> old = own.get("launcher", "name");
     if (old && !old->empty()) model.set("name", *old);
 }
 
 bool Launcher::save() {
     if (!re::launcher::Launcher::save()) return false;
-    const std::string path = join_path(dir(), "launcher.ini");
+    const std::string path = re::data_file(info.id, dir(), "launcher.ini");
     IniFile own(true);
     if (background() || !own.load(path)) return true;
     const std::optional<std::string> old = own.get("launcher", "name");
