@@ -5,14 +5,14 @@ namespace gruntz {
 
 namespace {
 
-constexpr bool kEphemeral = true;      // Wurmloch: verschwindet nach der Dauer
-constexpr bool kPressed = true;        // Schalter: gedrückt
-constexpr bool kReleased = false;      // Schalter: losgelassen
-constexpr bool kUntimed = false;       // Schalter: ohne Zeitschaltung
+constexpr bool kEphemeral = true;  // Wurmloch: verschwindet nach der Dauer
+constexpr bool kPressed = true;    // Schalter: gedrückt
+constexpr bool kReleased = false;  // Schalter: losgelassen
+constexpr bool kUntimed = false;   // Schalter: ohne Zeitschaltung
 constexpr uint32_t kWormholeGreenDelay = kWormholeEphemeral + kWormholeOpen + kWormholeClose;
 constexpr uint32_t kTeleportSquash = 4600;
-constexpr uint32_t kTinkleDelay = 3200;       // TINKLE_DELAY (FortController)
-constexpr uint32_t kWinDelay = 4960;          // WIN_DELAY (FortController)
+constexpr uint32_t kTinkleDelay = 3200;  // TINKLE_DELAY (FortController)
+constexpr uint32_t kWinDelay = 4960;     // WIN_DELAY (FortController)
 
 }  // namespace
 
@@ -55,8 +55,8 @@ void Game::Impl::show_wormhole(WormholeObj& wh) {
     object_changes.push_back(c);
     wh.visual = c.item_id;
 }
-void Game::Impl::spawn_wormhole(TilePos tile, TilePos target, const std::string& type, bool ephemeral, uint32_t duration,
-                    const TilePos* exit) {
+void Game::Impl::spawn_wormhole(TilePos tile, TilePos target, const std::string& type, bool ephemeral,
+                                uint32_t duration, const TilePos* exit) {
     WormholeObj wh;
     wh.id = next_wormhole++;
     wh.tile = tile;

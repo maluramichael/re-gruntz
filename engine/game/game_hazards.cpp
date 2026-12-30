@@ -5,8 +5,7 @@ namespace gruntz {
 
 namespace {
 
-constexpr int kHazardAniPad =
-    500;  // ATTRIBUTEZ [Hazardz] AniPad: Fallenfenster = Animation + AniPad (FUN_004fb8d0)
+constexpr int kHazardAniPad = 500;  // ATTRIBUTEZ [Hazardz] AniPad: Fallenfenster = Animation + AniPad (FUN_004fb8d0)
 // ATTRIBUTEZ [Hazardz] ObjectDropperDelay, DroppedObjectYOffset, DroppedObjectTimePerTile (200 ms je 32 Pixel).
 constexpr uint32_t kDropperDelay = 5000;
 constexpr uint32_t kDropFall = kDropHeight / 32 * 200;
@@ -16,7 +15,7 @@ constexpr uint32_t kCloudFlashTime = 2000;  // ATTRIBUTEZ [Hazardz] RainCloudFla
 
 // Bild eines Objekts ersetzen: das WWD-Bild bzw. das zuletzt gezeigte verschwindet, ein neues erscheint.
 void Game::Impl::replace_visual(int& wwd_index, int32_t& visual, int x, int y, const std::string& images,
-                    const std::string& ani, const std::string& color, int layer) {
+                                const std::string& ani, const std::string& color, int layer) {
     if (visual || wwd_index >= 0) {
         ObjectChange r;
         r.kind = ObjectChange::Kind::Removed;
@@ -36,7 +35,9 @@ void Game::Impl::replace_visual(int& wwd_index, int32_t& visual, int x, int y, c
     c.layer = layer;
     object_changes.push_back(c);
 }
-std::string Game::Impl::area_dir() const { return "AREA" + std::to_string(rules->area()); }
+std::string Game::Impl::area_dir() const {
+    return "AREA" + std::to_string(rules->area());
+}
 
 // ---- Fallen (StaticHazardController): ausbrechen, in Abständen töten, ruhen ----
 void Game::Impl::show_hazard(HazardObj& hz) {
@@ -61,7 +62,9 @@ void Game::Impl::hazard_emit(size_t i, int length, int next) {
     if (*a.static_hazard_sound)
         sound(area_dir() + "/SOUNDZ/" + a.static_hazard_sound, tile_center(hz.tile.x), tile_center(hz.tile.y));
 }
-void Game::Impl::hazard_emit(size_t i) { hazard_emit(i, hazard_time(), hazard_time() + kHazardAniPad + hazards[i].period); }
+void Game::Impl::hazard_emit(size_t i) {
+    hazard_emit(i, hazard_time(), hazard_time() + kHazardAniPad + hazards[i].period);
+}
 void Game::Impl::hazard_idle(size_t i, int wait) {
     HazardObj& hz = hazards[i];
     hz.idle = true;
@@ -164,8 +167,7 @@ void Game::Impl::mover_position(const MoverObj& m, uint32_t t, double& x, double
 void Game::Impl::ufo_light(const MoverObj& m, int parity, double& x, double& y) const {
     mover_position(m, now, x, y);
     const double turn = std::min(1.0, std::max(0.0, double(now - m.rotate_start) / (m.rotate_rate * 2.0)));
-    const double angle =
-        (parity > 0 ? 0.0 : 3.14159265358979) + turn * 2 * 3.14159265358979 * (m.clockwise ? 1 : -1);
+    const double angle = (parity > 0 ? 0.0 : 3.14159265358979) + turn * 2 * 3.14159265358979 * (m.clockwise ? 1 : -1);
     x += std::cos(angle) * 64;
     y += std::sin(angle) * 64;
 }
@@ -276,8 +278,8 @@ void Game::Impl::slime_target(SlimeObj& s) {
     const char* dir = dy < 0 ? "NORTH" : dy > 0 ? "SOUTH" : dx > 0 ? "EAST" : "WEST";
     if (s.dir != dir) {
         s.dir = dir;
-        replace_visual(s.wwd_index, s.visual, tile_center(c.x), tile_center(c.y),
-                       "AREA6/IMAGEZ/KITCHENSLIME/" + s.dir, "", "", 1);
+        replace_visual(s.wwd_index, s.visual, tile_center(c.x), tile_center(c.y), "AREA6/IMAGEZ/KITCHENSLIME/" + s.dir,
+                       "", "", 1);
     }
 }
 void Game::Impl::slime_tick(size_t i) {
@@ -392,8 +394,7 @@ void Game::Impl::dropper_tick(size_t i) {
     move_visual(d.visual, x, y);
     for (const PoopObj& p : poops)
         if (!p.hit)
-            move_visual(p.visual, p.x,
-                        p.y - kDropHeight * (1.0 - std::min(1.0, double(now - p.start) / kDropFall)));
+            move_visual(p.visual, p.x, p.y - kDropHeight * (1.0 - std::min(1.0, double(now - p.start) / kDropFall)));
     if (d.cooldown > now || easy) return;  // Easy Mode: die Flieger werfen nichts ab (FUN_004C6310)
     for (const Grunt& g : grunts) {
         if (!g.alive() || !human(g.team)) continue;
