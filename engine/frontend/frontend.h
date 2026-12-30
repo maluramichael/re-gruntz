@@ -380,7 +380,7 @@ private:
     std::string focus_;  // Feld, in das getippt wird: "NAME" oder "ADDRESS"
     NetLobbyView lobby_;
     NetGamesView net_games_;
-    ListPager game_pages_;  // JOIN page
+    ListPager game_pages_;        // JOIN page
     std::string battle_pending_;  // gewählte Karte auf der Seite Battlez Setup
     int battle_pending_area_ = 1;
     bool can_load_ = false;

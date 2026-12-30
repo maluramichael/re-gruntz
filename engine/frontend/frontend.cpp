@@ -32,7 +32,7 @@ constexpr int kTitleTop = 8, kTitleGap = 20, kButtonGap = 10;
 constexpr int kBootyLockMs = 500;       // Bootybildschirm nimmt erst danach Klicks an (vermutet)
 constexpr int kCreditsSpeed = 40;       // Abspann in Pixel je Sekunde (vermutet)
 constexpr int kBackgroundPercent = 35;  // Helligkeit des Titelbilds hinter dem Menü (vermutet)
-constexpr size_t kCustomRows = 8;  // with more levels the last row is MORE
+constexpr size_t kCustomRows = 8;       // with more levels the last row is MORE
 
 const char kSoundSelect[] = "STATEZ/MENU/SOUNDZ/SELECT.WAV";
 const char kSoundActivate[] = "STATEZ/MENU/SOUNDZ/ACTIVATE.WAV";
@@ -614,8 +614,7 @@ FrontendResult Frontend::click(const Button& b) {
             else if (id == "CUSTOMLEVELZ") {
                 custom_pages_ = {};
                 enter_page(Page::Custom);
-            }
-            else if (id == "BATTLEZ")
+            } else if (id == "BATTLEZ")
                 enter_page(Page::Battlez);
             else if (id == "LOADGAME")
                 r.action = FrontendResult::Action::LoadGame;
