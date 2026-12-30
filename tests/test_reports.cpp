@@ -368,7 +368,8 @@ GRUNTZ_TEST(report_start_failure_log) {
     }
     check(count_in(error, "GRUNTZ.REZ") == 1, "the error names the file: " + error);
 
-    const std::string log = text_of(log_path);
+    std::string log = text_of(log_path);
+    log.erase(std::remove(log.begin(), log.end(), '\r'), log.end());  // Windows writes CR LF
     for (const char* head : {"version: ", "system: ", "game folder: ", "edition: "})
         check(count_in(log, head) == 1, std::string("the log has the line ") + head + "\n" + log);
     check(count_in(log, "GRUNTZ.REZ no, GRUNTZ.ZZZ no, GRUNTZ.VRZ no, MOVIEZ no") == 1, "what is there\n" + log);
