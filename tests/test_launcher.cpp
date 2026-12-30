@@ -1,6 +1,6 @@
 // Launcher (launcher/gruntz.h on anvil::launcher, HANDBUCH.md Abschnitt 11, docs/launcher.md): a control for every
-// ini key, developer switches only on the command line, the ini files as the engine reads them, and the command line as the engine
-// reads it. The model runs without a window, in a folder of its own.
+// ini key, developer switches only on the command line, the ini files as the engine reads them, and the command line as
+// the engine reads it. The model runs without a window, in a folder of its own.
 #ifdef _WIN32
 #include <windows.h>
 
@@ -62,13 +62,40 @@ std::set<std::string> matches(const std::string& code, const char* pattern) {
 
 // Switches without a control on purpose: tools for developers, testers and mod authors (docs/launcher.md).
 std::set<std::string> command_line_only() {
-    return {"-autopilot-from",  "-autopilot-to",    "-background",      "-borders",         "-cam",
-            "-editor",          "-grunt-gallery",   "-grunts",          "-headless",        "-integer",
-            "-intro",           "-level",           "-lobby",           "-menu",            "-mode",
-            "-mods",            "-music",           "-quit",            "-record",          "-replay",
-            "-script",          "-shot",            "-shot-at",         "-showcase",        "-showcase-hold",
-            "-showcase-nomusic", "-showcase-record", "-showcase-sound", "-showcase-speed",  "-showcase-window",
-            "-skipintro",       "-solve",           "-sound",           "-speed"};
+    return {"-autopilot-from",
+            "-autopilot-to",
+            "-background",
+            "-borders",
+            "-cam",
+            "-editor",
+            "-grunt-gallery",
+            "-grunts",
+            "-headless",
+            "-integer",
+            "-intro",
+            "-level",
+            "-lobby",
+            "-menu",
+            "-mode",
+            "-mods",
+            "-music",
+            "-quit",
+            "-record",
+            "-replay",
+            "-script",
+            "-shot",
+            "-shot-at",
+            "-showcase",
+            "-showcase-hold",
+            "-showcase-nomusic",
+            "-showcase-record",
+            "-showcase-sound",
+            "-showcase-speed",
+            "-showcase-window",
+            "-skipintro",
+            "-solve",
+            "-sound",
+            "-speed"};
 }
 
 const char* const kSwitchPattern = "a == \"(-[a-z0-9-]+)\"";
@@ -224,8 +251,8 @@ GRUNTZ_TEST(launcher_command_line_reaches_the_engine) {
     check(plain == std::vector<std::string>{"-data", rig.game}, "nothing changed: only -data:" + listed(plain));
 
     const std::pair<const char*, const char*> values[] = {
-        {"res", "1024x768"}, {"scale", "3x"},         {"name", "Zed Two"}, {"port", "28801"},
-        {"match_report", "1"}, {"-host", "1"},        {"-join", "192.0.2.20:28801"},
+        {"res", "1024x768"},   {"scale", "3x"}, {"name", "Zed Two"},           {"port", "28801"},
+        {"match_report", "1"}, {"-host", "1"},  {"-join", "192.0.2.20:28801"},
     };
     for (const auto& [id, value] : values) check(rig.launcher.set(id, value), std::string("set ") + id);
     check(rig.launcher.problems(false).empty(), "every value is good");
