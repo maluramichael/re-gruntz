@@ -1,4 +1,4 @@
-"""Tests of the logic in machine, check, check_names, build, try, release, desktop_link and make_icon:
+"""Tests of the logic in machine, check, check_names, build, try, release, desktop_link, linux_package and make_icon:
 
     uv run --no-project --with pillow python -I tools/test_tools.py
 """
@@ -9,6 +9,7 @@ import importlib
 import io
 import struct
 import sys
+import tarfile
 import tempfile
 import unittest
 from pathlib import Path
@@ -20,6 +21,7 @@ import build
 import check
 import check_names
 import desktop_link
+import linux_package
 import machine
 import release
 
@@ -108,6 +110,69 @@ class Icon(unittest.TestCase):
             width, *_, offset = struct.unpack_from("<BBBBHHII", data, 6 + 16 * i)
             self.assertEqual(width, size % 256)
             self.assertEqual(struct.unpack_from("<Iii", data, offset), (40, size, 2 * size))
+
+
+class LinuxPackage(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.root = Path(folder.name)
+
+    def file(self, path: str, text: str = "x") -> None:
+        target = self.root / path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(text, encoding="utf-8")
+
+    def test_reads_libraries_and_newest_glibc(self):
+        dump = """  NEEDED               libm.so.6
+  NEEDED               libc.so.6
+  required from libc.so.6:
+    0x06969187 0x00 04 GLIBC_2.27
+    0x09691972 0x00 05 GLIBC_2.2.5
+    0x0963cf85 0x00 06 GLIBC_PRIVATE
+"""
+        self.assertEqual(linux_package.needs(dump), (["libm.so.6", "libc.so.6"], (2, 27)))
+
+    def test_the_archive_holds_exactly_these_files(self):
+        built = ["gruntz", "re-gruntz-launcher", "TimGM6mb.sf2", "OFL-Archivo.txt", "SDL2-LICENSE.txt"]
+        for name in [*built, "gruntz.needs"]:
+            self.file(f"stage/{name}")
+        kept = ["LICENSE", "NOTICE", "THIRD_PARTY.md", "tools/linux/README.txt", "tools/linux/TimGM6mb-LICENSE.txt"]
+        for path in [*kept, "routes/01_a.route", "routes/.DS_Store"]:
+            self.file(f"repo/{path}")
+        archive = self.root / "out.tar.gz"
+        linux_package.pack(self.root / "stage", self.root / "repo", archive)
+        with tarfile.open(archive) as tar:
+            modes = {entry.name: entry.mode for entry in tar.getmembers()}
+        expected = [*built, "LICENSE", "NOTICE", "THIRD_PARTY.md", "README.txt", "TimGM6mb-LICENSE.txt",
+                    "routes", "routes/01_a.route"]
+        self.assertEqual(sorted(modes), sorted(["re-gruntz", *(f"re-gruntz/{name}" for name in expected)]))
+        self.assertEqual(modes["re-gruntz/gruntz"], 0o755)
+        self.assertEqual(modes["re-gruntz/TimGM6mb.sf2"], 0o644)
+
+    def test_without_a_version_the_cached_one_is_dropped(self):
+        self.assertIn(" -UGRUNTZ_VERSION ", linux_package.build_steps(None))
+        self.assertIn(' -DGRUNTZ_VERSION="$VERSION" ', linux_package.build_steps("1.2.0"))
+
+    def problems(self, log: str, game_exit: str, picture: bool, with_data: bool) -> list[str]:
+        self.file("re-gruntz/gruntz.log", log)
+        self.file("launcher.exit", "0\n")
+        self.file("launcher.png")
+        self.file("game.exit", game_exit)
+        if picture:
+            self.file("menu.bmp")
+        return linux_package.try_problems(self.root, with_data)
+
+    def test_without_data_the_game_stops_and_says_why(self):
+        missing = "gruntz: Spielverzeichnis /game\nAbbruch: Datei nicht lesbar: /game/GRUNTZ.REZ"
+        self.assertEqual(self.problems(missing, "1\n", False, False), [])
+        self.assertEqual(self.problems(missing, "139\n", False, False), ["the game did not stop with the reason"])
+        self.assertEqual(len(self.problems("", "139\n", False, False)), 2)
+
+    def test_with_data_the_game_draws_its_menu(self):
+        started = "gruntz: Spielverzeichnis /game"
+        self.assertEqual(self.problems(started, "0\n", False, True), ["the game drew no picture"])
+        self.assertEqual(self.problems(started, "0\n", True, True), [])
 
 
 if __name__ == "__main__":

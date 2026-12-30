@@ -1,6 +1,6 @@
 # Linux build (native, SDL2)
 
-The engine and its launcher build natively on Linux with clang or gcc and SDL2. Linux uses the same POSIX and SDL2 platform parts as macOS ([macos.md](macos.md)), only the synthesizer for the music is its own ([module-audio.md](module-audio.md)). There is no download yet, you build it yourself.
+The engine and its launcher build natively on Linux with clang or gcc and SDL2. Linux uses the same POSIX and SDL2 platform parts as macOS ([macos.md](macos.md)), only the synthesizer for the music is its own ([module-audio.md](module-audio.md)). There is no download yet, you build it yourself; the archive for one is built by `tools/linux_package.py`, see [Archive](#archive).
 
 ## Build and start
 
@@ -27,6 +27,21 @@ Game folder: copy the files of your own installation (`GRUNTZ.REZ`, `GRUNTZ.VRZ`
 
 `TimGM6mb.sf2` has to lie beside `gruntz`, otherwise the game has no music.
 
+## Archive
+
+`tools/linux_package.py` builds `re-gruntz-linux-<x86_64|aarch64>.tar.gz`, the program for players who do not want to build it. It needs Docker, also on Linux itself: the build runs in an AlmaLinux 8 container (`tools/linux/Dockerfile`), so the programs ask for no more than glibc 2.28 and run on current distributions. SDL2 and the C++ library are built into them.
+
+```
+uv run --no-project python -I tools/linux_package.py build [--version 1.2.0]   # without --version a "dev" build
+uv run --no-project python -I tools/linux_package.py try [--image debian:12] [--data <game folder>]
+```
+
+`build` runs the tests that need no game data and writes the archive to `.local/bin/`. The architecture is that of the machine Docker runs on. `try` unpacks it in a fresh container and starts launcher and game on a virtual screen: without `--data` the game has to stop and name the missing file, with it the main menu is drawn. Pictures and logs are in `.local/linux-try/`.
+
+The archive holds one folder `re-gruntz/`: `gruntz`, `re-gruntz-launcher`, `routes/`, `TimGM6mb.sf2` (the sounds of the music), `README.txt` and the licences `LICENSE`, `NOTICE`, `THIRD_PARTY.md`, `SDL2-LICENSE.txt`, `OFL-Archivo.txt`, `TimGM6mb-LICENSE.txt`. No game files.
+
+The aarch64 archive was started on Debian 12 in a container (software OpenGL, virtual X screen), with and without game data, and its music was recorded through PulseAudio. The x86_64 archive has not been built or started yet.
+
 ## Tests
 
 The CI (`.github/workflows/platforms.yml`) builds everything with clang on Ubuntu 24.04, runs the launcher tests with the normal build and all tests without game data with the sanitizers of clang. Left out are the cases for Win32 only: `test_display`, `test_hotkeys`, `test_setup`, `test_showcase`, `test_original*`.
@@ -39,4 +54,4 @@ Not tried: a real desktop with a graphics card, Wayland, sound output, the folde
 
 ## Open
 
-- No setup, no package, no entry in the menu of the desktop.
+- No setup, no package of a distribution, no entry in the menu of the desktop, no download yet.

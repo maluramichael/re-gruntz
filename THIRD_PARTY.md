@@ -4,18 +4,41 @@ re-gruntz contains no code from the original game executable and ships no game d
 
 ## anvil
 
-The shared engine code (logging, timeline, background mode, settings menu, lobby server core, the launcher) comes from [anvil](https://github.com/maluramichael/anvil) (Apache-2.0, same author), fetched by CMake on a fixed tag (`FetchContent_Declare(anvil ...)` in `CMakeLists.txt`). The macOS build links [SDL2](https://www.libsdl.org/) (zlib license) through anvil::sdl and uses the Apple system frameworks AudioToolbox and CoreAudio; nothing of that is part of the Windows build. `Gruntz.app` (`tools/make-app-mac.sh`) contains copies of sdl2-compat and SDL3 from Homebrew (both zlib license), their license texts are in `Contents/Resources/licenses`.
+The shared engine code (logging, timeline, background mode, settings menu, lobby server core, the launcher) comes from [anvil](https://github.com/maluramichael/anvil) (Apache-2.0, same author), fetched by CMake on a fixed tag (`FetchContent_Declare(anvil ...)` in `CMakeLists.txt`). The macOS build links [SDL2](https://www.libsdl.org/) (zlib license) through anvil::sdl and uses the Apple system frameworks AudioToolbox and CoreAudio; nothing of that is part of the Windows build. The Linux archive has SDL2 built into the programs, with its license in `SDL2-LICENSE.txt`. `Gruntz.app` (`tools/make-app-mac.sh`) contains copies of sdl2-compat and SDL3 from Homebrew (both zlib license), their license texts are in `Contents/Resources/licenses`.
 
 ## TinySoundFont and TimGM6mb (Linux only)
 
 Linux has no synthesizer of the system, so the Linux build fetches one and its sounds (`cmake/LinuxMusic.cmake`, pinned by checksum). Neither is part of this repository, of the Windows build or of the macOS build.
 
-- [TinySoundFont](https://github.com/schellingb/TinySoundFont) (MIT, Copyright (C) 2017-2025 Bernhard Schelling), one header compiled into the Linux programs. Its license text is at the top of `tsf.h`.
-- `TimGM6mb.sf2` (GPL-2, Copyright 2004 Tim Brechbill, 2010 David Bolton), a General MIDI SoundFont, from the Debian package [timgm6mb-soundfont](https://tracker.debian.org/pkg/timgm6mb-soundfont). The build puts it next to the program, which reads it as a data file. Whoever passes on a Linux build together with this file has to follow the GPL-2 for the file.
+- [TinySoundFont](https://github.com/schellingb/TinySoundFont) (MIT, Copyright (C) 2017-2025 Bernhard Schelling), one header compiled into the Linux programs. Its license text is below.
+- `TimGM6mb.sf2` (GPL-2, Copyright 2004 Tim Brechbill, 2010 David Bolton), a General MIDI SoundFont, from the Debian package [timgm6mb-soundfont](https://tracker.debian.org/pkg/timgm6mb-soundfont). The build puts it next to the program, which reads it as a data file. Whoever passes on a Linux build together with this file has to follow the GPL-2 for the file. The Linux archive (`tools/linux_package.py`) therefore carries the file unchanged, with the licence and its source in `TimGM6mb-LICENSE.txt` ([tools/linux/TimGM6mb-LICENSE.txt](tools/linux/TimGM6mb-LICENSE.txt)).
+
+License of TinySoundFont:
+
+```
+Copyright (C) 2017-2025 Bernhard Schelling
+Based on SFZero, Copyright (C) 2012 Steve Folta (https://github.com/stevefolta/SFZero)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this
+software and associated documentation files (the "Software"), to deal in the Software
+without restriction, including without limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons
+to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
+INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR
+PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE
+LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
+TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE
+USE OR OTHER DEALINGS IN THE SOFTWARE.
+```
 
 ## Archivo and stb_truetype
 
-`re-gruntz-launcher.exe` comes from anvil's `launcher_ui`. It embeds the [Archivo](https://github.com/Omnibus-Type/Archivo) fonts (SIL Open Font License 1.1, the setup installs the license text as `OFL-Archivo.txt`) and draws them with [stb_truetype](https://github.com/nothings/stb) (public domain).
+`re-gruntz-launcher.exe` comes from anvil's `launcher_ui`. It embeds the [Archivo](https://github.com/Omnibus-Type/Archivo) fonts (SIL Open Font License 1.1, the setup and the Linux archive carry the license text as `OFL-Archivo.txt`) and draws them with [stb_truetype](https://github.com/nothings/stb) (public domain).
 
 ## Lua
 
