@@ -355,8 +355,8 @@ GRUNTZ_TEST(report_movies_unreadable_is_skipped) {
     {
         const GameData data(folder_with_film("report-film-cut", {film.begin(), film.end() - 40}));
         Session s(data, 640, 480, nullptr);
-        check(s.play_movies(both), "a film cut near its end starts");
-        check(reaches_main_menu(s), "ends early, the missing second one is skipped and the menu comes");
+        check(!s.play_movies(both), "a film cut near its end is refused");
+        check(reaches_main_menu(s), "and the menu comes");
     }
     {
         const std::string folder = folder_with_film("report-film-gone", film);

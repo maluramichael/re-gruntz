@@ -16,7 +16,7 @@ One line per file: what is in it.
 - [module-flow.md](module-flow.md): session, level, mouse, side bar, overview map, key bindings, test script, speed mode (German).
 - [module-frontend.md](module-frontend.md): menus, fonts, loading and booty screen, credits (German).
 - [module-game.md](module-game.md): game logic, tiles, grunts, tools, switches, hazards (German).
-- [module-movies.md](module-movies.md): Smacker films: where they are, our own decoder, playback (German).
+- [module-movies.md](module-movies.md): Smacker films: where they are, the decoder from anvil, playback (German).
 - [module-netz.md](module-netz.md): multiplayer, lockstep, lobby server (German and English).
 
 ## Use and delivery

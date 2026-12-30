@@ -23,7 +23,7 @@ engine/game                game rules: no drawing, no Windows headers
 engine/audio               mixer, XMI music, sound lookup
 engine/gfx, engine/platform  software surface; window and presentation (Win32 GDI, or SDL2 on macOS)
 engine/mods                folders and load order of mods, what they change in a level
-engine/assets              REZ/VRZ/ZZZ archives, PID images, ANI, WWD levels, Smacker
+engine/assets              REZ/VRZ/ZZZ archives, PID images, ANI, WWD levels
 engine/core                files, bytes, inflate, logging, ini files, options
 ```
 

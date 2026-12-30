@@ -180,7 +180,8 @@ inline std::vector<uint8_t> made_up_sound_bank(const MadeUpWave& wave) {
 }
 
 // A Smacker film of 8 x 8 pixels with 8 bit sound. The four trees are missing (one zero bit each), so every block is
-// one of two colours. Each frame has a palette block, a sound block and 8 bytes of picture.
+// one of two colours. Packed sound is mono 8 bit like the header
+// says (first bit 1, the next two 0, no tree). Each frame has a palette block, a sound block and 8 bytes of picture.
 constexpr size_t kSmkFrames = 12, kSmkRate = 16, kSmkTreesSize = 52, kSmkSound = 72, kSmkFrameSizes = 104;
 constexpr uint32_t kSmkSoundPresent = 0x40000000u, kSmkSoundPacked = 0x80000000u;
 inline std::vector<uint8_t> made_up_film(uint32_t frames, uint32_t sound_flags) {
@@ -189,7 +190,7 @@ inline std::vector<uint8_t> made_up_film(uint32_t frames, uint32_t sound_flags) 
                                            .fill(7, 0x81)
                                            .u32(12)
                                            .u32(sound_flags & kSmkSoundPacked ? 16 : 0x40404040u)
-                                           .u32(0x1f)
+                                           .u32(0x01)
                                            .fill(8, 0)
                                            .done();
     FileBuilder b;

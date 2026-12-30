@@ -6,12 +6,12 @@
 #include <vector>
 
 #include "assets/rez_archive.h"
-#include "assets/smacker.h"
 #include "check.h"
 #include "core/file.h"
 #include "flow/movie_play.h"
 #include "flow/session.h"
 #include "gfx/surface.h"
+#include "re/smacker.h"
 
 using namespace gruntz;
 using gruntz::test::check;
@@ -30,11 +30,11 @@ GRUNTZ_TEST_DATA(movie_smacker_decode) {
     }
     const std::vector<uint8_t> fec = read_file(path);
     const ByteView all{fec.data(), fec.size()};
-    const std::vector<size_t> movies = find_smacker_movies(all);
+    const std::vector<size_t> movies = re::find_smacker_movies(all);
     check(movies.size() == 3, "drei Smacker-Filme im Behälter (" + num(static_cast<long long>(movies.size())) + ")");
     const char* const shot_dir = std::getenv("GRUNTZ_MOVIE_SHOTS");
     for (size_t m = 0; m < movies.size(); ++m) {
-        SmackerVideo v(ByteView{all.data + movies[m], all.size - movies[m]});
+        re::SmackerDecoder v(ByteView{all.data + movies[m], all.size - movies[m]});
         // Bis zum Bild mit den meisten Farben in den ersten 300 (Filme blenden aus Schwarz ein) als Beleg.
         int decoded = 0, colors = 0, best = 0;
         std::vector<uint8_t> best_pixels;
@@ -43,7 +43,8 @@ GRUNTZ_TEST_DATA(movie_smacker_decode) {
             ++decoded;
             std::vector<bool> seen(256, false);
             int c = 0;
-            for (uint8_t px : v.pixels())
+            const std::vector<uint8_t> pixels(v.pixels(), v.pixels() + v.width() * v.height());
+            for (const uint8_t px : pixels)
                 if (!seen[px]) {
                     seen[px] = true;
                     ++c;
@@ -51,22 +52,22 @@ GRUNTZ_TEST_DATA(movie_smacker_decode) {
             if (c > colors) {
                 colors = c;
                 best = decoded;
-                best_pixels = v.pixels();
+                best_pixels = pixels;
                 for (int i = 0; i < 256; ++i) best_palette[i] = v.palette()[i];
             }
         }
         check(v.width() == 640 && v.height() == 480 && colors > 20, "Film " + num(static_cast<long long>(m)) + ": " +
-                                                                        num(v.frames()) + " Bilder, Bild " + num(best) +
-                                                                        " mit " + num(colors) + " Farben");
+                                                                        num(v.frame_count()) + " Bilder, Bild " +
+                                                                        num(best) + " mit " + num(colors) + " Farben");
         if (shot_dir) {
             Surface s(v.width(), v.height());
             for (size_t i = 0; i < best_pixels.size(); ++i) s.pixels()[i] = best_palette[best_pixels[i]];
             s.save_bmp(path_join(shot_dir, "film" + num(static_cast<long long>(m)) + ".bmp"));
         }
         int rate = 0, ch = 0;
-        const std::vector<int16_t> pcm = v.decode_audio(rate, ch);
+        const std::vector<int16_t> pcm = v.decode_audio(0, rate, ch);
         const double secs = double(pcm.size()) / double(rate * ch);
-        const double expect = v.frames() * v.frame_ms() / 1000.0;
+        const double expect = v.frame_count() * v.frame_ms() / 1000.0;
         check(rate == 22050 && ch == 2 && secs > expect - 2 && secs < expect + 2,
               "Ton " + num(rate) + " Hz, " + num(ch) + " Kanäle, " + num(static_cast<long long>(secs)) + " s (Film " +
                   num(static_cast<long long>(expect)) + " s)");
@@ -142,12 +143,12 @@ GRUNTZ_TEST_DATA(movie_audio_matches_reference) {
     std::fclose(f);
     const std::vector<uint8_t> fec = read_file(path);
     const ByteView all{fec.data(), fec.size()};
-    const std::vector<size_t> movies = find_smacker_movies(all);
+    const std::vector<size_t> movies = re::find_smacker_movies(all);
     check(lines.size() == movies.size(), "Referenz für alle Filme");
     for (size_t m = 0; m < movies.size() && m < lines.size(); ++m) {
-        const SmackerVideo v(ByteView{all.data + movies[m], all.size - movies[m]});
+        const re::SmackerDecoder v(ByteView{all.data + movies[m], all.size - movies[m]});
         int rate = 0, ch = 0;
-        const std::vector<int16_t> pcm = v.decode_audio(rate, ch);
+        const std::vector<int16_t> pcm = v.decode_audio(0, rate, ch);
         const uint8_t* bytes = reinterpret_cast<const uint8_t*>(pcm.data());
         unsigned idx = 0, count = 0, total = 0;
         int used = 0;
@@ -194,10 +195,10 @@ GRUNTZ_TEST_DATA(movie_video_matches_reference) {
     }
     const std::vector<uint8_t> fec = read_file(path);
     const ByteView all{fec.data(), fec.size()};
-    const std::vector<size_t> movies = find_smacker_movies(all);
+    const std::vector<size_t> movies = re::find_smacker_movies(all);
     check(lines.size() == movies.size(), "Referenz für alle Filme");
     for (size_t m = 0; m < movies.size() && m < lines.size(); ++m) {
-        SmackerVideo v(ByteView{all.data + movies[m], all.size - movies[m]});
+        re::SmackerDecoder v(ByteView{all.data + movies[m], all.size - movies[m]});
         const char* p = lines[m].c_str();
         unsigned idx = 0, count = 0;
         int used = 0;
@@ -209,7 +210,8 @@ GRUNTZ_TEST_DATA(movie_video_matches_reference) {
         while (std::sscanf(p, " %x%n", &want, &n) == 1 && v.next_frame()) {
             p += n;
             uint32_t s1 = 0, s2 = 0;
-            for (uint8_t px : v.pixels()) {
+            for (int i = 0; i < v.width() * v.height(); ++i) {
+                const uint8_t px = v.pixels()[i];
                 const uint32_t c = v.palette()[px];
                 for (const uint32_t byte : {(c >> 16) & 0xFF, (c >> 8) & 0xFF, c & 0xFF}) {
                     s1 = (s1 + byte) % 65521;

@@ -13,7 +13,6 @@
 #include "assets/exe_strings.h"
 #include "assets/image.h"
 #include "assets/rez_archive.h"
-#include "assets/smacker.h"
 #include "assets/world.h"
 #include "audio/dls.h"
 #include "audio/midi.h"
@@ -35,6 +34,7 @@
 #include "net/memory_link.h"
 #include "net/protocol.h"
 #include "re/inflate.h"
+#include "re/smacker.h"
 #include "re/wave.h"
 
 using namespace gruntz;
@@ -77,12 +77,12 @@ void read_sound_bank(const FileBytes& b) {
 }
 
 void read_film(const FileBytes& b) {
-    for (const size_t at : find_smacker_movies(view_of(b))) {
-        SmackerVideo film(view_of(b).from(at));
+    for (const size_t at : re::find_smacker_movies(view_of(b))) {
+        re::SmackerDecoder film(view_of(b).from(at));
         for (int i = 0; i < 12 && film.next_frame(); ++i) {
         }
         int rate = 0, channels = 0;
-        film.decode_audio(rate, channels);
+        film.decode_audio(0, rate, channels);
     }
 }
 
@@ -248,18 +248,18 @@ GRUNTZ_TEST(broken_film_sizes) {
     const FileBytes good = made_up_film(4, kSmkSoundPresent);
     const auto with = [&](size_t at, uint32_t value) { return FileBuilder().add(good).set_u32(at, value).done(); };
 
-    const SmackerVideo slow(view_of(with(kSmkRate, 0x80000000u)));
+    const re::SmackerDecoder slow(view_of(with(kSmkRate, 0x80000000u)));
     check(slow.frame_ms() > 0, "the smallest frame rate counts as a number");
 
     // The last frame has no bytes and starts at the end of the file.
     FileBytes ends = with(kSmkFrameSizes + 12, 0);
     ends.resize(ends.size() - 28);
     const FileBytes exact(ends);
-    SmackerVideo film(view_of(exact));
+    re::SmackerDecoder film(view_of(exact));
     while (film.next_frame()) {
     }
     int rate = 0, channels = 0;
-    check(film.decode_audio(rate, channels).size() == 3 * 8, "a frame without bytes has no sound and no picture");
+    check(film.decode_audio(0, rate, channels).size() == 3 * 8, "a frame without bytes has no sound and no picture");
 
     const size_t first_sound = good.size() - size_t(4) * 28 + 8;
     expect_refused("a sound block longer than its frame", [&] { read_film(with(first_sound, 0x7fffffffu)); });
@@ -273,7 +273,7 @@ GRUNTZ_TEST(broken_film_sizes) {
     FileBuilder endless;
     endless.add(good);
     for (size_t i = 0; i < 4; ++i) endless.set_u32(kSmkFrameSizes + 4 * i, 0x40000000u);
-    check(find_smacker_movies(view_of(endless.done())).size() == 1, "a film longer than the file is found once");
+    check(re::find_smacker_movies(view_of(endless.done())).empty(), "a film longer than the file is left out");
 }
 
 GRUNTZ_TEST(broken_film_ends_early) {
@@ -493,7 +493,7 @@ GRUNTZ_TEST_DATA(broken_films) {
     const std::string path = path_join(path_join(game_dir, "MOVIEZ"), "GRUNTZLO.FEC");
     if (!file_exists(path)) return;
     const MappedFile file(path);
-    const std::vector<size_t> films = find_smacker_movies(file.view());
+    const std::vector<size_t> films = re::find_smacker_movies(file.view());
     if (films.empty()) return;
     const ByteView whole = file.view().from(films.front());
     const ByteView start = whole.sub(0, (std::min)(whole.size, size_t(400000)));

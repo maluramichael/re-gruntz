@@ -6,9 +6,9 @@
 #include <memory>
 #include <string>
 
-#include "assets/smacker.h"
 #include "core/file.h"
 #include "flow/sound_sink.h"
+#include "re/smacker.h"
 
 namespace gruntz {
 
@@ -32,12 +32,12 @@ public:
     void stop();
     void draw(Surface& target) const;
     int frame() const { return video_->current_frame(); }
-    int frames() const { return video_->frames(); }
+    int frames() const { return video_->frame_count(); }
     double frame_ms() const { return video_->frame_ms(); }
 
 private:
     MappedFile file_;
-    std::unique_ptr<SmackerVideo> video_;
+    std::unique_ptr<re::SmackerDecoder> video_;
     SoundSink* sink_;
     SoundSink::Handle sound_ = 0;
     double time_ms_ = 0;

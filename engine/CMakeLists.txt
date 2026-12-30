@@ -18,6 +18,8 @@ target_include_directories(gruntz_engine PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(gruntz_engine PUBLIC anvil::core)
 # anvil::audio: WAV files and the mixer (audio/audio_device.h).
 target_link_libraries(gruntz_engine PUBLIC anvil::audio)
+# anvil::video: the Smacker films (flow/movie_play.h).
+target_link_libraries(gruntz_engine PUBLIC anvil::video)
 # anvil::lobby: the sender of the anonymous match report (flow/match_reporter.h).
 target_link_libraries(gruntz_engine PUBLIC anvil::lobby)
 # anvil::lua: the scripts of the mods (scripting/mod_scripts.h). Lua itself: THIRD_PARTY.md.

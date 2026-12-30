@@ -1,23 +1,17 @@
 # Filme (Smacker, Karte 3265)
 
-Stand 06.12.2026. Eigener Smacker-Decoder (`engine/assets/smacker.{h,cpp}`) und Wiedergabe (`engine/flow/movie_play.{h,cpp}`, Session). `SMACKW32.DLL` wird nicht benutzt.
+Stand 30.12.2026. Decoder aus anvil (`re/smacker.h`, `re::SmackerDecoder`), Wiedergabe in `engine/flow/movie_play.{h,cpp}` (Session). `SMACKW32.DLL` wird nicht benutzt.
 
 ## Wo die Filme liegen (belegt)
 
 - Auf der CD unter `MOVIEZ/`: `GRUNTZ.FEC` (119.597.073 Byte, 640x480) und `GRUNTZLO.FEC` (50.809.193 Byte, 320x240). Im installierten Spielordner liegen sie nicht. `Gruntz.exe` sucht sie auf dem CD-Laufwerk (Zeichenketten `%c:\MOVIEZ\%s`, `Gruntz.FEC`, `GruntzLo.FEC`, dazu "FEC File Version: %d.%d", "Opened FEC File %s", "Smacker Video Window" und die Smacker-Importe aus `smackw32.dll`).
-- FEC-Kopf: `FEC` 0x01, dann big-endian 1, 3, 1 (Version 1.3) und eine Zahl (HI 21, LO 16). Danach folgt eine verschleierte Tabelle, deren Aufbau nicht ausgewertet ist. Die Smacker-Dateien stehen unverschlüsselt dahinter, mit gut 1 KB Abstand. `find_smacker_movies` sucht deshalb die Köpfe `SMK2`/`SMK4` der Reihe nach und springt jeweils um die Größe aus dem Smacker-Kopf weiter.
+- FEC-Kopf: `FEC` 0x01, dann big-endian 1, 3, 1 (Version 1.3) und eine Zahl (HI 21, LO 16). Danach folgt eine verschleierte Tabelle, deren Aufbau nicht ausgewertet ist. Die Smacker-Dateien stehen unverschlüsselt dahinter, mit gut 1 KB Abstand. `re::find_smacker_movies` sucht deshalb die Köpfe `SMK2`/`SMK4` der Reihe nach und springt jeweils um die Größe aus dem Smacker-Kopf weiter.
 - Inhalt beider Dateien: drei Filme, alle `SMK2` mit 15 Bildern je Sekunde (66,66 ms) und komprimiertem 16-Bit-Stereoton mit 22.050 Hz. Film 0: 587 Bilder (39 s), Film 1: 2017 Bilder (134 s), Film 2: 772 Bilder (51 s). Das LO-Paket ist im ersten Film 10 Bilder länger.
 - Zuordnung nach den Bildern, vermutet: 0 LOGO (Monolith-Logo mit Laser), 1 INTRO (Grunts auf der Wiese), 2 FINAL (Weltraum).
 
 ## Decoder
 
-Nach der öffentlichen Formatbeschreibung (MultimediaWiki "Smacker"). ffmpeg `libavcodec/smacker.c` und `smackaud.c` dienten nur zum Nachlesen von Einzelheiten, übernommen ist nichts.
-
-- Bitstrom mit dem niederwertigen Bit zuerst. Vier große Bäume (MMAP, MCLR, FULL, TYPE). Jeder hat zwei kleine 8-Bit-Bäume für das niedere und das hohe Byte und drei Escape-Werte. Deren Blätter liefern die zuletzt dekodierten Werte (Cache aus drei Werten, je Bild zurückgesetzt).
-- Blockarten 0 MONO (zwei Farben, 16-Bit-Maske), 1 FULL (16 Pixel, SMK4 auch doppelt), 2 SKIP, 3 FILL. Lauflängen aus der Tabelle 1 bis 59, 128 bis 2048.
-- Palette: 0x80 überspringt, 0x40 kopiert aus der alten Palette, sonst neue Farbe aus 6-Bit-Werten (`(v << 2) | (v >> 4)`).
-- Ton: DPCM mit einem kleinen Baum je Kanal und Byte, Startwerte byteweise vertauscht. Unkomprimierter Ton wird ebenfalls gelesen.
-- Falle beim Bau: In `lo.decode(b) | hi.decode(b) << 8` ist die Auswertungsreihenfolge in C++ nicht festgelegt. MSVC liest das hohe Byte zuerst, deshalb steht es in zwei Anweisungen.
+Liegt in anvil (`include/re/smacker.h`, `src/smacker.cpp`), dort steht auch die Formatbeschreibung samt Quellen. Änderungen am Decoder gehören nach anvil; die Referenztests unten prüfen ihn an den echten Filmen.
 
 ## Wiedergabe
 
