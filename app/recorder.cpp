@@ -1,12 +1,9 @@
 #include "recorder.h"
 
 #include <algorithm>
-#include <stdexcept>
 
 #include "assets/rez_archive.h"
 #include "audio/music_player.h"
-#include "audio/wave.h"
-#include "core/log.h"
 
 namespace gruntz {
 namespace {
@@ -22,7 +19,7 @@ constexpr float kSynthVolume = 0.7f;
 
 }  // namespace
 
-RecordSink::RecordSink(const GameData& data) : data_(data) {
+RecordSink::RecordSink(const GameData& data) : data_(data), clips_(data) {
     mixer_.set_master_volume(kMasterVolume);
     if (auto bank = DlsBank::system_gm()) synth_ = std::make_unique<Synth>(std::move(bank), mixer_.rate());
     synth_sink_ = [this](uint32_t message) {
@@ -30,25 +27,8 @@ RecordSink::RecordSink(const GameData& data) : data_(data) {
     };
 }
 
-std::shared_ptr<const SoundClip> RecordSink::clip(const std::string& path) {
-    std::string name = normalize_rez_path(path);
-    if (name.size() < 4 || name.compare(name.size() - 4, 4, ".WAV") != 0) name += ".WAV";
-    const auto it = cache_.find(name);
-    if (it != cache_.end()) return it->second;
-    std::shared_ptr<const SoundClip> c;
-    try {
-        const RezEntry* e = data_.find(name);
-        if (!e) throw std::runtime_error("nicht im Archiv");
-        c = SoundClip::from_wave(WaveSound::decode(data_.data(*e)));
-    } catch (const std::exception& ex) {
-        log_line("Aufnahme: Ton %s: %s", name.c_str(), ex.what());
-    }
-    cache_[name] = c;
-    return c;
-}
-
 SoundSink::Handle RecordSink::play(const std::string& path, float volume, float pan, bool loop) {
-    return mixer_.play(clip(path), volume * (is_voice_path(path) ? voice_level_ : sound_level_), loop, pan);
+    return mixer_.play(clips_.get(path), volume * (is_voice_path(path) ? voice_level_ : sound_level_), loop, pan);
 }
 
 void RecordSink::set_levels(float sound, float music) {
@@ -73,7 +53,7 @@ void RecordSink::music(const std::string& intro, const std::string& theme) {
     sequencer_.stop(synth_sink_);
     if (theme.empty()) return;
     if (!midi) {
-        wav_music_ = mixer_.play(clip(theme), kWavMusicVolume * music_level_, true);
+        wav_music_ = mixer_.play(clips_.get(theme), kWavMusicVolume * music_level_, true);
         return;
     }
     const auto song = load_song(data_, theme);

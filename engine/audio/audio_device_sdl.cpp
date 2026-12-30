@@ -10,7 +10,7 @@
 
 namespace gruntz {
 
-AudioDevice::AudioDevice(HWND, const GameData& data, uint32_t rate) : data_(data), mixer_(rate) {
+AudioDevice::AudioDevice(HWND, const GameData& data, uint32_t rate) : clips_(data), mixer_(rate) {
     out_ = std::make_unique<re::sdl::AudioOutput>(
         mixer_.rate(), [this](int16_t* frames, size_t count) { mixer_.render(frames, count); }, "GRUNTZ_BACKGROUND");
     log_line("Ton: SDL %u Hz 16 Bit Stereo, %s", mixer_.rate(), out_->has_output() ? "Ausgabe offen" : "ohne Ausgabe");

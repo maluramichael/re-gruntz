@@ -9,10 +9,10 @@
 // dasselbe meldet wie mit Ausgabe.
 #include <atomic>
 #include <cstdint>
-#include <map>
 #include <memory>
 #include <string>
 
+#include "audio/clip_cache.h"
 #include "audio/lock.h"
 #include "audio/mixer.h"
 #include "platform/os.h"
@@ -62,8 +62,6 @@ public:
     void set_pan(SoundHandle h, float pan) { mixer_.set_pan(h, pan); }
     void set_master_volume(float v) { mixer_.set_master_volume(v); }
 
-    // Dekodierte WAV aus dem Zwischenspeicher (einmal je Pfad), nullptr wenn sie fehlt.
-    std::shared_ptr<const SoundClip> clip(const std::string& rez_path);
     Mixer& mixer() { return mixer_; }
 
     // Für Diagnose.
@@ -71,10 +69,8 @@ public:
     uint32_t underruns() const { return underruns_; }
 
 private:
-    const GameData& data_;
+    ClipCache clips_;
     Mixer mixer_;
-    CriticalSection cache_lock_;
-    std::map<std::string, std::shared_ptr<const SoundClip>> cache_;  // nullptr = fehlt (schon gemeldet)
     std::atomic<uint32_t> underruns_{0};
 
 #ifdef _WIN32

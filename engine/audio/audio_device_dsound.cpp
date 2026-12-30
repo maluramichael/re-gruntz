@@ -37,7 +37,7 @@ void check(HRESULT hr, const char* what) {
 
 }  // namespace
 
-AudioDevice::AudioDevice(HWND window, const GameData& data, uint32_t rate) : data_(data), mixer_(rate) {
+AudioDevice::AudioDevice(HWND window, const GameData& data, uint32_t rate) : clips_(data), mixer_(rate) {
     QueryPerformanceFrequency(&qpc_freq_);
     try {
         open_direct_sound(window);

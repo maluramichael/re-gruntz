@@ -2,10 +2,10 @@
 // Ton der Videoaufnahme (HANDBUCH.md Abschnitt 42, -showcase-record): ein eigener Mischer ohne Tongerät. Die Datei
 // selbst schreibt re::VideoRecorder aus anvil. Die Musik der Level ist XMI: sie spielt hier über den eigenen
 // Synthesizer (audio/dls.h) mit den Klängen der gm.dls.
-#include <map>
 #include <memory>
 #include <string>
 
+#include "audio/clip_cache.h"
 #include "audio/dls.h"
 #include "audio/midi.h"
 #include "audio/mixer.h"
@@ -39,11 +39,9 @@ public:
     Mixer& mixer() { return mixer_; }
 
 private:
-    std::shared_ptr<const SoundClip> clip(const std::string& path);
-
     const GameData& data_;
     Mixer mixer_;
-    std::map<std::string, std::shared_ptr<const SoundClip>> cache_;
+    ClipCache clips_;
     std::unique_ptr<Synth> synth_;  // fehlt ohne gm.dls
     MidiSequencer sequencer_;
     MidiSequencer::Sink synth_sink_;
