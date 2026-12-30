@@ -94,11 +94,37 @@ Die "rund 590 ms je Schritt" waren ein Mittel über die Richtungen. `Gruntz.exe`
 
 Die Engine rechnet dieselbe Regel in ihrem 10-ms-Takt: 600 und 580 ms. Die langen Wege liegen damit 60 bis 85 ms über dem Original (mit 600 ms je Schritt wären es 80 bis 220 ms). Aufnahmen der langen Wege: `pwsh -File .local/orig-run/tools/lang.ps1 -Level 12,08`, Ablage `.local/orig-ref/laeufe/3537-lang-*`.
 
-Rollkugeln, Küchenschleim und der Rückstoß haben eigenen Code in der Exe; deren Takt ist nicht verglichen und in der Engine unverändert.
+Rollkugeln, Küchenschleim und der Rückstoß haben eigenen Code in der Exe, siehe [Timing of three hazards](#timing-of-three-hazards-card-7640).
 
 Nicht gemacht: der Vergleich für Werkzeuge. Beim Start steht nur in 19 ein eigener Grunt mit Handschuhen im Bild (in 29 einer mit Nerfgun, die nichts bricht oder gräbt), nirgends einer mit Schaufel.
 
 **Werkzeug.** `tests/test_original_walk.cpp` meldet `walk_like_original` aus `.local/orig-ref/walk/<kennung>/` (`plan.txt`, `track.log`, `gueltig.txt`). Ziele wählen (nur fehlende): `GRUNTZ_WALK_PLAN=1 .local/bin/gruntz_test.exe .local/game original_walk`. Aufnehmen: `pwsh -File .local/orig-run/tools/laufen.ps1 [-Level 07,21]`. Die Ersatz-`MSS32.DLL` sucht dafür das Wertepaar der Grunt-Lage im Speicher der Kopie und liest die Fundstellen bei jedem Flip, nur lesend.
+
+### Timing of three hazards (card 7640)
+
+Rolling balls, kitchen slime and the knockback move with code of their own in `Gruntz.exe` 1.01. Measured on 2026-12-30 in the running original (1.01, hidden, about 5 to 10 ms per picture): after every update the place of each object and the level time were written down. Balls and slime come from levels 21 and 24 (24 s each). For the knockback a grunt in level 1 got the hit of a boxing glove through the function of the original (`0x00464580`, which calls `CGrunt::ApplyHit` `0x00459670`), once to each side, once diagonally and in the middle of a step. No engine value was changed, so before and after are the same.
+
+| Hazard | Original | Engine | Difference | Source |
+|---|---|---|---|---|
+| Rolling ball, time per tile | `speed` plus the rest of the last picture: 202.9 (speed 200), 302.7 (300), 402.8 (400), 502.7 (500), 603.5 (600), 1001.7 (no speed, so 1000), 2102.7 ms (2100), means of 10 to 566 tiles | `speed` | 2 to 4 ms per tile, equal | recording, `RollingBall::Update` `0x004b0130` |
+| Kitchen slime, time per tile | `speed`: 350.0 (350), 500.0 (500), 600.0 (600), 700.0 (700), 800.1 (800), 900.0 (900), 2000.5 ms (no speed, so 2000 from `ATTRIBUTEZ`) | `speed` | below 1 ms, equal | recording, `KitchenSlime::Update` `0x004b2c90` |
+| Kitchen slime, one round | tiles times `speed`, at most 6 ms off in 139 rounds, no pause at the corners | tiles times `speed` | equal | recording, `KitchenSlime::NextTile` `0x004b3150` |
+| Knockback, distance | 1 tile (32 pixels on each moved axis), in the middle of a step counted from the tile the step leads to | the same | equal | recording, `0x0045a0f1` |
+| Knockback, duration | 148 to 151 ms, in the middle of a step 150 and 158 ms (`KnockBackTimePerTile` 150) | 150 ms | 2 ms, in the middle of a step up to 8 ms, equal | recording, speed set at `0x0045a8ef`, moved in `0x0045eba0` |
+| Ball looks for a grunt to squash | in every picture | every 100 ms | up to 90 ms late, **different** | `0x004b0130` |
+| Ball on a hold switch | down and up in the same picture | up after 100 ms | 100 ms, **different** | `0x004b0130` calls `0x0046c000`, then `0x0046d1d0` |
+| Slime looks for a grunt to melt | in every picture | every 50 ms | up to 40 ms late, **different** | `0x004b2c90` |
+
+At the end of a tile the slime takes everything it has gone too far into the next tile, the ball only whole pixels. That is why the ball loses about half a picture per tile and the slime nothing. In the middle of a step the original slides from the drawn place along the push (the other axis jumps), while the engine first jumps to the tile the step leads to; both arrive after 150 ms.
+
+**The three differences stay for now.** The checks were changed to every step of 10 ms and tried, one hazard at a time, with the routes of the campaign. More than three routes broke each time. In all but one of them (level 23 with the slime) a grunt of the route dies; the assumption is that these grunts pass so close that only the late check spared them.
+
+| Change | Levels whose route breaks |
+|---|---|
+| Ball checks every step, hold switch lets go at once | 9, 12, 16, 21, 23, 25, 28, 29, 31, 32 |
+| Slime checks every step | 21, 22, 23, 24 |
+
+Rain clouds (100 ms) and the lights of the UFO (50 ms) in `mover_tick` have the same kind of difference: the original checks them in every picture too (`PathHazard::Update` `0x004b4010`, `0x004b43e0`, read from the code, not recorded or tried).
 
 ## Regeln für Läufe mit dem Original
 

@@ -108,6 +108,21 @@ GRUNTZ_TEST_DATA(tool_glovez) {
               num(d.m.info(d.foe).tile.y) + ")");
 }
 
+// Card 7640: the push takes 150 ms for the tile, measured in the original (docs/original-vergleich.md, "Timing of three
+// hazards").
+GRUNTZ_TEST_DATA(tool_glovez_push_time) {
+    Duel d(game_dir, "GLOVEZ");
+    const auto foe_x = [&] {
+        for (const GruntPose& p : d.m.game.poses())
+            if (p.id == d.foe) return p.x;
+        return 0;
+    };
+    d.first_hit();
+    const int32_t from = foe_x();
+    const long long at = d.m.run_until(1000, [&] { return foe_x() == from + 32; });
+    check(at == 150, "one tile in " + num(at) + " ms");
+}
+
 // Tools | Gravity bootz: keine Stachelschäden, kein Wegrutschen.
 GRUNTZ_TEST_DATA(tool_gravitybootz) {
     Duel d(game_dir, "GLOVEZ", "GRAVITYBOOTZ");
