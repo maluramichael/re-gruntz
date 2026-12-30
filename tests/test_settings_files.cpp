@@ -111,7 +111,7 @@ GRUNTZ_TEST(settings_display_ini) {
     const DisplaySettings crlf = display_from(file, "window = fullscreen\r\nborders = black\r\n\r\n");
     check(crlf.mode == "fullscreen" && !crlf.blur_borders, "Windows line ends are read");
 
-    DisplaySettings unknown = display_from(file, "my_key = 7\nwindow = borderless\n");
+    const DisplaySettings unknown = display_from(file, "my_key = 7\nwindow = borderless\n");
     check(unknown.mode == "borderless", "an unknown key does no harm");
     check(write_display_ini(file, unknown), "written again");
     // today's behaviour, pinned before GRU-6558
