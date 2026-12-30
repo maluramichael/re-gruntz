@@ -4,6 +4,8 @@
 #include <cctype>
 #include <stdexcept>
 
+#include "core/log.h"
+
 namespace gruntz {
 namespace {
 
@@ -131,11 +133,24 @@ ByteView RezArchive::data(const RezEntry& e) const {
 }
 
 GameData::GameData(const std::string& game_dir, const GameOverlay& overlay) : mod_texts_(overlay.texts) {
-    rez_ = std::make_shared<const RezArchive>(path_join(game_dir, "GRUNTZ.REZ"));
+    const std::string rez = path_join(game_dir, "GRUNTZ.REZ");
+    // The player reads this in the error box, so it says what to do.
+    if (!file_exists(rez))
+        throw std::runtime_error("Game file not found: " + rez +
+                                 "\nChoose the folder of your Gruntz installation in the launcher, "
+                                 "or pass it with -data <folder>.");
+    rez_ = std::make_shared<const RezArchive>(rez);
+    // Not every edition has the patch and the voices, the game runs without them.
     const std::string zzz = path_join(game_dir, "GRUNTZ.ZZZ");
-    if (file_exists(zzz)) patch_ = std::make_shared<const RezArchive>(zzz);
+    if (file_exists(zzz))
+        patch_ = std::make_shared<const RezArchive>(zzz);
+    else
+        log_line("No %s: the levels of patch 1.01 are not used", zzz.c_str());
     const std::string vrz = path_join(game_dir, "GRUNTZ.VRZ");
-    if (file_exists(vrz)) voices_ = std::make_shared<const RezArchive>(vrz);
+    if (file_exists(vrz))
+        voices_ = std::make_shared<const RezArchive>(vrz);
+    else
+        log_line("No %s: no voices", vrz.c_str());
     if (!overlay.files.empty()) mods_ = std::make_shared<const OverlayFiles>(overlay.files);
 }
 
