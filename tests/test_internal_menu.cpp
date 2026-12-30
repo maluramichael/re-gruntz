@@ -64,7 +64,8 @@ GRUNTZ_TEST(menu_keys_values_and_actions) {
     check(!r.options_changed && o.voice == 10, "über dem Höchstwert bleibt es, nichts zu speichern");
     check(!press(m, o, {key::Esc}).open, "Esc schließt");
 
-    // Menütaste ändern: Reiter Controls (Tab nach Sound), zweite Zeile (menu_key), links senkt auf 9: dann öffnet F9, nicht F10.
+    // Menütaste ändern: Reiter Controls (Tab nach Sound), zweite Zeile (menu_key), links senkt auf 9: dann öffnet F9,
+    // nicht F10.
     press(m, o, {kF10});
     press(m, o, {key::Tab, key::Down, key::kArrowLeft});
     check(o.menu_key == 9, "Menütaste auf F9 gestellt");
@@ -73,7 +74,8 @@ GRUNTZ_TEST(menu_keys_values_and_actions) {
     check(press(m, o, {key::kFKeyBase + 9}).open, "F9 öffnet");
     press(m, o, {key::Esc});
 
-    // Spielstände: Reiter Saves folgt auf Controls, erste Zeile Save Game. Das Menü merkt sich den Reiter (hier Controls).
+    // Spielstände: Reiter Saves folgt auf Controls, erste Zeile Save Game. Das Menü merkt sich den Reiter (hier
+    // Controls).
     o.menu_key = 10;
     press(m, o, {kF10});
     r = press(m, o, {key::Tab, key::Enter});

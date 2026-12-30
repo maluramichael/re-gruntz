@@ -70,7 +70,8 @@ public:
     // Schrift aus dem Spielordner; false, wenn TINY.FNT fehlt.
     bool load_font(const std::string& game_dir);
     void set_allowed(bool on) { menu_.set_allowed(on); }
-    // The levels of the teleporter rows of the tab Cheats, which shows with GameOptions::cheats. Call before the first update.
+    // The levels of the teleporter rows of the tab Cheats, which shows with GameOptions::cheats. Call before the first
+    // update.
     void set_levels(std::vector<TeleportLevel> levels);
     // Stand der Darstellung: gilt beim nächsten Öffnen und als Vergleich für display_changed.
     void set_display(const DisplayChoice& d) { display_ = d; }

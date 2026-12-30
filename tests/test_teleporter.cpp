@@ -1,5 +1,5 @@
-// The teleporter in the tab Cheats of the F10 menu (GRU-6371, handbook 37): only with cheats on, the level list comes from the game
-// data, a jump works from the main menu and from a level and leaves the player's progress alone.
+// The teleporter in the tab Cheats of the F10 menu (GRU-6371, handbook 37): only with cheats on, the level list comes
+// from the game data, a jump works from the main menu and from a level and leaves the player's progress alone.
 #ifdef _WIN32
 #include <windows.h>
 #endif
