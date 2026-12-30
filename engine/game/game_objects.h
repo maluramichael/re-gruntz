@@ -132,16 +132,6 @@ inline bool starts_with(const std::string& s, const char* p) {
     return s.compare(0, std::char_traits<char>::length(p), p) == 0;
 }
 
-// Verknüpfung von Schaltern mit WWD-Rechtecken: jeder Wert ungleich 0 in move/hit/attack_rect ist
-// x * 256 + y einer Kachel (Dizgruntled buildLogic.ts getLinks).
-inline std::vector<TilePos> read_links(const WwdObject& o) {
-    std::vector<TilePos> r;
-    for (const WwdRect* rc : {&o.move_rect, &o.hit_rect, &o.attack_rect})
-        for (const int32_t v : {rc->left, rc->top, rc->right, rc->bottom})
-            if (v) r.push_back(TilePos{v / 256, v % 256});
-    return r;
-}
-
 enum class TaskKind : uint8_t {
     FinishMove,
     FinishEntrance,
