@@ -11,7 +11,6 @@ namespace gruntz {
 
 namespace {
 
-constexpr bool kEnabled = true;
 constexpr int kFieldTop = 88, kFieldStep = 37;
 constexpr int kListTop = 204, kListStep = 23;
 constexpr size_t kRows = 8;  // with more games the last row is MORE

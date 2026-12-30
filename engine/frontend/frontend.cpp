@@ -26,7 +26,6 @@
 namespace gruntz {
 
 namespace {
-constexpr bool kEnabled = true;  // add_button, add_text_button: Eintrag wählbar
 
 constexpr int kTitleMs = 5000;  // Wechsel der Titelbilder (vermutet)
 // Lage der Überschrift und Abstände der Knöpfe (an fünf Seiten des Originals pixelgenau gemessen): Überschrift bei
@@ -38,9 +37,7 @@ constexpr uint32_t kTextContinue = 33064, kTextLevel1 = 33143, kTextTraining1 = 
 constexpr int kBootyLockMs = 500;       // Bootybildschirm nimmt erst danach Klicks an (vermutet)
 constexpr int kCreditsSpeed = 40;       // Abspann in Pixel je Sekunde (vermutet)
 constexpr int kBackgroundPercent = 35;  // Helligkeit des Titelbilds hinter dem Menü (vermutet)
-constexpr int kTextWidth = 600;         // größte Zeilenbreite für Namen und Abspann
 
-const char kMenuImages[] = "STATEZ/MENU/IMAGEZ";
 const char kSoundSelect[] = "STATEZ/MENU/SOUNDZ/SELECT.WAV";
 const char kSoundActivate[] = "STATEZ/MENU/SOUNDZ/ACTIVATE.WAV";
 const char kCursorSet[] = "STATEZ/MENU/IMAGEZ/CURSOR";
@@ -127,25 +124,11 @@ int level_name_index(const std::string& normalized) {
     return -1;
 }
 
-// Levelnummer aus "AREAn/WORLDZ/LEVELk.WWD" -> k, 0 bei Training oder fremden Pfaden.
-int level_number(const std::string& path) {
-    const std::string p = normalize_rez_path(path);
-    const size_t at = p.rfind("/LEVEL");
-    return at == std::string::npos ? 0 : std::atoi(p.c_str() + at + 6);
-}
-
 // Alles gefunden: Münzen, Secretz und der WARP-Buchstabe des Levels (Bedingung für "Perfect" vermutet).
 bool perfect_run(const BootyStats& s) {
     return s.coins >= s.coins_total && s.secrets >= s.secrets_total && int(s.letters.size()) >= s.letters_total;
 }
 
-// Gebiet aus einem Levelpfad: "AREA3/..." -> 3, Trainingslevel -> 0.
-int area_of(const std::string& path) {
-    const std::string p = normalize_rez_path(path);
-    if (p.find("/TRAINING") != std::string::npos) return 0;
-    if (p.compare(0, 4, "AREA") == 0 && p.size() > 4 && p[4] >= '1' && p[4] <= '8') return p[4] - '0';
-    return 1;
-}
 }  // namespace
 
 Frontend::Frontend(const GameData& data, SpriteCache& sprites) : data_(data), sprites_(sprites) {
