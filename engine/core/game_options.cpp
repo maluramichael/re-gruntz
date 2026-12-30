@@ -101,7 +101,7 @@ bool write_game_options(const std::string& path, const GameOptions& o) {
         << "# Taste des internen Menüs im Spiel: Nummer der F-Taste, 1 bis 12\n"
         << "menu_key = " << o.menu_key << "\n"
         << "easy_mode = " << (o.easy_mode ? 1 : 0) << "\n"
-        << "# Teleporter for testers in the in-game menu (1)\n"
+        << "# Cheats: the teleporter in the in-game menu (1)\n"
         << "cheats = " << (o.cheats ? 1 : 0) << "\n"
         << "# Server with the list of open network games, host:port or none\n"
         << "lobby_server = " << o.lobby_server << "\n"

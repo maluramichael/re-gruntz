@@ -12,9 +12,9 @@ Eine Taste öffnet im Level und auf den Menüseiten ein Fenster mit den Einstell
 - **Performance display (GRU-7137):** Strg+F11 schaltet im Menü und im Level weiter: aus, klein, detailliert. Die Anzeige kommt aus anvil (`re/perf.h`) und liegt nur auf dem Fensterbild (`engine/platform/gdi_blit_win32.cpp`, unter macOS und Linux zeichnet sie anvil), nie im Bild des Spiels. Unbeaufsichtigte Läufe und der Autopilot haben sie nicht (`performance_display_allowed`, `app/options.cpp`).
 - Jede Änderung geht sofort in die Engine und in `options.ini`, dieselbe Datei wie bei Launcher und Optionsseite (`engine/core/game_options.*`).
 
-## Teleporter for testers
+## Teleporter
 
-Tick "Teleporter for testers" in the launcher (page Workshop, `cheats = 1` in `options.ini`). The menu then has the tab Teleporter, in the main menu and in a level.
+Tick "Cheats" in the launcher (page Game, `cheats = 1` in `options.ini`). The menu then has the tab Teleporter, in the main menu and in a level.
 
 - **Area** and **Level** choose the target, **Teleport** jumps there. The line below shows the name the game gives the level. A new area selects its first level.
 - The list is every `.WWD` file in the archives (`teleport_levels`): training, campaign, secret level, Battlez and multiplayer maps (the latter two started on this machine alone). Custom levels stay under Single Player.

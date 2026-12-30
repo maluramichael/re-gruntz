@@ -1,6 +1,6 @@
 // What re-gruntz-launcher adds to the launcher of anvil (re::launcher, docs/launcher.md there): the controls of this
-// game, its ini files, its game folder and its art. One control per start switch of gruntz.exe (app/options.cpp) and
-// per key of gruntz.ini and options.ini (tests/test_launcher.cpp holds this, docs/launcher.md here).
+// game, its ini files, its game folder and its art. One control per key of gruntz.ini and options.ini; developer
+// switches of gruntz.exe (app/options.cpp) have none (tests/test_launcher.cpp holds this, docs/launcher.md here).
 #pragma once
 #include <optional>
 #include <string>
@@ -18,7 +18,7 @@ class Launcher : public re::launcher::Launcher {
 public:
     using re::launcher::Launcher::Launcher;
 
-    // Public for the tests: the command line with -cam in two arguments and the end of unattended runs.
+    // Public for the tests: the command line with the end of unattended runs.
     std::vector<std::string> arguments() override;
     bool save() override;
 

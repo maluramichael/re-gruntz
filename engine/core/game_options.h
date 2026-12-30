@@ -33,7 +33,7 @@ struct GameOptions {
     // Easy Mode des Originals (Registry "Easy Mode", ab Werk aus): nur Questz, gilt ab dem nächsten Levelstart.
     bool easy_mode = false;
 
-    // Teleporter for testers (GRU-6371): the in-game menu gets the tab Teleporter. Set in the launcher.
+    // Cheats (GRU-6371): the in-game menu gets the tab Teleporter. The check Cheats of the launcher.
     bool cheats = false;
 
     // Server with the list of open network games (core/lobby_setting.h). Set in the launcher.

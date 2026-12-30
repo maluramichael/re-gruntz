@@ -1,5 +1,5 @@
 // Launcher (launcher/gruntz.h on anvil::launcher, HANDBUCH.md Abschnitt 11, docs/launcher.md): a control for every
-// switch of the engine and every ini key, the ini files as the engine reads them, and the command line as the engine
+// ini key, developer switches only on the command line, the ini files as the engine reads them, and the command line as the engine
 // reads it. The model runs without a window, in a folder of its own.
 #ifdef _WIN32
 #include <windows.h>
@@ -27,6 +27,7 @@
 #include "mods/mod_set.h"
 #include "mods_fixture.h"
 #include "re/launcher/command.h"
+#include "re/launcher/standard.h"
 #include "re/launcher/system.h"
 
 using namespace re::launcher;
@@ -59,9 +60,15 @@ std::set<std::string> matches(const std::string& code, const char* pattern) {
     return out;
 }
 
-// Switches without a control on purpose: a tool for people who build mods (docs/launcher.md, docs/editor.md).
+// Switches without a control on purpose: tools for developers, testers and mod authors (docs/launcher.md).
 std::set<std::string> command_line_only() {
-    return {"-editor"};
+    return {"-autopilot-from",  "-autopilot-to",    "-background",      "-borders",         "-cam",
+            "-editor",          "-grunt-gallery",   "-grunts",          "-headless",        "-integer",
+            "-intro",           "-level",           "-lobby",           "-menu",            "-mode",
+            "-mods",            "-music",           "-quit",            "-record",          "-replay",
+            "-script",          "-shot",            "-shot-at",         "-showcase",        "-showcase-hold",
+            "-showcase-nomusic", "-showcase-record", "-showcase-sound", "-showcase-speed",  "-showcase-window",
+            "-skipintro",       "-solve",           "-sound",           "-speed"};
 }
 
 const char* const kSwitchPattern = "a == \"(-[a-z0-9-]+)\"";
@@ -156,6 +163,8 @@ GRUNTZ_TEST(launcher_every_switch_has_a_control) {
     check(with_control.size() + exceptions.size() == read.size(), "every exception is a switch of the engine");
     const std::vector<std::string> missing = rig.launcher.model.uncovered_switches(with_control);
     check(missing.empty(), "no control for" + listed(missing));
+    const std::vector<std::string> named(exceptions.begin(), exceptions.end());
+    check(rig.launcher.model.uncovered_switches(named) == named, "no exception has a control");
     for (const Control& control : rig.launcher.model.controls()) {
         if (!control.has_arg) continue;
         for (const auto* words : {&control.arg.on, &control.arg.off})
@@ -211,108 +220,57 @@ GRUNTZ_TEST(launcher_every_ini_key_has_a_control) {
 
 GRUNTZ_TEST(launcher_command_line_reaches_the_engine) {
     Rig rig("command");
-    Model& m = rig.launcher.model;
     const std::vector<std::string> plain = rig.launcher.arguments();
     check(plain == std::vector<std::string>{"-data", rig.game}, "nothing changed: only -data:" + listed(plain));
 
     const std::pair<const char*, const char*> values[] = {
-        {"skip_intro", "1"},
-        {"window", "borderless"},
-        {"integer_scale", "0"},
-        {"borders", "black"},
-        {"pass_switches", "1"},
-        {"res", "1024x768"},
-        {"scale", "3x"},
-        {"name", "Zed Two"},
-        {"port", "28801"},
-        {"lobby_server", "example.org:4000"},
-        {"match_report", "1"},
-        {"-mods", "my mods"},
-        {"-host", "1"},
-        {"-join", "192.0.2.20:28801"},
-        {"-speed", "16x"},
-        {"-level", "GAME/BATTLEZ/RUMBLE IN THE ROCKZ"},
-        {"-solve", "1"},
-        {"-showcase", "1"},
-        {"-showcase-window", "10,20,640,480"},
-        {"-showcase-speed", "max"},
-        {"-showcase-sound", "1"},
-        {"-showcase-hold", "1"},
-        {"-showcase-nomusic", "1"},
-        {"-showcase-record", "video.mp4"},
-        {"-autopilot-from", "T3"},
-        {"-autopilot-to", "12"},
-        {"-menu", "main:SINGLEPLAYER"},
-        {"-cam", "120, -40"},
-        {"-quit", "12,5"},
-        {"-shot", "C:\\Mit Leerzeichen\\bild.bmp"},
-        {"-shot-at", "7"},
-        {"-script", "t=7000:grunt 1; +300:quit"},
-        {"-record", "C:\\Stand\\"},
-        {"-replay", "alt.txt"},
-        {"-music", "a b.xmi"},
-        {"-sound", "klick.wav"},
-        {"-headless", "1"},
-        {"-background", "1"},
-        {"-grunts", "1"},
-        {"-grunt-gallery", "1"},
+        {"res", "1024x768"}, {"scale", "3x"},         {"name", "Zed Two"}, {"port", "28801"},
+        {"match_report", "1"}, {"-host", "1"},        {"-join", "192.0.2.20:28801"},
     };
     for (const auto& [id, value] : values) check(rig.launcher.set(id, value), std::string("set ") + id);
     check(rig.launcher.problems(false).empty(), "every value is good");
-    const std::vector<std::string> line = rig.launcher.arguments();
-    const gruntz::Options o = parse_command_line(line);
+    const gruntz::Options o = parse_command_line(rig.launcher.arguments());
     check(o.data_dir == rig.game, "-data: " + o.data_dir);
-    check(o.mode == "borderless" && !o.integer_scale && !o.blur_borders && o.skip_intro == 1,
-          "-mode, -integer, -borders, -skipintro");
-    check(o.width == 1024 && o.height == 768 && o.scale == 3 && o.speed == 16, "-res, -scale, -speed");
-    check(o.level == "GAME/BATTLEZ/RUMBLE IN THE ROCKZ" && o.solve, "-level, -solve");
-    check(o.showcase && o.showcase_window == "10,20,640,480" && o.showcase_speed == gruntz::kShowcaseUnlocked &&
-              o.showcase_sound && o.showcase_hold && o.showcase_nomusic,
-          "-showcase, -showcase-window, -showcase-speed, -showcase-sound, -showcase-hold, "
-          "-showcase-nomusic");
-    check(o.record_path == "video.mp4" && o.record_speed == 1.0, "-showcase-record, -showcase-speed max");
-    check(o.autopilot_from == "T3" && o.autopilot_to == "12", "-autopilot-from, -autopilot-to");
-    check(o.menu && o.menu_target == "main:SINGLEPLAYER", "-menu");
-    check(o.cam_set && o.cam_x == 120 && o.cam_y == -40, "-cam");
-    check(o.quit_after == 12.5 && o.shot_at == 7, "-quit with a comma, -shot-at");
-    check(o.shot_path == "C:\\Mit Leerzeichen\\bild.bmp" && o.script == "t=7000:grunt 1; +300:quit", "-shot, -script");
-    check(o.record == "C:\\Stand\\" && o.replay == "alt.txt", "-record, -replay: " + o.record);
-    check(o.music == "a b.xmi" && o.sound == "klick.wav", "-music, -sound");
-    check(o.headless && o.preview_grunts && o.grunt_gallery, "-headless, -grunts, -grunt-gallery");
+    check(o.width == 1024 && o.height == 768 && o.scale == 3, "-res, -scale");
     check(o.name == "Zed Two" && o.port == 28801 && o.host && o.join == "192.0.2.20:28801",
           "-name, -port, -host, -join");
-    check(o.lobby == "example.org:4000", "-lobby");
     check(o.match_report, "-matchreport");
-    check(o.mods_dir == "my mods", "-mods: " + o.mods_dir);
 
-    check(rig.launcher.set("skip_intro", "0") && rig.launcher.set("integer_scale", "1") &&
-              rig.launcher.set("borders", "blur") && rig.launcher.set("window", "windowed"),
-          "the other side of the display settings");
-    const std::vector<std::string> other = rig.launcher.arguments();
-    const gruntz::Options i = parse_command_line(other);
-    check(i.skip_intro == 0 && i.integer_scale && i.blur_borders && i.mode == "window",
-          "-intro, -integer 1, -borders blur, -mode window");
+    // These are stored in an ini file the engine reads itself.
+    rig.launcher.model.reset("*");
+    const std::pair<const char*, const char*> stored[] = {{"skip_intro", "0"},
+                                                          {"window", "borderless"},
+                                                          {"integer_scale", "0"},
+                                                          {"borders", "black"},
+                                                          {"lobby_server", "example.org:4000"}};
+    for (const auto& [id, value] : stored) check(rig.launcher.set(id, value), std::string("set ") + id);
+    check(rig.launcher.arguments() == plain, "no switch for a stored setting:" + listed(rig.launcher.arguments()));
+}
 
-    // Between the two lines every switch of the engine appears (-showcase-record implies -showcase).
-    std::set<std::string> used(line.begin(), line.end());
-    used.insert(other.begin(), other.end());
-    const std::set<std::string> exceptions = command_line_only();
-    used.insert(exceptions.begin(), exceptions.end());
-    std::string absent;
-    for (const std::string& name : matches(content(repo_dir() + "/app/options.cpp"), kSwitchPattern))
-        if (!used.count(name)) absent += " " + name;
-    check(absent.empty(), "the test sets every switch" + absent);
+GRUNTZ_TEST(launcher_drops_the_developer_switches_of_older_versions) {
+    std::string old = "[launcher]\r\nres=800x600\r\npass_switches=1\r\n";
+    for (const std::string& name : command_line_only()) old += name + "=1\r\n" + name.substr(1) + "=1\r\n";
+    Rig rig("old-switches", {{"launcher.ini", old}});
+    check(rig.value("res") == "800x600", "the file is read");
+    const std::vector<std::string> line = rig.launcher.arguments();
+    check(line == std::vector<std::string>{"-data", rig.game, "-res", "800x600"},
+          "no developer switch from an old file:" + listed(line));
+}
 
-    m.reset("*");
-    check(rig.launcher.set("-solve", "1"), "solve without a level");
-    check(rig.launcher.arguments() == plain, "-solve without a level or replay is left out");
+GRUNTZ_TEST(launcher_follows_the_standard_pages) {
+    Rig rig("standard");
+    const std::vector<std::string> problems = standard_problems(rig.launcher.model);
+    check(problems.empty(), "findings:" + listed(problems));
+    std::string last;
+    for (const Control& control : rig.launcher.model.controls())
+        if (control.page == "game") last = control.id;
+    check(last == "cheats", "Cheats is the last control of the page Game: " + last);
 }
 
 GRUNTZ_TEST(launcher_refuses_what_the_engine_would_misread) {
     Rig rig("refused");
     const std::pair<const char*, const char*> wrong[] = {
-        {"-speed", "0"}, {"res", "640"},     {"res", "100x100"}, {"-cam", "5"},     {"-cam", "a b"},
-        {"-quit", "0"},  {"-menu", "-shot"}, {"port", "0"},      {"port", "70000"}, {"lobby_server", "a b"}};
+        {"res", "640"}, {"res", "100x100"}, {"port", "0"}, {"port", "70000"}, {"lobby_server", "a b"}};
     for (const auto& [id, value] : wrong) {
         rig.launcher.model.reset("*");
         rig.launcher.set(id, value);

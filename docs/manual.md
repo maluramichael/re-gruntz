@@ -20,7 +20,7 @@ The Start menu entry opens the launcher. There you pick the Gruntz folder and se
 
 Mods go into the folder `mods` beside the program. The page "Mods" lists them with their description: tick them, and sort them with the most important one at the top. [Making mods](modding.md) shows how to build one. Network games run without mods.
 
-Every start switch and every setting has a control, developer switches are on the page "Workshop". Files and pages: [launcher.md](launcher.md).
+Every setting has a control, developer switches stay on the command line. Files and pages: [launcher.md](launcher.md).
 
 ## In the game
 
