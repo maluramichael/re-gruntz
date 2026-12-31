@@ -546,13 +546,12 @@ void Game::Impl::remove_puddle(size_t i) {
 
 // Tasks of the level objects. false: the task belongs to a Grunt.
 bool Game::Impl::run_object_task(const Task& t) {
+    return run_trap_task(t) || run_mover_task(t) || run_trigger_task(t) || run_level_task(t);
+}
+
+// Traps, spotlights, crumbling tiles and time bombs.
+bool Game::Impl::run_trap_task(const Task& t) {
     switch (t.kind) {
-        case TaskKind::CookGrunt:
-            cook_grunt(t.owner, t.pos);
-            return true;
-        case TaskKind::WormholeOpened:
-            wormhole_opened(t.owner);
-            return true;
         case TaskKind::HazardEmit:
             hazard_emit(size_t(t.owner));
             return true;
@@ -565,8 +564,41 @@ bool Game::Impl::run_object_task(const Task& t) {
         case TaskKind::SpotCheck:
             spot_check(size_t(t.owner));
             return true;
+        case TaskKind::SpotResume: {
+            SpotObj& s = spots[size_t(t.owner)];
+            s.action_time += now - s.pause_time;
+            s.paused = false;
+            return true;
+        }
+        case TaskKind::Crumble:
+            crumbling.erase(index(t.pos));
+            toggle_tile(t.pos);
+            update_tile(t.pos);
+            return true;
+        case TaskKind::TimeBombTick:
+            for (const TimeBombObj& b : timebombs)
+                if (b.id == t.owner) sound("GAME/SOUNDZ/TIMEBOMB1", tile_center(t.pos.x), tile_center(t.pos.y));
+            return true;
+        case TaskKind::TimeBombFast:
+            time_bomb_fast(t.owner, uint32_t(t.value));
+            return true;
+        case TaskKind::TimeBombExplode:
+            time_bomb_explode(t.owner);
+            return true;
+        default:
+            return false;
+    }
+}
+
+// Objects that move by themselves: clouds, UFOs, slime, balls, droppers, poop and projectiles.
+bool Game::Impl::run_mover_task(const Task& t) {
+    switch (t.kind) {
         case TaskKind::MoverTick:
             mover_tick(size_t(t.owner));
+            return true;
+        case TaskKind::UfoRotate:
+            movers[size_t(t.owner)].rotate_start = now;
+            schedule(uint32_t(movers[size_t(t.owner)].rotate_rate), Task{TaskKind::UfoRotate, t.owner, 0, {}, 0});
             return true;
         case TaskKind::SlimeTick:
             slime_tick(size_t(t.owner));
@@ -588,9 +620,6 @@ bool Game::Impl::run_object_task(const Task& t) {
         case TaskKind::BallExplode:
             ball_explode(size_t(t.owner));
             return true;
-        case TaskKind::Resurrect:
-            spawn_resurrected(t.owner, t.pos);
-            return true;
         case TaskKind::DropperTick:
             dropper_tick(size_t(t.owner));
             return true;
@@ -600,16 +629,23 @@ bool Game::Impl::run_object_task(const Task& t) {
         case TaskKind::PoopGone:
             remove_poop(t.owner);
             return true;
-        case TaskKind::UfoRotate:
-            movers[size_t(t.owner)].rotate_start = now;
-            schedule(uint32_t(movers[size_t(t.owner)].rotate_rate), Task{TaskKind::UfoRotate, t.owner, 0, {}, 0});
+        case TaskKind::ProjectileImpact:
+            projectile_impact(t.owner);
             return true;
-        case TaskKind::SpotResume: {
-            SpotObj& s = spots[size_t(t.owner)];
-            s.action_time += now - s.pause_time;
-            s.paused = false;
+        case TaskKind::ProjectileTick:
+            projectile_tick(t.owner);
             return true;
-        }
+        default:
+            return false;
+    }
+}
+
+// Wormholes, triggers, switches and the megaphone.
+bool Game::Impl::run_trigger_task(const Task& t) {
+    switch (t.kind) {
+        case TaskKind::WormholeOpened:
+            wormhole_opened(t.owner);
+            return true;
         case TaskKind::WormholeClose:
             close_wormhole(t.owner);
             return true;
@@ -631,32 +667,25 @@ bool Game::Impl::run_object_task(const Task& t) {
         case TaskKind::SwitchEnable:
             if (switches[size_t(t.owner)].gen_enable == t.gen) enable_switch(switches[size_t(t.owner)]);
             return true;
-        case TaskKind::Crumble:
-            crumbling.erase(index(t.pos));
-            toggle_tile(t.pos);
-            update_tile(t.pos);
-            return true;
         case TaskKind::Tinkle:
             sound("GAME/SOUNDZ/FINISHLEVEL", tile_center(t.pos.x), tile_center(t.pos.y));
             return true;
         case TaskKind::Megaphone:
             megaphone(t.owner);
             return true;
-        case TaskKind::ProjectileImpact:
-            projectile_impact(t.owner);
+        default:
+            return false;
+    }
+}
+
+// New Gruntz, Battlez and the end of the level.
+bool Game::Impl::run_level_task(const Task& t) {
+    switch (t.kind) {
+        case TaskKind::CookGrunt:
+            cook_grunt(t.owner, t.pos);
             return true;
-        case TaskKind::ProjectileTick:
-            projectile_tick(t.owner);
-            return true;
-        case TaskKind::TimeBombTick:
-            for (const TimeBombObj& b : timebombs)
-                if (b.id == t.owner) sound("GAME/SOUNDZ/TIMEBOMB1", tile_center(t.pos.x), tile_center(t.pos.y));
-            return true;
-        case TaskKind::TimeBombFast:
-            time_bomb_fast(t.owner, uint32_t(t.value));
-            return true;
-        case TaskKind::TimeBombExplode:
-            time_bomb_explode(t.owner);
+        case TaskKind::Resurrect:
+            spawn_resurrected(t.owner, t.pos);
             return true;
         case TaskKind::BattleTick:
             battle_tick();
@@ -702,43 +731,19 @@ bool Game::Impl::run_grunt_timer(Grunt& g, const Task& t) {
             if (g.hurt_gen == t.gen && g.hurting && g.alive()) hurt(g, t.value);
             return true;
         case TaskKind::Charge:
-            if (g.charge_gen != t.gen || g.removed) return true;
-            if (g.stamina < 20) ++g.stamina;
-            if (g.stamina < 20)
-                schedule(uint32_t(g.charge_step), Task{TaskKind::Charge, g.id, g.charge_gen, {}, 0});
-            else if (g.flee_id) {
-                g.follow_id = g.flee_id;
-                g.flee_id = 0;
-                if (!busy(g)) check_idle(g);
-            }
+            if (g.charge_gen == t.gen && !g.removed) charge_tick(g);
             return true;
         case TaskKind::ToyTick:
-            if (g.toy_gen == t.gen && g.toy_time > 0) {
-                --g.toy_time;
-                schedule(uint32_t(t.value), Task{TaskKind::ToyTick, g.id, g.toy_gen, {}, t.value});
-            }
-            return true;
         case TaskKind::ToyTravel:
-            if (g.toy_gen == t.gen && g.alive()) travel_toy(g);
-            return true;
         case TaskKind::ToyBreak:
-            if (g.toy_gen == t.gen && g.alive()) break_toy(g);
-            return true;
         case TaskKind::FinishToy:
-            if (g.toy_gen == t.gen && g.alive()) finish_toy(g);
+            if (g.toy_gen == t.gen) run_toy_timer(g, t);
             return true;
         case TaskKind::Fly:
             if (g.fly_gen == t.gen && g.flying && g.alive()) fly_tick(g);
             return true;
         case TaskKind::ConversionHurt:
-            // Takes kConversionDamage health every kConversionTick while the Grunt carries the powerup.
-            if (g.powerup_gen == t.gen && g.powerup == "CONVERSION" && g.alive()) {
-                g.health = std::max(0, g.health - kConversionDamage);
-                if (g.health == 0)
-                    goo(g);
-                else
-                    schedule(kConversionTick, Task{TaskKind::ConversionHurt, g.id, g.powerup_gen, {}, 0});
-            }
+            if (g.powerup_gen == t.gen && g.powerup == "CONVERSION" && g.alive()) conversion_hurt(g);
             return true;
         case TaskKind::KnockBackDone:
             if (g.alive() && g.moving && g.move_to == t.pos && g.move_start + kKnockBack == now) knocked_back(g);
@@ -752,6 +757,45 @@ bool Game::Impl::run_grunt_timer(Grunt& g, const Task& t) {
         default:
             return false;
     }
+}
+
+// Stamina comes back one point a step; once full, a Grunt that fled turns on his attacker.
+void Game::Impl::charge_tick(Grunt& g) {
+    if (g.stamina < 20) ++g.stamina;
+    if (g.stamina < 20)
+        schedule(uint32_t(g.charge_step), Task{TaskKind::Charge, g.id, g.charge_gen, {}, 0});
+    else if (g.flee_id) {
+        g.follow_id = g.flee_id;
+        g.flee_id = 0;
+        if (!busy(g)) check_idle(g);
+    }
+}
+
+// Timers of the toy g plays with or was hit by, of its current generation.
+void Game::Impl::run_toy_timer(Grunt& g, const Task& t) {
+    if (t.kind == TaskKind::ToyTick) {
+        if (g.toy_time > 0) {
+            --g.toy_time;
+            schedule(uint32_t(t.value), Task{TaskKind::ToyTick, g.id, g.toy_gen, {}, t.value});
+        }
+        return;
+    }
+    if (!g.alive()) return;
+    if (t.kind == TaskKind::ToyTravel)
+        travel_toy(g);
+    else if (t.kind == TaskKind::ToyBreak)
+        break_toy(g);
+    else
+        finish_toy(g);
+}
+
+// Takes kConversionDamage health every kConversionTick while the Grunt carries the powerup.
+void Game::Impl::conversion_hurt(Grunt& g) {
+    g.health = std::max(0, g.health - kConversionDamage);
+    if (g.health == 0)
+        goo(g);
+    else
+        schedule(kConversionTick, Task{TaskKind::ConversionHurt, g.id, g.powerup_gen, {}, 0});
 }
 
 // MoveController.fly: the flight time sinks, at 0 the wings are gone and the tile counts.

@@ -556,8 +556,15 @@ struct Game::Impl {
 
     // ---- Aufgaben ausführen ----
     bool run_object_task(const Task& t);
+    bool run_trap_task(const Task& t);
+    bool run_mover_task(const Task& t);
+    bool run_trigger_task(const Task& t);
+    bool run_level_task(const Task& t);
     void remove_poop(int32_t id);
     bool run_grunt_timer(Grunt& g, const Task& t);
+    void charge_tick(Grunt& g);
+    void run_toy_timer(Grunt& g, const Task& t);
+    void conversion_hurt(Grunt& g);
     void fly_tick(Grunt& g);
     void knocked_back(Grunt& g);
     void run_grunt_action(Grunt& g, const Task& t);
