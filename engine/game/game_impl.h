@@ -642,18 +642,37 @@ struct Game::Impl {
     void read_grunt_start(const WwdObject& o, int wwd_index, TilePos p, int32_t& next_grunt);
     void read_icon(const WwdObject& o, int wwd_index, TilePos p, int quest_level);
     void read_covered_powerup(const WwdObject& o, int wwd_index, TilePos p, int quest_level);
-    void read_ball_or_dropper(const WwdObject& o, int wwd_index, TilePos p);
+    void read_ball(const WwdObject& o, int wwd_index, TilePos p);
+    void read_dropper(const WwdObject& o, int wwd_index, TilePos p);
     void read_voice_trigger(const WwdObject& o, TilePos p);
     void read_mover(const WwdObject& o, int wwd_index, TilePos p);
     void read_tile_trigger(const WwdObject& o, TilePos p);
     void read_giant_rock(const WwdObject& o, TilePos p, int quest_level);
-    void read_object(const WwdObject& o, int i, TilePos p, int quest_level, int32_t& next_grunt);
+    void read_puddle(const WwdObject& o, int wwd_index, TilePos p);
+    void read_static_hazard(const WwdObject& o, int wwd_index, TilePos p);
+    void read_spot(const WwdObject& o, int wwd_index, TilePos p);
+    void read_slime(const WwdObject& o, int wwd_index, TilePos p);
+    void read_teleporter(const WwdObject& o, int wwd_index, TilePos p);
+    void read_secret_teleporter(const WwdObject& o, TilePos p);
+    void read_help_box(const WwdObject& o, int wwd_index, TilePos p);
+    void read_switch(const WwdObject& o, TilePos p);
+    void read_checkpoint(const WwdObject& o, int wwd_index, TilePos p);
+    // What the readers carry from one object of the level to the next.
+    struct LevelReading {
+        int quest_level = 0;
+        int32_t next_grunt = 1;
+    };
+    void read_object(const WwdObject& o, int i, TilePos p, LevelReading& reading);
+    void read_trap_object(const WwdObject& o, int i, TilePos p);
+    void read_logic_object(const WwdObject& o, int i, TilePos p);
+    void read_objects(const WwdPlane& plane, int quest_level);
     void init_switches();
     void start_triggers(uint32_t lead);
     void start_spots();
     void start_balls(uint32_t lead);
     void start_movers(const WwdLevel& level);
     void start_grunts();
+    void start_objects(const WwdLevel& level, uint32_t lead);
     void load(const GameData& data, const WwdLevel& level, int quest_level, uint32_t lead_ms);
 };
 

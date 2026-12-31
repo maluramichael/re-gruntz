@@ -111,36 +111,51 @@ void Game::Impl::read_covered_powerup(const WwdObject& o, int wwd_index, TilePos
     items.push_back(it);
 }
 
-// Direction from the image reference (last "_NORTH" and so on), speed = ms per tile (ball else 1000, flyer else 600).
-// buildLogic.ts RollingBall, ObjectDropper.
-void Game::Impl::read_ball_or_dropper(const WwdObject& o, int wwd_index, TilePos p) {
-    const size_t us = o.image_set.rfind('_');
-    const std::string dir = us == std::string::npos ? std::string() : o.image_set.substr(us + 1);
+namespace {
+// Direction of a ball or dropper from its image reference (last "_NORTH" and so on). Any other name runs east.
+struct ImageHeading {
+    std::string dir;  // empty: the reference has no "_"
     int dx = 0, dy = 0;
-    if (dir == "NORTH")
-        dy = -1;
-    else if (dir == "SOUTH")
-        dy = 1;
-    else if (dir == "WEST")
-        dx = -1;
+};
+
+ImageHeading image_heading(const std::string& image_set) {
+    ImageHeading heading;
+    const size_t us = image_set.rfind('_');
+    heading.dir = us == std::string::npos ? std::string() : image_set.substr(us + 1);
+    if (heading.dir == "NORTH")
+        heading.dy = -1;
+    else if (heading.dir == "SOUTH")
+        heading.dy = 1;
+    else if (heading.dir == "WEST")
+        heading.dx = -1;
     else
-        dx = 1;
-    if (o.logic == "RollingBall") {
-        BallObj b;
-        b.wwd_index = wwd_index;
-        b.at = p;
-        b.dx = dx;
-        b.dy = dy;
-        b.dir = dir.empty() ? "EAST" : dir;
-        b.rate = o.speed > 0 ? o.speed : 1000;
-        if (easy && o.smarts != 1) b.rate += 1000;
-        b.life = uint32_t((std::max)(0, o.points));
-        balls.push_back(b);
-        return;
-    }
+        heading.dx = 1;
+    return heading;
+}
+}  // namespace
+
+// buildLogic.ts RollingBall: speed = ms per tile (else 1000), points = lifetime.
+void Game::Impl::read_ball(const WwdObject& o, int wwd_index, TilePos p) {
+    const ImageHeading heading = image_heading(o.image_set);
+    BallObj b;
+    b.wwd_index = wwd_index;
+    b.at = p;
+    b.dx = heading.dx;
+    b.dy = heading.dy;
+    b.dir = heading.dir.empty() ? "EAST" : heading.dir;
+    b.rate = o.speed > 0 ? o.speed : 1000;
+    if (easy && o.smarts != 1) b.rate += 1000;
+    b.life = uint32_t((std::max)(0, o.points));
+    balls.push_back(b);
+}
+
+// buildLogic.ts ObjectDropper: speed = ms per tile (else 600).
+void Game::Impl::read_dropper(const WwdObject& o, int wwd_index, TilePos p) {
+    const ImageHeading heading = image_heading(o.image_set);
+    const int dx = heading.dx, dy = heading.dy;
     DropperObj d;
     d.wwd_index = wwd_index;
-    d.dir = dir.empty() ? "EAST" : dir;
+    d.dir = heading.dir.empty() ? "EAST" : heading.dir;
     droppers.push_back(d);
     DropperObj& dd = droppers.back();
     const int rate = o.speed > 0 ? o.speed : 600;
@@ -226,78 +241,151 @@ void Game::Impl::read_giant_rock(const WwdObject& o, TilePos p, int quest_level)
     rocks.push_back(r);
 }
 
-void Game::Impl::read_object(const WwdObject& o, int i, TilePos p, int quest_level, int32_t& next_grunt) {
+void Game::Impl::read_puddle(const WwdObject& o, int wwd_index, TilePos p) {
+    // Colour by score (palette_color_name). Drawn from the WWD (anim/object_anim).
+    PuddleObj d;
+    d.id = next_item_id++;
+    d.wwd_index = wwd_index;
+    d.tile = p;
+    d.color = palette_color_name(o.score);
+    puddles.push_back(d);
+}
+
+// buildLogic.ts StaticHazard: delay points, rest damage; rests at first when points > 0.
+void Game::Impl::read_static_hazard(const WwdObject& o, int wwd_index, TilePos p) {
+    HazardObj hz;
+    hz.wwd_index = wwd_index;
+    hz.tile = p;
+    hz.delay = o.points;
+    hz.period = o.damage;
+    hazards.push_back(hz);
+}
+
+// buildLogic.ts SpotLight: radius smarts (tiles), round trip damage * 2 ms, direction 1 = clockwise.
+void Game::Impl::read_spot(const WwdObject& o, int wwd_index, TilePos p) {
+    SpotObj sp;
+    sp.wwd_index = wwd_index;
+    sp.tile = p;
+    sp.radius = o.smarts;
+    sp.rate = o.damage > 0 ? o.damage : 1000;
+    sp.clockwise = o.direction == 1;
+    spots.push_back(sp);
+}
+
+// buildLogic.ts KitchenSlime: rectangle from the starting tile to (speedX, speedY), speed ms per tile, direction 0 =
+// clockwise.
+void Game::Impl::read_slime(const WwdObject& o, int wwd_index, TilePos p) {
+    SlimeObj sl;
+    sl.wwd_index = wwd_index;
+    sl.at = p;
+    sl.lo = TilePos{std::min(p.x, o.speed_x), std::min(p.y, o.speed_y)};
+    sl.hi = TilePos{std::max(p.x, o.speed_x), std::max(p.y, o.speed_y)};
+    sl.rate = o.speed > 0 ? o.speed : kSlimeRate;
+    sl.clockwise = o.direction == 0;
+    slimes.push_back(sl);
+}
+
+// buildLogic.ts Teleporter: target speedX/speedY, smarts 1 = blue, else green; open.
+void Game::Impl::read_teleporter(const WwdObject& o, int wwd_index, TilePos p) {
+    WormholeObj wh;
+    wh.id = next_wormhole++;
+    wh.wwd_index = wwd_index;
+    wh.tile = p;
+    wh.target = TilePos{o.speed_x, o.speed_y};
+    wh.type = o.smarts == 1 ? "Blue" : "Green";
+    wormholes.push_back(wh);
+}
+
+// buildLogic.ts: entrance (score, points), exit (powerup, damage), target (speedX, speedY), duration speed.
+void Game::Impl::read_secret_teleporter(const WwdObject& o, TilePos p) {
+    WormholeTriggerObj t;
+    t.tile = p;
+    t.enter = TilePos{o.score, o.points};
+    t.exit = TilePos{o.powerup, o.damage};
+    t.target = TilePos{o.speed_x, o.speed_y};
+    t.duration = uint32_t(o.speed);
+    wormhole_triggers.push_back(t);
+}
+
+void Game::Impl::read_help_box(const WwdObject& o, int wwd_index, TilePos p) {
+    ItemObj it;
+    it.id = next_item_id++;
+    it.wwd_index = wwd_index;
+    it.tile = p;
+    it.item = "HELPBOX";
+    it.help = true;
+    it.help_text = o.smarts;
+    items.push_back(it);
+}
+
+void Game::Impl::read_switch(const WwdObject& o, TilePos p) {
+    SwitchObj s;
+    s.tile = p;
+    s.item = o.smarts;
+    s.links = read_links(o);
+    switches.push_back(s);
+}
+
+void Game::Impl::read_checkpoint(const WwdObject& o, int wwd_index, TilePos p) {
+    CheckpointObj c;
+    c.wwd_index = wwd_index;
+    c.tile = p;
+    c.links = read_links(o);
+    for (const TilePos& l : c.links) links[index(l)].push_back(LinkRef{true, checkpoints.size()});
+    checkpoints.push_back(c);
+}
+
+// Gruntz and items.
+void Game::Impl::read_object(const WwdObject& o, int i, TilePos p, LevelReading& reading) {
     const std::string& logic = o.logic;
-    if (logic == "GruntStartingPoint") {
-        read_grunt_start(o, i, p, next_grunt);
-    } else if (logic == "InGameIcon") {
-        read_icon(o, i, p, quest_level);
-    } else if (logic == "CoveredPowerup") {
-        read_covered_powerup(o, i, p, quest_level);
-    } else if (logic == "ToobSpikez") {
+    if (logic == "GruntStartingPoint")
+        read_grunt_start(o, i, p, reading.next_grunt);
+    else if (logic == "InGameIcon")
+        read_icon(o, i, p, reading.quest_level);
+    else if (logic == "CoveredPowerup")
+        read_covered_powerup(o, i, p, reading.quest_level);
+    else if (logic == "InGameText")
+        read_help_box(o, i, p);
+    else if (logic == "GiantRock")
+        read_giant_rock(o, p, reading.quest_level);
+    else
+        read_trap_object(o, i, p);
+}
+
+// Traps and objects that move by themselves.
+void Game::Impl::read_trap_object(const WwdObject& o, int i, TilePos p) {
+    const std::string& logic = o.logic;
+    if (logic == "ToobSpikez")
         toob_spikes.insert(index(p));
-    } else if (logic == "GruntPuddle") {
-        // Colour by score (palette_color_name). Drawn from the WWD (anim/object_anim).
-        PuddleObj d;
-        d.id = next_item_id++;
-        d.wwd_index = i;
-        d.tile = p;
-        d.color = palette_color_name(o.score);
-        puddles.push_back(d);
-    } else if (logic == "StaticHazard") {
-        // buildLogic.ts StaticHazard: delay points, rest damage; rests at first when points > 0.
-        HazardObj hz;
-        hz.wwd_index = i;
-        hz.tile = p;
-        hz.delay = o.points;
-        hz.period = o.damage;
-        hazards.push_back(hz);
-    } else if (logic == "SpotLight") {
-        // buildLogic.ts SpotLight: radius smarts (tiles), round trip damage * 2 ms, direction 1 = clockwise.
-        SpotObj sp;
-        sp.wwd_index = i;
-        sp.tile = p;
-        sp.radius = o.smarts;
-        sp.rate = o.damage > 0 ? o.damage : 1000;
-        sp.clockwise = o.direction == 1;
-        spots.push_back(sp);
-    } else if (logic == "RollingBall" || logic == "ObjectDropper") {
-        read_ball_or_dropper(o, i, p);
-    } else if (logic == "KitchenSlime") {
-        // buildLogic.ts KitchenSlime: rectangle from the starting tile to (speedX, speedY), speed ms per tile,
-        // direction 0 = clockwise.
-        SlimeObj sl;
-        sl.wwd_index = i;
-        sl.at = p;
-        sl.lo = TilePos{std::min(p.x, o.speed_x), std::min(p.y, o.speed_y)};
-        sl.hi = TilePos{std::max(p.x, o.speed_x), std::max(p.y, o.speed_y)};
-        sl.rate = o.speed > 0 ? o.speed : kSlimeRate;
-        sl.clockwise = o.direction == 0;
-        slimes.push_back(sl);
-    } else if (logic == "VoiceTrigger") {
+    else if (logic == "GruntPuddle")
+        read_puddle(o, i, p);
+    else if (logic == "StaticHazard")
+        read_static_hazard(o, i, p);
+    else if (logic == "SpotLight")
+        read_spot(o, i, p);
+    else if (logic == "RollingBall")
+        read_ball(o, i, p);
+    else if (logic == "ObjectDropper")
+        read_dropper(o, i, p);
+    else if (logic == "KitchenSlime")
+        read_slime(o, i, p);
+    else if (logic == "VoiceTrigger")
         read_voice_trigger(o, p);
-    } else if (logic == "RainCloud" || logic == "UFO") {
+    else if (logic == "RainCloud" || logic == "UFO")
         read_mover(o, i, p);
-    } else if (logic == "Teleporter") {
-        // buildLogic.ts Teleporter: target speedX/speedY, smarts 1 = blue, else green; open.
-        WormholeObj wh;
-        wh.id = next_wormhole++;
-        wh.wwd_index = i;
-        wh.tile = p;
-        wh.target = TilePos{o.speed_x, o.speed_y};
-        wh.type = o.smarts == 1 ? "Blue" : "Green";
-        wormholes.push_back(wh);
+    else
+        read_logic_object(o, i, p);
+}
+
+// Wormholes, triggers, switches, Battlez points and the exit.
+void Game::Impl::read_logic_object(const WwdObject& o, int i, TilePos p) {
+    const std::string& logic = o.logic;
+    if (logic == "Teleporter") {
+        read_teleporter(o, i, p);
     } else if (logic == "SecretLevelTrigger") {
         secret_levels.push_back(SecretLevelObj{p, tool_from_index(o.powerup), o.damage ? pickup_item(o.damage) : ""});
     } else if (logic == "SecretTeleporterTrigger" && !easy) {
-        // buildLogic.ts: entrance (score, points), exit (powerup, damage), target (speedX, speedY), duration speed.
-        WormholeTriggerObj t;
-        t.tile = p;
-        t.enter = TilePos{o.score, o.points};
-        t.exit = TilePos{o.powerup, o.damage};
-        t.target = TilePos{o.speed_x, o.speed_y};
-        t.duration = uint32_t(o.speed);
-        wormhole_triggers.push_back(t);
+        read_secret_teleporter(o, p);
     } else if (logic == "GruntCreationPoint") {
         // buildLogic.ts: team = points; Battlez: smarts
         creation_points.push_back(CreationPointObj{p, battle ? o.smarts : o.points, i});
@@ -307,32 +395,12 @@ void Game::Impl::read_object(const WwdObject& o, int i, TilePos p, int quest_lev
         guardpoints.push_back(BattlePointObj{p, o.smarts});
     } else if (logic == "FortressFlag") {
         flags.push_back(FlagObj{i, p, o.smarts, o.smarts});
-    } else if (logic == "InGameText") {
-        ItemObj it;
-        it.id = next_item_id++;
-        it.wwd_index = i;
-        it.tile = p;
-        it.item = "HELPBOX";
-        it.help = true;
-        it.help_text = o.smarts;
-        items.push_back(it);
     } else if (logic == "TileTrigger" || logic == "TileSecretTrigger") {
         read_tile_trigger(o, p);
     } else if (logic == "TileTriggerSwitch") {
-        SwitchObj s;
-        s.tile = p;
-        s.item = o.smarts;
-        s.links = read_links(o);
-        switches.push_back(s);
+        read_switch(o, p);
     } else if (logic == "CheckpointTrigger") {
-        CheckpointObj c;
-        c.wwd_index = i;
-        c.tile = p;
-        c.links = read_links(o);
-        for (const TilePos& l : c.links) links[index(l)].push_back(LinkRef{true, checkpoints.size()});
-        checkpoints.push_back(c);
-    } else if (logic == "GiantRock") {
-        read_giant_rock(o, p, quest_level);
+        read_checkpoint(o, i, p);
     } else if (logic == "Brickz") {
         BrickzObj b;
         b.tile = p;
@@ -431,23 +499,13 @@ void Game::Impl::start_grunts() {
     }
 }
 
-void Game::Impl::load(const GameData& data, const WwdLevel& level, int quest_level, uint32_t lead_ms) {
-    build_asset_index(data);
-    battle = level.name.find("Battlez") != std::string::npos;
-    easy = easy && !battle;
-    rules = std::make_shared<const TileRules>(level_area_number(level));
-    const WwdPlane& plane = level.main_plane();
-    if (plane.tile_width != kTileSize || plane.tile_height != kTileSize)
-        throw std::runtime_error("Spiellogik: Hauptebene hat keine 32er Kacheln");
-    w = plane.tiles_x;
-    h = plane.tiles_y;
-    tiles = plane.tiles;
-    occ.assign(tiles.size(), 0);
-    int32_t next_grunt = 1;
+void Game::Impl::read_objects(const WwdPlane& plane, int quest_level) {
+    LevelReading reading;
+    reading.quest_level = quest_level;
     for (size_t i = 0; i < plane.objects.size(); ++i) {
         const WwdObject& o = plane.objects[i];
         const TilePos p = gruntz::tile_at(o.x, o.y);
-        if (valid(p)) read_object(o, int(i), p, quest_level, next_grunt);
+        if (valid(p)) read_object(o, int(i), p, reading);
     }
     // Brick piles read from the tile (BrickzController.restore).
     for (BrickzObj& b : brickz) {
@@ -465,9 +523,9 @@ void Game::Impl::load(const GameData& data, const WwdLevel& level, int quest_lev
     for (int32_t y = 0; y < h; ++y)
         for (int32_t x = 0; x < w; ++x)
             if (has(TilePos{x, y}, kTraitRedPyramid)) red_pyramids.push_back(TilePos{x, y});
-    // Self-running bridges and traps count in the original from the level time since loading (Gruntz.exe
-    // FUN_00512aa0, FUN_004fc1e0); everything else moves only from the level start. Battlez is not checked.
-    const uint32_t lead = battle ? 0 : lead_ms;
+}
+
+void Game::Impl::start_objects(const WwdLevel& level, uint32_t lead) {
     start_triggers(lead);
     // Traps and spotlights start (StaticHazardController.init, SpotLightController.init).
     for (size_t i = 0; i < hazards.size() && !easy; ++i) hazard_start(i, lead);
@@ -485,6 +543,25 @@ void Game::Impl::load(const GameData& data, const WwdLevel& level, int quest_lev
     }
     start_movers(level);
     start_grunts();
+}
+
+void Game::Impl::load(const GameData& data, const WwdLevel& level, int quest_level, uint32_t lead_ms) {
+    build_asset_index(data);
+    battle = level.name.find("Battlez") != std::string::npos;
+    easy = easy && !battle;
+    rules = std::make_shared<const TileRules>(level_area_number(level));
+    const WwdPlane& plane = level.main_plane();
+    if (plane.tile_width != kTileSize || plane.tile_height != kTileSize)
+        throw std::runtime_error("Spiellogik: Hauptebene hat keine 32er Kacheln");
+    w = plane.tiles_x;
+    h = plane.tiles_y;
+    tiles = plane.tiles;
+    occ.assign(tiles.size(), 0);
+    read_objects(plane, quest_level);
+    // Self-running bridges and traps count in the original from the level time since loading (Gruntz.exe
+    // FUN_00512aa0, FUN_004fc1e0); everything else moves only from the level start. Battlez is not checked.
+    const uint32_t lead = battle ? 0 : lead_ms;
+    start_objects(level, lead);
     tile_changes.clear();
     // Easy Mode: crumbling bridges (261, 262) become solid (FUN_00481010). After the clearing, the picture needs them.
     for (size_t i = 0; easy && i < tiles.size(); ++i)
