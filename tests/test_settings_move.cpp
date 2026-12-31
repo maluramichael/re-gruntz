@@ -19,10 +19,10 @@ using gruntz::test::Rig;
 namespace {
 
 // As release 0.9.0 wrote them, with no value at its default, and the keys that came until 0.11.0.
-const std::string kOldDisplay =
+const std::string old_display =
     "# re-gruntz, Anzeige (Alt+Enter und der Launcher speichern hier)\r\n"
     "window = borderless\r\nfullscreen = exclusive\r\ninteger_scale = 0\r\nborders = black\r\n";
-const std::string kOldOptions =
+const std::string old_options_text =
     "# re-gruntz, Optionen aus dem Men\u00fc (0 bis 10, Scrollgeschwindigkeit 1 bis 5)\r\n"
     "sound_volume = 7\r\nvoice_volume = 2\r\nmusic_volume = 3\r\nscroll_speed = 5\r\n"
     "# Battlez Setup: Gegner 1 bis 3 (0 none, 1 easy, 2 normal, 3 difficult), MaxGruntz 1 bis 15\r\n"
@@ -30,10 +30,10 @@ const std::string kOldOptions =
     "# Logo und Intro beim Start ueberspringen (1) oder wie im Original zeigen (0)\r\nskip_intro = 0\r\n"
     "# Taste des internen Men\u00fcs im Spiel: Nummer der F-Taste, 1 bis 12\r\nmenu_key = 11\r\neasy_mode = 1\r\n"
     "# Teleporter for testers in the in-game menu (1)\r\ncheats = 1\r\n";
-const std::string kNewerOptions =
+const std::string newer_options_text =
     "lobby_server = example.org:4000\r\nplayer_name = Ann\r\nmatch_report = 1\r\nload_mods = 0\r\n"
     "performance_display = detailed\r\nperformance_corner = bottom_right\r\n";
-const std::string kOldLauncher = "[launcher]\r\nres=800x600\r\nscale=2x\r\nport=28801\r\n";
+const std::string old_launcher = "[launcher]\r\nres=800x600\r\nscale=2x\r\nport=28801\r\n";
 
 GameOptions options_in(const std::string& path) {
     GameOptions o;
@@ -84,9 +84,9 @@ void put(const std::string& path, const std::string& text) {
 
 // The launcher starts first.
 GRUNTZ_TEST(settings_moves_in) {
-    const Rig rig(
-        "moves-in",
-        {{"gruntz.ini", kOldDisplay}, {"options.ini", kOldOptions + kNewerOptions}, {"launcher.ini", kOldLauncher}});
+    const Rig rig("moves-in", {{"gruntz.ini", old_display},
+                               {"options.ini", old_options_text + newer_options_text},
+                               {"launcher.ini", old_launcher}});
     const std::map<std::string, std::string> expected = {{"window", "borderless"},
                                                          {"fullscreen", "exclusive"},
                                                          {"integer_scale", "0"},
@@ -120,13 +120,14 @@ GRUNTZ_TEST(settings_moves_in) {
     check_display(settings);
     const DisplaySettings screen = display_in(settings);
     check(screen.width == 800 && screen.height == 600 && screen.window_scale == 2, "and picture size and scale");
-    check(rig.ini("gruntz.ini").find(kOldDisplay) == 0, "the lines of gruntz.ini stay: " + rig.ini("gruntz.ini"));
+    check(rig.ini("gruntz.ini").find(old_display) == 0, "the lines of gruntz.ini stay: " + rig.ini("gruntz.ini"));
     check(rig.ini("launcher.ini") == "[launcher]\r\nport=28801\r\n", "launcher.ini: " + rig.ini("launcher.ini"));
-    check(!file_exists(path_join(rig.dir, "options.ini")) && rig.ini("options.ini.old") == kOldOptions + kNewerOptions,
+    check(!file_exists(path_join(rig.dir, "options.ini")) &&
+              rig.ini("options.ini.old") == old_options_text + newer_options_text,
           "options.ini is options.ini.old");
 
     const std::string once = rig.ini("gruntz.ini");
-    Rig again(rig);
+    Rig again(gruntz::test::SameFolder{rig.dir});
     check(again.ini("gruntz.ini") == once && again.ini("launcher.ini") == rig.ini("launcher.ini"),
           "a second start changes nothing");
     check(again.launcher.save() && again.ini("gruntz.ini") == once, "nor does Save");
@@ -144,8 +145,8 @@ GRUNTZ_TEST(settings_moves_in_with_the_game) {
         for (const std::string& dir : {program, user}) {
             for (const char* name : {"gruntz.ini", "options.ini", "options.ini.old"}) remove_file(path_join(dir, name));
         }
-        put(path_join(program, "gruntz.ini"), kOldDisplay);
-        put(path_join(program, "options.ini"), kOldOptions + kNewerOptions);
+        put(path_join(program, "gruntz.ini"), old_display);
+        put(path_join(program, "options.ini"), old_options_text + newer_options_text);
         const PlayerFiles files = player_files(program, user, write);
         check(move_in_options(files), "moved in");
         const std::string settings = path_join(write, "gruntz.ini");
@@ -190,10 +191,10 @@ GRUNTZ_TEST(settings_stay_if_they_cannot_move) {
     const std::string dir = fresh_folder("moves-not");
     const PlayerFiles files = player_files(dir, path_join(dir, "nobody"), dir);
     make_directory(files.settings.path);  // no file can be written there
-    put(files.old_options.path, kOldOptions);
-    put(files.launcher.path, kOldLauncher);
+    put(files.old_options.path, old_options_text);
+    put(files.launcher.path, old_launcher);
     check(!move_in_options(files) && !move_in_picture_size(files), "reported");
-    check(content(files.old_options.path) == kOldOptions && content(files.launcher.path) == kOldLauncher,
+    check(content(files.old_options.path) == old_options_text && content(files.launcher.path) == old_launcher,
           "the old files are untouched");
     re::remove_dir(files.settings.path);
     check(move_in_options(files) && options_in(files.settings.path).sound == 70, "the next start tries again");

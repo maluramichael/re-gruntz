@@ -94,6 +94,13 @@ GRUNTZ_TEST(settings_display_ini) {
     check(text_of(file).find("window = fullscreen") == std::string::npos, "not as fullscreen");
     check(display_from(file, "fullscreen = exclusive\n").fullscreen_mode == "fullscreen", "exclusive is fullscreen");
 
+    std::remove(file.c_str());
+}
+
+GRUNTZ_TEST(settings_display_ini_by_hand) {
+    const std::string file = path_join(settings_dir(), "gruntz.ini");
+    const DisplaySettings defaults;
+
     // today's behaviour, pinned before GRU-6558
     check(display_from(file, "window = borderless\nwindow = fullscreen\n").mode == "fullscreen",
           "of one key twice the last wins");

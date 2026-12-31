@@ -56,6 +56,11 @@ private:
     std::pair<const char*, std::string> before_[3] = {{"HOME", ""}, {"APPDATA", ""}, {"XDG_CONFIG_HOME", ""}};
 };
 
+// For the next start of the launcher in the folder of an earlier one.
+struct SameFolder {
+    std::string dir;
+};
+
 // The tests run in the background mode, in which the launcher touches no ini: switched off while it starts.
 struct Rig {
     OwnHome home;
@@ -79,8 +84,7 @@ struct Rig {
         start(args);
     }
 
-    // The next start of the launcher in the folder of an earlier one.
-    explicit Rig(const Rig& before) : dir(before.dir), game(before.game) { start({"-data", game}); }
+    explicit Rig(const SameFolder& folder) : dir(folder.dir), game(game_folder(folder.dir)) { start({"-data", game}); }
 
     std::string value(const char* id) const { return launcher.model.value(id); }
     std::string ini(const char* name) const { return content(re::launcher::join_path(dir, name)); }

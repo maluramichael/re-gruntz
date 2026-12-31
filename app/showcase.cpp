@@ -238,7 +238,8 @@ re::Rect tile_of(const Options& opt) {
     AdjustWindowRect(&rc, WS_OVERLAPPEDWINDOW, FALSE);
 #endif
     constexpr int kCorner = 80;
-    return {kCorner, kCorner, kCorner + int(rc.right - rc.left), kCorner + int(rc.bottom - rc.top)};
+    const int width = rc.right - rc.left, height = rc.bottom - rc.top;
+    return {kCorner, kCorner, kCorner + width, kCorner + height};
 }
 
 std::unique_ptr<BitmapFont> load_caption_font(const Options& opt) {
