@@ -12,7 +12,7 @@ if(WIN32)
 else()
   # macOS and Linux: without the cases that check Win32 (window messages, setup) and the comparison with the recordings
   # of the original, which only the Windows machine has. All others run here as they do there.
-  list(FILTER GRUNTZ_TEST_SOURCES EXCLUDE REGEX "/(test_display|test_hotkeys|test_setup|test_showcase|test_original|test_original_walk)\\.cpp$")
+  list(FILTER GRUNTZ_TEST_SOURCES EXCLUDE REGEX "/(test_display|test_setup|test_showcase|test_original|test_original_walk)\\.cpp$")
   if(APPLE)
     list(FILTER GRUNTZ_TEST_SOURCES EXCLUDE REGEX "_linux\\.cpp$")
   endif()

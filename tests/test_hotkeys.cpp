@@ -1,9 +1,6 @@
 // Tastenbelegung nach der Hilfe "Hot Keyz" (Karte 3442): Seiten der Leiste, Gruppen, Forts, Kartenpunkte, Zentrieren,
 // Anhalten, Strg+Klick, Griffe aus der Grunt-Maschine, Sicherung und Ton. Tasten kommen über LevelInput bzw.
 // SessionInput, nie über echte Tasten.
-#include <windows.h>
-
-#include <direct.h>
 #include <algorithm>
 #include <cstdio>
 #include <cstdlib>
@@ -214,7 +211,7 @@ GRUNTZ_TEST_DATA(ui_hotkeys_save_and_sound) {
     const GameData data(game_dir);
     const char* t = std::getenv("TEMP");
     const std::string dir = path_join(t ? t : ".", "re-gruntz-test-hotkeys");
-    _mkdir(dir.c_str());
+    make_directory(dir);
     const std::string save = path_join(dir, "savegame.txt");
     std::remove(save.c_str());
     Session s(data, 640, 480, nullptr);
@@ -251,6 +248,7 @@ GRUNTZ_TEST_DATA(ui_hotkeys_save_and_sound) {
     std::remove(save.c_str());
 }
 
+#ifdef _WIN32
 // Karte 3515, deutsche Tastatur: AltGr+8 und AltGr+9 verschieben die Leiste und weisen keine Gruppe zu. Die
 // Nachrichten gehen an ein unsichtbares Fenster und von dort wie in gruntz.exe ins Level.
 GRUNTZ_TEST_DATA(ui_hotkeys_altgr_brackets) {
@@ -296,3 +294,4 @@ GRUNTZ_TEST_DATA(ui_hotkeys_altgr_brackets) {
     frame();
     check(lp.side_bar()->pos() == SideBar::Pos::Right, "ß verschiebt die Leiste nicht");
 }
+#endif
