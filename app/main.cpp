@@ -364,7 +364,9 @@ void SessionLoop::run() {
         session_.draw(screen_);
         if (!automated_) dissolve.apply(screen_, session_.screen_id(), ms);
         window_.present(screen_, fit.scale > 0);
-        re::sleep_ms(10);
+        // An unattended run steps by kAutomatedStepMs whatever the clock says, so a pause only delays it: with the
+        // default Windows timer Sleep(10) lasts 15.6 ms, and a -shot at 9 s waited 7 s.
+        if (!automated_) re::sleep_ms(10);
     }
 }
 
