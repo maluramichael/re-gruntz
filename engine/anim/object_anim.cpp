@@ -124,6 +124,57 @@ void add_plate_icon(const WwdLevel& level, const WwdObject& o, std::vector<Objec
     out.push_back(v);
 }
 
+// Dizgruntled views/PickupView.ts: all pictures, zIndex 150.
+void add_pickup(const std::string& images, const WwdObject& o, bool battle, std::vector<ObjectVisual>& out) {
+    ObjectVisual v = cycle(images);
+    v.layer = DrawLayer::Floor;
+    v.floor_order = floor_order::kPickup;
+    // Wand and scroll carry the colour of their spell in Questz levels (face_dir as in the game logic).
+    const std::string item = last_component(images);
+    if (!battle && (item == "WANDZ" || item == "SCROLLZ")) v.color = spell_color_name(o.face_dir);
+    out.push_back(v);
+    const std::string sparkle = pickup_sparkle(images);
+    if (!sparkle.empty()) {
+        ObjectVisual s = cycle(sparkle);
+        s.layer = DrawLayer::Floor;
+        s.floor_order = floor_order::kPickup;
+        out.push_back(s);
+    }
+}
+
+// Dizgruntled views/FortView.ts: the fort with all pictures, above it the warlord of the team (smarts) idling. Fort and
+// Grunts both have z = 0 in the WWD (all 105 forts of the 54 levels). Dizgruntled sorts the fort by the lower edge of
+// the picture (getZIndex), then a Grunt in the middle row of the fort vanishes behind the tyre on the tree (card 3385).
+// Here the middle of the fort counts: Grunts in the middle and lower row stand in front, in the upper row behind. How
+// the original sorts is not known.
+void add_fort(const std::string& images, const WwdObject& o, bool battle, std::vector<ObjectVisual>& out) {
+    ObjectVisual fort = cycle(images);
+    fort.sort_at_anchor = true;
+    out.push_back(fort);
+    const char* team = pick(kTeams, o.smarts);
+    if (!team) return;
+    ObjectVisual w = cycle(std::string("GRUNTZ/IMAGEZ/WARLORDZ/") + team + "/IDLE",
+                           std::string("GRUNTZ/ANIZ/WARLORDZ/") + team + "/IDLE1.ANI");
+    w.color = team_color(o.smarts, battle);
+    out.push_back(w);
+}
+
+// Gruntz.exe FUN_004b4a80: the UFO is half transparent (draw mode 8, level 0x80), with two ordinary spot lights 64
+// pixels to its left and right, so brightening. ponytail: here they stand still, the game logic replaces these images
+// on load and moves them (game/game.cpp, ufo_light).
+void add_ufo(const WwdLevel& level, const std::string& images, const WwdObject& o, std::vector<ObjectVisual>& out) {
+    ObjectVisual ufo = cycle(images, level_area(level) + "/ANIZ/UFO.ANI");
+    ufo.color = "@50";
+    out.push_back(ufo);
+    for (int dx : {64, -64}) {
+        ObjectVisual spot = still("AREA8/IMAGEZ/SPOTLIGHT", o);
+        spot.still_frame = 1;
+        spot.color = "brighten";
+        spot.dx = dx;
+        out.push_back(spot);
+    }
+}
+
 std::vector<ObjectVisual> visuals_at_anchor(const WwdLevel& level, const WwdObject& o) {
     std::vector<ObjectVisual> out;
     if (o.draw_flags & WwdObject::kNoDraw) return out;
@@ -163,36 +214,9 @@ std::vector<ObjectVisual> visuals_at_anchor(const WwdLevel& level, const WwdObje
         v.floor_order = floor_order::kBehindCandy;
         out.push_back(v);
     } else if (logic == "InGameIcon") {
-        ObjectVisual v = cycle(images);  // Dizgruntled views/PickupView.ts: alle Bilder, zIndex 150
-        v.layer = DrawLayer::Floor;
-        v.floor_order = floor_order::kPickup;
-        // Stab und Rolle tragen in Questz-Leveln die Farbe ihres Zaubers (face_dir wie in der Spiellogik).
-        const std::string item = last_component(images);
-        if (!battle && (item == "WANDZ" || item == "SCROLLZ")) v.color = spell_color_name(o.face_dir);
-        out.push_back(v);
-        const std::string sparkle = pickup_sparkle(images);
-        if (!sparkle.empty()) {
-            ObjectVisual s = cycle(sparkle);
-            s.layer = DrawLayer::Floor;
-            s.floor_order = floor_order::kPickup;
-            out.push_back(s);
-        }
+        add_pickup(images, o, battle, out);
     } else if (logic == "ExitTrigger") {
-        // Dizgruntled views/FortView.ts: Fort mit allen Bildern, darüber der Warlord des Teams (smarts) im Leerlauf.
-        // Fort und Grunts haben im WWD beide z = 0 (alle 105 Forts der 54 Level). Dizgruntled sortiert das Fort nach
-        // der Bildunterkante (getZIndex), dann verschwindet ein Grunt in der mittleren Fortreihe hinter dem Reifen am
-        // Baum (Karte 3385). Hier zählt die Fortmitte: Grunts in mittlerer und unterer Reihe stehen davor, in der
-        // oberen dahinter. Wie das Original sortiert, ist nicht belegt.
-        ObjectVisual fort = cycle(images);
-        fort.sort_at_anchor = true;
-        out.push_back(fort);
-        const char* team = pick(kTeams, o.smarts);
-        if (team) {
-            ObjectVisual w = cycle(std::string("GRUNTZ/IMAGEZ/WARLORDZ/") + team + "/IDLE",
-                                   std::string("GRUNTZ/ANIZ/WARLORDZ/") + team + "/IDLE1.ANI");
-            w.color = team_color(o.smarts, battle);
-            out.push_back(w);
-        }
+        add_fort(images, o, battle, out);
     } else if (logic == "FortressFlag") {
         ObjectVisual v = cycle(images);  // Dizgruntled views/FortressFlagView.ts, Team in smarts
         v.color = team_color(o.smarts, battle);
@@ -212,19 +236,7 @@ std::vector<ObjectVisual> visuals_at_anchor(const WwdLevel& level, const WwdObje
         out.push_back(cycle(area + "/IMAGEZ/STATICHAZARD",
                             area + "/ANIZ/STATICHAZARD" + (o.points > 0 ? "IDLE" : "GO") + ".ANI"));
     } else if (logic == "UFO") {
-        // Gruntz.exe FUN_004b4a80: the UFO is half transparent (draw mode 8, level 0x80), with two ordinary spot lights
-        // 64 pixels to its left and right, so brightening. ponytail: here they stand still, the game logic replaces
-        // these images on load and moves them (game/game.cpp, ufo_light).
-        ObjectVisual ufo = cycle(images, level_area(level) + "/ANIZ/UFO.ANI");
-        ufo.color = "@50";
-        out.push_back(ufo);
-        for (int dx : {64, -64}) {
-            ObjectVisual spot = still("AREA8/IMAGEZ/SPOTLIGHT", o);
-            spot.still_frame = 1;
-            spot.color = "brighten";
-            spot.dx = dx;
-            out.push_back(spot);
-        }
+        add_ufo(level, images, o, out);
     } else if (logic == "Teleporter") {
         // Dizgruntled views/WormholeView.ts: Lichtbild GAME/IMAGEZ/WORMHOLE, blau bei smarts 1, sonst grün, offen
         // TELEPORTER.ANI, Boden (zIndex 80).
