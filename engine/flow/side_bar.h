@@ -152,6 +152,10 @@ private:
     const Sprite* img(const std::string& path, int frame = 1, const std::string& color = std::string());
     void put(Surface& s, const std::string& path, int frame, int dx, int dy, const std::string& color = std::string());
     bool hit(const std::string& path, int dx, int dy, int x, int y);
+    bool press_warlord(const PointerInput& p, const Game& game);
+    bool press_statz_arrow(const PointerInput& p, const Game& game);
+    void press_grunt_rows(const PointerInput& p, const Game& game, int64_t now_ms);
+    Action press_bar(const PointerInput& p, const Game& game, int64_t now_ms);
 
     SpriteCache& sprites_;
     Tab tab_ = Tab::Game;
@@ -184,11 +188,15 @@ private:
     int side_tab_x() const;  // linke Kante der Side Tabz
     int view_team_ = 0;      // Battlez-Seite: Team, dessen Gruntz zu sehen sind
     std::map<int32_t, uint16_t> groups_;
-    // Zeilen der Statz- und Battlez-Seite: Mitte der Zeile i (Bildpixel) und Breite.
+    void draw_gruntz_tab(Surface& s, const Game& game, const std::string& team);
+    void draw_resource_tab(Surface& s, const Game& game, const std::string& team);
+    void draw_game_tab(Surface& s, int warpstones);
+    void draw_multiplayer_tab(Surface& s, const Game& game);
     void draw_statz(Surface& s, const Game& game);
     void draw_battle_bars(Surface& s, const Game& game, int team);
     void put_grunt(Surface& s, int32_t head_x, int y, int tool_x, int health, bool alive, const std::string& tool,
                    const std::string& toy);
+    // Rows of the Statz and Battlez page: the middle of row i (picture pixels).
     static int bar_row_y(int i, bool statz);
 };
 
