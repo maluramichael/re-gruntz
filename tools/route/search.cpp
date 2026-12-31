@@ -1694,44 +1694,66 @@ int repair(GameHost& h, const std::string& route_file, const std::string& out_fi
     return 0;
 }
 
-int main(int argc, char** argv) {
-    if (argc < 3) {
-        std::printf("route_search <spielverzeichnis> <level> [-prefix f] [-out f] [-seconds n] [-threads n]\n");
-        return 2;
-    }
+namespace {
+
+// The command line after <game folder> <level>.
+struct Args {
     std::string prefix_file, out_file, explain_file, play_file, repair_file, trace_file;
     int seconds = 120, threads = 8, toy_value = 20;
-    uint64_t patience = 4000;  // Knoten ohne neuen Meilenstein, bevor ein früherer wieder drankommt
+    uint64_t patience = 4000;  // nodes without a new milestone before an earlier one gets its turn again
     bool probe = false, serving = false;
+};
+
+Args parse_args(int argc, char** argv) {
+    Args a;
     for (int i = 3; i < argc; i += 2) {
         const std::string k = argv[i];
-        if (k == "-probe") probe = true;
-        if (k == "-serve") serving = true;
+        if (k == "-probe") a.probe = true;
+        if (k == "-serve") a.serving = true;
         if (i + 1 >= argc) break;
-        if (k == "-prefix") prefix_file = argv[i + 1];
-        if (k == "-out") out_file = argv[i + 1];
-        if (k == "-explain") explain_file = argv[i + 1];
-        if (k == "-play") play_file = argv[i + 1];
-        if (k == "-seconds") seconds = std::atoi(argv[i + 1]);
-        if (k == "-threads") threads = std::atoi(argv[i + 1]);
-        if (k == "-toys") toy_value = std::atoi(argv[i + 1]);
-        if (k == "-repair") repair_file = argv[i + 1];
-        if (k == "-trace") trace_file = argv[i + 1];
+        if (k == "-prefix") a.prefix_file = argv[i + 1];
+        if (k == "-out") a.out_file = argv[i + 1];
+        if (k == "-explain") a.explain_file = argv[i + 1];
+        if (k == "-play") a.play_file = argv[i + 1];
+        if (k == "-seconds") a.seconds = std::atoi(argv[i + 1]);
+        if (k == "-threads") a.threads = std::atoi(argv[i + 1]);
+        if (k == "-toys") a.toy_value = std::atoi(argv[i + 1]);
+        if (k == "-repair") a.repair_file = argv[i + 1];
+        if (k == "-trace") a.trace_file = argv[i + 1];
         if (k == "-ref") read_ref(argv[i + 1]);
         if (k == "-window") repair_window = size_t(std::atoi(argv[i + 1]));
         if (k == "-health") repair_health = std::atoi(argv[i + 1]);
-        if (k == "-patience") patience = uint64_t(std::atoi(argv[i + 1]));
+        if (k == "-patience") a.patience = uint64_t(std::atoi(argv[i + 1]));
     }
-    const GameData data(argv[1]);
-    const std::string path = level_path(argv[2]);
-    const WwdLevel wwd = WwdLevel::decode(data.load(path));
-    const size_t at = path.rfind("LEVEL");
-    const int quest = at != std::string::npos ? std::atoi(path.c_str() + at + 5) : 0;
+    return a;
+}
 
+// Checkpoint switches whose tile asks for SWITCH_CHECK, with the pyramids they lower.
+void read_checks(const Game& game, const WwdLevel& wwd, Level& lv) {
+    for (const WwdObject& o : wwd.main_plane().objects) {
+        if (o.logic != "TileTriggerSwitch") continue;
+        Check c;
+        c.tile = tile_at(o.x, o.y);
+        if (game.rules().type_name(game.tile(c.tile)).compare(0, 12, "SWITCH_CHECK") != 0) continue;
+        c.need = o.smarts ? pickup_item(o.smarts) : std::string();
+        for (const WwdObject& t : wwd.main_plane().objects) {
+            if (t.logic != "TileTrigger") continue;
+            for (const WwdRect* rc : {&t.move_rect, &t.hit_rect, &t.attack_rect})
+                for (const int32_t v : {rc->left, rc->top, rc->right, rc->bottom})
+                    if (v && TilePos{v / 256, v % 256} == c.tile) c.pyramids.push_back(tile_at(t.x, t.y));
+        }
+        for (const TilePos& p : c.pyramids)
+            if (game.traits(p) & (kTraitSolid | kTraitNogo))
+                if (std::find(lv.check_pyramids.begin(), lv.check_pyramids.end(), p) == lv.check_pyramids.end())
+                    lv.check_pyramids.push_back(p);
+        lv.checks.push_back(c);
+    }
+}
+
+// What the search knows of the level from the start: fort, switches, wormholes (g_wormholes), distances, pads.
+Level read_level(const Game& game, const WwdLevel& wwd, int toy_value) {
     Level lv;
     lv.toy_value = toy_value;
-    GameHost first;
-    first.g.load(data, wwd, quest, Game::kLoadingLeadMs);
     for (const WwdObject& o : wwd.main_plane().objects) {
         if (o.logic == "ExitTrigger") {
             lv.fort = tile_at(o.x, o.y);
@@ -1739,8 +1761,8 @@ int main(int argc, char** argv) {
         }
         if (o.logic == "TileTriggerSwitch") lv.switches.push_back(tile_at(o.x, o.y));
         const TilePos at_object = tile_at(o.x, o.y);
-        if (o.logic == "TileTrigger" && (first.g.traits(at_object) & kTraitAuto))
-            lv.clockwork.insert(at_object.y * first.g.tiles_x() + at_object.x);
+        if (o.logic == "TileTrigger" && (game.traits(at_object) & kTraitAuto))
+            lv.clockwork.insert(at_object.y * game.tiles_x() + at_object.x);
     }
     for (const WwdObject& o : wwd.main_plane().objects) {
         if (o.logic == "Teleporter") g_wormholes.push_back({tile_at(o.x, o.y), TilePos{o.speed_x, o.speed_y}});
@@ -1750,270 +1772,288 @@ int main(int argc, char** argv) {
         }
     }
     std::vector<TilePos> stones;
-    for (const auto& it : first.g.items())
+    for (const auto& it : game.items())
         if (it.item.compare(0, 9, "WARPSTONE") == 0) stones.push_back(it.tile);
     for (const WwdObject& o : wwd.main_plane().objects)
         if ((o.logic == "CoveredPowerup" || o.logic == "GiantRock") &&
             pickup_item(o.powerup).compare(0, 9, "WARPSTONE") == 0)
             stones.push_back(tile_at(o.x, o.y));
-    lv.to_stone = relaxed(first.g, stones);
-    lv.to_fort = relaxed(first.g, {lv.fort});
-    for (const WwdObject& o : wwd.main_plane().objects) {
-        if (o.logic != "TileTriggerSwitch") continue;
-        Check c;
-        c.tile = tile_at(o.x, o.y);
-        if (first.g.rules().type_name(first.g.tile(c.tile)).compare(0, 12, "SWITCH_CHECK") != 0) continue;
-        c.need = o.smarts ? pickup_item(o.smarts) : std::string();
-        for (const WwdObject& t : wwd.main_plane().objects) {
-            if (t.logic != "TileTrigger") continue;
-            for (const WwdRect* rc : {&t.move_rect, &t.hit_rect, &t.attack_rect})
-                for (const int32_t v : {rc->left, rc->top, rc->right, rc->bottom})
-                    if (v && TilePos{v / 256, v % 256} == c.tile) c.pyramids.push_back(tile_at(t.x, t.y));
-        }
-        for (const TilePos& p : c.pyramids)
-            if (first.g.traits(p) & (kTraitSolid | kTraitNogo))
-                if (std::find(lv.check_pyramids.begin(), lv.check_pyramids.end(), p) == lv.check_pyramids.end())
-                    lv.check_pyramids.push_back(p);
-        lv.checks.push_back(c);
-    }
-    for (int y = 0; y < first.g.tiles_y(); ++y)
-        for (int x = 0; x < first.g.tiles_x(); ++x)
-            if (first.g.creation_pad(TilePos{x, y})) lv.pads.push_back(TilePos{x, y});
+    lv.to_stone = relaxed(game, stones);
+    lv.to_fort = relaxed(game, {lv.fort});
+    read_checks(game, wwd, lv);
+    for (int y = 0; y < game.tiles_y(); ++y)
+        for (int x = 0; x < game.tiles_x(); ++x)
+            if (game.creation_pad(TilePos{x, y})) lv.pads.push_back(TilePos{x, y});
+    return lv;
+}
 
-    std::vector<std::string> start_lines;
-    Runner runner(first);
-    if (serving) return serve(first, lv);
-    if (!explain_file.empty()) {
-        std::ifstream in(explain_file);
-        explain(first, runner, lv, in);
-        return 0;
-    }
-    if (!play_file.empty()) {
-        std::ifstream in(play_file);
-        return play_script(first, runner, lv, in, out_file);
-    }
-    if (!trace_file.empty()) return trace(first, trace_file);
-    if (!repair_file.empty()) return repair(first, repair_file, out_file, seconds);
-    if (!prefix_file.empty()) {
-        std::ifstream in(prefix_file);
-        // Wie die Versuche: lange Wege in Etappen um Gefahren, "cross G X Y" über taktgesteuerte Brücken.
-        for (std::string line; std::getline(in, line);) {
-            if (line.empty() || line[0] == '#') continue;
-            // Fertige Zeilen unverändert, nur "cross" wird in Schritte und Wartezeiten aufgelöst.
-            bool ok = true;
-            if (line.compare(0, 6, "cross ") == 0)
-                ok = play(first, runner, lv, line, start_lines);
-            else if ((ok = runner.run(line)))
-                start_lines.push_back(line);
-            if (!ok) {
-                std::printf("Vorlauf scheitert an '%s': %s\n", line.c_str(), runner.error().c_str());
-                for (const GruntInfo& g : first.g.grunts())
-                    std::printf("  %d team %d (%d,%d) '%s' '%s' %d\n", g.id, g.team, g.tile.x, g.tile.y, g.tool.c_str(),
-                                g.toy.c_str(), g.health);
-                return 1;
-            }
-        }
-    } else {
-        const char* line = "wait 8000";  // die Gruntz kommen an
-        runner.run(line);
-        start_lines.push_back(line);
-    }
+void print_gruntz(const Game& game) {
+    for (const GruntInfo& g : game.grunts())
+        std::printf("  %d team %d (%d,%d) '%s' '%s' %d\n", g.id, g.team, g.tile.x, g.tile.y, g.tool.c_str(),
+                    g.toy.c_str(), g.health);
+}
 
-    // Gewinnt der Vorlauf schon, ist nichts zu suchen: seine ausgeschriebenen Zeilen sind die Route.
-    if (first.won() && !out_file.empty()) {
-        std::ofstream out(out_file);
-        for (const std::string& line : start_lines) out << line << "\n";
-        std::printf("Der Vorlauf gewinnt, %zu Zeilen\n", start_lines.size());
-        return 0;
+// Plays the lines of -prefix like the tries: long ways in stages around dangers, "cross G X Y" over clocked bridges.
+// false: a line fails, what is said.
+bool play_prefix(GameHost& first, Runner& runner, const Level& lv, const std::string& prefix_file,
+                 std::vector<std::string>& start_lines) {
+    std::ifstream in(prefix_file);
+    for (std::string line; std::getline(in, line);) {
+        if (line.empty() || line[0] == '#') continue;
+        // Finished lines unchanged, only "cross" is resolved into steps and waits.
+        bool ok = true;
+        if (line.compare(0, 6, "cross ") == 0)
+            ok = play(first, runner, lv, line, start_lines);
+        else if ((ok = runner.run(line)))
+            start_lines.push_back(line);
+        if (!ok) {
+            std::printf("Vorlauf scheitert an '%s': %s\n", line.c_str(), runner.error().c_str());
+            print_gruntz(first.g);
+            return false;
+        }
     }
-    if (probe) {
-        // Alle Befehle aus dem Stand des Vorlaufs einzeln ausprobieren und das Ergebnis nennen.
-        const std::shared_ptr<const Game::Impl> at_start = first.g.snapshot();
+    return true;
+}
+
+// Tries every command from the state after the prefix on its own and names the result.
+void probe(GameHost& first, Runner& runner, const Level& lv) {
+    const std::shared_ptr<const Game::Impl> at_start = first.g.snapshot();
+    for (const GruntInfo& g : first.g.grunts())
+        std::printf("  %d team %d (%d,%d) '%s' '%s' %d %s\n", g.id, g.team, g.tile.x, g.tile.y, g.tool.c_str(),
+                    g.toy.c_str(), g.health, g.ai.c_str());
+    for (const auto& it : first.g.items())
+        if (it.item != "COIN" && it.item != "HELPBOX")
+            std::printf("  liegt %s (%d,%d)\n", it.item.c_str(), it.tile.x, it.tile.y);
+    for (const std::string& slot : first.g.machine_slots())
+        if (!slot.empty()) std::printf("  Maschine %s\n", slot.c_str());
+    std::printf("  Brunnen %d, gebacken %d\n", first.g.goo(), first.g.cooked_grunts());
+    for (const std::vector<std::string>& action : actions(first.g, lv)) {
+        first.g.restore(at_start);
+        std::string text;
+        std::vector<std::string> done_lines;
+        for (const std::string& line : action) {
+            text += line;
+            if (!play(first, runner, lv, line, done_lines))
+                text += " -> " + runner.error() + " nach " + std::to_string(done_lines.size()) + " Zeilen";
+        }
+        std::string ends;
         for (const GruntInfo& g : first.g.grunts())
-            std::printf("  %d team %d (%d,%d) '%s' '%s' %d %s\n", g.id, g.team, g.tile.x, g.tile.y, g.tool.c_str(),
-                        g.toy.c_str(), g.health, g.ai.c_str());
-        for (const auto& it : first.g.items())
-            if (it.item != "COIN" && it.item != "HELPBOX")
-                std::printf("  liegt %s (%d,%d)\n", it.item.c_str(), it.tile.x, it.tile.y);
-        for (const std::string& slot : first.g.machine_slots())
-            if (!slot.empty()) std::printf("  Maschine %s\n", slot.c_str());
-        std::printf("  Brunnen %d, gebacken %d\n", first.g.goo(), first.g.cooked_grunts());
-        for (const std::vector<std::string>& action : actions(first.g, lv)) {
-            first.g.restore(at_start);
-            std::string text;
-            std::vector<std::string> done_lines;
-            for (const std::string& line : action) {
-                text += line;
-                if (!play(first, runner, lv, line, done_lines)) {
-                    GruntInfo gi;
-                    text += " -> " + runner.error() + " nach " + std::to_string(done_lines.size()) + " Zeilen";
-                }
-            }
-            std::string ends;
-            for (const GruntInfo& g : first.g.grunts())
-                if (!enemy(g))
-                    ends += "  [" + std::to_string(g.id) + " " + std::to_string(g.tile.x) + "," +
-                            std::to_string(g.tile.y) + " " + g.tool + "]";
-            std::printf("%s%s%s\n", text.c_str(), first.won() ? " GEWONNEN" : "", ends.c_str());
-        }
-        return 0;
+            if (!enemy(g))
+                ends += "  [" + std::to_string(g.id) + " " + std::to_string(g.tile.x) + "," + std::to_string(g.tile.y) +
+                        " " + g.tool + "]";
+        std::printf("%s%s%s\n", text.c_str(), first.won() ? " GEWONNEN" : "", ends.c_str());
     }
-    std::mutex lock;
-    std::priority_queue<std::shared_ptr<Node>, std::vector<std::shared_ptr<Node>>, ByScore> by_score;
-    std::priority_queue<std::shared_ptr<Node>, std::vector<std::shared_ptr<Node>>, ByNovelty> by_novelty;
-    std::unordered_set<uint64_t> seen;
-    std::unordered_set<uint32_t> atoms;
-    std::vector<std::string> solution, best_lines;
-    std::shared_ptr<const Game::Impl> best_state;
-    double best = -1e18;
-    std::atomic<bool> done{false};
-    std::atomic<int> working{0};
-    uint64_t counter = 0, nodes = 0, turn = 0;
+}
+
+using ScoreQueue = std::priority_queue<std::shared_ptr<Node>, std::vector<std::shared_ptr<Node>>, ByScore>;
+using NoveltyQueue = std::priority_queue<std::shared_ptr<Node>, std::vector<std::shared_ptr<Node>>, ByNovelty>;
+
+// Best first search over the commands of a player, by score and by novelty in turn, on threads of its own. Every new
+// milestone starts a fresh frontier; when it has been worked on long without a new one, an earlier one gets its turn.
+class Search {
+public:
+    Search(const GameData& data, const WwdLevel& wwd, int quest, const Level& lv, const Args& args)
+        : data_(data), wwd_(wwd), quest_(quest), lv_(lv), seconds_(args.seconds), patience_(args.patience) {}
+
+    void run(const GameHost& first, const std::vector<std::string>& start_lines, int threads);
+    // Writes the solution or the best state and ends the program.
+    [[noreturn]] void report(const std::string& path, const std::string& out_file);
+
+private:
     struct Frontier {
-        std::priority_queue<std::shared_ptr<Node>, std::vector<std::shared_ptr<Node>>, ByScore> by_score;
-        std::priority_queue<std::shared_ptr<Node>, std::vector<std::shared_ptr<Node>>, ByNovelty> by_novelty;
+        ScoreQueue by_score;
+        NoveltyQueue by_novelty;
         int milestone = 0;
         uint64_t spent = 0;
     };
-    std::vector<Frontier> earlier;
-    int milestone = 0;
-    uint64_t spent = 0;
-    size_t live = 0;
+
+    void work();
+    void back_to_earlier();  // under lock_
+    std::shared_ptr<Node> take();
+    void expand(GameHost& host, Runner& run, const std::shared_ptr<Node>& n);
+    bool try_action(GameHost& host, Runner& run, const Node& n, const std::vector<std::string>& action,
+                    std::vector<std::string>& lines);
+    void add(GameHost& host, const Node& n, const Judged& j, std::vector<std::string> lines);  // under lock_
+
+    const GameData& data_;
+    const WwdLevel& wwd_;
+    const int quest_;
+    const Level& lv_;
+    const int seconds_;
+    const uint64_t patience_;
+    std::chrono::steady_clock::time_point begin_;
+
+    std::mutex lock_;
+    ScoreQueue by_score_;
+    NoveltyQueue by_novelty_;
+    std::unordered_set<uint64_t> seen_;
+    std::unordered_set<uint32_t> atoms_;
+    std::vector<std::string> solution_, best_lines_;
+    std::shared_ptr<const Game::Impl> best_state_;
+    double best_ = -1e18;
+    std::atomic<bool> done_{false};
+    std::atomic<int> working_{0};
+    uint64_t counter_ = 0, nodes_ = 0, turn_ = 0;
+    std::vector<Frontier> earlier_;
+    int milestone_ = 0;
+    uint64_t spent_ = 0;
+    size_t live_ = 0;
+};
+
+void Search::run(const GameHost& first, const std::vector<std::string>& start_lines, int threads) {
     {
         auto n = std::make_shared<Node>();
         n->state = first.g.snapshot();
         n->lines = start_lines;
-        by_score.push(n);
-        by_novelty.push(n);
+        by_score_.push(n);
+        by_novelty_.push(n);
     }
-    const auto begin = std::chrono::steady_clock::now();
-    const auto work = [&] {
-        GameHost host;
-        host.g.load(data, wwd, quest, Game::kLoadingLeadMs);
-        Runner run(host);
-        while (!done) {
-            std::shared_ptr<Node> n;
-            {
-                std::lock_guard<std::mutex> l(lock);
-                // Seit langem kein neuer Meilenstein oder nichts mehr offen: zurück zum vorigen, beides im Wechsel.
-                if (!earlier.empty() && (spent > patience || (by_score.empty() && by_novelty.empty()))) {
-                    Frontier f = std::move(earlier.back());
-                    earlier.pop_back();
-                    if (!by_score.empty() || !by_novelty.empty()) {
-                        Frontier now{std::move(by_score), std::move(by_novelty), milestone, 0};
-                        earlier.insert(earlier.begin(), std::move(now));
-                    }
-                    by_score = std::move(f.by_score);
-                    by_novelty = std::move(f.by_novelty);
-                    spent = 0;
-                }
-                ++spent;
-                for (int tries = 0; tries < 2 && !n; ++tries) {
-                    const bool novel = (turn++ & 1) != 0;
-                    while (!n && !(novel ? by_novelty.empty() : by_score.empty())) {
-                        std::shared_ptr<Node> c = novel ? by_novelty.top() : by_score.top();
-                        if (novel)
-                            by_novelty.pop();
-                        else
-                            by_score.pop();
-                        if (!c->taken) {
-                            c->taken = true;
-                            n = c;
-                        }
-                    }
-                }
-                if (n) ++working;
-            }
-            if (!n) {
-                if (working == 0) return;
-                std::this_thread::sleep_for(std::chrono::milliseconds(5));
-                continue;
-            }
-            host.g.restore(n->state);
-            const std::vector<std::vector<std::string>> todo = actions(host.g, lv);
-            for (const std::vector<std::string>& action : todo) {
-                if (done) break;
-                if (std::chrono::steady_clock::now() - begin > std::chrono::seconds(seconds)) done = true;
-                host.g.restore(n->state);
-                std::vector<std::string> lines = n->lines;
-                bool ok = true;
-                for (const std::string& line : action)
-                    if (ok) ok = play(host, run, lv, line, lines);
-                // Gestorben an einer Falle oder Kugel im Takt? Später noch einmal losgehen.
-                for (int wait = 900;
-                     !ok && wait <= 2700 && action.size() == 1 && run.error().find("gestorben") != std::string::npos;
-                     wait += 900) {
-                    host.g.restore(n->state);
-                    lines = n->lines;
-                    ok = play_line(host, run, "wait " + std::to_string(wait), lines) &&
-                         play(host, run, lv, action[0], lines);
-                }
-                if (!ok) continue;
-                if (host.won()) {
-                    std::lock_guard<std::mutex> l(lock);
-                    if (solution.empty()) solution = lines;
-                    done = true;
-                    break;
-                }
-                if (!host.game()) continue;
-                const Judged j = judge(host.g, lv, lines.size());
-                std::lock_guard<std::mutex> l(lock);
-                ++nodes;
-                if (!seen.insert(j.key).second) continue;
-                auto c = std::make_shared<Node>();
-                for (const uint32_t a : j.atoms) c->novelty += atoms.insert(a).second ? 1 : 0;
-                c->score = j.score;
-                c->visited = n->visited;
-                c->visited.resize(j.reach.size(), 0);
-                for (size_t i = 0; i < j.reach.size(); ++i) c->visited[i] |= j.reach[i];
-                for (const uint8_t v : c->visited) c->score += v * 4.0;
-                c->order = ++counter;
-                c->lines = std::move(lines);
-                if (c->score > best) {
-                    best = c->score;
-                    best_lines = c->lines;
-                    best_state = host.g.snapshot();
-                }
-                if (j.milestone > milestone) {
-                    earlier.push_back(Frontier{std::move(by_score), std::move(by_novelty), milestone, spent});
-                    by_score = {};
-                    by_novelty = {};
-                    milestone = j.milestone;
-                    spent = 0;
-                }
-                if (live < 150000) {
-                    c->state = host.g.snapshot();
-                    ++live;
-                    by_score.push(c);
-                    by_novelty.push(c);
-                }
-            }
-            {
-                std::lock_guard<std::mutex> l(lock);
-                n->state.reset();
-                --live;
-            }
-            --working;
-        }
-    };
+    begin_ = std::chrono::steady_clock::now();
     cross_quick = true;
     std::vector<std::thread> pool;
-    for (int i = 0; i < threads; ++i) pool.emplace_back(work);
+    for (int i = 0; i < threads; ++i) pool.emplace_back([this] { work(); });
     for (std::thread& t : pool) t.join();
+}
 
-    const double took = std::chrono::duration<double>(std::chrono::steady_clock::now() - begin).count();
-    std::printf("%s: %llu Versuche, %zu Zustände, %.1f s\n", path.c_str(), static_cast<unsigned long long>(nodes),
-                seen.size(), took);
-    const bool won = !solution.empty();
-    const std::vector<std::string>& result = won ? solution : best_lines;
-    if (!won && best_state) {
+// For a long time no new milestone, or nothing left open: back to the one before, both in turn.
+void Search::back_to_earlier() {
+    Frontier f = std::move(earlier_.back());
+    earlier_.pop_back();
+    if (!by_score_.empty() || !by_novelty_.empty()) {
+        Frontier now{std::move(by_score_), std::move(by_novelty_), milestone_, 0};
+        earlier_.insert(earlier_.begin(), std::move(now));
+    }
+    by_score_ = std::move(f.by_score);
+    by_novelty_ = std::move(f.by_novelty);
+    spent_ = 0;
+}
+
+// The next node not taken yet, by score and by novelty in turn; nullptr: none open.
+std::shared_ptr<Node> Search::take() {
+    std::lock_guard<std::mutex> l(lock_);
+    if (!earlier_.empty() && (spent_ > patience_ || (by_score_.empty() && by_novelty_.empty()))) back_to_earlier();
+    ++spent_;
+    std::shared_ptr<Node> n;
+    for (int tries = 0; tries < 2 && !n; ++tries) {
+        const bool novel = (turn_++ & 1) != 0;
+        while (!n && !(novel ? by_novelty_.empty() : by_score_.empty())) {
+            std::shared_ptr<Node> c = novel ? by_novelty_.top() : by_score_.top();
+            if (novel)
+                by_novelty_.pop();
+            else
+                by_score_.pop();
+            if (!c->taken) {
+                c->taken = true;
+                n = c;
+            }
+        }
+    }
+    if (n) ++working_;
+    return n;
+}
+
+void Search::work() {
+    GameHost host;
+    host.g.load(data_, wwd_, quest_, Game::kLoadingLeadMs);
+    Runner run(host);
+    while (!done_) {
+        const std::shared_ptr<Node> n = take();
+        if (!n) {
+            if (working_ == 0) return;
+            std::this_thread::sleep_for(std::chrono::milliseconds(5));
+            continue;
+        }
+        expand(host, run, n);
+        {
+            std::lock_guard<std::mutex> l(lock_);
+            n->state.reset();
+            --live_;
+        }
+        --working_;
+    }
+}
+
+// Plays one action from the state of n. Died at a trap or a ball in its clock? Set off again later.
+bool Search::try_action(GameHost& host, Runner& run, const Node& n, const std::vector<std::string>& action,
+                        std::vector<std::string>& lines) {
+    bool ok = true;
+    for (const std::string& line : action)
+        if (ok) ok = play(host, run, lv_, line, lines);
+    for (int wait = 900;
+         !ok && wait <= 2700 && action.size() == 1 && run.error().find("gestorben") != std::string::npos; wait += 900) {
+        host.g.restore(n.state);
+        lines = n.lines;
+        ok = play_line(host, run, "wait " + std::to_string(wait), lines) && play(host, run, lv_, action[0], lines);
+    }
+    return ok;
+}
+
+void Search::expand(GameHost& host, Runner& run, const std::shared_ptr<Node>& n) {
+    host.g.restore(n->state);
+    const std::vector<std::vector<std::string>> todo = actions(host.g, lv_);
+    for (const std::vector<std::string>& action : todo) {
+        if (done_) break;
+        if (std::chrono::steady_clock::now() - begin_ > std::chrono::seconds(seconds_)) done_ = true;
+        host.g.restore(n->state);
+        std::vector<std::string> lines = n->lines;
+        if (!try_action(host, run, *n, action, lines)) continue;
+        if (host.won()) {
+            std::lock_guard<std::mutex> l(lock_);
+            if (solution_.empty()) solution_ = lines;
+            done_ = true;
+            break;
+        }
+        if (!host.game()) continue;
+        const Judged j = judge(host.g, lv_, lines.size());
+        std::lock_guard<std::mutex> l(lock_);
+        add(host, *n, j, std::move(lines));
+    }
+}
+
+void Search::add(GameHost& host, const Node& n, const Judged& j, std::vector<std::string> lines) {
+    ++nodes_;
+    if (!seen_.insert(j.key).second) return;
+    auto c = std::make_shared<Node>();
+    for (const uint32_t a : j.atoms) c->novelty += atoms_.insert(a).second ? 1 : 0;
+    c->score = j.score;
+    c->visited = n.visited;
+    c->visited.resize(j.reach.size(), 0);
+    for (size_t i = 0; i < j.reach.size(); ++i) c->visited[i] |= j.reach[i];
+    for (const uint8_t v : c->visited) c->score += v * 4.0;
+    c->order = ++counter_;
+    c->lines = std::move(lines);
+    if (c->score > best_) {
+        best_ = c->score;
+        best_lines_ = c->lines;
+        best_state_ = host.g.snapshot();
+    }
+    if (j.milestone > milestone_) {
+        earlier_.push_back(Frontier{std::move(by_score_), std::move(by_novelty_), milestone_, spent_});
+        by_score_ = {};
+        by_novelty_ = {};
+        milestone_ = j.milestone;
+        spent_ = 0;
+    }
+    if (live_ < 150000) {
+        c->state = host.g.snapshot();
+        ++live_;
+        by_score_.push(c);
+        by_novelty_.push(c);
+    }
+}
+
+void Search::report(const std::string& path, const std::string& out_file) {
+    const double took = std::chrono::duration<double>(std::chrono::steady_clock::now() - begin_).count();
+    std::printf("%s: %llu Versuche, %zu Zustände, %.1f s\n", path.c_str(), static_cast<unsigned long long>(nodes_),
+                seen_.size(), took);
+    const bool won = !solution_.empty();
+    const std::vector<std::string>& result = won ? solution_ : best_lines_;
+    if (!won && best_state_) {
         GameHost h;
-        h.g.load(data, wwd, quest, Game::kLoadingLeadMs);
-        h.g.restore(best_state);
-        std::printf("nicht gelöst, bester Stand (%.0f) nach %zu Zeilen:\n", best, result.size());
-        for (const GruntInfo& g : h.g.grunts())
-            std::printf("  %d team %d (%d,%d) '%s' '%s' %d\n", g.id, g.team, g.tile.x, g.tile.y, g.tool.c_str(),
-                        g.toy.c_str(), g.health);
+        h.g.load(data_, wwd_, quest_, Game::kLoadingLeadMs);
+        h.g.restore(best_state_);
+        std::printf("nicht gelöst, bester Stand (%.0f) nach %zu Zeilen:\n", best_, result.size());
+        print_gruntz(h.g);
     }
     if (!out_file.empty()) {
         std::ofstream out(out_file + (won ? "" : ".offen"));
@@ -2022,7 +2062,63 @@ int main(int argc, char** argv) {
     } else {
         for (const std::string& s : result) std::printf("%s\n", s.c_str());
     }
-    // Zehntausende Spielstände einzeln abzubauen dauert Minuten, das Betriebssystem kann das schneller.
+    // Taking down tens of thousands of game states one by one takes minutes, the operating system is faster at it.
     std::fflush(stdout);
     std::_Exit(won ? 0 : 1);
+}
+
+}  // namespace
+
+int main(int argc, char** argv) {
+    if (argc < 3) {
+        std::printf("route_search <spielverzeichnis> <level> [-prefix f] [-out f] [-seconds n] [-threads n]\n");
+        return 2;
+    }
+    const Args args = parse_args(argc, argv);
+    const GameData data(argv[1]);
+    const std::string path = level_path(argv[2]);
+    const WwdLevel wwd = WwdLevel::decode(data.load(path));
+    const size_t at = path.rfind("LEVEL");
+    const int quest = at != std::string::npos ? std::atoi(path.c_str() + at + 5) : 0;
+
+    GameHost first;
+    first.g.load(data, wwd, quest, Game::kLoadingLeadMs);
+    const Level lv = read_level(first.g, wwd, args.toy_value);
+
+    std::vector<std::string> start_lines;
+    Runner runner(first);
+    if (args.serving) return serve(first, lv);
+    if (!args.explain_file.empty()) {
+        std::ifstream in(args.explain_file);
+        explain(first, runner, lv, in);
+        return 0;
+    }
+    if (!args.play_file.empty()) {
+        std::ifstream in(args.play_file);
+        return play_script(first, runner, lv, in, args.out_file);
+    }
+    if (!args.trace_file.empty()) return trace(first, args.trace_file);
+    if (!args.repair_file.empty()) return repair(first, args.repair_file, args.out_file, args.seconds);
+    if (!args.prefix_file.empty()) {
+        if (!play_prefix(first, runner, lv, args.prefix_file, start_lines)) return 1;
+    } else {
+        const char* line = "wait 8000";  // the Gruntz come in
+        runner.run(line);
+        start_lines.push_back(line);
+    }
+
+    // If the prefix wins already, there is nothing to search: its lines written out are the route.
+    if (first.won() && !args.out_file.empty()) {
+        std::ofstream out(args.out_file);
+        for (const std::string& line : start_lines) out << line << "\n";
+        std::printf("Der Vorlauf gewinnt, %zu Zeilen\n", start_lines.size());
+        return 0;
+    }
+    if (args.probe) {
+        probe(first, runner, lv);
+        return 0;
+    }
+    Search search(data, wwd, quest, lv, args);
+    search.run(first, start_lines, args.threads);
+    search.report(path, args.out_file);
 }
