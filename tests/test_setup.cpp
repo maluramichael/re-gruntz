@@ -24,8 +24,8 @@ using re::join_path;
 
 namespace {
 
-const char* const kInstalled[] = {"re-gruntz.exe",   "re-gruntz-launcher.exe", "LICENSE.txt",        "NOTICE.txt",
-                                  "THIRD_PARTY.txt", "OFL-Archivo.txt",        "re-gruntz-setup.exe"};
+constexpr const char* kInstalled[] = {"re-gruntz.exe",   "re-gruntz-launcher.exe", "LICENSE.txt",        "NOTICE.txt",
+                                      "THIRD_PARTY.txt", "OFL-Archivo.txt",        "re-gruntz-setup.exe"};
 constexpr bool kFiles = false, kFolders = true;  // list_dir
 constexpr int kTimeLimitMs = 300000;             // a child gets little time on a busy machine
 
@@ -64,6 +64,8 @@ struct Bench {
     }
     Bench(const Bench&) = delete;
     Bench& operator=(const Bench&) = delete;
+    Bench(Bench&&) = delete;
+    Bench& operator=(Bench&&) = delete;
 
     void clear() const {
         set_attributes(film, FILE_ATTRIBUTE_NORMAL);
@@ -132,15 +134,15 @@ void lay_out_old_installation(const Bench& bench) {
     for (const auto& [name, text] : values) {
         const std::wstring wide_text = gruntz::wide(text);
         RegSetValueExW(key, gruntz::wide(name).c_str(), 0, REG_SZ, reinterpret_cast<const BYTE*>(wide_text.c_str()),
-                       DWORD((wide_text.size() + 1) * sizeof(wchar_t)));
+                       DWORD(wide_text.size() + 1) * DWORD{sizeof(wchar_t)});
     }
     RegCloseKey(key);
 }
 
-const std::pair<const char*, const char*> kOfThePlayer[] = {{"gruntz.ini", "[display]\r\nscale=2\r\n"},
-                                                            {"launcher.ini", "[launcher]\r\n"},
-                                                            {"savegame.txt", "a saved game"},
-                                                            {"mods\\mine\\mod.ini", "a mod"}};
+constexpr std::pair<const char*, const char*> kOfThePlayer[] = {{"gruntz.ini", "[display]\r\nscale=2\r\n"},
+                                                                {"launcher.ini", "[launcher]\r\n"},
+                                                                {"savegame.txt", "a saved game"},
+                                                                {"mods\\mine\\mod.ini", "a mod"}};
 
 void check_player_files(const Bench& bench, const std::string& when) {
     for (const auto& [name, text] : kOfThePlayer) {

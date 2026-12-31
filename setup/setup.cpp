@@ -66,9 +66,10 @@ bool copy_movies(const Places& places, const Choice& choice, const Progress& pro
     const std::string folder = re::join_path(places.install_dir, kMovieFolder);
     const std::string target = re::join_path(folder, re::file_name(source)), part = target + kPart;
     re::make_dirs(folder);
+    Progress reported = progress;  // CopyFileExW wants a pointer that is not const
     // The film of the last installation stays until the new copy is complete.
-    bool ok = CopyFileExW(gruntz::wide(source).c_str(), gruntz::wide(part).c_str(), copy_progress,
-                          const_cast<Progress*>(&progress), nullptr, 0) != 0;
+    bool ok = CopyFileExW(gruntz::wide(source).c_str(), gruntz::wide(part).c_str(), copy_progress, &reported, nullptr,
+                          0) != 0;
     if (ok) {
         make_writable(target);
         ok = make_writable(part) && re::replace_file(part, target);

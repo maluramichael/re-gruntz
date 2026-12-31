@@ -1,6 +1,7 @@
 # Exceptions of tools/check_family.py: <rule> <path or word>, two spaces, the reason.
 layout lobby_server  the lobby server of the network game, built by its own Dockerfile
 layout routes  autopilot routes, read by the tests and shipped with the Linux archive
+names re-gruntz-setup  built by anvil_add_setup(NAME re-gruntz) in setup/CMakeLists.txt, the check looks for OUTPUT_NAME
 
 # A missing test for a report of players turns the check red (GRU-7641, 2026-12-30).
 gate reports  GRU-7641, 2026-12-30
