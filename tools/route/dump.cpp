@@ -25,18 +25,8 @@ std::string level_path(const std::string& s) {
     return "AREA" + std::to_string((n - 1) / 4 + 1) + "/WORLDZ/LEVEL" + std::to_string(n) + ".WWD";
 }
 
-}  // namespace
-
-int main(int argc, char** argv) {
-    if (argc < 3) return 2;
-    const GameData data(argv[1]);
-    const std::string path = level_path(argv[2]);
-    const WwdLevel lv = WwdLevel::decode(data.load(path));
-    Game g;
-    const size_t at = path.rfind("LEVEL");
-    g.load(data, lv, at != std::string::npos ? std::atoi(path.c_str() + at + 5) : 0, Game::kLoadingLeadMs);
-    std::printf("%s \"%s\" %dx%d\n", path.c_str(), lv.name.c_str(), g.tiles_x(), g.tiles_y());
-
+// The map with numbered columns and rows: items ?, forts F, own Gruntz @, enemies E, else the tile symbol.
+void print_map(const Game& g, const WwdLevel& lv) {
     std::map<std::pair<int, int>, char> mark;
     for (const auto& i : g.items()) mark[{i.tile.x, i.tile.y}] = '?';
     for (const WwdObject& o : lv.main_plane().objects)
@@ -59,7 +49,9 @@ int main(int argc, char** argv) {
         }
         std::printf("\n");
     }
+}
 
+void print_gruntz_and_items(const Game& g) {
     std::printf("\nGruntz:\n");
     for (const GruntInfo& gi : g.grunts())
         std::printf("  %d team %d (%d,%d) tool '%s' toy '%s' ai '%s'\n", gi.id, gi.team, gi.tile.x, gi.tile.y,
@@ -67,52 +59,81 @@ int main(int argc, char** argv) {
     std::printf("Gegenstände:\n");
     for (const auto& i : g.items())
         if (i.item != "COIN") std::printf("  %s (%d,%d)\n", i.item.c_str(), i.tile.x, i.tile.y);
+}
+
+// Objects that only decorate or that the lists above show already.
+bool quiet_object(const std::string& logic) {
+    static const char* const kQuiet[] = {"GruntStartingPoint", "InGameIcon",  "GlobalAmbientSound", "EyeCandy",
+                                         "AmbientSound",       "EyeCandyAni", "SingleAnimation",    "BehindCandy",
+                                         "BehindCandyAni",     "FrontCandy",  "FrontCandyAni",      "DoNothing"};
+    for (const char* q : kQuiet)
+        if (logic == q) return true;
+    return false;
+}
+
+// The tiles a trigger or switch links to (move, hit and attack rectangle, x * 256 + y each).
+std::string links_of(const WwdObject& o) {
+    std::string s;
+    for (const WwdRect* rc : {&o.move_rect, &o.hit_rect, &o.attack_rect})
+        for (int32_t v : {rc->left, rc->top, rc->right, rc->bottom})
+            if (v) s += " (" + std::to_string(v / 256) + "," + std::to_string(v % 256) + ")";
+    return s;
+}
+
+using FiredBy = std::map<std::pair<int, int>, std::vector<std::string>>;  // switch -> the triggers it fires
+
+void print_trigger(const Game& g, const WwdObject& o, TilePos p, FiredBy& fired_by) {
+    for (const WwdRect* rc : {&o.move_rect, &o.hit_rect, &o.attack_rect})
+        for (int32_t v : {rc->left, rc->top, rc->right, rc->bottom})
+            if (v)
+                fired_by[{v / 256, v % 256}].push_back("(" + std::to_string(p.x) + "," + std::to_string(p.y) + ") " +
+                                                       g.rules().type_name(g.tile(p)));
+    std::printf("  %s (%d,%d) %s delay %d dauer %d rück %d%s <- Schalter%s\n", o.logic.c_str(), p.x, p.y,
+                g.rules().type_name(g.tile(p)).c_str(), o.points, o.damage, o.health,
+                o.logic == "TileSecretTrigger" ? (" setzt " + g.rules().type_name(o.smarts)).c_str() : "",
+                links_of(o).c_str());
+}
+
+void print_object(const Game& g, const WwdObject& o, const std::vector<uint8_t>& exe, bool text, FiredBy& fired_by) {
+    const TilePos p = tile_at(o.x, o.y);
+    if (o.logic == "CoveredPowerup")
+        std::printf("  verdeckt (%d,%d) %s danach %s\n", p.x, p.y, pickup_item(o.powerup).c_str(),
+                    o.smarts ? g.rules().type_name(o.smarts).c_str() : "-");
+    else if (o.logic == "TileTrigger" || o.logic == "TileSecretTrigger")
+        print_trigger(g, o, p, fired_by);
+    else if (o.logic == "TileTriggerSwitch") {
+        if (o.smarts || !links_of(o).empty())
+            std::printf("  Schalter (%d,%d) %s verlangt '%s' links%s\n", p.x, p.y,
+                        g.rules().type_name(g.tile(p)).c_str(), o.smarts ? pickup_item(o.smarts).c_str() : "",
+                        links_of(o).c_str());
+    } else if (o.logic == "GiantRock")
+        std::printf("  Riesenfels (%d,%d) darunter '%s'\n", p.x, p.y, pickup_item(o.powerup).c_str());
+    else if (o.logic == "InGameText")
+        std::printf("  Hilfebuch (%d,%d): %s\n", p.x, p.y, text ? exe_string(exe, uint32_t(o.smarts)).c_str() : "");
+    else if (!quiet_object(o.logic))
+        std::printf("  %s (%d,%d) powerup %d points %d damage %d smarts %d speed %d,%d,%d\n", o.logic.c_str(), p.x, p.y,
+                    o.powerup, o.points, o.damage, o.smarts, o.speed_x, o.speed_y, o.speed);
+}
+
+}  // namespace
+
+int main(int argc, char** argv) {
+    if (argc < 3) return 2;
+    const GameData data(argv[1]);
+    const std::string path = level_path(argv[2]);
+    const WwdLevel lv = WwdLevel::decode(data.load(path));
+    Game g;
+    const size_t at = path.rfind("LEVEL");
+    g.load(data, lv, at != std::string::npos ? std::atoi(path.c_str() + at + 5) : 0, Game::kLoadingLeadMs);
+    std::printf("%s \"%s\" %dx%d\n", path.c_str(), lv.name.c_str(), g.tiles_x(), g.tiles_y());
+    print_map(g, lv);
+    print_gruntz_and_items(g);
 
     const std::vector<uint8_t> exe = read_game_exe(argv[1]);
     std::printf("Objekte:\n");
-    std::map<std::pair<int, int>, std::vector<std::string>> fired_by;  // Schalter -> Auslöser, die er schaltet
-    for (const WwdObject& o : lv.main_plane().objects) {
-        const TilePos p = tile_at(o.x, o.y);
-        const auto links = [&] {
-            std::string s;
-            for (const WwdRect* rc : {&o.move_rect, &o.hit_rect, &o.attack_rect})
-                for (int32_t v : {rc->left, rc->top, rc->right, rc->bottom})
-                    if (v) s += " (" + std::to_string(v / 256) + "," + std::to_string(v % 256) + ")";
-            return s;
-        };
-        if (o.logic == "CoveredPowerup")
-            std::printf("  verdeckt (%d,%d) %s danach %s\n", p.x, p.y, pickup_item(o.powerup).c_str(),
-                        o.smarts ? g.rules().type_name(o.smarts).c_str() : "-");
-        else if (o.logic == "TileTrigger" || o.logic == "TileSecretTrigger") {
-            for (const WwdRect* rc : {&o.move_rect, &o.hit_rect, &o.attack_rect})
-                for (int32_t v : {rc->left, rc->top, rc->right, rc->bottom})
-                    if (v)
-                        fired_by[{v / 256, v % 256}].push_back("(" + std::to_string(p.x) + "," + std::to_string(p.y) + ") " +
-                                                               g.rules().type_name(g.tile(p)));
-            std::printf("  %s (%d,%d) %s delay %d dauer %d rück %d%s <- Schalter%s\n", o.logic.c_str(), p.x, p.y,
-                        g.rules().type_name(g.tile(p)).c_str(), o.points, o.damage, o.health,
-                        o.logic == "TileSecretTrigger" ? (" setzt " + g.rules().type_name(o.smarts)).c_str() : "",
-                        links().c_str());
-        } else if (o.logic == "TileTriggerSwitch") {
-            if (o.smarts || !links().empty())
-                std::printf("  Schalter (%d,%d) %s verlangt '%s' links%s\n", p.x, p.y,
-                            g.rules().type_name(g.tile(p)).c_str(), o.smarts ? pickup_item(o.smarts).c_str() : "",
-                            links().c_str());
-        } else if (o.logic == "GiantRock")
-            std::printf("  Riesenfels (%d,%d) darunter '%s'\n", p.x, p.y, pickup_item(o.powerup).c_str());
-        else if (o.logic == "InGameText")
-            std::printf("  Hilfebuch (%d,%d): %s\n", p.x, p.y,
-                        argc > 3 ? exe_string(exe, uint32_t(o.smarts)).c_str() : "");
-        else if (o.logic == "GruntStartingPoint" || o.logic == "InGameIcon" || o.logic == "GlobalAmbientSound" ||
-                 o.logic == "EyeCandy" || o.logic == "AmbientSound" || o.logic == "EyeCandyAni" ||
-                 o.logic == "SingleAnimation" || o.logic == "BehindCandy" || o.logic == "BehindCandyAni" ||
-                 o.logic == "FrontCandy" || o.logic == "FrontCandyAni" || o.logic == "DoNothing")
-            continue;
-        else
-            std::printf("  %s (%d,%d) powerup %d points %d damage %d smarts %d speed %d,%d,%d\n", o.logic.c_str(), p.x,
-                        p.y, o.powerup, o.points, o.damage, o.smarts, o.speed_x, o.speed_y, o.speed);
-    }
-    // Umgekehrt gelesen: was schaltet welcher Schalter? (Auch die ohne Werkzeugwunsch, die oben nicht stehen.)
+    FiredBy fired_by;
+    for (const WwdObject& o : lv.main_plane().objects) print_object(g, o, exe, argc > 3, fired_by);
+    // Read the other way round: what does which switch fire? (Also those without a wanted tool, missing above.)
     std::printf("Schalter schalten:\n");
     for (const auto& [sw, triggers] : fired_by) {
         std::printf("  Schalter (%d,%d):", sw.first, sw.second);
