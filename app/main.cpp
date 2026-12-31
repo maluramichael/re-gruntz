@@ -45,6 +45,7 @@
 #include <exception>
 #include <memory>
 #include <string>
+#include <utility>
 
 #include <re/timeline.h>
 
@@ -88,39 +89,17 @@ static const char* mode_name(re::WindowMode mode) {
     return mode == re::WindowMode::Exclusive ? "fullscreen" : "window";
 }
 
-int run_session(const Options& opt, const GameData& data, const ModSet& active_mods) {
-    // Skript zuerst lesen: ein Schreibfehler soll vor dem Fenster auffallen.
-    std::unique_ptr<ScriptPlayer> script;
-    if (!opt.script.empty()) script = std::make_unique<ScriptPlayer>(parse_script(load_script_text(opt.script)));
-    if (opt.headless && !script && opt.shot_path.empty() && opt.quit_after <= 0 && !opt.solve)
-        throw std::runtime_error("-headless braucht -script, -shot, -quit oder -solve, sonst endet der Lauf nie");
-
-    Surface screen(opt.width, opt.height);
-    log_step("window");
-    Window window("Gruntz (re-gruntz)", opt.width * opt.scale, opt.height * opt.scale);
-    window.set_escape_closes(false);  // Esc: im Level Rückfrage zum Verlassen, im Menü eine Seite zurück
+static void set_up_window(Window& window, const Options& opt) {
+    window.set_escape_closes(false);  // Esc: in the level the question to leave, in the menu a page back
     window.set_exclusive_size(opt.width, opt.height);
     window.set_fullscreen_mode(opt.fullscreen_mode == "fullscreen" ? re::WindowMode::Exclusive
                                                                    : re::WindowMode::Borderless);
     window.set_fullscreen_mode(window_mode(opt.mode));
     window.set_mode(window_mode(opt.mode));
-    // Darstellung, die das Menü (Reiter Graphics) ändern kann; die Kommandozeile gibt den Anfang vor.
-    bool integer_scale = opt.integer_scale, blur_borders = opt.blur_borders;
-    const auto save_display = [&] {
-        Options o = opt;
-        o.integer_scale = integer_scale;
-        o.blur_borders = blur_borders;
-        o.mode = mode_name(window.mode());
-        o.fullscreen_mode = mode_name(window.fullscreen_mode());
-        save_display_settings(o);
-    };
-    // Hintergrundmodus: kein Ton (core/background.h).
-    std::unique_ptr<DeviceSink> sink;
-    log_step("sound");
-    if (!background_mode() && opt.speed == 1) sink = std::make_unique<DeviceSink>(data);  // Zeitraffer stumm
-    scripting::LevelMods level_mods(active_mods, data.folder());
-    log_step("menu");
-    Session session(data, opt.width, opt.height, sink.get());
+}
+
+static void set_up_session(Session& session, Window& window, const Options& opt, const ModSet& active_mods,
+                           scripting::LevelMods& level_mods) {
     if (!active_mods.empty()) session.set_mods(active_mods, &level_mods);
     // The F10 menu never opens in background mode or under the autopilot. A test may ask for it (GRUNTZ_MENU_TEST),
     // and gets the teleporter with it, as such a run reads no settings.
@@ -144,22 +123,24 @@ int run_session(const Options& opt, const GameData& data, const ModSet& active_m
         session.set_options_file(files.settings.path, files.settings.seed);
         session.set_save_file(files.save.path, files.save.seed);
     }
-
     // A hidden run reads no settings and asks no lobby server, unless it is told to ask one on this computer.
     const std::string& lobby = session.frontend().options().lobby_server;
     session.set_lobby(!opt.lobby.empty() ? opt.lobby : background_mode() ? kNoLobby : lobby);
+}
 
+// Where the session begins: intro movies, a network game, a recording, a level or a menu page. Returns the button the
+// mouse stands on for pictures of the menu (-menu target:BUTTON), else empty.
+static std::string start_session(Session& session, const Options& opt, const GameData& data) {
     std::string hover_button;
-    // Beim normalen Start erst Logo und Intro (wie das Original; dort abschaltbar mit "Skip Logo Movies"), nicht im
-    // Hintergrundmodus und nicht mit -level oder -menu.
-    // Seit Karte 3424 nur, wenn "Skip Intro Movies" aus ist (gruntz.ini, Optionsseite, Launcher) oder -intro dasteht;
-    // -skipintro überspringt sie immer. Esc oder Klick überspringt einen laufenden Film.
+    // A normal start shows logo and intro first (as the original; there "Skip Logo Movies" turns them off), not in
+    // background mode and not with -level or -menu. Since card 3424 only when "Skip Intro Movies" is off (gruntz.ini,
+    // options page, launcher) or -intro is given; -skipintro always skips them. Esc or a click skips a running movie.
     const bool net_start = opt.host || !opt.join.empty();
     if (!background_mode() && !net_start && opt.level.empty() && opt.replay.empty() &&
         (!opt.menu || opt.menu_target.empty()) && play_startup_movies(session.frontend().options(), opt.skip_intro))
         session.play_movies({"LOGO", "INTRO"});
     session.set_record_file(opt.record);
-    // Scheitert der Netzstart (Port belegt, Adresse unbekannt), zeigt das Menü den Grund.
+    // If the network start fails (port taken, address unknown), the menu shows the reason.
     if (opt.host) {
         session.host_game(opt.level.empty() ? std::string() : find_level_path(data, opt.level));
     } else if (!opt.join.empty()) {
@@ -175,6 +156,242 @@ int run_session(const Options& opt, const GameData& data, const ModSet& active_m
         if (colon != std::string::npos) hover_button = opt.menu_target.substr(colon + 1);
         if (!session.jump_to(target)) throw std::runtime_error("unbekanntes Menüziel: " + target);
     }
+    return hover_button;
+}
+
+namespace {
+
+// The main loop of a session: picture size, input, logic steps, pictures and changes of the display.
+class SessionLoop {
+public:
+    SessionLoop(const Options& opt, Window& window, Session& session, Surface& screen, ScriptPlayer* script,
+                std::string hover_button)
+        : opt_(opt),
+          window_(window),
+          session_(session),
+          screen_(screen),
+          script_(script),
+          hover_button_(std::move(hover_button)),
+          automated_(script || !opt.shot_path.empty() || opt.headless),
+          integer_scale_(opt.integer_scale),
+          blur_borders_(opt.blur_borders) {}
+
+    // Unattended (script, picture, headless): no real mouse, so pictures do not depend on the mouse pointer.
+    bool automated() const { return automated_; }
+    void run();
+
+private:
+    void save_display();
+    ViewFit fit_frame();
+    SessionInput read_input(const ViewFit& fit);
+    bool run_steps(int ms, SessionInput& in);  // true: stop
+    ScriptFrame play_script(SessionInput& in);
+    void apply_display_change();
+    bool take_shots(const ScriptFrame& sf);  // true: the picture of -shot is taken and the run ends
+
+    const Options& opt_;
+    Window& window_;
+    Session& session_;
+    Surface& screen_;
+    ScriptPlayer* script_ = nullptr;
+    const std::string hover_button_;
+    const bool automated_ = false;
+    // The display the menu (Graphics tab) can change; the command line gives the start.
+    bool integer_scale_ = true, blur_borders_ = true;
+    int32_t run_ms_ = 0;  // run time: sum of the steps given to the session (time base of the script)
+    bool shot_done_ = false;
+};
+
+void SessionLoop::save_display() {
+    Options o = opt_;
+    o.integer_scale = integer_scale_;
+    o.blur_borders = blur_borders_;
+    o.mode = mode_name(window_.mode());
+    o.fullscreen_mode = mode_name(window_.fullscreen_mode());
+    save_display_settings(o);
+}
+
+// The picture size follows the window, -res is the smallest area. Unattended it stays fixed, so pictures and script
+// coordinates do not depend on the window size.
+ViewFit SessionLoop::fit_frame() {
+    ViewFit fit;
+    if (automated_) {
+        fit.view_w = screen_.width();
+        fit.view_h = screen_.height();
+        fit.dest_w = window_.width();
+        fit.dest_h = window_.height();
+        return fit;
+    }
+    fit = fit_view(window_.width(), window_.height(), opt_.width, opt_.height, integer_scale_);
+    if (fit.view_w != screen_.width() || fit.view_h != screen_.height()) {
+        screen_ = Surface(fit.view_w, fit.view_h);
+        session_.set_size(fit.view_w, fit.view_h);
+    }
+    // Alt+Enter: remember the new display.
+    if (window_.take_mode_changed()) save_display();
+    // Capture the mouse only in the level, free in the menu.
+    window_.set_mouse_capture(session_.mode() == Session::Mode::Level);
+    // In the level the engine draws the mouse pointer itself (side bar, card 3263).
+    window_.set_cursor_hidden(session_.game_cursor());
+    session_.set_display({int(window_.mode()), integer_scale_, blur_borders_});
+    return fit;
+}
+
+// Input of this picture. A script gives its input per logic step instead (play_script).
+SessionInput SessionLoop::read_input(const ViewFit& fit) {
+    SessionInput in;
+    if (script_) return in;
+    if (automated_) {
+        int x = 0, y = 0;
+        if (!hover_button_.empty() && session_.mode() == Session::Mode::Frontend &&
+            session_.frontend().button_center(hover_button_, x, y)) {
+            in.pointer.x = x;
+            in.pointer.y = y;
+        }
+    } else if (window_.mouse_seen()) {
+        window_to_surface(window_.mouse_x(), window_.mouse_y(), fit, in.pointer.x, in.pointer.y);
+        in.pointer.left = window_.mouse_left();
+        in.pointer.right = window_.mouse_right();
+        in.edge_scroll = window_.has_focus();
+    }
+    in.pointer.shift = window_.key_down(VK_SHIFT);
+    in.pointer.ctrl = in.ctrl = window_.ctrl_down();
+    in.escape = in.escape || window_.key_down(VK_ESCAPE);
+    in.pause = window_.key_down('P');
+    in.restart = window_.key_down('R');
+    in.checkpoint = window_.key_down(VK_F9);  // the original uses C for "centre on Gruntz" (card 3442)
+    in.tool_key = window_.key_down('T');
+    in.toy_key = window_.key_down('Y');
+    // Arrow keys scroll; A, S, D, F, G choose the pages of the bar (help "Hot Keyz").
+    in.scroll_left = window_.key_down(VK_LEFT);
+    in.scroll_right = window_.key_down(VK_RIGHT);
+    in.scroll_up = window_.key_down(VK_UP);
+    in.scroll_down = window_.key_down(VK_DOWN);
+    // Keys newly pressed in this picture, for the key bindings in the level.
+    in.keys = window_.take_keys();
+    window_.set_text_input(session_.chat().is_open());
+    in.text = window_.take_text();
+    return in;
+}
+
+ScriptFrame SessionLoop::play_script(SessionInput& in) {
+    ScriptFrame sf =
+        script_->frame(run_ms_, [&](const ScriptStep& s, int& x, int& y) { return session_.locate(s, x, y); });
+    in.pointer = sf.pointer;
+    in.escape = sf.escape;
+    in.keys = sf.keys;
+    in.text = typed_text(sf.keys, sf.pointer.shift);
+    in.pointer.ctrl = in.ctrl = sf.ctrl;
+    for (const std::string& m : sf.messages) log_line("%s", m.c_str());
+    if (sf.camera && session_.level()) session_.level()->set_camera(sf.cam_x, sf.cam_y);
+    for (const ScriptStep& a : sf.actions)
+        if (!session_.script_action(a))
+            log_line(a.kind == ScriptStep::Kind::Teleport
+                         ? "Skript: teleport nicht möglich (Grunt läuft oder Kachel belegt)"
+                         : "Skript: give nicht möglich (kein Grunt oder unbekanntes Werkzeug)");
+    return sf;
+}
+
+// Graphics tab of the menu (F10): apply the display and remember it in gruntz.ini.
+void SessionLoop::apply_display_change() {
+    DisplayChoice choice;
+    if (!session_.take_display_change(choice)) return;
+    integer_scale_ = choice.integer_scale;
+    blur_borders_ = choice.blur_borders;
+    session_.set_blur_borders(blur_borders_);
+    const auto target = re::WindowMode(choice.mode);
+    window_.set_fullscreen_mode(target);  // only remembers fullscreen kinds
+    window_.set_mode(target);
+    save_display();
+}
+
+bool SessionLoop::take_shots(const ScriptFrame& sf) {
+    const bool shot_due = !opt_.shot_path.empty() && !shot_done_ && run_ms_ / 1000.0 >= opt_.shot_at;
+    if (sf.shots.empty() && !shot_due) return false;
+    session_.draw(screen_);
+    for (const std::string& path : sf.shots) {
+        screen_.save_bmp(path);
+        log_line("Bild gespeichert: %s (Ablaufzeit %d ms, %s)", path.c_str(), run_ms_,
+                 session_.level() ? "Level" : "Menü");
+    }
+    if (!shot_due) return false;
+    screen_.save_bmp(opt_.shot_path);
+    log_line("Bild gespeichert: %s (%s)", opt_.shot_path.c_str(), session_.level() ? "Level" : "Menü");
+    shot_done_ = true;
+    return opt_.quit_after <= 0 && !script_;
+}
+
+// Speed mode: -speed logic steps per picture. Script and pictures hang on the step, not on the picture, so the same
+// scene gives the same picture at every speed.
+bool SessionLoop::run_steps(int ms, SessionInput& in) {
+    bool stop = false;
+    const int steps = session_.match() ? 1 : opt_.speed;  // in a network game the host sets the speed
+    for (int i = 0; i < steps && !stop; ++i) {
+        run_ms_ += ms;
+        ScriptFrame sf;
+        if (script_) sf = play_script(in);
+        session_.update(ms, in);
+        apply_display_change();
+        // Key presses count once, scrolling not N times.
+        in.keys.clear();
+        in.text.clear();
+        in.scroll_left = in.scroll_right = in.scroll_up = in.scroll_down = in.edge_scroll = false;
+        stop = take_shots(sf) || sf.quit || session_.quit() ||
+               ((opt_.headless || opt_.speed > 1) && opt_.quit_after > 0 && run_ms_ / 1000.0 > opt_.quit_after);
+    }
+    return stop;
+}
+
+void SessionLoop::run() {
+    const Clock clock;
+    double last = clock.seconds();
+    // The one time source (HANDBUCH.md section 28): whole milliseconds with remainder, at most 100 per picture.
+    re::Timeline timeline(1000.0, 100);
+    Dissolve dissolve;  // screen changes in the menu dot by dot, only in an attended window
+    while (window_.pump_messages()) {
+        const double now = clock.seconds();
+        const int due = timeline.due(now - last);
+        last = now;
+        // Unattended fixed steps (HANDBUCH.md section 21): the same scene gives the same picture, whatever the load
+        // of the computer. -shot-at counts in this run time then.
+        const int ms = automated_ ? kAutomatedStepMs : due;
+        if (opt_.quit_after > 0 && !opt_.headless && opt_.speed == 1 && now > opt_.quit_after) break;
+        const ViewFit fit = fit_frame();
+        SessionInput in = read_input(fit);
+        if (run_steps(ms, in)) break;
+        // With a network an unattended run is no faster than the clock either: deadlines and moves would not match
+        // the other side otherwise.
+        if (automated_ && session_.match()) re::sleep_ms(kAutomatedStepMs);
+        if (opt_.headless) continue;
+        session_.draw(screen_);
+        if (!automated_) dissolve.apply(screen_, session_.screen_id(), ms);
+        window_.present(screen_, fit.scale > 0);
+        re::sleep_ms(10);
+    }
+}
+
+}  // namespace
+
+int run_session(const Options& opt, const GameData& data, const ModSet& active_mods) {
+    // Read the script first: a typing error should show before the window.
+    std::unique_ptr<ScriptPlayer> script;
+    if (!opt.script.empty()) script = std::make_unique<ScriptPlayer>(parse_script(load_script_text(opt.script)));
+    if (opt.headless && !script && opt.shot_path.empty() && opt.quit_after <= 0 && !opt.solve)
+        throw std::runtime_error("-headless braucht -script, -shot, -quit oder -solve, sonst endet der Lauf nie");
+
+    Surface screen(opt.width, opt.height);
+    log_step("window");
+    Window window("Gruntz (re-gruntz)", opt.width * opt.scale, opt.height * opt.scale);
+    set_up_window(window, opt);
+    // Background mode: no sound (core/background.h).
+    std::unique_ptr<DeviceSink> sink;
+    log_step("sound");
+    if (!background_mode() && opt.speed == 1) sink = std::make_unique<DeviceSink>(data);  // fast motion is silent
+    scripting::LevelMods level_mods(active_mods, data.folder());
+    log_step("menu");
+    Session session(data, opt.width, opt.height, sink.get());
+    set_up_session(session, window, opt, active_mods, level_mods);
+    std::string hover_button = start_session(session, opt, data);
 
     int exit_code = 0;
     if (opt.solve) {
@@ -186,152 +403,10 @@ int run_session(const Options& opt, const GameData& data, const ModSet& active_m
         if (opt.headless && !script && opt.shot_path.empty() && opt.quit_after <= 0) return exit_code;
     }
 
-    // Unbeaufsichtigt (Skript, Bildaufnahme, kopflos): keine echte Maus, damit Bilder nicht vom Mauszeiger abhängen.
-    const bool automated = script || !opt.shot_path.empty() || opt.headless;
-    // Niemand klickt: der Ladebildschirm darf nicht stehen bleiben.
-    if (automated || background_mode()) session.frontend().set_loading_auto_ms(2000);
-    const Clock clock;
-    double last = clock.seconds();
-    // Die eine Zeitquelle (HANDBUCH.md Abschnitt 28): ganze Millisekunden mit Rest, höchstens 100 je Bild nachholen.
-    re::Timeline timeline(1000.0, 100);
-    int32_t run_ms = 0;  // Ablaufzeit: Summe der Schritte an die Session (Zeitbasis des Skripts)
-    bool shot_done = false;
-    Dissolve dissolve;  // Bildschirmwechsel im Menü punktweise, nur im bedienten Fenster
-    while (window.pump_messages()) {
-        const double now = clock.seconds();
-        const int due = timeline.due(now - last);
-        last = now;
-        // Unbeaufsichtigt feste Schritte (HANDBUCH.md Abschnitt 21): dieselbe Szene ergibt dasselbe Bild,
-        // unabhängig von der Rechnerlast. -shot-at zählt dann in dieser Ablaufzeit.
-        const int ms = automated ? kAutomatedStepMs : due;
-        if (opt.quit_after > 0 && !opt.headless && opt.speed == 1 && now > opt.quit_after) break;
-
-        // Bildgröße folgt dem Fenster, -res ist die Mindestfläche. Unbeaufsichtigt bleibt sie fest, damit Bilder und
-        // Skriptkoordinaten nicht von der Fenstergröße abhängen.
-        ViewFit fit;
-        if (automated) {
-            fit.view_w = screen.width();
-            fit.view_h = screen.height();
-            fit.dest_w = window.width();
-            fit.dest_h = window.height();
-        } else {
-            fit = fit_view(window.width(), window.height(), opt.width, opt.height, integer_scale);
-            if (fit.view_w != screen.width() || fit.view_h != screen.height()) {
-                screen = Surface(fit.view_w, fit.view_h);
-                session.set_size(fit.view_w, fit.view_h);
-            }
-            // Alt+Enter: neue Darstellung merken.
-            if (window.take_mode_changed()) save_display();
-            // Maus nur im Level einfangen, im Menü frei.
-            window.set_mouse_capture(session.mode() == Session::Mode::Level);
-            // Im Level zeichnet die Engine den Mauszeiger selbst (Seitenleiste, Karte 3263).
-            window.set_cursor_hidden(session.game_cursor());
-            session.set_display({int(window.mode()), integer_scale, blur_borders});
-        }
-        SessionInput in;
-        if (script) {
-            // Skripteingaben kommen je Logikschritt weiter unten.
-        } else if (automated) {
-            int x = 0, y = 0;
-            if (!hover_button.empty() && session.mode() == Session::Mode::Frontend &&
-                session.frontend().button_center(hover_button, x, y)) {
-                in.pointer.x = x;
-                in.pointer.y = y;
-            }
-        } else if (window.mouse_seen()) {
-            window_to_surface(window.mouse_x(), window.mouse_y(), fit, in.pointer.x, in.pointer.y);
-            in.pointer.left = window.mouse_left();
-            in.pointer.right = window.mouse_right();
-            in.edge_scroll = window.has_focus();
-        }
-        if (!script) {
-            in.pointer.shift = window.key_down(VK_SHIFT);
-            in.pointer.ctrl = in.ctrl = window.ctrl_down();
-            in.escape = in.escape || window.key_down(VK_ESCAPE);
-            in.pause = window.key_down('P');
-            in.restart = window.key_down('R');
-            in.checkpoint = window.key_down(VK_F9);  // das Original belegt C mit "Auf Gruntz zentrieren" (Karte 3442)
-            in.tool_key = window.key_down('T');
-            in.toy_key = window.key_down('Y');
-            // Pfeiltasten scrollen; A, S, D, F, G wählen die Seiten der Leiste (Hilfe "Hot Keyz").
-            in.scroll_left = window.key_down(VK_LEFT);
-            in.scroll_right = window.key_down(VK_RIGHT);
-            in.scroll_up = window.key_down(VK_UP);
-            in.scroll_down = window.key_down(VK_DOWN);
-            // Neu gedrückte Tasten dieses Bilds für die Tastenbelegung im Level.
-            in.keys = window.take_keys();
-            window.set_text_input(session.chat().is_open());
-            in.text = window.take_text();
-        }
-
-        // Speed-Modus: -speed Logikschritte je Bild. Skript und Aufnahmen hängen am Schritt, nicht am Bild, damit
-        // dieselbe Szene bei jedem Tempo dasselbe Bild ergibt.
-        bool stop = false;
-        const int steps = session.match() ? 1 : opt.speed;  // im Netzspiel bestimmt der Host das Tempo
-        for (int i = 0; i < steps && !stop; ++i) {
-            run_ms += ms;
-            ScriptFrame sf;
-            if (script) {
-                sf =
-                    script->frame(run_ms, [&](const ScriptStep& s, int& x, int& y) { return session.locate(s, x, y); });
-                in.pointer = sf.pointer;
-                in.escape = sf.escape;
-                in.keys = sf.keys;
-                in.text = typed_text(sf.keys, sf.pointer.shift);
-                in.pointer.ctrl = in.ctrl = sf.ctrl;
-                for (const std::string& m : sf.messages) log_line("%s", m.c_str());
-                if (sf.camera && session.level()) session.level()->set_camera(sf.cam_x, sf.cam_y);
-                for (const ScriptStep& a : sf.actions)
-                    if (!session.script_action(a))
-                        log_line(a.kind == ScriptStep::Kind::Teleport
-                                     ? "Skript: teleport nicht möglich (Grunt läuft oder Kachel belegt)"
-                                     : "Skript: give nicht möglich (kein Grunt oder unbekanntes Werkzeug)");
-            }
-            session.update(ms, in);
-            // Reiter Graphics im Menü (F10): Darstellung anwenden und in gruntz.ini merken.
-            DisplayChoice choice;
-            if (session.take_display_change(choice)) {
-                integer_scale = choice.integer_scale;
-                blur_borders = choice.blur_borders;
-                session.set_blur_borders(blur_borders);
-                const auto target = re::WindowMode(choice.mode);
-                window.set_fullscreen_mode(target);  // merkt sich nur Vollbildarten
-                window.set_mode(target);
-                save_display();
-            }
-            // Tastendrücke gelten einmal, Scrollen nicht N-fach.
-            in.keys.clear();
-            in.text.clear();
-            in.scroll_left = in.scroll_right = in.scroll_up = in.scroll_down = in.edge_scroll = false;
-
-            const bool shot_due = !opt.shot_path.empty() && !shot_done && run_ms / 1000.0 >= opt.shot_at;
-            if (!sf.shots.empty() || shot_due) {
-                session.draw(screen);
-                for (const std::string& path : sf.shots) {
-                    screen.save_bmp(path);
-                    log_line("Bild gespeichert: %s (Ablaufzeit %d ms, %s)", path.c_str(), run_ms,
-                             session.level() ? "Level" : "Menü");
-                }
-                if (shot_due) {
-                    screen.save_bmp(opt.shot_path);
-                    log_line("Bild gespeichert: %s (%s)", opt.shot_path.c_str(), session.level() ? "Level" : "Menü");
-                    shot_done = true;
-                    stop = opt.quit_after <= 0 && !script;
-                }
-            }
-            stop = stop || sf.quit || session.quit() ||
-                   ((opt.headless || opt.speed > 1) && opt.quit_after > 0 && run_ms / 1000.0 > opt.quit_after);
-        }
-        if (stop) break;
-        // Mit Netz läuft auch ein unbeaufsichtigter Lauf nicht schneller als die Uhr: Fristen und Züge stimmen sonst
-        // nicht mit dem Gegenüber überein.
-        if (automated && session.match()) re::sleep_ms(kAutomatedStepMs);
-        if (opt.headless) continue;
-        session.draw(screen);
-        if (!automated) dissolve.apply(screen, session.screen_id(), ms);
-        window.present(screen, fit.scale > 0);
-        re::sleep_ms(10);
-    }
+    SessionLoop loop(opt, window, session, screen, script.get(), std::move(hover_button));
+    // Nobody clicks: the loading screen must not stand still.
+    if (loop.automated() || background_mode()) session.frontend().set_loading_auto_ms(2000);
+    loop.run();
     return exit_code;
 }
 
