@@ -280,6 +280,7 @@ GRUNTZ_TEST_DATA(integration_level_view_changes) {
     play.draw(s);
     check(view.effect_count() == 1, "Effekt läuft");
     play.update(10000, LevelInput());
+    check(view.effect_count() == 0, "effect removed after its time without drawing (headless runs)");
     play.draw(s);
     check(view.effect_count() == 0, "Effekt nach seiner Dauer entfernt");
 

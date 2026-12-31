@@ -290,6 +290,8 @@ void LevelPlay::advance(int ms) {
     settle();
     grunt_animation_sounds();
     object_animation_sounds();
+    // After the sounds of this step, with the same rule as draw(): a drawn run keeps the same effects as before.
+    view_->drop_ended_effects(int32_t(game_.time_ms()));
     update_ambient();
 }
 

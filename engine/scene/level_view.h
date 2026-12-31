@@ -74,6 +74,9 @@ public:
     bool add_effect(const std::string& ani, const std::string& images, int x, int y, int32_t start_ms,
                     const std::string& light = std::string(), bool on_top = false);
     size_t effect_count() const { return effects_.size(); }
+    // Removes the effects whose time is over. The logic step calls it as well as draw(): runs that never draw (tests,
+    // -headless, -solve) kept every effect of the level, and animated_in() went through all of them on every step.
+    void drop_ended_effects(int32_t time_ms);
 
     int width() const { return width_; }
     int height() const { return height_; }

@@ -246,6 +246,12 @@ void LevelView::add_item(int32_t item_id, const std::string& image_set, int x, i
     objects_.push_back(p);
 }
 
+void LevelView::drop_ended_effects(int32_t time_ms) {
+    effects_.erase(
+        std::remove_if(effects_.begin(), effects_.end(), [&](const Placed& e) { return time_ms >= e.end_ms; }),
+        effects_.end());
+}
+
 std::vector<LevelView::AnimatedObject> LevelView::animated_in(int x0, int y0, int x1, int y1, int32_t time_ms) const {
     std::vector<AnimatedObject> out;
     for (const std::vector<Placed>* list : {&objects_, &effects_})
@@ -345,10 +351,7 @@ void LevelView::draw_plane(Surface& target, const PlaneView& pv, int cam_x, int 
 void LevelView::draw(Surface& target, int cam_x, int cam_y, int32_t time_ms, const std::vector<GruntPose>& grunts) {
     for (const PlaneView& pv : planes_) draw_plane(target, pv, cam_x, cam_y);
 
-    // Abgelaufene Effekte entfernen.
-    effects_.erase(
-        std::remove_if(effects_.begin(), effects_.end(), [&](const Placed& e) { return time_ms >= e.end_ms; }),
-        effects_.end());
+    drop_ended_effects(time_ms);
 
     items_.clear();
     for (const std::vector<Placed>* list : {&objects_, &effects_}) {
