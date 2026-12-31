@@ -103,7 +103,7 @@ Those of every anvil launcher: `-data`, `-ini`, `-set <id>=<value>`, `-save`, `-
 
 - `tests/test_launcher.cpp`: every ini key has a control and every switch of `app/options.cpp` has a control or stands in `command_line_only` (with a counter-check), the pages follow the standard, developer switches of an old `launcher.ini` are dropped, the command line is read back with the engine's parser, files written by the engine and by the older launcher stay readable and are only changed where a value changed, wrong values are refused, the game folder messages, the art of the launcher, the Mods page with the conflicts the engine sees.
 - `tests/test_launcher_program.cpp`: the window opens, closes and writes a picture of itself, Play without a game folder fails, Play with game data starts the engine.
-- `tests/test_game_check.cpp`: the check of the game folder, its SHA-256 and the known version.
+- `tests/test_game_check.cpp`: the check of the game folder and the known version.
 
 All three run on Windows, macOS and Linux. The setup has `tests/test_setup.cpp` (Windows).
 

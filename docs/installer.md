@@ -1,45 +1,55 @@
-# Setup und automatischer Build (Stand 06.12.2026, Karte 3353)
+# Setup and automatic build
 
-Nach re-sacredgold `setup/` und `docs/installer.md` (Playbook HANDBUCH.md Abschnitte 12 und 13). Eigenes Win32-Programm statt Installer-Baukasten, Engine als Ressource, Prüfung der Spielfassung per Hash, Protokoll in `%TEMP%`. Seit Karte 3331 bringt das Setup auch den Launcher mit (`docs/launcher.md`).
+`re-gruntz-setup.exe` is one program with everything inside: engine, launcher and licence texts, no game files. It installs for the signed-in user only and needs no administrator rights. Window, switches, installing and uninstalling come from [`anvil::setup`](https://github.com/maluramichael/anvil/blob/master/docs/setup.md). `setup/setup.cpp` only describes this game (`re::setup::Spec`), and `anvil_add_setup` in `setup/CMakeLists.txt` packs the files.
 
-## Was das Setup tut
+## What the setup does
 
-`re-gruntz-setup.exe` (Quellen in `setup/`) ist ein Dialog, gebaut wie die Engine (v141_xp, statische Runtime, Subsystem 5.01, Manifest `asInvoker`). Es enthält `gruntz.exe` als `RCDATA` 2000 und `re-gruntz-launcher.exe` als 2001, keine Spieldateien. Dazu `LICENSE`, `NOTICE` und `THIRD_PARTY.md` (2002 bis 2004) und die Lizenz der Schrift im Launcher (2005), installiert als `LICENSE.txt`, `NOTICE.txt`, `THIRD_PARTY.txt` und `OFL-Archivo.txt` neben dem Programm.
-
-1. Gruntz-Ordner: vorbelegt aus dem eigenen Apps-Eintrag (Wert `GruntzDir`), sonst leer, "Browse..." wählt ihn. Keine Händler-Registry: ob und unter welcher Kennung Gruntz bei GOG oder Steam liegt, ist nicht geprüft.
-2. Prüfung (`setup/game_check.cpp`): `GRUNTZ.REZ` und `GRUNTZ.VRZ` müssen da sein, sonst bleibt Installieren aus. Danach SHA256 von `Gruntz.exe` und `GRUNTZ.REZ` gegen die bekannten Fassungen. Unbekannt: Hinweis mit beiden Hashes, Installieren erst nach Rückfrage.
-3. Installieren nach `%LOCALAPPDATA%\Programs\re-gruntz`: `re-gruntz.exe`, `re-gruntz-launcher.exe`, Kopie des Setups (für die Deinstallation), Verknüpfung `re-gruntz` im Startmenü und auf Wunsch auf dem Desktop (auf den Launcher, ohne Argumente), `re-gruntz (direct)` im Startmenü (`re-gruntz.exe -data "<Spielordner>"`), Apps-Eintrag unter `HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\re-gruntz`.
-4. Deinstallieren (Knopf oder Apps-Eintrag): Engine, Launcher, Verknüpfungen, `gruntz.log` und Apps-Eintrag weg. `gruntz.ini` und `launcher.ini` bleiben, dann bleibt auch der Ordner. Die Setup-Kopie löscht sich über ein kurz wartendes `cmd`.
-
-Filme (Karte 3265): Beim Installieren sucht das Setup `MOVIEZ\GRUNTZ.FEC` (sonst `GRUNTZLO.FEC`), zuerst in `/movies`, dann im Spielordner, dann auf jedem CD-Laufwerk. Es kopiert die Datei nach `<Installationsordner>\MOVIEZ`, wo die Engine sie neben sich findet. Ohne Datei geht die Installation ohne Filme weiter (Protokoll). Beim Deinstallieren wird die Kopie entfernt.
+1. Gruntz folder: filled in from the own Apps entry (value `GruntzDir`), otherwise empty, "Browse..." chooses it. The registry of stores is not read: whether and under which name GOG or Steam have Gruntz is not checked.
+2. Check (`setup/game_check.cpp`, the launcher uses it too): without `GRUNTZ.REZ` and `GRUNTZ.VRZ` there is no Install. Then the SHA-256 of `Gruntz.exe` and `GRUNTZ.REZ` are compared with the known versions. For an unknown one the window shows both hashes and asks before it installs.
+3. Install, or Update when re-gruntz is already there: `re-gruntz.exe`, `re-gruntz-launcher.exe`, `LICENSE.txt`, `NOTICE.txt`, `THIRD_PARTY.txt`, `OFL-Archivo.txt` (the font of the launcher) and a copy of the setup go to `%LOCALAPPDATA%\Programs\re-gruntz` or the folder in the field "Install to". The next setup finds that folder again. The Start menu gets `re-gruntz` (the launcher) and `re-gruntz (direct)` (`re-gruntz.exe -data <game folder>`), the desktop a link on request, and Windows an entry in its list of programs (`HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\re-gruntz`).
+4. Films: the setup looks for `MOVIEZ\GRUNTZ.FEC`, else `GRUNTZLO.FEC`, in the folder of `/movies`, then in the game folder, then on every CD drive, and copies the file to `MOVIEZ` in the install folder, where the engine finds it. This has a progress bar and Cancel. After Cancel everything is as it was before. Without a film the installation goes on, the log says so.
+5. Uninstall (button or Windows settings) deletes what the setup wrote: programs, licence texts, the copied films, links, the Apps entry, and `gruntz.log`. Settings (`*.ini`), saved games and `mods` stay, and then the folder stays too. The copy of the setup deletes itself shortly after its end.
 
 The setup creates, patches and rebuilds no file of the original game. The film file is the only one it touches, and it copies it unchanged from the player's own folder or CD.
 
-Still: `re-gruntz-setup.exe /S /game <ordner> [/desktop] [/force] [/movies <ordner>]` und `/S /uninstall`. Exitcodes 0 ok, 1 Fehler, 2 unbekannte Fassung ohne `/force`, 3 keine Spieldaten. Protokoll in `%TEMP%\re-gruntz-setup.log`.
+## Silent
+
+| Switch | |
+|---|---|
+| `/S` | no window and no question |
+| `/game <folder>` | the Gruntz folder, a full path |
+| `/dir <folder>` | the install folder; without it the one of the last installation, else the default |
+| `/desktop` | link on the desktop |
+| `/force` | an unknown version too |
+| `/movies <folder>` | a folder with `MOVIEZ\GRUNTZ.FEC` instead of the CD |
+| `/uninstall` | uninstall |
+| `/testroot <folder>` | for tests: everything goes below this folder, with a registry key of its own |
+
+Exit codes: 0 done, 1 failed, 2 unknown version without `/force`, 3 no game data in the folder. Log: `%TEMP%\re-gruntz-setup.log`. `-background -shot <png> -quit` writes a picture of the window without showing it.
 
 ## Portable zip
 
 `uv run --no-project python -I tools/build_setup.py --portable` also packs `.local/bin/re-gruntz-<version|dev>-portable.zip` with one folder `re-gruntz/`: `re-gruntz.exe`, `re-gruntz-launcher.exe`, `LICENSE.txt`, `NOTICE.txt`, `THIRD_PARTY.txt`, `OFL-Archivo.txt` and a generated `README.txt`. The names are those the setup installs. No installer, no registry entry, no admin rights: settings and saves stay beside the program. The engine only reads the value `GruntzDir` of an installed setup. The folder of the original comes from the launcher, from `re-gruntz.exe -data <folder>`, or is the folder the programs lie in. The workflow keeps the zip as artifact `re-gruntz-portable` and attaches it to a release.
 
-## Bekannte Fassungen
+## Known versions
 
-| Fassung | Quelle | SHA256 `Gruntz.exe` | SHA256 `GRUNTZ.REZ` |
+| Version | Source | SHA-256 of `Gruntz.exe` | SHA-256 of `GRUNTZ.REZ` |
 |---|---|---|---|
 | 1.00 | CD (`GAME/GRUNTZ.EXE`) | `6e319f07...115868bb7` | `f5ec3c77...d2d76d92` |
-| 1.01 | Patch `1_Gruntz101-eng` | `ef636e84...e52b2228d4` | wie 1.00 |
+| 1.01 | patch `1_Gruntz101-eng` | `ef636e84...e52b2228d4` | as 1.00 |
 
-Volle Werte in `setup/game_check.cpp`, gemessen am 05.12.2026. Andere Sprachen und Wiederveröffentlichungen meldet das Setup als unbekannt.
+The full values are in `setup/game_check.cpp`, measured on 2026-12-05. Other languages and re-releases count as unknown.
 
-## Bauen und veröffentlichen
+## Build and publish
 
-- `uv run --no-project python -I tools/build.py [--version 0.1.0]`: baut auch das Setup nach `.local/bin/re-gruntz-setup.exe`; ohne `--version` bleibt die zuletzt gesetzte Nummer im CMake-Cache (`GRUNTZ_VERSION`).
-- `uv run --no-project python -I tools/build_setup.py [--version 0.1.0] [--full]`: derselbe Ablauf wie auf GitHub, Tests gegen einen leeren Ordner (Fälle mit `GRUNTZ_TEST_DATA` werden übersprungen), mit `--full` zusätzlich gegen `.local/game`.
+- `uv run --no-project python -I tools/build.py [--version 0.1.0]` builds the setup too, to `.local/bin/re-gruntz-setup.exe`. Without `--version` the last number in the CMake cache stays (`GRUNTZ_VERSION`).
+- `uv run --no-project python -I tools/build_setup.py [--version 0.1.0] [--full]`: the same steps as on GitHub, tests against an empty folder (cases with `GRUNTZ_TEST_DATA` are skipped), with `--full` also against `.local/game`.
 - `.github/workflows/build.yml` (from the playbook template): on every push to `master` the job `build` on `windows-2022` installs v141_xp and SDK 7.1A and keeps the setup as an artifact, the job `linux` builds the Linux archive and starts it on Debian 12 ([linux.md](linux.md#archive)). A tag `v*` makes a GitHub release with both (job `release`).
-- `uv run --no-project python -I tools/release.py [--dry-run]`: taggt `v<Version aus CMakeLists.txt>`, vorher prüft es Stand, `tools/release-notes.md` (Versionsnummer und "## New since") und den grünen Build samt Artefakten. Den Rest macht der Workflow.
+- `uv run --no-project python -I tools/release.py [--dry-run]` tags `v<version of CMakeLists.txt>`. Before that it checks the state, `tools/release-notes.md` (number and "## New since") and the green build with its artifacts. The workflow does the rest.
 
-## Tests (06.12.2026, Windows 11)
+## Tests
 
-- `gruntz_test`: `setup_sha256_and_missing` (SHA256 von "abc", leerer Ordner), `setup_known_version` (lokale Daten als 1.01 erkannt), `setup_quiet_exit_codes` (das Setup selbst: leerer Ordner 3, fremde Dateien 2).
-- Ohne Spieldaten: 139 Fälle, 123 übersprungen, 0 Fehler.
-- Von Hand still installiert (`/S /game .local/game`, Exit 0): Ordner mit `re-gruntz.exe` und Setup-Kopie, Apps-Eintrag mit `GruntzDir`, Startmenü-Verknüpfung mit `-data` und eigenem Icon. Die installierte Engine lädt Level 1 und speichert ein Bild. `/S /uninstall` (Exit 0): Ordner, Apps-Eintrag und Startmenü-Ordner weg.
-- Nicht geprüft: Fenster des Setups von Hand, Start unter Windows XP.
+- `tests/test_setup.cpp` (Windows) runs the built setup with `/testroot`, in folders with umlauts: the exit codes, install with `/dir`, `/desktop` and `/movies`, uninstall, the installed copy that deletes itself, and an update over the files, links and registry values of a setup up to 0.11.0, with settings, a saved game and a mod that have to stay.
+- `tests/test_game_check.cpp`: a folder without game data, and the local data as version 1.01.
+- By hand on 2026-12-31 (Windows 11, GRU-6581): release 0.9.0 installed silently, then this setup. Same folder, one Apps entry, `GruntzDir`, `gruntz.ini` and `savegame.txt` unchanged, the film copied (119,597,073 bytes). The installed engine started without `-data` and wrote a picture of level 1. After `/uninstall` only `gruntz.ini` was left (the save was taken away by hand before).
+- Not checked: the setup on Windows XP. `tools/xp_check.py` checks its imports only.

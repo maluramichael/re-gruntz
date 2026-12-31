@@ -5,7 +5,8 @@ if(WIN32)
   # Parser der Engine und das Modell des Launchers für test_launcher.cpp.
   add_executable(gruntz_test ${GRUNTZ_TEST_SOURCES} ../app/options.cpp)
   target_include_directories(gruntz_test PRIVATE ../app)
-  target_link_libraries(gruntz_test PRIVATE gruntz_engine gruntz_setup_check gruntz_launcher_model anvil::lobby)
+  target_link_libraries(gruntz_test PRIVATE gruntz_engine gruntz_setup_check gruntz_launcher_model anvil::lobby
+                                            anvil::setup)
   # Konsolenprogramm, Subsystem-Version 5.01 für XP.
   set_target_properties(gruntz_test PROPERTIES LINK_FLAGS "/SUBSYSTEM:CONSOLE,5.01")
 else()

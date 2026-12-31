@@ -209,5 +209,5 @@ Multiplayer | Battlez maps with computer players | feature_menu_battlez,rules_ba
 Multiplayer | Team colours per player | display_battlez_conquer_recolor
 
 # Drumherum
-Extras | Installer | setup_sha256_and_missing,setup_known_version,setup_quiet_exit_codes
+Extras | Installer | setup_known_version,setup_quiet_exit_codes,setup_installs_and_uninstalls,setup_updates_an_old_installation
 Extras | Launcher | launcher_settings_and_play,launcher_play_starts_engine

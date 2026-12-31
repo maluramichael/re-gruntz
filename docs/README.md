@@ -29,7 +29,7 @@ One line per file: what is in it.
 - [editor.md](editor.md): level editor (`-editor`), format and folder of level mods.
 - [modding.md](modding.md): how to make a mod: folders, files, `mod.ini`, Lua events and functions.
 - [launcher.md](launcher.md): the launcher (anvil), its pages, files and switches.
-- [installer.md](installer.md): setup, known editions of the game, building and publishing (German).
+- [installer.md](installer.md): setup, known editions of the game, building and publishing.
 - [macos.md](macos.md): native macOS build (SDL2 through anvil, DLS music), structure of the platform layer, state (German and English).
 - [linux.md](linux.md): native Linux build (SDL2 through anvil) with the launcher, what is tested.
 

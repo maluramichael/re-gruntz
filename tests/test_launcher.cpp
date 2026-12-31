@@ -471,16 +471,6 @@ GRUNTZ_TEST(launcher_lists_mods_and_the_conflicts_of_the_engine) {
     check(!options.load_mods, "and that mods are switched off");
 }
 
-// mods/ belongs to the player: the setup deletes the files it installed by name and the folder only when it is empty.
-GRUNTZ_TEST(launcher_mods_folder_survives_the_setup) {
-    const std::string setup = gruntz::test::read_source("setup/setup.cpp");
-    const size_t from = setup.find("bool uninstall("), to = setup.find("\n}\n", from);
-    check(from != std::string::npos && to != std::string::npos, "uninstall found");
-    const std::string body = setup.substr(from, to - from);
-    for (const char* const wide_delete : {"mods", "SHFileOperation", "FindFirstFile", "\\*", "rd /s"})
-        check(body.find(wide_delete) == std::string::npos, std::string("uninstall has no ") + wide_delete);
-}
-
 GRUNTZ_TEST(launcher_checks_the_game_folder) {
     Rig rig("folder");
     check(rig.launcher.folder_state().ok && rig.launcher.folder_state().severity == Severity::Warning,

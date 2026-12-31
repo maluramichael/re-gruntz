@@ -1,34 +1,32 @@
 #pragma once
 // Recognises the player's Gruntz installation, for the setup (docs/installer.md) and for the launcher on every system
-// (docs/launcher.md). Tests: tests/test_game_check.cpp. After re-sacredgold setup/game_check.h.
+// (docs/launcher.md). Every path is UTF-8. Tests: tests/test_game_check.cpp.
 #include <string>
 #include <vector>
 
 namespace gruntz::setup {
 
 enum class FolderState {
-    Missing,  // keine Spieldaten im Ordner (GRUNTZ.REZ oder GRUNTZ.VRZ fehlt)
-    Known,    // Spieldaten da, Fassung bekannt (Hashes in game_check.cpp)
-    Unknown,  // Spieldaten da, Fassung unbekannt: Setup warnt, installiert nur auf Nachfrage
+    Missing,  // no game data in the folder (GRUNTZ.REZ or GRUNTZ.VRZ is not there)
+    Known,    // game data of a version whose hashes game_check.cpp has
+    Unknown,  // game data of another version: the setup warns and installs only when asked to
 };
 
 struct FolderCheck {
     FolderState state = FolderState::Missing;
-    std::wstring version;    // z. B. "1.01", leer wenn unbekannt
-    std::wstring missing;    // bei Missing: erste fehlende Datei
-    std::string exe_sha256;  // SHA256 von Gruntz.exe (klein, hex), leer wenn die Datei fehlt
-    std::string rez_sha256;  // SHA256 von GRUNTZ.REZ
+    std::string version;     // "1.01", empty if unknown
+    std::string missing;     // with Missing: the first file that is not there
+    std::string exe_sha256;  // of Gruntz.exe, lower case hex, empty if the file is not there
+    std::string rez_sha256;  // of GRUNTZ.REZ
 };
 
-FolderCheck check_game_dir(const std::wstring& dir);
+FolderCheck check_game_dir(const std::string& dir);
 
-// SHA-256 of a file in lower case hex, empty if it cannot be read. Windows: CryptoAPI with PROV_RSA_AES, from XP SP3
-// on; elsewhere sha256.h.
-std::string sha256_file(const std::wstring& path);
-
-// Filme (Karte 3265): erste vorhandene <Ort>\MOVIEZ\GRUNTZ.FEC, sonst GRUNTZLO.FEC. Orte: zuerst roots (z. B. der
-// Spielordner oder ein Ordner von /movies), dann jedes CD-Laufwerk (die Filme liegen nur auf der CD, die Exe sucht sie
-// dort unter "%c:\MOVIEZ\"). Leer, wenn nichts gefunden wird.
-std::wstring find_movie_source(const std::vector<std::wstring>& roots, bool search_cd_drives = true);
+#ifdef _WIN32
+// The first <place>\MOVIEZ\GRUNTZ.FEC there is, else GRUNTZLO.FEC, else "". Places: first roots (the game folder, the
+// folder of /movies), then every CD drive, because the films are only on the CD (the original looks for them there
+// under "%c:\MOVIEZ\").
+std::string find_movie_source(const std::vector<std::string>& roots, bool search_cd_drives = true);
+#endif
 
 }  // namespace gruntz::setup

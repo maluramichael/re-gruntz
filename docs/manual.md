@@ -6,9 +6,9 @@ You need Windows XP SP3 (32 bit) or newer and your own copy of Gruntz. Nothing e
 
 1. Download `re-gruntz-setup.exe` from the [latest release](https://github.com/maluramichael/re-gruntz/releases/latest) (or the artifact of the latest build run) and start it.
 2. Pick your Gruntz folder, the one with `GRUNTZ.REZ` and `GRUNTZ.VRZ`. The setup checks the game version (CD 1.00 and patch 1.01 are known).
-3. It installs re-gruntz for your user only to `%LOCALAPPDATA%\Programs\re-gruntz` without admin rights and adds a Start menu entry. Your Gruntz installation is not changed.
+3. It installs re-gruntz for your user only to `%LOCALAPPDATA%\Programs\re-gruntz` (or a folder you choose) without admin rights and adds a Start menu entry. Your Gruntz installation is not changed.
 
-The setup is not signed, so Windows SmartScreen warns on the first start: "More info", then "Run anyway". Every release setup is checked statically for XP (x86, subsystem 5.1, only imports that XP SP3 has); it has not been run on XP hardware for every release. Details, also for a silent install: [installer.md](installer.md) (German).
+The setup is not signed, so Windows SmartScreen warns on the first start: "More info", then "Run anyway". Every release setup is checked statically for XP (x86, subsystem 5.1, only imports that XP SP3 has); it has not been run on XP hardware for every release. Details, also for a silent install: [installer.md](installer.md).
 
 Without installing: unpack `re-gruntz-<version>-portable.zip` of the release anywhere you can write to, start `re-gruntz-launcher.exe` and pick your Gruntz folder.
 

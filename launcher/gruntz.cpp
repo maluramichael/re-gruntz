@@ -1,9 +1,5 @@
 #include "gruntz.h"
 
-#ifdef _WIN32
-#include <windows.h>
-#endif
-
 #include <algorithm>
 #include <cstdio>
 #include <cstdlib>
@@ -32,36 +28,6 @@ using namespace re::launcher;
 namespace ui = re::launcher::ui;
 
 namespace {
-
-#ifdef _WIN32
-std::wstring wide(const std::string& utf8) {
-    const int size = MultiByteToWideChar(CP_UTF8, 0, utf8.c_str(), -1, nullptr, 0);
-    std::wstring out(size_t(size > 0 ? size : 1), L'\0');
-    MultiByteToWideChar(CP_UTF8, 0, utf8.c_str(), -1, &out[0], size);
-    out.resize(out.size() - 1);
-    return out;
-}
-
-std::string narrow(const std::wstring& w) {
-    const int size = WideCharToMultiByte(CP_UTF8, 0, w.c_str(), -1, nullptr, 0, nullptr, nullptr);
-    std::string out(size_t(size > 0 ? size : 1), '\0');
-    WideCharToMultiByte(CP_UTF8, 0, w.c_str(), -1, &out[0], size, nullptr, nullptr);
-    out.resize(out.size() - 1);
-    return out;
-}
-#else
-std::wstring wide(const std::string& utf8) {
-    std::wstring out;
-    for (size_t at = 0; at < utf8.size();) out += static_cast<wchar_t>(ui::next_utf8(utf8, &at));
-    return out;
-}
-
-std::string narrow(const std::wstring& w) {
-    std::string out;
-    for (const wchar_t c : w) ui::append_utf8(&out, static_cast<uint32_t>(c));
-    return out;
-}
-#endif
 
 // The launcher and the engine run in the launcher's folder: a relative game folder counts from there.
 std::string absolute(const std::string& dir, const std::string& folder) {
@@ -265,11 +231,10 @@ FolderState Launcher::check_folder(const std::string& folder) {
     const std::string path = absolute(dir(), folder);
     FolderState base = re::launcher::Launcher::check_folder(path);
     if (!base.ok) return base;
-    const setup::FolderCheck found = setup::check_game_dir(wide(path));
+    const setup::FolderCheck found = setup::check_game_dir(path);
     if (found.state == setup::FolderState::Missing)
-        return {false, Severity::Error, tr("No Gruntz installation here (%1 is missing).", {narrow(found.missing)})};
-    if (found.state == setup::FolderState::Known)
-        return {true, Severity::Ok, tr("Found Gruntz %1.", {narrow(found.version)})};
+        return {false, Severity::Error, tr("No Gruntz installation here (%1 is missing).", {found.missing})};
+    if (found.state == setup::FolderState::Known) return {true, Severity::Ok, tr("Found Gruntz %1.", {found.version})};
     return {true, Severity::Warning, tr("Gruntz found, but this version is unknown to re-gruntz. It may not work.")};
 }
 

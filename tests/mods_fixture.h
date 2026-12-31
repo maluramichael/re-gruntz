@@ -12,13 +12,16 @@
 
 namespace gruntz::test {
 
+// Everything in it, the folder itself stays.
 inline void remove_files(const std::string& dir) {
     for (const DirEntry& e : list_directory(dir)) {
         const std::string path = path_join(dir, e.name);
-        if (e.is_directory)
+        if (e.is_directory) {
             remove_files(path);
-        else
-            std::remove(path.c_str());
+            re::remove_dir(path);
+        } else {
+            remove_file(path);
+        }
     }
 }
 
