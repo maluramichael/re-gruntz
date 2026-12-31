@@ -20,6 +20,34 @@
 
 namespace gruntz {
 
+namespace {
+
+void start_audio(const Options& opt, const GameData& data, std::unique_ptr<AudioDevice>& audio,
+                 std::unique_ptr<MusicPlayer>& music) {
+    if (!opt.sound.empty()) {
+        audio = std::make_unique<AudioDevice>(data);
+        if (!audio->play(opt.sound, 1.0f, true)) log_line("Ton %s nicht spielbar", opt.sound.c_str());
+    }
+    if (!opt.music.empty()) {
+        music = std::make_unique<MusicPlayer>(data);
+        if (!music->play(opt.music, true)) log_line("Musik %s nicht spielbar", opt.music.c_str());
+    }
+}
+
+// Scrolling: keys or the mouse at the edge (like the original, 400 pixels a second, assumed). Never by mouse when
+// taking pictures (-shot), so the picture does not depend on the mouse pointer.
+void scroll(const Options& opt, const Window& window, double speed, double& cam_x, double& cam_y) {
+    const int edge = 8 * opt.scale;
+    const bool mouse = opt.shot_path.empty() && window.mouse_seen() && window.has_focus();
+    const int mx = window.mouse_x(), my = window.mouse_y();
+    if (window.key_down(VK_LEFT) || window.key_down('A') || (mouse && mx < edge)) cam_x -= speed;
+    if (window.key_down(VK_RIGHT) || window.key_down('D') || (mouse && mx >= window.width() - edge)) cam_x += speed;
+    if (window.key_down(VK_UP) || window.key_down('W') || (mouse && my < edge)) cam_y -= speed;
+    if (window.key_down(VK_DOWN) || window.key_down('S') || (mouse && my >= window.height() - edge)) cam_y += speed;
+}
+
+}  // namespace
+
 int run_preview(const Options& opt, const GameData& data) {
     const std::string path = find_level_path(data, opt.level.empty() ? std::string("1") : opt.level);
     const WwdLevel level = WwdLevel::decode(data.load(path));
@@ -43,14 +71,7 @@ int run_preview(const Options& opt, const GameData& data) {
     // Tonmodul zum Ausprobieren; ohne Soundkarte oder MIDI-Gerät läuft beides still weiter.
     std::unique_ptr<AudioDevice> audio;
     std::unique_ptr<MusicPlayer> music;
-    if (!opt.sound.empty()) {
-        audio = std::make_unique<AudioDevice>(data);
-        if (!audio->play(opt.sound, 1.0f, true)) log_line("Ton %s nicht spielbar", opt.sound.c_str());
-    }
-    if (!opt.music.empty()) {
-        music = std::make_unique<MusicPlayer>(data);
-        if (!music->play(opt.music, true)) log_line("Musik %s nicht spielbar", opt.music.c_str());
-    }
+    start_audio(opt, data, audio, music);
 
     double cam_x = opt.cam_set ? opt.cam_x : level.start_x - opt.width / 2;
     double cam_y = opt.cam_set ? opt.cam_y : level.start_y - opt.height / 2;
@@ -63,16 +84,7 @@ int run_preview(const Options& opt, const GameData& data) {
         last = now;
         if (opt.quit_after > 0 && now > opt.quit_after) break;
 
-        // Scrollen: Tasten oder Maus am Rand (wie im Original, 400 Pixel je Sekunde, vermutet).
-        // Bei Bildaufnahmen (-shot) nie per Maus, damit das Bild nicht vom Mauszeiger abhängt.
-        const double speed = 400.0 * dt;
-        const int edge = 8 * opt.scale;
-        const bool mouse = opt.shot_path.empty() && window.mouse_seen() && window.has_focus();
-        const int mx = window.mouse_x(), my = window.mouse_y();
-        if (window.key_down(VK_LEFT) || window.key_down('A') || (mouse && mx < edge)) cam_x -= speed;
-        if (window.key_down(VK_RIGHT) || window.key_down('D') || (mouse && mx >= window.width() - edge)) cam_x += speed;
-        if (window.key_down(VK_UP) || window.key_down('W') || (mouse && my < edge)) cam_y -= speed;
-        if (window.key_down(VK_DOWN) || window.key_down('S') || (mouse && my >= window.height() - edge)) cam_y += speed;
+        scroll(opt, window, 400.0 * dt, cam_x, cam_y);
         cam_x = (std::max)(0.0, (std::min)(cam_x, double((std::max)(0, view.width() - opt.width))));
         cam_y = (std::max)(0.0, (std::min)(cam_y, double((std::max)(0, view.height() - opt.height))));
 
