@@ -126,9 +126,6 @@ void Frontend::open_over_level(bool help) {
     }
 }
 
-// ---------------------------------------------------------------------------------------------------------------
-// Zustände
-
 void Frontend::enter_attract() {
     state_ = State::Attract;
     time_ms_ = 0;
@@ -279,9 +276,6 @@ std::string Frontend::music() const {
     }
     return "";
 }
-
-// ---------------------------------------------------------------------------------------------------------------
-// Seiten und Knöpfe
 
 std::string Frontend::page_dir() const {
     const char* name = nullptr;
@@ -765,9 +759,6 @@ void Frontend::go_back() {
     }
 }
 
-// ---------------------------------------------------------------------------------------------------------------
-// Schritt
-
 FrontendResult Frontend::update(int ms, const FrontendInput& in) {
     FrontendResult result;
     ms = (std::max)(0, ms);
@@ -903,9 +894,6 @@ FrontendResult Frontend::update(int ms, const FrontendInput& in) {
     }
     return result;
 }
-
-// ---------------------------------------------------------------------------------------------------------------
-// Zeichnen
 
 const Sprite* Frontend::pcx(const std::string& path) {
     auto it = pcx_cache_.find(path);

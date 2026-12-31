@@ -21,9 +21,6 @@ Message bye(Reason r) {
 
 }  // namespace
 
-// ---------------------------------------------------------------------------------------------------------------
-// Gemeinsam
-
 void Match::poll(int ms) {
     if (phase_ == Phase::Closed) return;
     try {
@@ -121,9 +118,6 @@ void Match::run(int ms, Simulation& sim) {
         fail(Reason::Protocol);
     }
 }
-
-// ---------------------------------------------------------------------------------------------------------------
-// Host
 
 MatchHost::MatchHost(std::unique_ptr<Acceptor> acceptor, const std::string& name) : acceptor_(std::move(acceptor)) {
     phase_ = Phase::Lobby;
@@ -457,9 +451,6 @@ void MatchHost::shut(Reason bye_reason, Reason own) {
     }
     acceptor_.reset();
 }
-
-// ---------------------------------------------------------------------------------------------------------------
-// Mitspieler
 
 MatchClient::MatchClient(std::unique_ptr<Link> link, const std::string& name) : link_(std::move(link)) {
     seat_ = 1;
