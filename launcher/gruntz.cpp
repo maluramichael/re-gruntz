@@ -11,6 +11,7 @@
 #include "core/display_ini.h"
 #include "core/file.h"
 #include "core/game_options.h"
+#include "core/old_settings.h"
 #include "core/player_files.h"
 #include "game_check.h"
 #include "mods/mod_set.h"
@@ -48,104 +49,104 @@ ui::Theme colours() {
     return t;
 }
 
-// A value of an ini file under the id of its control. gruntz.ini and options.ini have no sections, launcher.ini has
-// one.
+// The ids of the two ini files. gruntz.ini belongs to the game and has no sections, launcher.ini has one.
+constexpr const char* kSettings = "settings";
+constexpr const char* kOwn = "own";
+
+// A value of an ini file under the id of its control.
 Control& stored(Control& c, const char* ini, const std::string& standard) {
-    c.stored(ini, std::string(ini) == "own" ? "launcher" : "", c.id);
+    c.stored(ini, std::string(ini) == kOwn ? "launcher" : "", c.id);
     return c.with_default(standard);
 }
 
 void declare_game(re::launcher::Model& model, const GameOptions& options) {
     add_standard_page(model, "game");
-    stored(model.add("game", Kind::Check, "skip_intro", "Skip the logo and intro movies"), "game",
-           options.skip_intro ? "1" : "0")
-        .with_help("Esc or a click skips a running movie.");
-    stored(model.add("game", Kind::Slider, "scroll_speed", "Scroll speed"), "game", std::to_string(options.scroll))
+    add_skip_intro(model, kSettings, "", options.skip_intro).with_help("Esc or a click skips a running movie.");
+    add_close_on_play(model, kSettings, "");
+    stored(model.add("game", Kind::Slider, "scroll_speed", "Scroll speed"), kSettings, std::to_string(options.scroll))
         .with_range(1, GameOptions::kScrollLevels)
         .whole = true;
-    stored(model.add("game", Kind::Check, "easy_mode", "Easy mode"), "game", options.easy_mode ? "1" : "0")
+    stored(model.add("game", Kind::Check, "easy_mode", "Easy mode"), kSettings, options.easy_mode ? "1" : "0")
         .with_help("Questz only: half damage, no traps, no secret letters. From the next level on.");
     const char* const opponents[] = {"Opponent 1", "Opponent 2", "Opponent 3"};
     for (int i = 0; i < 3; ++i)
-        stored(model.add("game", Kind::Choice, "battle_opponent" + std::to_string(i + 1), opponents[i]), "game",
+        stored(model.add("game", Kind::Choice, "battle_opponent" + std::to_string(i + 1), opponents[i]), kSettings,
                std::to_string(options.battle_opponent[i]))
             .with_choices({{"0", "None"}, {"1", "Easy"}, {"2", "Normal"}, {"3", "Difficult"}})
             .in_group("Battlez");
-    Control& team = stored(model.add("game", Kind::Slider, "battle_max_gruntz", "Gruntz per team"), "game",
+    Control& team = stored(model.add("game", Kind::Slider, "battle_max_gruntz", "Gruntz per team"), kSettings,
                            std::to_string(options.battle_max_gruntz));
     team.with_range(1, 15).in_group("Battlez");
     team.whole = true;
-    stored(model.add("game", Kind::Check, "cheats", "Cheats"), "game", "0")
+    add_cheats(model, kSettings, "", options.cheats)
         .with_help("Shows the tab Cheats in the in-game menu (F10), which takes you into every level.");
 }
 
-void declare_picture(re::launcher::Model& model) {
-    const DisplaySettings screen;  // the defaults of the engine
-    add_standard_page(model, "picture");
-    stored(model.add("picture", Kind::Choice, "window", "Display"), "display", "windowed")
-        .with_choices({{"windowed", "Window", "window"},
-                       {"borderless", "Borderless window"},
-                       {"fullscreen", "Fullscreen (640x480)"}});
-    stored(model.add("picture", Kind::Choice, "fullscreen", "Alt+Enter switches to"), "display", "borderless")
-        .with_choices({{"borderless", "Borderless window"}, {"exclusive", "Fullscreen (640x480)"}});
-    stored(model.add("picture", Kind::Check, "integer_scale", "Sharp pixels (whole factors)"), "display",
-           screen.integer_scale ? "1" : "0");
-    stored(model.add("picture", Kind::Check, "borders", "Blurred borders around the menus"), "display", "")
-        .with_words("blur", "black")
-        .with_default(screen.blur_borders ? "blur" : "black");
-    add_performance_display(model, "picture", "game", "");  // options.ini, as the F10 menu
-    Control& size = stored(model.add("picture", Kind::Choice, "res", "Picture size"), "own", "");
-    size.editable = true;
-    size.with_choices({{"", "640x480 (original)"},
+// The picture: how much of the level is visible. "0x0" (automatic) is the size of the original too.
+void declare_picture_size(re::launcher::Model& model, const DisplaySettings& screen) {
+    const std::string original = std::to_string(screen.width) + "x" + std::to_string(screen.height);
+    Control& size = add_window_size(model, kSettings, "", screen.width, screen.height);
+    size.label = "Picture size";
+    size.with_choices({{original, "640x480 (original)"},
                        {"800x600", "800x600"},
                        {"1024x768", "1024x768"},
                        {"1280x720", "1280x720"},
                        {"1280x960", "1280x960"}})
         .with_help("How much of the level is visible. Or type your own: width x height.")
         .as_switch("-res")
+        .passed_when([](const re::launcher::Model& m) { return m.value(kWindowSizeId) != "0x0"; })
         .with_check([](const re::launcher::Model&, const std::string& v) {
             int w = 0, h = 0;
             char rest = 0;
-            const bool ok = v.empty() || (std::sscanf(v.c_str(), "%dx%d%c", &w, &h, &rest) == 2 && w >= 320 &&
-                                          w <= 8192 && h >= 240 && h <= 8192);
+            const bool ok = v.empty() || v == "0x0" ||
+                            (std::sscanf(v.c_str(), "%dx%d%c", &w, &h, &rest) == 2 && is_picture_size(w, h));
             return ok ? std::string() : "Picture size: width x height, 320x240 to 8192x8192.";
         });
-    Control& factor = stored(model.add("picture", Kind::Choice, "scale", "Window size"), "own", "1x");
-    factor.with_choices({{"1x", "1x"}, {"2x", "2x"}, {"3x", "3x"}, {"4x", "4x"}})
+    size.arg.none = original;
+}
+
+void declare_picture(re::launcher::Model& model) {
+    const DisplaySettings screen;  // the defaults of the engine
+    const bool exclusive = true;
+    add_standard_page(model, "picture");
+    add_window_mode(model, kSettings, "", exclusive, "windowed").choices[2].label = "Full screen (640x480)";
+    stored(model.add("picture", Kind::Choice, "fullscreen", "Alt+Enter switches to"), kSettings, "borderless")
+        .with_choices({{"borderless", "Borderless"}, {"exclusive", "Full screen (640x480)"}});
+    add_integer_scale(model, kSettings, "", screen.integer_scale);
+    add_borders(model, kSettings, "", screen.blur_borders ? "blur" : "black")
+        .with_help("What fills the window beside the menus.");
+    add_performance_display(model, "picture", kSettings, "");
+    declare_picture_size(model, screen);
+    Control& factor = stored(model.add("picture", Kind::Choice, "window_scale", "Window size"), kSettings,
+                             std::to_string(screen.window_scale));
+    factor.with_choices({{"1", "1x"}, {"2", "2x"}, {"3", "3x"}, {"4", "4x"}})
         .with_help("How often the picture is enlarged.")
         .as_switch("-scale");
-    factor.arg.none = "1x";
+    factor.arg.none = factor.initial;
 }
 
 void declare_sound_and_controls(re::launcher::Model& model, const GameOptions& options) {
+    using re::settings::Volume;
     add_standard_page(model, "sound");
-    const struct {
-        const char *key, *label;
-        int standard;
-    } volumes[] = {{"sound_volume", "Sound effects", options.sound},
-                   {"voice_volume", "Voices", options.voice},
-                   {"music_volume", "Music", options.music}};
-    for (const auto& v : volumes) {
-        Control& c = stored(model.add("sound", Kind::Slider, v.key, v.label), "game", std::to_string(v.standard));
-        c.with_range(0, GameOptions::kSteps).whole = true;
-    }
+    add_volume(model, kSettings, "", Volume::Sfx, options.sound).whole = true;
+    add_volume(model, kSettings, "", Volume::Voice, options.voice).whole = true;
+    add_volume(model, kSettings, "", Volume::Music, options.music).whole = true;
 
     add_standard_page(model, "controls");
-    Control& menu = stored(model.add("controls", Kind::Choice, "menu_key", "In-game menu"), "game",
-                           std::to_string(options.menu_key));
-    for (int i = 1; i <= 12; ++i) menu.choices.push_back({std::to_string(i), "F" + std::to_string(i)});
-    menu.with_help("The key that opens the menu while you play.");
+    Control& menu = add_menu_key(model, kSettings, "", "F" + std::to_string(options.menu_key))
+                        .with_help("The key that opens the menu while you play, F1 to F12.");
+    for (int i = 1; i <= GameOptions::kMenuKeys; ++i) menu.key_names.push_back("F" + std::to_string(i));
 }
 
 void declare_online(re::launcher::Model& model, const GameOptions& options) {
     add_standard_page(model, "online");
-    model.add("online", Kind::Text, "name", "Player name").stored("game", "", "player_name").as_switch("-name");
-    Control& port = stored(model.add("online", Kind::Number, "port", "Port"), "own", "");
+    model.add("online", Kind::Text, "name", "Player name").stored(kSettings, "", "player_name").as_switch("-name");
+    Control& port = stored(model.add("online", Kind::Number, "port", "Port"), kOwn, "");
     port.with_range(1, 65535)
         .with_help("Empty: 28800. To host over the internet, forward this TCP port in your router.")
         .as_switch("-port");
     port.whole = true;
-    stored(model.add("online", Kind::Text, "lobby_server", "Lobby server"), "game", options.lobby_server)
+    stored(model.add("online", Kind::Text, "lobby_server", "Lobby server"), kSettings, options.lobby_server)
         .with_help("Server with the list of open games under JOIN. none: only direct addresses.")
         .with_check([](const re::launcher::Model&, const std::string& value) {
             return std::string(is_lobby_setting(value) ? "" : "Lobby server: a name like example.org:26201, or none.");
@@ -180,7 +181,8 @@ void Launcher::declare_mods() {
     add_standard_page(model, "mods");
     const std::string folder = join_path(dir(), "mods");
     use_mods(folder, kEngineVersion, kLuaApiVersion);
-    stored(model.add("mods", Kind::Check, "load_mods", "Play with mods"), "game", GameOptions().load_mods ? "1" : "0")
+    stored(model.add("mods", Kind::Check, "load_mods", "Play with mods"), kSettings,
+           GameOptions().load_mods ? "1" : "0")
         .with_help("Off: the game as it is on the CD. Network games never use mods.");
     model.add("mods", Kind::List, "mods", "Load order")
         .with_help("The upper one wins. Put mod folders into " + folder + ".")
@@ -203,13 +205,17 @@ void Launcher::declare() {
     texts.language = "en";  // the labels of this game have no other language yet, a mix of two reads badly
     // Beside the program, or in the user folder when that cannot be written (re::data_file, as the engine).
     // gruntz.ini comes first: the one -ini names.
-    add_ini({"display", "gruntz.ini"});
-    add_ini({"game", "options.ini"});
-    add_ini({"own", "launcher.ini"});
+    add_ini({kSettings, "gruntz.ini"});
+    add_ini({kOwn, "launcher.ini"});
+    if (!background()) {
+        const PlayerFiles files = player_files(dir(), re::user_dir(info.id), re::data_dir(info.id, dir()));
+        move_in_options(files);
+        move_in_picture_size(files);
+    }
 
     model.add("", Kind::Path, "game_dir", "Game folder")
         .with_help("The one with GRUNTZ.REZ and GRUNTZ.VRZ.")
-        .stored("own", "launcher", "game")
+        .stored(kOwn, "launcher", "game")
         .as_switch("-data");
 
     const GameOptions options;  // the defaults of the engine
@@ -218,7 +224,7 @@ void Launcher::declare() {
     declare_sound_and_controls(model, options);
     declare_online(model, options);
     add_match_report("online", kReportGame, REGRUNTZ_VERSION, kReportMode, kReportPage)
-        .stored("game", "", "match_report")
+        .stored(kSettings, "", "match_report")
         .as_flag({"-matchreport"});
     declare_mods();
 }
@@ -257,7 +263,7 @@ bool Launcher::save() {
     return true;
 }
 
-// A number out of range in options.ini: the engine clamps it (GameOptions::clamp), so does the launcher.
+// A number out of range in gruntz.ini: the engine clamps it (GameOptions::clamp), so does the launcher.
 std::optional<std::string> Launcher::read_value(const Control& control, const IniFile& ini, const IniRef& ref) {
     std::optional<std::string> value = re::launcher::Launcher::read_value(control, ini, ref);
     if (value && control.kind == Kind::Path) return utf8_or_ansi(*value);

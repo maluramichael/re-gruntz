@@ -1,6 +1,6 @@
 #pragma once
 // Internes Menü im laufenden Spiel (Karte 3797, Handbuch 37): ein Fenster über Level oder Menüseite mit den
-// Einstellungen der options.ini (Spiel, Bild, Ton, Steuerung) und den Spielständen (Save Game, Load Game). Taste: eine
+// Einstellungen der gruntz.ini (Spiel, Bild, Ton, Steuerung) und den Spielständen (Save Game, Load Game). Taste: eine
 // F-Taste, einstellbar (menu_key, Vorgabe F10), im Launcher und hier im Menü. Das Gerüst (Reiter, Zeilen, Navigation)
 // ist re::menu aus anvil, die Reiter und ihre Reihenfolge aus re/menu_standard.h; hier stehen nur die Einträge, die
 // Schrift und die Übergabe an GameOptions. Der Reiter Cheats (Teleporter) ist developer = true und zeigt sich nur mit

@@ -1,6 +1,6 @@
 // What re-gruntz-launcher adds to the launcher of anvil (re::launcher, docs/launcher.md there): the controls of this
-// game, its ini files, its game folder and its art. One control per key of gruntz.ini and options.ini; developer
-// switches of gruntz.exe (app/options.cpp) have none (tests/test_launcher.cpp holds this, docs/launcher.md here).
+// game, its ini files, its game folder and its art. One control per key of gruntz.ini; developer switches
+// of gruntz.exe (app/options.cpp) have none (tests/test_launcher.cpp holds this, docs/launcher.md here).
 #pragma once
 #include <optional>
 #include <string>

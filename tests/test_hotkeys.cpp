@@ -234,15 +234,15 @@ GRUNTZ_TEST_DATA(ui_hotkeys_save_and_sound) {
     s.update(20, idle);
     check(s.level() && s.level()->game().time_ms() < before,
           "F3 lädt den Stand (" + n(s.level() ? s.level()->game().time_ms() : -1) + " < " + n(before) + ")");
-    check(s.frontend().options().music == GameOptions::kSteps, "Musik an");
+    check(s.frontend().options().music == GameOptions::kVolumeMax, "Musik an");
     SessionInput m;
     m.keys = {'M'};
     m.ctrl = true;
     s.update(20, m);
-    check(s.frontend().options().music == 0 && s.frontend().options().sound == GameOptions::kSteps,
+    check(s.frontend().options().music == 0 && s.frontend().options().sound == GameOptions::kVolumeMax,
           "Strg+M: Musik aus, Geräusche bleiben");
     s.update(20, m);
-    check(s.frontend().options().music == GameOptions::kSteps, "nochmal Strg+M: Musik wieder an");
+    check(s.frontend().options().music == GameOptions::kVolumeMax, "nochmal Strg+M: Musik wieder an");
     SessionInput sx;
     sx.keys = {'S'};
     sx.ctrl = true;

@@ -157,7 +157,7 @@ public:
     // Lobby server with the list of open games, "host[:port]" or "none" (the default here, for the tests).
     void set_lobby(const std::string& setting) { online_.set_server(setting); }
     void set_lan(uint16_t port) { online_.set_lan(port); }
-    // -matchreport: like the tick box in options.ini, the host reports the match (flow/match_reporter.h).
+    // -matchreport: like the tick box in the launcher, the host reports the match (flow/match_reporter.h).
     void set_match_report(bool on) { report_switch_ = on; }
     bool host_game(const std::string& map);
     bool host_game(std::unique_ptr<net::Acceptor> door, const std::string& map);
@@ -179,6 +179,7 @@ private:
     void update_music();
     // Uses, applies and saves options changed while the game runs.
     void keep_options(const GameOptions& o);
+    void save_options();
     // Ctrl+F11 everywhere: the next level of the performance display. The game never sees that key press.
     SessionInput take_performance_key(SessionInput in);
     void report_network();
@@ -255,7 +256,7 @@ private:
     // Nummer 1 bis 32 eines Questz-Levels aus dem Archiv, sonst 0 (Training, Geheimlevel, eigene Level, Battlez).
     int quest_level(const std::string& path) const;
     void level_completed();
-    std::string options_path_;
+    std::string options_path_, options_seed_;
     std::string save_path_;
     std::string save_seed_;
     std::string record_path_;

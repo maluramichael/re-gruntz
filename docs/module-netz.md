@@ -174,10 +174,10 @@ Ein kleiner UDP-Server zeigt an, wer gerade ein Netzspiel hostet. Er leitet nie 
 
 - **Host:** as long as the lobby is open, the game is on the lobby server with name ("player, map"), players, maximum (players and open seats) and mode. A change goes out at once, the refresh follows the interval of the server. The game leaves the list when the match starts, when the host goes back or when the program ends. If that last packet gets lost, the server drops the entry after 30 s.
 - **JOIN:** the list is below the address field and refreshes every 3 s, 8 rows, with more games the last one is MORE GAMES. Full games are grey. Games with another version of the game protocol are not shown.
-- **Setting:** `lobby_server` in `options.ini` (launcher, page Online), default `games.devnetik.de:26201`, `none` asks no server. The switch `-lobby <host[:port]>|none` goes first. The server is asked only while the JOIN page or an own lobby is open.
+- **Setting:** `lobby_server` in `gruntz.ini` (launcher, page Online), default `games.devnetik.de:26201`, `none` asks no server. The switch `-lobby <host[:port]>|none` goes first. The server is asked only while the JOIN page or an own lobby is open.
 - **Background mode** asks no server, unless `-lobby` names one on `127.0.0.1` (enforced in `OnlineLobby::set_server`).
 - **No answer:** after 4 questions (about 4 s) the JOIN page and the lobby of the host say so, and the game asks on every 5 s. Joining by address does not need the server.
-- **Player name:** `player_name` in `options.ini`, written when it is typed on the JOIN or HOST page or saved in the launcher. The switch `-name` goes first and is not written by itself.
+- **Player name:** `player_name` in `gruntz.ini`, written when it is typed on the JOIN or HOST page or saved in the launcher. The switch `-name` goes first and is not written by itself.
 - **Addresses of players** appear neither on screen nor in the log, also not when somebody types one.
 
 **Behind a router the introduction of the server does not help.** `Join` and `Introduce` open a way for UDP: the server knows the UDP port of the host, and the host sends a UDP packet to the player. A router keeps UDP and TCP mappings apart, so the TCP connection to the host still finds a closed port. This follows from how routers work, it was not measured with two routers. So the game does not use `Join`, which would only hand the address of the player to the host. The host has to forward the TCP port; the lobby of the host says so, and so does the message when a game of the list does not answer.
@@ -215,7 +215,7 @@ Every 500 ms the host pings each player and each player pings the host; the othe
 
 ## Anonymous match report (GRU-7184)
 
-We do this only to find problems: connections that break off, high ping, a version or a system that fails. **Off unless the player ticks "Send an anonymous match report"** on the Online page of the launcher (`match_report = 1` in `options.ini`, switch `-matchreport`). Only the host of a network game sends it, once, over UDP to the lobby server. Games alone, against the computer only, hidden runs (except to a server on the same computer) and `lobby = none` send nothing. The record also goes to the log of the game.
+We do this only to find problems: connections that break off, high ping, a version or a system that fails. **Off unless the player ticks "Send an anonymous match report"** on the Online page of the launcher (`match_report = 1` in `gruntz.ini`, switch `-matchreport`). Only the host of a network game sends it, once, over UDP to the lobby server. Games alone, against the computer only, hidden runs (except to a server on the same computer) and `lobby = none` send nothing. The record also goes to the log of the game.
 
 ```
 game: gruntz

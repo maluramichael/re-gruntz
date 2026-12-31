@@ -282,7 +282,7 @@ GRUNTZ_TEST(report_folder_names_no_write_rights) {
     for (const std::string& write : {program, user}) {
         const PlayerFiles files = player_files(program, user, write);
         for (const StoredFile* f :
-             {&files.display, &files.options, &files.launcher, &files.progress, &files.save, &files.log}) {
+             {&files.settings, &files.old_options, &files.launcher, &files.progress, &files.save, &files.log}) {
             const std::string name = f->path.substr(write.size() + 1);
             check(f->path == path_join(write, name), "in the chosen folder: " + f->path);
             check(f->seed == (write == program ? std::string() : path_join(program, name)),
@@ -291,23 +291,23 @@ GRUNTZ_TEST(report_folder_names_no_write_rights) {
     }
 
     // A file that once had to go to the user folder keeps winning, as for the launcher.
-    const std::string kept = path_join(user, "options.ini"), beside = path_join(program, "options.ini");
+    const std::string kept = path_join(user, "gruntz.ini"), beside = path_join(program, "gruntz.ini");
     write_file(beside, {'a'});
     check(read_path(kept, beside) == beside, "the settings beside the program are read at first");
     write_file(kept, {'b'});
-    check(read_path(kept, beside) == kept && player_files(program, user, program).options.path == kept,
+    check(read_path(kept, beside) == kept && player_files(program, user, program).settings.path == kept,
           "and the ones in the user folder from then on");
     // The session reads the settings beside the program while the user folder has none.
     write_game_options(beside, [] {
         GameOptions o;
-        o.sound = 3;
+        o.sound = 35;
         return o;
     }());
     remove_file(kept);
     const GameData data(folder_with_archive("report-no-rights-data"));
     Session session(data, 640, 480, nullptr);
     session.set_options_file(kept, beside);
-    check(session.frontend().options().sound == 3, "the session reads them");
+    check(session.frontend().options().sound == 35, "the session reads them");
     check(!file_exists(kept), "and copies nothing");
     remove_file(beside);
 }
@@ -441,7 +441,7 @@ GRUNTZ_TEST(report_folder_names_umlaut_cyrillic_space) {
     const GameData data(folder);
     check(data.find("AREA1/001.PID") != nullptr, "the archive opens in " + folder);
 
-    const std::string options_path = path_join(folder, "options.ini");
+    const std::string options_path = path_join(folder, "gruntz.ini");
     GameOptions written;
     written.cheats = true;
     check(write_game_options(options_path, written), "the settings are written");

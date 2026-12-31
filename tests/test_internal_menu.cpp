@@ -1,4 +1,4 @@
-// Internes Menü (Karte 3797, Handbuch 37): Taste, Navigation, Einstellungen in options.ini, Speichern und Laden, kein
+// Internes Menü (Karte 3797, Handbuch 37): Taste, Navigation, Einstellungen in gruntz.ini, Speichern und Laden, kein
 // Öffnen im Hintergrund. Tasten kommen als Codes über SessionInput::keys, nie über echte Tasten.
 
 #include <cstdio>
@@ -55,19 +55,22 @@ GRUNTZ_TEST(menu_keys_values_and_actions) {
     check(!press(m, o, {kF10}).open, "F10 schließt");
     press(m, o, {kF10});
     InternalMenu::Result r = press(m, o, {key::Tab, key::Tab, key::kArrowLeft});
-    check(r.options_changed && o.sound == 9, "Pfeil links senkt die Geräuschlautstärke auf 9");
+    check(r.options_changed && o.sound == 95, "Pfeil links senkt die Geräuschlautstärke auf 95");
     r = press(m, o, {key::Down, key::kArrowLeft});
-    check(r.options_changed && o.voice == 9 && o.sound == 9, "Pfeil runter, links: Stimmen 9");
+    check(r.options_changed && o.voice == 95 && o.sound == 95, "Pfeil runter, links: Stimmen 95");
     r = press(m, o, {key::kArrowRight});
-    check(o.voice == 10, "rechts hebt wieder");
+    check(o.voice == 100, "rechts hebt wieder");
     r = press(m, o, {key::kArrowRight});
-    check(!r.options_changed && o.voice == 10, "über dem Höchstwert bleibt es, nichts zu speichern");
+    check(!r.options_changed && o.voice == 100, "über dem Höchstwert bleibt es, nichts zu speichern");
     check(!press(m, o, {key::Esc}).open, "Esc schließt");
 
-    // Menütaste ändern: Reiter Controls (Tab nach Sound), zweite Zeile (menu_key), links senkt auf 9: dann öffnet F9,
-    // nicht F10.
+    // Menütaste ändern: Reiter Controls (Tab nach Sound), zweite Zeile (menu_key), Enter wartet auf die neue Taste:
+    // dann öffnet F9, nicht F10. Nur F-Tasten gelten, Esc lässt alles, wie es ist.
     press(m, o, {kF10});
-    press(m, o, {key::Tab, key::Down, key::kArrowLeft});
+    r = press(m, o, {key::Tab, key::Down, key::Enter, 'A', key::Esc});
+    check(r.open && !r.options_changed && o.menu_key == 10, "Esc bricht ab");
+    r = press(m, o, {key::Enter, 'A', key::kFKeyBase + 9});
+    check(r.open && r.options_changed, "die neue Taste wird gemeldet, das Menü bleibt offen");
     check(o.menu_key == 9, "Menütaste auf F9 gestellt");
     press(m, o, {key::Esc});
     check(!press(m, o, {kF10}).open, "F10 öffnet jetzt nicht mehr");
@@ -99,9 +102,9 @@ GRUNTZ_TEST(menu_standard_tabs) {
     }
 }
 
-// Menütaste und die übrigen Einträge überleben die Datei options.ini; ungültige Werte werden geholt.
+// Menütaste und die übrigen Einträge überleben die Datei gruntz.ini; ungültige Werte gelten nicht.
 GRUNTZ_TEST(menu_key_option_roundtrip) {
-    const std::string file = path_join(temp_dir("re-gruntz-test-menu"), "options.ini");
+    const std::string file = path_join(temp_dir("re-gruntz-test-menu"), "gruntz.ini");
     GameOptions o;
     check(o.menu_key == 10, "Vorgabe F10");
     o.menu_key = 7;
@@ -112,8 +115,9 @@ GRUNTZ_TEST(menu_key_option_roundtrip) {
     check(back.menu_key == 7 && back.scroll == 5 && back == o, "gelesen: dieselben Werte");
     o.menu_key = 99;
     write_game_options(file, o);
+    back.menu_key = 10;
     read_game_options(file, back);
-    check(back.menu_key == 12, "ungültige Nummer wird auf F12 geholt");
+    check(back.menu_key == 10, "F99 gibt es nicht: die Vorgabe bleibt");
     std::remove(file.c_str());
 }
 
@@ -170,11 +174,11 @@ GRUNTZ_TEST_DATA(menu_mouse) {
     auto left_of = [](const re::menu::Rect& r) { return std::pair<int, int>(r.x + r.w / 4, r.y + r.h / 2); };
     auto at = [&](std::pair<int, int> p, bool left, bool right) { return mouse(p.first, p.second, left, right); };
     InternalMenu::Result r = at(left_of(l.rows[0]), true, false);
-    check(r.options_changed && o.sound == 9, "Linksklick links in der Zeile senkt Sound auf 9");
+    check(r.options_changed && o.sound == 95, "Linksklick links in der Zeile senkt Sound auf 95");
     r = at(center(l.rows[0]), true, false);
-    check(r.options_changed && o.sound == 10, "Linksklick rechts hebt wieder auf 10");
+    check(r.options_changed && o.sound == 100, "Linksklick rechts hebt wieder auf 100");
     r = at(center(l.rows[1]), false, true);
-    check(r.options_changed && o.voice == 9 && o.sound == 10, "Rechtsklick senkt die gewählte Zeile (Voices)");
+    check(r.options_changed && o.voice == 95 && o.sound == 100, "Rechtsklick senkt die gewählte Zeile (Voices)");
     r = at(center(l.tabs[3]), true, false);
     check(!r.options_changed && r.open, "Klick auf den Reiter Controls ändert nichts");
     const re::menu::Layout controls = m.layout({0, 0, kW, kH});
@@ -192,7 +196,7 @@ GRUNTZ_TEST_DATA(menu_mouse) {
 // edges of the rows, so a window anywhere else would miss them.
 GRUNTZ_TEST_DATA(menu_beside_side_bar) {
     const GameData data(game_dir);
-    const std::string options = path_join(temp_dir("re-gruntz-test-menu-bar"), "options.ini");
+    const std::string options = path_join(temp_dir("re-gruntz-test-menu-bar"), "gruntz.ini");
     std::remove(options.c_str());
     Session s(data, 640, 480, nullptr);
     s.set_options_file(options);
@@ -238,8 +242,8 @@ GRUNTZ_TEST_DATA(menu_beside_side_bar) {
             read_game_options(options, saved);
             return saved.sound;
         };
-        check(click(l.rows[0].x + 5) == 9, "click at the left end of the first row lowers the sound");
-        check(click(l.rows[0].x + l.rows[0].w - 5) == 10, "click at the right end raises it");
+        check(click(l.rows[0].x + 5) == 95, "click at the left end of the first row lowers the sound");
+        check(click(l.rows[0].x + l.rows[0].w - 5) == 100, "click at the right end raises it");
         s.update(20, key);
         check(!s.menu_open(), "closed again");
     }
@@ -250,7 +254,7 @@ GRUNTZ_TEST_DATA(menu_beside_side_bar) {
 GRUNTZ_TEST_DATA(menu_in_session) {
     const GameData data(game_dir);
     const std::string dir = temp_dir("re-gruntz-test-menu-session");
-    const std::string options = path_join(dir, "options.ini"), save = path_join(dir, "savegame.txt");
+    const std::string options = path_join(dir, "gruntz.ini"), save = path_join(dir, "savegame.txt");
     std::remove(options.c_str());
     std::remove(save.c_str());
     Session s(data, 640, 480, nullptr);
@@ -283,7 +287,7 @@ GRUNTZ_TEST_DATA(menu_in_session) {
     tap({key::Tab, key::Tab, key::kArrowLeft});
     GameOptions saved;
     read_game_options(options, saved);
-    check(saved.sound == 9, "Geräuschlautstärke 9 steht in options.ini");
+    check(saved.sound == 95, "Geräuschlautstärke 95 steht in gruntz.ini");
     tap({key::Tab, key::Tab, key::Enter});
     check(!s.menu_open() && file_exists(save), "Save Game schreibt den Spielstand und schließt das Menü");
 

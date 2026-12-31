@@ -100,7 +100,7 @@ GRUNTZ_TEST_DATA(ui_side_bar_game_tab) {
     for (int t = 0; t < 500; t += 20) s.update(20, idle);
     check(lp.game().time_ms() == t1, "solange steht das Spiel");
     const int sound = s.frontend().options().sound;
-    check(click_button(s, "SOUND-") && s.frontend().options().sound == sound - 1, "Einstellung wirkt");
+    check(click_button(s, "SOUND-") && s.frontend().options().sound == sound - 10, "Einstellung wirkt");
     check(click_button(s, "BACK") && !s.frontend().over_level() && s.mode() == Session::Mode::Level,
           "Back: zurück ins Level");
     // Help: die Hilfeseite, ein Klick schließt sie.

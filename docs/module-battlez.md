@@ -44,7 +44,7 @@ Ein KI-Objekt je Computerteam (`FUN_00424fb0`, `FUN_00425d20`). Neuer Grunt alle
 
 ## Menü
 
-Einzelspieler BATTLEZ listet die Karten aus `GAME/BATTLEZ` (Übung zuerst, dann nach der Zahl im Kopf: Rumble in the Rockz, Fantasy Islandz, Jungle Bunglez, Flying Fiascoz, Casino Conflictz, Countertop Catastrophiez, Goo on the Greenz, Star Warz), danach folgt Battlez Setup (Gegner 1 bis 3: none, easy, normal, difficult; MaxGruntz 1 bis 15; gespeichert in `options.ini`). Das Original zeigt eine freie Auswahlliste in einem Windows-Dialog und kennt keine feste Reihenfolge; die Reihenfolge hier ist eigene Wahl. `GAME/MULTI/` enthält byteidentische Kopien (MD5) der acht Karten, ohne die Übung. Eigene Karten (`custom\*.wwd` mit "Battlez" im Namen) sind noch nicht in der Liste.
+Einzelspieler BATTLEZ listet die Karten aus `GAME/BATTLEZ` (Übung zuerst, dann nach der Zahl im Kopf: Rumble in the Rockz, Fantasy Islandz, Jungle Bunglez, Flying Fiascoz, Casino Conflictz, Countertop Catastrophiez, Goo on the Greenz, Star Warz), danach folgt Battlez Setup (Gegner 1 bis 3: none, easy, normal, difficult; MaxGruntz 1 bis 15; gespeichert in `gruntz.ini`). Das Original zeigt eine freie Auswahlliste in einem Windows-Dialog und kennt keine feste Reihenfolge; die Reihenfolge hier ist eigene Wahl. `GAME/MULTI/` enthält byteidentische Kopien (MD5) der acht Karten, ohne die Übung. Eigene Karten (`custom\*.wwd` mit "Battlez" im Namen) sind noch nicht in der Liste.
 
 ## Tests
 

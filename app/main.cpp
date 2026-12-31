@@ -15,7 +15,7 @@
 // -res ist die Mindestfläche in Bildpixeln: ein größeres oder anders geformtes Fenster zeigt mehr Welt, gleichmäßig
 // skaliert (flow/pointer.h fit_view), ganzzahlig (-integer 1, Vorgabe) oder gebrochen (-integer 0). Ränder ums
 // 640x480-Menü: -borders blur|black. Mit -shot oder -script bleibt das Bild genau -res groß.
-// gruntz.ini neben der Exe hält window, integer_scale und borders; die Kommandozeile geht vor, Alt+Enter speichert.
+// gruntz.ini neben der Exe hält alle Einstellungen; die Kommandozeile geht vor, Alt+Enter speichert.
 // -mode: Fenster (Vorgabe), randlos (Fenster in Bildschirmgröße) oder Vollbild (Bildschirm auf -res umgestellt);
 // Alt+Enter schaltet zwischen Fenster und dem Vollbildmodus aus gruntz.ini (fullscreen = borderless|exclusive).
 // -background (und -shot, -quit, -script): Hintergrundmodus, siehe core/background.h. Ein Klick fängt die Maus im Bild
@@ -123,7 +123,7 @@ int run_session(const Options& opt, const GameData& data, const ModSet& active_m
     Session session(data, opt.width, opt.height, sink.get());
     if (!active_mods.empty()) session.set_mods(active_mods, &level_mods);
     // The F10 menu never opens in background mode or under the autopilot. A test may ask for it (GRUNTZ_MENU_TEST),
-    // and gets the teleporter with it, as such a run reads no options.ini.
+    // and gets the teleporter with it, as such a run reads no settings.
     const bool menu_test = background_mode() && std::getenv("GRUNTZ_MENU_TEST");
     session.set_menu_allowed((!background_mode() || menu_test) && !opt.solve);
     session.performance().set_allowed(performance_display_allowed(opt, background_mode()));
@@ -141,18 +141,18 @@ int run_session(const Options& opt, const GameData& data, const ModSet& active_m
     if (!background_mode()) {
         const PlayerFiles files = player_files();
         session.set_progress_file(files.progress.path, files.progress.seed);
-        session.set_options_file(files.options.path, files.options.seed);
+        session.set_options_file(files.settings.path, files.settings.seed);
         session.set_save_file(files.save.path, files.save.seed);
     }
 
-    // A hidden run reads no options.ini and asks no lobby server, unless it is told to ask one on this computer.
+    // A hidden run reads no settings and asks no lobby server, unless it is told to ask one on this computer.
     const std::string& lobby = session.frontend().options().lobby_server;
     session.set_lobby(!opt.lobby.empty() ? opt.lobby : background_mode() ? kNoLobby : lobby);
 
     std::string hover_button;
     // Beim normalen Start erst Logo und Intro (wie das Original; dort abschaltbar mit "Skip Logo Movies"), nicht im
     // Hintergrundmodus und nicht mit -level oder -menu.
-    // Seit Karte 3424 nur, wenn "Skip Intro Movies" aus ist (options.ini, Optionsseite, Launcher) oder -intro dasteht;
+    // Seit Karte 3424 nur, wenn "Skip Intro Movies" aus ist (gruntz.ini, Optionsseite, Launcher) oder -intro dasteht;
     // -skipintro überspringt sie immer. Esc oder Klick überspringt einen laufenden Film.
     const bool net_start = opt.host || !opt.join.empty();
     if (!background_mode() && !net_start && opt.level.empty() && opt.replay.empty() &&

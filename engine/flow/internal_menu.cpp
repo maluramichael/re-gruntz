@@ -15,6 +15,7 @@
 #include "flow/keys.h"
 #include "frontend/font.h"
 #include "gfx/surface.h"
+#include "re/key_names.h"
 #include "re/menu_standard.h"
 
 namespace gruntz {
@@ -32,7 +33,6 @@ std::vector<re::menu::Entry> settings_entries() {
     using re::menu::kTabGame;
     using re::menu::kTabPicture;
     using re::menu::kTabSaves;
-    using re::menu::kTabSound;
     // Tab by tab in the order of re::menu::kStandardTabs.
     std::vector<re::menu::Entry> all = {
         {"skip_intro", kTabGame, Kind::Toggle, nullptr, nullptr, 1},
@@ -47,12 +47,11 @@ std::vector<re::menu::Entry> settings_entries() {
     };
     const std::vector<re::menu::Entry> performance = re::perf::menu_entries(kTabPicture, nullptr);
     all.insert(all.end(), performance.begin(), performance.end());
+    const std::vector<re::menu::Entry> volumes = re::menu::volume_entries(nullptr, {"sfx", "voice", "music"});
+    all.insert(all.end(), volumes.begin(), volumes.end());
     const re::menu::Entry rest[] = {
-        {"sound", kTabSound, Kind::Number, nullptr, nullptr, 10, 0, GameOptions::kSteps, 1},
-        {"voice", kTabSound, Kind::Number, nullptr, nullptr, 10, 0, GameOptions::kSteps, 1},
-        {"music", kTabSound, Kind::Number, nullptr, nullptr, 10, 0, GameOptions::kSteps, 1},
         {"scroll", kTabControls, Kind::Number, nullptr, nullptr, 3, 1, GameOptions::kScrollLevels, 1},
-        {"menu_key", kTabControls, Kind::Number, nullptr, nullptr, 10, 1, 12, 1},
+        re::menu::menu_key_entry(nullptr),
         {"save", kTabSaves, Kind::Action},
         {"load", kTabSaves, Kind::Action},
     };
@@ -78,11 +77,11 @@ constexpr Label kLabels[] = {
     {"integer", "Whole pixels"},
     {"blur", "Blurred"},
     {"black", "Black"},
-    {"sound", "Sound effects"},
-    {"voice", "Voices"},
-    {"music", "Music"},
+    {"sfx_volume", "Sound effects"},
+    {"voice_volume", "Voices"},
+    {"music_volume", "Music"},
     {"scroll", "Scroll speed"},
-    {"menu_key", "Menu key (F key)"},
+    {"menu_key", "Menu key"},
     {"skip_intro", "Skip logo and intro"},
     {"easy_mode", "Easy mode (next level)"},
     {"opponent1", "Opponent 1"},
@@ -253,8 +252,10 @@ re::menu::Hooks InternalMenu::hooks() {
         menu_.close();
     };
     h.changed = [this](const char* id, int value) { level_changed(id, value); };
-    // The name the game shows for the chosen level, under the rows of the teleporter.
+    h.key_name = re::key_name;
+    // Under the rows of the teleporter the name the game shows for the chosen level.
     h.hint = [this](std::string_view id) {
+        if (id == "menu_key") return std::string(menu_.capturing() ? "Press F1 to F12" : "Enter, then the new key");
         if (id.substr(0, 3) != "tp_") return std::string();
         return levels_[static_cast<std::size_t>(menu_.value("tp_level"))].title;
     };
@@ -275,11 +276,11 @@ bool InternalMenu::load_font(const std::string& game_dir) {
 
 void InternalMenu::load_from(const GameOptions& o) {
     menu_.set_developer(o.cheats);
-    menu_.set("sound", o.sound);
-    menu_.set("voice", o.voice);
-    menu_.set("music", o.music);
+    menu_.set("sfx_volume", o.sound);
+    menu_.set("voice_volume", o.voice);
+    menu_.set("music_volume", o.music);
     menu_.set("scroll", o.scroll);
-    menu_.set("menu_key", o.menu_key);
+    menu_.set("menu_key", key::kFKeyBase + o.menu_key);
     menu_.set("skip_intro", o.skip_intro ? 1 : 0);
     menu_.set("easy_mode", o.easy_mode ? 1 : 0);
     menu_.set("opponent1", o.battle_opponent[0]);
@@ -302,11 +303,11 @@ DisplayChoice InternalMenu::display_from_menu() const {
 }
 
 GameOptions InternalMenu::store_into(GameOptions o) const {
-    o.sound = menu_.value("sound");
-    o.voice = menu_.value("voice");
-    o.music = menu_.value("music");
+    o.sound = menu_.value("sfx_volume");
+    o.voice = menu_.value("voice_volume");
+    o.music = menu_.value("music_volume");
     o.scroll = menu_.value("scroll");
-    o.menu_key = menu_.value("menu_key");
+    o.menu_key = menu_.value("menu_key") - key::kFKeyBase;
     o.skip_intro = menu_.value("skip_intro") != 0;
     o.easy_mode = menu_.value("easy_mode") != 0;
     o.battle_opponent[0] = menu_.value("opponent1");
@@ -345,6 +346,13 @@ InternalMenu::Result InternalMenu::update(const std::vector<int>& keys, const Me
     Result r;
     pending_ = Action::None;
     for (const int k : keys) {
+        if (menu_.capturing()) {
+            // Only an F key can be the menu key. Esc leaves it as it is, any other key is not taken.
+            if (k > key::kFKeyBase && k <= key::kFKeyBase + GameOptions::kMenuKeys) menu_.capture(k);
+            if (k == key::Esc) menu_.nav(re::menu::Nav::Back);
+            take_changes(options, r);
+            continue;
+        }
         if (k == key::kFKeyBase + options.menu_key) {
             if (menu_.is_open()) {
                 menu_.close();
@@ -393,7 +401,8 @@ void InternalMenu::click(const re::menu::Hit& hit, const re::menu::Layout& l, bo
     } else if (hit.area == Area::Row) {
         const std::vector<const re::menu::Entry*> rows = menu_.rows();
         if (!menu_.select(menu_.tab(), hit.index)) return;
-        const bool action = rows[static_cast<size_t>(hit.index)]->kind == re::menu::Kind::Action;
+        const re::menu::Kind kind = rows[static_cast<size_t>(hit.index)]->kind;
+        const bool action = kind == re::menu::Kind::Action || kind == re::menu::Kind::Key;
         const bool up = left_button && (action || x >= l.window.x + l.window.w / 2);
         menu_.nav(up ? re::menu::Nav::Activate : re::menu::Nav::Left);
     } else if (hit.area == Area::Outside) {

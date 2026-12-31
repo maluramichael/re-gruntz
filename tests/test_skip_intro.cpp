@@ -1,4 +1,4 @@
-// Intro-Filme überspringen (Karte 3424): Einstellung in options.ini, Optionsseite, Startschalter und die Regel, wann
+// Intro-Filme überspringen (Karte 3424): Einstellung in gruntz.ini, Optionsseite, Startschalter und die Regel, wann
 // Logo und Intro beim Start laufen. Der Launcher setzt dieselbe Einstellung (Haken "Skip the logo and intro movies").
 #include <cstdio>
 #include <cstdlib>
@@ -45,22 +45,22 @@ GRUNTZ_TEST(rules_skip_intro_decision) {
     check(play_startup_movies(on, 0), "-intro übergeht die Einstellung: Filme laufen");
 }
 
-// Flow | Cutscenes: options.ini hält die Einstellung (auch die des Launchers), ohne die anderen Werte zu ändern.
+// Flow | Cutscenes: gruntz.ini hält die Einstellung (auch die des Launchers), ohne die anderen Werte zu ändern.
 GRUNTZ_TEST(feature_skip_intro_ini) {
     const char* t = std::getenv("TEMP");
     const std::string dir = path_join(t ? t : ".", "re-gruntz-test-skipintro");
     _mkdir(dir.c_str());
-    const std::string ini = path_join(dir, "options.ini");
+    const std::string ini = path_join(dir, "gruntz.ini");
     std::remove(ini.c_str());
     GameOptions o;
     read_game_options(ini, o);
     check(o.skip_intro, "ohne Datei: an");
     o.skip_intro = false;
-    o.sound = 4;
+    o.sound = 40;
     check(write_game_options(ini, o), "geschrieben");
     GameOptions back;
     read_game_options(ini, back);
-    check(!back.skip_intro && back.sound == 4, "aus und die Lautstärke kommen zurück");
+    check(!back.skip_intro && back.sound == 40, "aus und die Lautstärke kommen zurück");
     // Launcher-Weg: lesen, nur skip_intro ändern, schreiben.
     GameOptions l;
     read_game_options(ini, l);
@@ -68,7 +68,7 @@ GRUNTZ_TEST(feature_skip_intro_ini) {
     write_game_options(ini, l);
     GameOptions after;
     read_game_options(ini, after);
-    check(after.skip_intro && after.sound == 4, "an gesetzt, Lautstärke bleibt");
+    check(after.skip_intro && after.sound == 40, "an gesetzt, Lautstärke bleibt");
     std::remove(ini.c_str());
 }
 

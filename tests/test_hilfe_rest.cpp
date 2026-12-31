@@ -465,7 +465,7 @@ GRUNTZ_TEST_DATA(hilfe_voice_volume) {
     s.update(16, in);
     in.pointer.left = false;
     s.update(16, in);
-    check(s.frontend().options().voice == 9 && sink.voice > 0.89f && sink.voice < 0.91f && sink.sound == 1.0f,
+    check(s.frontend().options().voice == 90 && sink.voice > 0.89f && sink.voice < 0.91f && sink.sound == 1.0f,
           "Stimmen leiser, Geräusche nicht");
     s.start_level(find_level_path(data, "1"));
     SessionInput keys;
@@ -475,7 +475,7 @@ GRUNTZ_TEST_DATA(hilfe_voice_volume) {
     s.update(16, keys);
     check(s.frontend().options().voice == 0 && sink.voice == 0.0f && sink.sound == 1.0f, "Strg+V: Stimmen aus");
     s.update(16, keys);
-    check(s.frontend().options().voice == 9, "noch einmal: wieder da");
+    check(s.frontend().options().voice == 90, "noch einmal: wieder da");
 }
 
 // Destruct Button: alle eigenen Gruntz sprengen sich, der König springt, das Level ist verloren. Der Befehl steht im

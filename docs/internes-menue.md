@@ -4,17 +4,17 @@ Eine Taste öffnet im Level und auf den Menüseiten ein Fenster mit den Einstell
 
 ## Bedienung
 
-- **Taste:** F10, einstellbar. Die Nummer der F-Taste steht als `menu_key` in `options.ini` (1 bis 12), im Launcher auf der Seite Controls ("In-game menu") und im Menü selbst (Reiter Controls). Die neue Taste gilt ab dem nächsten Druck.
+- **Taste:** F10, einstellbar. Sie steht als `menu_key` in `gruntz.ini` (`F1` bis `F12`), im Launcher auf der Seite Controls ("Menu key") und im Menü selbst (Reiter Controls: Enter, dann die neue F-Taste; Esc lässt die alte). Die neue Taste gilt ab dem nächsten Druck.
 - **Maus:** Der Zeiger des Systems ist sichtbar, solange das Menü offen ist. Die Maus über einer Zeile wählt sie, ein Linksklick in der rechten Fensterhälfte hebt den Wert (Schalter und Save/Load wie Enter), in der linken senkt er ihn, ein Rechtsklick senkt immer, ein Klick auf einen Reiter wechselt ihn, ein Klick neben das Fenster schließt das Menü (Karte 3327).
 - **Im offenen Menü:** Pfeil hoch und runter wählen die Zeile, links und rechts ändern den Wert, Tab wechselt den Reiter, Enter oder Leertaste wählt eine Aktion, Esc oder die Menütaste schließt. Das Menü merkt sich den Reiter.
 - **Das Spiel steht, solange es offen ist** (wie bei Optionz); im Netzspiel läuft es weiter. Esc, das das Menü schließt, öffnet nicht gleich die Rückfrage zum Verlassen.
-- **Reiter:** Namen und Reihenfolge aus anvil (`re/menu_standard.h`): Game (Logo und Intro überspringen, Easy mode, Gegner 1 bis 3 und Gruntz je Team für Battlez), Picture (Display mode Fenster, randlos oder Vollbild, Scaling ganze Pixel oder stufenlos einpassen, Borders unscharf oder schwarz; wirkt sofort und steht in `gruntz.ini`, wie bei Alt+Enter; Performance display und Display corner, die in `options.ini` stehen), Sound (Geräusche, Stimmen, Musik), Controls (Scrollgeschwindigkeit, Menütaste), Saves (Save Game, Load Game, derselbe Spielstand wie die Knöpfe der Seitenleiste und F2 und F3), Cheats (nur mit "Cheats" im Launcher).
+- **Reiter:** Namen und Reihenfolge aus anvil (`re/menu_standard.h`): Game (Logo und Intro überspringen, Easy mode, Gegner 1 bis 3 und Gruntz je Team für Battlez), Picture (Display mode Fenster, randlos oder Vollbild, Scaling ganze Pixel oder stufenlos einpassen, Borders unscharf oder schwarz; wirkt sofort und steht in `gruntz.ini`, wie bei Alt+Enter; Performance display und Display corner), Sound (Geräusche, Stimmen, Musik, 0 bis 100 in Schritten von 5), Controls (Scrollgeschwindigkeit, Menütaste), Saves (Save Game, Load Game, derselbe Spielstand wie die Knöpfe der Seitenleiste und F2 und F3), Cheats (nur mit "Cheats" im Launcher).
 - **Performance display (GRU-7137):** Strg+F11 schaltet im Menü und im Level weiter: aus, klein, detailliert. Die Anzeige kommt aus anvil (`re/perf.h`) und liegt nur auf dem Fensterbild (anvil zeichnet sie auf jedem System), nie im Bild des Spiels. Unbeaufsichtigte Läufe und der Autopilot haben sie nicht (`performance_display_allowed`, `app/options.cpp`).
-- Jede Änderung geht sofort in die Engine und in `options.ini`, dieselbe Datei wie bei Launcher und Optionsseite (`engine/core/game_options.*`).
+- Jede Änderung geht sofort in die Engine und in `gruntz.ini`, dieselbe Datei wie bei Launcher und Optionsseite (`engine/core/game_options.*`).
 
 ## Cheats: Teleporter
 
-Tick "Cheats" in the launcher (page Game, `cheats = 1` in `options.ini`). The menu then has the tab Cheats with the teleporter, in the main menu and in a level.
+Tick "Cheats" in the launcher (page Game, `cheats = 1` in `gruntz.ini`). The menu then has the tab Cheats with the teleporter, in the main menu and in a level.
 
 - **Area** and **Level** choose the target, **Teleport** jumps there. The line below shows the name the game gives the level. A new area selects its first level.
 - The list is every `.WWD` file in the archives (`teleport_levels`): training, campaign, secret level, Battlez and multiplayer maps (the latter two started on this machine alone). Custom levels stay under Single Player.

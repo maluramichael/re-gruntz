@@ -51,7 +51,7 @@ bool same_picture(const Surface& a, const Surface& b) {
 
 }  // namespace
 
-// Off by default, both settings survive options.ini, and no unattended run may show the display.
+// Off by default, both settings survive gruntz.ini, and no unattended run may show the display.
 GRUNTZ_TEST(performance_settings) {
     GameOptions o;
     check(o.performance_display == Level::Off && o.performance_corner == re::perf::Corner::TopRight,
@@ -111,7 +111,7 @@ GRUNTZ_TEST_DATA(performance_key_in_session) {
     check(perf.level() == Level::Small, "Ctrl+F11 in the menu: small");
     GameOptions saved;
     read_game_options(options_file(), saved);
-    check(saved.performance_display == Level::Small, "stored in options.ini");
+    check(saved.performance_display == Level::Small, "stored in gruntz.ini");
 
     s.start_level("AREA1/WORLDZ/LEVEL1.WWD");
     for (int i = 0; i < 50; ++i) s.update(20, SessionInput());

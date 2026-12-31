@@ -1,4 +1,4 @@
-// How gruntz.ini, options.ini and progress.ini are read and written, without game data (GRU-7620). Characterisation:
+// How gruntz.ini and progress.ini are read and written, without game data (GRU-7620). Characterisation:
 // the cases record what the readers and writers do today, so that a change of them shows up here.
 #include <cstdio>
 #include <cstdlib>
@@ -81,6 +81,12 @@ GRUNTZ_TEST(settings_display_ini) {
     DisplaySettings back;
     read_display_ini(file, back);
     check(same(back, changed), "all four keys survive a round trip");
+    check(text_of(file).find("width") == std::string::npos, "the picture size is not the game's to write");
+
+    const DisplaySettings sized = display_from(file, "width = 1024\nheight = 768\nwindow_scale = 3\n");
+    check(sized.width == 1024 && sized.height == 768 && sized.window_scale == 3, "picture size and window scale");
+    const DisplaySettings unsized = display_from(file, "width = 100\nheight = 768\nwindow_scale = 0\n");
+    check(unsized.width == 640 && unsized.height == 480 && unsized.window_scale == 1, "impossible ones are ignored");
 
     // In the file the window is "windowed" and the exclusive fullscreen "exclusive".
     check(write_display_ini(file, defaults), "defaults written");
@@ -121,7 +127,7 @@ GRUNTZ_TEST(settings_display_ini) {
 }
 
 GRUNTZ_TEST(settings_game_options) {
-    const std::string file = path_join(settings_dir(), "options.ini");
+    const std::string file = path_join(settings_dir(), "gruntz.ini");
     const GameOptions defaults;
 
     std::remove(file.c_str());
@@ -130,9 +136,9 @@ GRUNTZ_TEST(settings_game_options) {
     check(missing == defaults, "a missing file leaves the defaults");
 
     GameOptions changed;
-    changed.sound = 1;
-    changed.voice = 2;
-    changed.music = 3;
+    changed.sound = 10;
+    changed.voice = 25;
+    changed.music = 30;
     changed.scroll = 5;
     changed.battle_opponent[0] = 0;
     changed.battle_opponent[1] = 1;
@@ -158,58 +164,58 @@ GRUNTZ_TEST(settings_game_options) {
     check(back == changed, "every key survives a round trip");
 
     const GameOptions low = options_from(file,
-                                         "sound_volume = -1\nvoice_volume = -1\nmusic_volume = -1\nscroll_speed = 0\n"
+                                         "sfx_volume = -1\nvoice_volume = -1\nmusic_volume = -1\nscroll_speed = 0\n"
                                          "battle_opponent1 = -1\nbattle_opponent2 = -1\nbattle_opponent3 = -1\n"
-                                         "battle_max_gruntz = 0\nmenu_key = 0\n");
+                                         "battle_max_gruntz = 0\nmenu_key = F0\n");
     check(low.sound == 0 && low.voice == 0 && low.music == 0 && low.scroll == 1, "too small: volumes 0, scroll 1");
     check(low.battle_opponent[0] == 0 && low.battle_opponent[1] == 0 && low.battle_opponent[2] == 0 &&
-              low.battle_max_gruntz == 1 && low.menu_key == 1,
-          "too small: opponent 0, max gruntz 1, menu key 1");
-    const GameOptions high = options_from(file,
-                                          "sound_volume = 99\nvoice_volume = 99\nmusic_volume = 99\nscroll_speed = 99\n"
-                                          "battle_opponent1 = 99\nbattle_opponent2 = 99\nbattle_opponent3 = 99\n"
-                                          "battle_max_gruntz = 99\nmenu_key = 99\n");
-    check(high.sound == 10 && high.voice == 10 && high.music == 10 && high.scroll == 5, "too big: 10 and scroll 5");
+              low.battle_max_gruntz == 1 && low.menu_key == 10,
+          "too small: opponent 0, max gruntz 1, no key is F10");
+    const GameOptions high =
+        options_from(file,
+                     "sfx_volume = 199\nvoice_volume = 199\nmusic_volume = 199\nscroll_speed = 99\n"
+                     "battle_opponent1 = 99\nbattle_opponent2 = 99\nbattle_opponent3 = 99\n"
+                     "battle_max_gruntz = 99\nmenu_key = F13\n");
+    check(high.sound == 100 && high.voice == 100 && high.music == 100 && high.scroll == 5, "too big: 100 and scroll 5");
     check(high.battle_opponent[0] == 3 && high.battle_opponent[1] == 3 && high.battle_opponent[2] == 3 &&
-              high.battle_max_gruntz == 15 && high.menu_key == 12,
-          "too big: opponent 3, max gruntz 15, menu key 12");
+              high.battle_max_gruntz == 15 && high.menu_key == 10,
+          "too big: opponent 3, max gruntz 15, no key is F10");
+    check(options_from(file, "menu_key = f3\n").menu_key == 3 && options_from(file, "menu_key = A\n").menu_key == 10,
+          "a key name in any case, but only an F key");
     std::remove(file.c_str());
 }
 
 GRUNTZ_TEST(settings_game_options_lines) {
-    const std::string file = path_join(settings_dir(), "options.ini");
+    const std::string file = path_join(settings_dir(), "gruntz.ini");
     const GameOptions defaults;
 
     // today's behaviour, pinned before GRU-6558
-    check(options_from(file, "sound_volume = 2\nsound_volume = 4\n").sound == 4, "of one key twice the last wins");
+    check(options_from(file, "sfx_volume = 2\nsfx_volume = 4\n").sound == 4, "of one key twice the last wins");
 
     std::remove(file.c_str());
 }
 
 GRUNTZ_TEST(settings_game_options_values) {
-    const std::string file = path_join(settings_dir(), "options.ini");
+    const std::string file = path_join(settings_dir(), "gruntz.ini");
     const GameOptions defaults;
 
     // today's behaviour, pinned before GRU-6558
-    const GameOptions lenient = options_from(file, "sound_volume = 7 loud\nvoice_volume = loud\nmusic_volume = 4.9\n");
+    const GameOptions lenient = options_from(file, "sfx_volume = 7 loud\nvoice_volume = loud\nmusic_volume = 4.9\n");
     check(lenient.sound == 7 && lenient.voice == 0 && lenient.music == 4,
           "numbers: leading digits count, no digits is 0");
-    // today's behaviour, pinned before GRU-6558
-    const GameOptions words = options_from(file, "skip_intro = yes\nmatch_report = yes\nload_mods = no\n");
-    check(!words.skip_intro && !words.match_report && words.load_mods,
-          "words: skip_intro and match_report are off, load_mods stays on");
-    check(options_from(file, "cheats = 2\neasy_mode = -1\n").cheats, "any number but 0 switches cheats on");
-    check(!options_from(file, "match_report = 2\n").match_report, "match_report wants exactly 1");
+    const GameOptions other = options_from(file, "cheats = 2\nskip_intro = maybe\nload_mods =\nmatch_report = 2\n");
+    check(!other.cheats && other.skip_intro && other.load_mods && !other.match_report,
+          "a word that is no switch leaves the default");
 
-    const GameOptions spaced = options_from(file, "sound_volume\t=   3   \nlobby_server =  my host  \n");
+    const GameOptions spaced = options_from(file, "sfx_volume\t=   3   \nlobby_server =  my host  \n");
     check(spaced.sound == 3 && spaced.lobby_server == "my host",
           "blanks after the key and around the value are dropped");
-    check(options_from(file, "  sound_volume = 3\n").sound == 3, "a key with leading blanks is read");
-    check(options_from(file, "Sound_Volume = 3\n").sound == 3, "a key in upper case is read, as in the launcher");
+    check(options_from(file, "  sfx_volume = 3\n").sound == 3, "a key with leading blanks is read");
+    check(options_from(file, "Sfx_Volume = 3\n").sound == 3, "a key in upper case is read, as in the launcher");
     // today's behaviour, pinned before GRU-6558
     check(options_from(file, "lobby_server =\n").lobby_server.empty(), "an empty server stays empty");
 
-    check(options_from(file, "sound_volume 3\n# sound_volume = 3\n; sound_volume = 3\n") == defaults,
+    check(options_from(file, "sfx_volume 3\n# sfx_volume = 3\n; sfx_volume = 3\n") == defaults,
           "a line without = and comments are skipped");
 
     GameOptions named;
@@ -218,15 +224,27 @@ GRUNTZ_TEST(settings_game_options_values) {
     read_game_options(file, named);
     check(named.player_name == "Ann", "and read without them: " + named.player_name);
 
-    const GameOptions crlf = options_from(file, "sound_volume = 3\r\nlobby_server = example.org\r\n\r\n");
+    const GameOptions crlf = options_from(file, "sfx_volume = 3\r\nlobby_server = example.org\r\n\r\n");
     check(crlf.sound == 3 && crlf.lobby_server == "example.org", "Windows line ends are read");
 
-    const GameOptions unknown = options_from(file, "my_key = 7\nsound_volume = 3\n");
+    const GameOptions unknown = options_from(file, "my_key = 7\nsfx_volume = 3\n");
     check(unknown.sound == 3, "an unknown key does no harm");
     check(write_game_options(file, unknown), "written again");
-    check(text_of(file).find("my_key = 7\nsound_volume = 3\n") == 0, "an unknown key stays on write");
+    check(text_of(file).find("my_key = 7\nsfx_volume = 3\n") == 0, "an unknown key stays on write");
 
     std::remove(file.c_str());
+}
+
+// One step of the options page is a tenth, a value of the launcher between two steps goes to the next one.
+GRUNTZ_TEST(settings_volume_steps) {
+    check(GameOptions::volume_step(100) == 10 && GameOptions::volume_step(70) == 7 && GameOptions::volume_step(0) == 0,
+          "ten steps");
+    check(GameOptions::next_volume(100, -1) == 90 && GameOptions::next_volume(90, 1) == 100, "down and up");
+    check(GameOptions::next_volume(75, 1) == 80 && GameOptions::next_volume(75, -1) == 70, "from between two steps");
+    check(GameOptions::next_volume(100, 1) == 100 && GameOptions::next_volume(0, -1) == 0, "not beyond the ends");
+    GameOptions o;
+    o.sound = 70;
+    check(o.sound_volume() == 7.0f / 10.0f, "step 7 is as loud as before");
 }
 
 // Session reads progress.ini. A made-up archive is enough to build one; the writer needs a level won.

@@ -1,9 +1,7 @@
 #pragma once
-// Spieleinstellungen der Optionsseite im Menü (Karte 3264): Lautstärke der Geräusche und der Musik,
-// Scrollgeschwindigkeit. Das Original hatte dafür einen Windows-Dialog in der Exe (Einträge "Sound Effectz", "Music",
-// "Scroll Speed", gelesen in den Ressourcen von Gruntz.exe 1.01) und speicherte "Sound Volume", "Music Volume", "Scroll
-// Speed". Hier eine eigene Datei options.ini neben der Exe, Zeilen "schlüssel = wert" wie gruntz.ini.
-// Im Hintergrundmodus liest und schreibt sie niemand.
+// The game options in gruntz.ini: options page and F10 menu of the game, launcher. The original had a Windows dialog
+// for them in its exe (entries "Sound Effectz", "Music", "Scroll Speed", read in the resources of Gruntz.exe 1.01) and
+// stored "Sound Volume", "Music Volume" and "Scroll Speed". In background mode nobody reads or writes them.
 #include <string>
 
 #include "core/lobby_setting.h"
@@ -12,11 +10,13 @@
 namespace gruntz {
 
 struct GameOptions {
-    static constexpr int kSteps = 10;        // Lautstärke in Schritten von 10 %
+    static constexpr int kVolumeMax = 100;   // the volumes go from 0 to this
+    static constexpr int kSteps = 10;        // steps of a volume on the options page
+    static constexpr int kMenuKeys = 12;     // F1 to F12
     static constexpr int kScrollLevels = 5;  // Scrollgeschwindigkeit 1 bis 5
-    int sound = 10;                          // 0 bis kSteps
-    int voice = 10;                          // Stimmen der Gruntz (Spielhilfe "Optionz", Voicez)
-    int music = 10;
+    int sound = kVolumeMax;                  // sfx_volume
+    int voice = kVolumeMax;                  // Stimmen der Gruntz (Spielhilfe "Optionz", Voicez)
+    int music = kVolumeMax;
     int scroll = 3;  // 1 bis kScrollLevels; 3 = 400 Pixel je Sekunde wie bisher
     // Battlez Setup (Karte 3406, Dialog "Battlez Setup" des Originals): Gegner auf den Plätzen 1 bis 3, 0 None, 1 easy,
     // 2 normal, 3 difficult (Vorgabe normal), und MaxGruntz je Team (Vorgabe DefaultMaxGruntz 8, höchstens 15).
@@ -52,9 +52,13 @@ struct GameOptions {
     re::perf::Level performance_display = re::perf::kDefaultLevel;
     re::perf::Corner performance_corner = re::perf::kDefaultCorner;
 
-    float sound_volume() const { return float(sound) / float(kSteps); }
-    float voice_volume() const { return float(voice) / float(kSteps); }
-    float music_volume() const { return float(music) / float(kSteps); }
+    float sound_volume() const { return float(sound) / float(kVolumeMax); }
+    float voice_volume() const { return float(voice) / float(kVolumeMax); }
+    float music_volume() const { return float(music) / float(kVolumeMax); }
+    // The step from 0 to kSteps the options page shows for a volume.
+    static int volume_step(int volume);
+    // The volume so many steps further (-1, 1). One between two steps, from the launcher, goes to the next of them.
+    static int next_volume(int volume, int steps);
     // Pixel je Sekunde: 200, 300, 400, 550, 700 (eigene Festlegung, das Original nicht gemessen).
     double scroll_speed() const;
     // Werte in ihren Bereich holen.
@@ -77,6 +81,10 @@ inline bool play_startup_movies(const GameOptions& o, int cmd) {
 
 // Liest, was in der Datei steht, über die Vorgaben in o (fehlende Datei: unverändert).
 void read_game_options(const std::string& path, GameOptions& o);
-bool write_game_options(const std::string& path, const GameOptions& o);
+// The same for the options.ini of versions up to 0.11.0: volumes 0 to 10, the menu key as a number
+// (core/old_settings.h).
+void read_old_options(const std::string& path, GameOptions& o);
+// false if the file cannot be written. seed: see open_for_change (core/ini_rules.h).
+bool write_game_options(const std::string& path, const GameOptions& o, const std::string& seed = {});
 
 }  // namespace gruntz

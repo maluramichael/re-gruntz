@@ -19,7 +19,7 @@ health-bars
 # <folder>   switched off
 ```
 
-- "Play with mods" on the same page (`load_mods` in `options.ini`) switches all of them off at once: the game as it is on the CD.
+- "Play with mods" on the same page (`load_mods` in `gruntz.ini`) switches all of them off at once: the game as it is on the CD.
 - Network games always run without mods, so that every player has the same game.
 - Hidden runs, recordings, the autopilot and the showcase have no mods. For tests, `-mods <folder>` loads the mods of any folder that has a `load_order.txt`, also in a hidden run (but not in the showcase), and `-mods none` loads none.
 - What was loaded, what was left out and why is in `gruntz.log`.

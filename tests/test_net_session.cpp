@@ -590,13 +590,13 @@ GRUNTZ_TEST_DATA(flow_net_menu) {
     check(!s.join_game(std::string("127.0.0.1:99999")) && !s.match(), "unmöglicher Port abgelehnt");
 }
 
-// The name typed on the JOIN page is kept in options.ini; a name of -name goes first and is not written (GRU-7627).
+// The name typed on the JOIN page is kept in gruntz.ini; a name of -name goes first and is not written (GRU-7627).
 GRUNTZ_TEST_DATA(flow_net_name_is_remembered) {
     const GameData data(game_dir);
     const char* const temp = std::getenv("TEMP");
     const std::string folder = path_join(temp ? temp : ".", "re-gruntz-net-name");
     _mkdir(folder.c_str());
-    const std::string file = path_join(folder, "options.ini");
+    const std::string file = path_join(folder, "gruntz.ini");
     std::remove(file.c_str());
     const auto stored = [&file] {
         GameOptions o;

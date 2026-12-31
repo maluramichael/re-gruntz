@@ -20,29 +20,43 @@ They lie beside the launcher, where the engine reads them. Only changed values a
 
 | File | Keys |
 |---|---|
-| `gruntz.ini` | `window`, `fullscreen`, `integer_scale`, `borders` |
-| `options.ini` | `skip_intro`, `sound_volume`, `voice_volume`, `music_volume`, `scroll_speed`, `easy_mode`, `menu_key`, `battle_opponent1..3`, `battle_max_gruntz`, `cheats`, `lobby_server`, `load_mods`, `performance_display`, `performance_corner`, `player_name` |
-| `launcher.ini`, section `[launcher]` | `game`, `res`, `scale`, `port` |
+| `gruntz.ini`, the game reads and writes them too | `window`, `fullscreen`, `integer_scale`, `borders`, `skip_intro`, `sfx_volume`, `voice_volume`, `music_volume` (0 to 100), `scroll_speed`, `easy_mode`, `menu_key` (`F1` to `F12`), `battle_opponent1..3`, `battle_max_gruntz`, `cheats`, `lobby_server`, `match_report`, `load_mods`, `performance_display`, `performance_corner`, `player_name` |
+| `gruntz.ini`, the game only reads them | `width`, `height` (picture size), `window_scale` |
+| `gruntz.ini`, for the launcher alone | `close_on_play` |
+| `launcher.ini`, section `[launcher]` | `game`, `port` |
 | `mods/load_order.txt` | one mod folder per line, the top line wins, `# <folder>` is off ([modding.md](modding.md)) |
 
 All ini files are UTF-8. Launcher and game change only the lines of their own keys, comments and unknown keys stay. Up to 0.11.0 `launcher.ini` was in the ANSI code page of Windows: such a folder name is still read.
+
+The names and values that other games have too come from anvil (`re/settings_keys.h`, `re/launcher/standard.h`). A switch reads `1`, `yes`, `on`, `true` and `0`, `no`, `off`, `false` in any case.
+
+### Settings of versions up to 0.11.0
+
+They had a second file, `options.ini`, and kept the picture size (`res`) and the window size (`scale`) in `launcher.ini`. `engine/core/old_settings.*` moves them into `gruntz.ini` once. What `gruntz.ini` has already goes first.
+
+| When | What | Changed on the way |
+|---|---|---|
+| first start of the game or the launcher | `options.ini`, which is then called `options.ini.old` | `sound_volume` becomes `sfx_volume`, the three volumes go from 0 to 10 to 0 to 100, `menu_key = 11` becomes `F11` |
+| first start of the launcher | `res`, `scale` of `launcher.ini`, which are removed there | `width`, `height`, `window_scale` |
+
+If `gruntz.ini` cannot be written, the old files stay as they are and the next start tries again.
 
 ## Pages
 
 | Page | Controls | Passed as |
 |---|---|---|
-| Game | skip movies, scroll speed, easy mode, Battlez opponents and team size, Cheats | stored in `options.ini` |
-| Picture | display mode, Alt+Enter target, sharp pixels, blurred borders | stored in `gruntz.ini` |
-| Picture | picture size, window size | `-res`, `-scale` (stored in `launcher.ini`) |
-| Sound | effects, voices, music | stored in `options.ini` |
-| Controls | key of the in-game menu | stored in `options.ini` |
-| Online | player name | `player_name` in `options.ini`, `-name` |
+| Game | skip the intro, close the launcher when the game starts, scroll speed, easy mode, Battlez opponents and team size, Cheats | stored in `gruntz.ini` |
+| Picture | window mode, Alt+Enter target, sharp pixels, borders, performance display | stored in `gruntz.ini` |
+| Picture | picture size, window size | stored in `gruntz.ini`, also passed as `-res`, `-scale` |
+| Sound | effects, voices, music | stored in `gruntz.ini` |
+| Controls | key of the in-game menu | stored in `gruntz.ini` |
+| Online | player name | `player_name` in `gruntz.ini`, `-name` |
 | Online | port, open a lobby, join an address | `-port`, `-host`, `-join` |
-| Online | lobby server | stored in `options.ini` (`lobby_server`) |
-| Online | anonymous match report (off), an example of it, the page that explains it | `match_report` in `options.ini`, `-matchreport` |
-| Mods | play with mods | stored in `options.ini` (`load_mods`) |
+| Online | lobby server | stored in `gruntz.ini` (`lobby_server`) |
+| Online | anonymous match report (off), an example of it, the page that explains it | `match_report` in `gruntz.ini`, `-matchreport` |
+| Mods | play with mods | stored in `gruntz.ini` (`load_mods`) |
 | Mods | the mods in `mods/` with tick, order, description and conflicts | stored in `mods/load_order.txt` |
-The pages and their order come from anvil (`re/launcher/standard.h`). The check Cheats shows the tab Cheats in the in-game menu (F10), which takes you into every level. The engine reads `gruntz.ini` and `options.ini` itself, so these settings are not passed as switches. There is no page for developers: values that an older launcher stored for one are ignored.
+The pages and their order come from anvil (`re/launcher/standard.h`). The check Cheats shows the tab Cheats in the in-game menu (F10), which takes you into every level. The engine reads `gruntz.ini` itself, so these settings are not passed as switches. There is no page for developers: values that an older launcher stored for one are ignored.
 
 ## Switches of the game
 
@@ -54,8 +68,8 @@ The launcher has no control for most of these. Give them to `gruntz` directly, o
 | `-level N` | start in this level: number or archive path, `_` for spaces |
 | `-menu [PAGE[:BUTTON]]` | open this menu page, without a value the menu |
 | `-cam X Y` | camera position, with a start level |
-| `-res WxH` | picture size: how much of the level is visible |
-| `-scale N` | how often the picture is enlarged |
+| `-res WxH` | picture size: how much of the level is visible, goes before `gruntz.ini` |
+| `-scale N` | how often the picture is enlarged, goes before `gruntz.ini` |
 | `-mode NAME` | `window`, `borderless` or `fullscreen`, goes before `gruntz.ini` |
 | `-integer 0\|1` | sharp pixels by whole factors, goes before `gruntz.ini` |
 | `-borders blur\|black` | borders around the menus, goes before `gruntz.ini` |
@@ -101,10 +115,11 @@ Those of every anvil launcher: `-data`, `-ini`, `-set <id>=<value>`, `-save`, `-
 
 ## Tests
 
-- `tests/test_launcher.cpp`: every ini key has a control and every switch of `app/options.cpp` has a control or stands in `command_line_only` (with a counter-check), the pages follow the standard, developer switches of an old `launcher.ini` are dropped, the command line is read back with the engine's parser, files written by the engine and by the older launcher stay readable and are only changed where a value changed, wrong values are refused, the game folder messages, the art of the launcher, the Mods page with the conflicts the engine sees.
+- `tests/test_launcher.cpp`: every ini key has a control and every switch of `app/options.cpp` has a control or stands in `command_line_only` (with a counter-check), the pages and the names of the shared settings follow the standard, developer switches of an old `launcher.ini` are dropped, the command line is read back with the engine's parser, files written by the engine and by the older launcher stay readable and are only changed where a value changed, wrong values are refused, the game folder messages, the art of the launcher, the Mods page with the conflicts the engine sees.
+- `tests/test_settings_move.cpp`: the files of older versions move into `gruntz.ini` once, by the game or the launcher, in the program folder or the user folder.
 - `tests/test_launcher_program.cpp`: the window opens, closes and writes a picture of itself, Play without a game folder fails, Play with game data starts the engine.
 - `tests/test_game_check.cpp`: the check of the game folder and the known version.
 
-All three run on Windows, macOS and Linux. The setup has `tests/test_setup.cpp` (Windows).
+All of them run on Windows, macOS and Linux. The setup has `tests/test_setup.cpp` (Windows).
 
 Not checked: the launcher on Windows XP.

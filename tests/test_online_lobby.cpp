@@ -238,14 +238,14 @@ GRUNTZ_TEST(online_lobby_setting) {
     for (const char* bad : {"", ":26201", "a b", "host:", "host:0", "host:70000", "host:1x", "host:1:2"})
         check(!is_lobby_setting(bad), std::string("refused: \"") + bad + "\"");
 
-    const std::string file = "test-lobby-options.ini";
+    const std::string file = "test-lobby-gruntz.ini";
     GameOptions o;
     check(o.lobby_server == kDefaultLobby, "a fresh installation knows the server");
     o.lobby_server = "example.org:4000";
     GameOptions back;
     check(write_game_options(file, o), "written");
     read_game_options(file, back);
-    check(back == o && back.lobby_server == "example.org:4000", "options.ini keeps the server");
+    check(back == o && back.lobby_server == "example.org:4000", "gruntz.ini keeps the server");
     std::remove(file.c_str());
 
     const char* const before = std::getenv("GRUNTZ_BACKGROUND");

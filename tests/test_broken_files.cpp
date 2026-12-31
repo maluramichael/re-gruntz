@@ -298,13 +298,14 @@ GRUNTZ_TEST(broken_saves_and_options) {
                      SaveGame s;
                      read_save_game(save_path, s);
                  });
-    const std::string options = "sound_volume = 5\nscroll_speed = 3\nbattle_opponent1 = 2\nmenu_key = 10\n";
+    const std::string options = "sfx_volume = 50\nscroll_speed = 3\nbattle_opponent1 = 2\nmenu_key = F10\n";
     const std::string options_path = temp_file("broken-options.ini");
     read_damaged("options", FileBytes(options.begin(), options.end()), {damage_rounds(200), kWholeFile},
                  [&](const FileBytes& b) {
                      write_file(options_path, b);
                      GameOptions o;
                      read_game_options(options_path, o);
+                     read_old_options(options_path, o);
                      check(o.menu_key >= 1 && o.menu_key <= 12 && o.scroll_speed() > 0, "options stay in range");
                  });
 }

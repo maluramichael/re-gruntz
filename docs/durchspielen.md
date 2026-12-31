@@ -163,7 +163,7 @@ Die Routen klicken genauer und öfter als ein Mensch (Nachklicken im Abstand von
 
 | Schalter | Wirkung |
 |---|---|
-| `-showcase` | Lauf starten. gruntz.ini, options.ini, progress.ini und savegame.txt werden weder gelesen noch geschrieben, das interne Menü öffnet nie |
+| `-showcase` | Lauf starten. gruntz.ini, progress.ini und savegame.txt werden weder gelesen noch geschrieben, das interne Menü öffnet nie |
 | `-showcase-window x,y,b,h` | Außenmaß in echten Pixeln (Rahmen eingerechnet), Fenster genau auf der Kachel, ohne Fokus (`WS_EX_NOACTIVATE`), nicht oben, nie Vollbild, Alt+Enter wirkungslos, Maus nie gefangen. Ohne Angabe: Startgröße bei (80,80) |
 | `-showcase-speed n` | Ein Tempo für Fenster und Video. Fenster: 1 bis 128 oder `max`; Video: Spielzeit je Videozeit ab 1, auch 6,5. Im Fenster verdoppeln `+` und `-` (auch Ziffernblock) und halbieren in Stufen, darüber `max`. Bis 2x wird jeder Schritt gezeichnet, darüber nach einer Pause von mindestens 7 ms und der doppelten Zeichenzeit (ab dem Ende des Zeichnens) |
 | `-showcase-sound` | Ton an, dann nur Originaltempo und keine Tempotasten |

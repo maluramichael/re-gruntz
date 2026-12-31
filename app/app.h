@@ -49,7 +49,7 @@ struct Options {
     std::string music, sound;
     bool menu = false;
     std::string menu_target;  // leer = Titelbilder
-    int skip_intro = -1;      // -skipintro = 1, -intro = 0 (Original-Modus), sonst -1: Einstellung aus options.ini
+    int skip_intro = -1;      // -skipintro = 1, -intro = 0 (Original-Modus), sonst -1: Einstellung aus gruntz.ini
     // Netzspiel (Karte 3440): -host öffnet gleich die Lobby, -join <adresse[:port]> tritt bei, -port und -name gelten
     // auch für HOST und JOIN im Menü.
     bool host = false;
@@ -57,10 +57,10 @@ struct Options {
     int port = 0;  // 0: Vorgabe der Engine
     std::string name;
     bool match_report = false;  // -matchreport: anonymous report after a hosted network game
-    std::string lobby;          // -lobby <host[:port]>|none, empty: lobby_server of options.ini
+    std::string lobby;          // -lobby <host[:port]>|none, empty: lobby_server of gruntz.ini
 
     // -mods <folder>|none: the mods of this folder (with its load_order.txt), also in a hidden run; empty: mods/ beside
-    // the program, if load_mods of options.ini says so
+    // the program, if load_mods of gruntz.ini says so
     std::string mods_dir;
     bool editor = false;     // -editor [mod]: level editor (docs/editor.md) instead of the game
     std::string editor_mod;  // the folder below mods it saves to

@@ -49,7 +49,9 @@ The full list of mouse actions, keys, tools and toys: [handbuch-steuerung.md](ha
 
 ## Settings, saves and the log
 
-`gruntz.ini`, `options.ini`, `launcher.ini`, `progress.ini`, `savegame.txt` and `gruntz.log` lie beside the program (on macOS with `Gruntz.app`, in the game folder), so a copied folder keeps everything with it.
+`gruntz.ini` (all settings), `launcher.ini` (game folder and port), `progress.ini`, `savegame.txt` and `gruntz.log` lie beside the program (on macOS with `Gruntz.app`, in the game folder), so a copied folder keeps everything with it.
+
+Versions up to 0.11.0 had a second settings file, `options.ini`. The first start of a newer version takes its values over into `gruntz.ini` and renames it to `options.ini.old`, which you can delete. An older version started after that begins with its default options.
 
 If that folder cannot be written, for example under `Program Files` or on a read-only disk, they go to the user folder instead: `%APPDATA%\re-gruntz` on Windows, `~/Library/Application Support/re-gruntz` on macOS, `~/.config/re-gruntz` (or `$XDG_CONFIG_HOME/re-gruntz`) on Linux. Files that are already beside the program are read from there until the first change. Nothing is moved, and a file that is once in the user folder stays the one that counts.
 

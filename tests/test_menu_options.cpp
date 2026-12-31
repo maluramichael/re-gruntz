@@ -67,24 +67,24 @@ std::string temp_dir(const char* name) {
 }  // namespace
 
 // Menu | Options (sound, music, game settings): Hauptmenü OPTIONZ, je Zeile "<" und ">", Werte gehen sofort an den Ton
-// und das Scrollen, options.ini hält sie.
+// und das Scrollen, gruntz.ini hält sie.
 GRUNTZ_TEST_DATA(feature_menu_options) {
     // Datei: schreiben, lesen, Werte außerhalb des Bereichs geklemmt.
-    const std::string ini = path_join(temp_dir("re-gruntz-test-options"), "options.ini");
+    const std::string ini = path_join(temp_dir("re-gruntz-test-options"), "gruntz.ini");
     GameOptions w;
-    w.sound = 3;
-    w.music = 7;
+    w.sound = 35;
+    w.music = 70;
     w.scroll = 5;
-    check(write_game_options(ini, w), "options.ini schreibbar");
+    check(write_game_options(ini, w), "gruntz.ini schreibbar");
     GameOptions r;
     read_game_options(ini, r);
     check(r == w, "gelesen wie geschrieben");
     GameOptions c;
-    c.sound = 99;
+    c.sound = 199;
     c.music = -4;
     c.scroll = 0;
     c.clamp();
-    check(c.sound == 10 && c.music == 0 && c.scroll == 1, "Werte geklemmt");
+    check(c.sound == 100 && c.music == 0 && c.scroll == 1, "Werte geklemmt");
     std::remove(ini.c_str());
 
     const GameData data(game_dir);
@@ -98,14 +98,14 @@ GRUNTZ_TEST_DATA(feature_menu_options) {
     check(press(s, "OPTIONZ") && s.frontend().page() == Frontend::Page::Options, "Hauptmenü OPTIONZ öffnet die Seite");
     s.update(16, idle);
     check(press(s, "SOUND-") && press(s, "SOUND-"), "zweimal Geräusche leiser");
-    check(s.frontend().options().sound == 8 && sink.got_sound > 0.79f && sink.got_sound < 0.81f,
+    check(s.frontend().options().sound == 80 && sink.got_sound > 0.79f && sink.got_sound < 0.81f,
           "Geräusche 80 % am Ton (" + num(s.frontend().options().sound) + ")");
     check(press(s, "MUSIC-") && sink.got_music > 0.89f && sink.got_music < 0.91f, "Musik 90 %");
     check(press(s, "SCROLL+") && press(s, "SCROLL+") && press(s, "SCROLL+") && s.frontend().options().scroll == 5,
           "Scrollen bis 5, nicht weiter");
     GameOptions saved;
     read_game_options(ini, saved);
-    check(saved == s.frontend().options(), "options.ini nach jeder Änderung geschrieben");
+    check(saved == s.frontend().options(), "gruntz.ini nach jeder Änderung geschrieben");
     check(press(s, "BACK") && s.frontend().page() == Frontend::Page::Main, "BACK zurück ins Hauptmenü");
 
     // Scrollgeschwindigkeit 5 = 700 Pixel je Sekunde im Level.

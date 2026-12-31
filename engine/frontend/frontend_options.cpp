@@ -58,7 +58,8 @@ void Frontend::layout_options() {
 void Frontend::draw_options(Surface& s, int ox, int oy) {
     if (!font_medium_) return;
     // Lautstärke 0 bis 10, Scrollen 1 bis 5. "<", ">" und "%" sind in den Spielschriften leere Kästchen.
-    const int values[4] = {options_.sound, options_.voice, options_.music, options_.scroll};
+    const int values[4] = {GameOptions::volume_step(options_.sound), GameOptions::volume_step(options_.voice),
+                           GameOptions::volume_step(options_.music), options_.scroll};
     for (int i = 0; i < 4; ++i) {
         const int y = oy + kOptionTop + i * kOptionStep;
         font_medium_->draw_shadowed(s, ox + kOptionLabelX, y, kOptionLabels[i], rgb(255, 255, 255));

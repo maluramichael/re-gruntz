@@ -17,12 +17,12 @@ struct StoredFile {
 std::string read_path(const std::string& path, const std::string& seed);
 
 struct PlayerFiles {
-    StoredFile display;   // gruntz.ini
-    StoredFile options;   // options.ini
-    StoredFile launcher;  // launcher.ini
-    StoredFile progress;  // progress.ini
-    StoredFile save;      // savegame.txt
-    StoredFile log;       // gruntz.log
+    StoredFile settings;     // gruntz.ini
+    StoredFile old_options;  // options.ini of versions up to 0.11.0 (core/old_settings.h)
+    StoredFile launcher;     // launcher.ini
+    StoredFile progress;     // progress.ini
+    StoredFile save;         // savegame.txt
+    StoredFile log;          // gruntz.log
 };
 
 // The rule, for tests: write_dir is the folder re::data_dir chose. A file that is already in user_folder keeps winning,

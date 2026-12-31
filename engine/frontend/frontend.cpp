@@ -680,11 +680,11 @@ FrontendResult Frontend::click(const Button& b) {
             }
             const int delta = id.back() == '+' ? 1 : -1;
             if (id.compare(0, 5, "SOUND") == 0)
-                options_.sound += delta;
+                options_.sound = GameOptions::next_volume(options_.sound, delta);
             else if (id.compare(0, 5, "VOICE") == 0)
-                options_.voice += delta;
+                options_.voice = GameOptions::next_volume(options_.voice, delta);
             else if (id.compare(0, 5, "MUSIC") == 0)
-                options_.music += delta;
+                options_.music = GameOptions::next_volume(options_.music, delta);
             else if (id.compare(0, 6, "SCROLL") == 0)
                 options_.scroll += delta;
             options_.clamp();

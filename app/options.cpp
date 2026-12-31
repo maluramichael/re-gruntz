@@ -11,6 +11,7 @@
 #include "core/file.h"
 #include "core/game_options.h"
 #include "core/log.h"
+#include "core/old_settings.h"
 #include "core/player_files.h"
 #include "flow/showcase.h"
 #include "mods/mod_set.h"
@@ -30,6 +31,9 @@ DisplaySettings display_of(const Options& o) {
     d.fullscreen_mode = o.fullscreen_mode;
     d.integer_scale = o.integer_scale;
     d.blur_borders = o.blur_borders;
+    d.width = o.width;
+    d.height = o.height;
+    d.window_scale = o.scale;
     return d;
 }
 
@@ -41,6 +45,9 @@ void load_ini(Options& o) {
     o.fullscreen_mode = d.fullscreen_mode;
     o.integer_scale = d.integer_scale;
     o.blur_borders = d.blur_borders;
+    o.width = d.width;
+    o.height = d.height;
+    o.scale = d.window_scale;
 }
 
 // Ohne -data und ohne Spieldaten neben der Exe (installierte Fassung): der Ordner, den der Launcher in launcher.ini
@@ -78,14 +85,14 @@ std::string mods_folder(const Options& o, bool background) {
     if (!o.mods_dir.empty()) return o.mods_dir;
     if (background || o.solve || !o.record.empty() || !o.replay.empty()) return {};
     GameOptions options;
-    const StoredFile stored = player_files().options;
+    const StoredFile stored = player_files().settings;
     read_game_options(read_path(stored.path, stored.seed), options);
     return options.load_mods ? default_mods_dir() : std::string();
 }
 
 void save_display_settings(const Options& o) {
     if (background_mode()) return;
-    if (!write_display_ini(o.ini_path, display_of(o)))
+    if (!write_display_ini(o.ini_path, display_of(o), o.ini_seed))
         log_line("Einstellungen nicht schreibbar: %s", o.ini_path.c_str());
 }
 
@@ -99,9 +106,9 @@ Options parse_options() {
 Options parse_options(int argc, char** argv) {
     Options o;
     o.data_dir = program_directory();
-    const StoredFile display = player_files().display;
-    o.ini_path = display.path;
-    o.ini_seed = display.seed;
+    const PlayerFiles files = player_files();
+    o.ini_path = files.settings.path;
+    o.ini_seed = files.settings.seed;
     // Unbeaufsichtigte Läufe (Bilder, Skripte, Tests) laufen im Hintergrundmodus und hängen nicht von gespeicherten
     // Einstellungen ab (core/background.h).
     for (int i = 1; i < argc; ++i) {
@@ -113,7 +120,10 @@ Options parse_options(int argc, char** argv) {
     bool showcase = false;
     for (int i = 1; i < argc; ++i)
         showcase = showcase || std::string(argv[i]) == "-showcase" || std::string(argv[i]) == "-showcase-record";
-    if (!background_mode() && !showcase) load_ini(o);
+    if (!background_mode() && !showcase) {
+        move_in_options(files);
+        load_ini(o);
+    }
     bool data_given = false;
     for (int i = 1; i < argc; ++i) {
         const std::string a = argv[i];

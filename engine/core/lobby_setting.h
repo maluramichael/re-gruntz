@@ -1,5 +1,5 @@
 #pragma once
-// The lobby server a player has set (options.ini "lobby_server", switch -lobby): "host", "host:port" or "none".
+// The lobby server a player has set (gruntz.ini "lobby_server", switch -lobby): "host", "host:port" or "none".
 // Checked by the engine and by the launcher (launcher/gruntz.cpp).
 #include <cstdint>
 #include <optional>

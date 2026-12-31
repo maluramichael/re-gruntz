@@ -96,7 +96,7 @@ GRUNTZ_TEST(teleport_tab_only_with_cheats) {
 }
 
 GRUNTZ_TEST(teleport_cheats_option_roundtrip) {
-    const std::string file = path_join(temp_dir("re-gruntz-test-teleport"), "options.ini");
+    const std::string file = path_join(temp_dir("re-gruntz-test-teleport"), "gruntz.ini");
     std::remove(file.c_str());
     GameOptions o;
     check(!o.cheats, "off by default");

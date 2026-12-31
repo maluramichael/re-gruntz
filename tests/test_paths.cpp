@@ -52,7 +52,7 @@ GRUNTZ_TEST(core_utf8_paths) {
     const GameData data(folder);
     check(data.find("AREA1/001.PID") != nullptr, "the archive opens");
 
-    const std::string options_path = path_join(folder, "options.ini");
+    const std::string options_path = path_join(folder, "gruntz.ini");
     GameOptions written, read;
     written.cheats = true;
     check(write_game_options(options_path, written), "the settings are written");

@@ -101,6 +101,7 @@ bool Session::next_movie() {
 
 void Session::set_options_file(const std::string& path, const std::string& seed) {
     options_path_ = path;
+    options_seed_ = seed;
     GameOptions o = frontend_.options();
     read_game_options(read_path(path, seed), o);
     frontend_.set_options(o);
@@ -184,8 +185,7 @@ FrontendResult Session::step_frontend(int ms, const SessionInput& in) {
     for (const std::string& s : frontend_.take_sounds()) play_sound(s);
     if (frontend_.take_options_changed()) {
         apply_options();
-        if (!options_path_.empty() && !write_game_options(options_path_, frontend_.options()))
-            log_line("Optionen nicht schreibbar: %s", options_path_.c_str());
+        save_options();
     }
     return r;
 }
@@ -201,7 +201,7 @@ void Session::toggle_sound(const std::string& what) {
         saved = v;
         v = 0;
     } else {
-        v = saved > 0 ? saved : GameOptions::kSteps;
+        v = saved > 0 ? saved : GameOptions::kVolumeMax;
     }
     keep_options(o);
 }
@@ -209,8 +209,12 @@ void Session::toggle_sound(const std::string& what) {
 void Session::keep_options(const GameOptions& o) {
     frontend_.set_options(o);
     apply_options();
-    if (!options_path_.empty() && !write_game_options(options_path_, frontend_.options()))
-        log_line("Optionen nicht schreibbar: %s", options_path_.c_str());
+    save_options();
+}
+
+void Session::save_options() {
+    if (!options_path_.empty() && !write_game_options(options_path_, frontend_.options(), options_seed_))
+        log_line("Settings not writable: %s", options_path_.c_str());
 }
 
 SessionInput Session::take_performance_key(SessionInput in) {

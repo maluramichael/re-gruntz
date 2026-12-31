@@ -62,7 +62,7 @@ So ist die Tabelle entstanden: `gen.py` disassembliert die acht Funktionen mit `
 | Scrollen (Pfeiltasten, Bildrand) beendet die Grunt-Kamera | Am Original nicht belegt. Sonst würde die Kamera jedes Scrollen sofort zurücksetzen |
 | Mit AltGr (Strg+Alt) gibt es keine Tasten und kein Strg, nur die Zeichen `[ ] - +` (Karte 3515) | Sonst wiese AltGr+8 auf deutscher Tastatur Gruppe 8 zu. Strg+Alt zusammen ist nirgends belegt |
 | In der Pause zentriert der Klick nur | Ein Auswahlbefehl in stehender Zeit ist am Original nicht geprüft |
-| Die Seite der Leiste wird nur bis zum Programmende gemerkt | Das Original merkt sie in der Registry; eine neue Einstellung in `options.ini` bräuchte auch ein Feld im Launcher |
+| Die Seite der Leiste wird nur bis zum Programmende gemerkt | Das Original merkt sie in der Registry; eine neue Einstellung in `gruntz.ini` bräuchte auch ein Feld im Launcher |
 | Das eingeklappte Bild lässt sich nicht verschieben | Nicht verlangt; das Original kann es |
 
 ## Mehrspieler über das Netz (07.12.2026, Karte 3440)
@@ -89,7 +89,7 @@ So ist die Tabelle entstanden: `gen.py` disassembliert die acht Funktionen mit `
 | Booty screen: since 2026-12-30 the layout of the original, before that an own one with two columns | The places were read in the program (`module-frontend.md`, "Booty screen") |
 | WARP-Buchstaben eines Gebiets sind die Vereinigung der vier Level, gespeichert wird nur bei einem Sieg; statt der Cheatcodes des Originals steht eine Meldung | Die Engine hat keine Cheats |
 | Destruct wirkt beim ersten Klick, ohne Rückfrage | Die Hilfe sagt "If you left-click the Destruct Button ... all of your Gruntz will self destruct"; ob das Original warnt (`DestructButtonWarningDelay`, sieben Knopfbilder), ist nicht geprüft |
-| Easy Mode nachgebaut, ab Werk aus (#3553) | Wirkung an der Exe belegt, nur Questz (Liste in `module-game.md`). Schalter im internen Menü und im Launcher (`easy_mode` in `options.ini`), gilt ab dem nächsten Levelstart, steht im Spielstand. Der Autopilot spielt ohne |
+| Easy Mode nachgebaut, ab Werk aus (#3553) | Wirkung an der Exe belegt, nur Questz (Liste in `module-game.md`). Schalter im internen Menü und im Launcher (`easy_mode` in `gruntz.ini`), gilt ab dem nächsten Levelstart, steht im Spielstand. Der Autopilot spielt ohne |
 | Über einer ausspionierten Spielzeugkiste steht das kleine Symbol ihres Spielzeugs, bis die Kiste weg ist | Die Hilfe sagt, der Spion sehe den Inhalt, nicht wie. Vermutet |
 | Die Übersichtskarte nahm bis zur Entscheidung vom 07.12.2026 (oben) die mittlere Kachelfarbe; heute ist sie nur noch der Rückfall | Gewählt war zuerst "beim Start berechnen". v0.2.0 hat dafür die Farbfunktionen der Spieler-Exe in einem kleinen x86-Interpreter ablaufen lassen. Das ist Ausführen von Exe-Code und widerspricht `AGENTS.md`, deshalb ist der Interpreter entfernt |
 | Solange ein Grunt gebacken ist, schickt ein Linksklick niemanden auf den eigenen Erschaffungspunkt | Der Doppelklick setzt den Grunt dort ab; sonst zerquetscht er den, der gerade dorthin geschickt wurde. Der Rechtsklick läuft weiterhin hin |

@@ -9,7 +9,7 @@ brew install cmake sdl2
 sh tools/build-mac.sh -t        # baut nach .local/bin-mac und l채sst gruntz_test gegen ~/Games/gruntz laufen
 sh tools/build-mac.sh -i        # kopiert Programm und Routen nach ~/Games/gruntz, neben die Spieldaten
 sh tools/build-mac.sh -a        # baut Gruntz.app und legt es nach /Applications (Abschnitt "App bundle")
-~/Games/gruntz/gruntz           # ohne Argumente: Spieldaten aus dem Ordner des Programms, Men체 (Logo und Intro nur, wenn in options.ini nicht 체bersprungen)
+~/Games/gruntz/gruntz           # ohne Argumente: Spieldaten aus dem Ordner des Programms, Men체 (Logo und Intro nur, wenn in gruntz.ini nicht 체bersprungen)
 gruntz -level 5                 # gleich ins Level
 gruntz -data <ordner>           # andere Spieldaten
 ```
@@ -18,7 +18,7 @@ Ohne Argumente startet das Men체 (Entscheidung 15.12.2026: nicht Level 1). Gepr�
 
 Das erste Konfigurieren l채dt anvil (gemeinsamer Code, fester Tag in `CMakeLists.txt`) von GitHub und braucht Netz. Gegen einen lokalen anvil-Checkout: `ANVIL_DIR=<pfad> sh tools/build-mac.sh -t`.
 
-Spieldaten (eigene Installation, nie im Repo): ein Ordner mit `GRUNTZ.REZ`, `GRUNTZ.VRZ`, `GRUNTZ.ZZZ`, `*.FNT`, `Gruntz.exe` (nur gelesen, f체r Texte) und `MOVIEZ/`. Vorgesehen ist `~/Games/gruntz`, die Daten kommen von der Windows-Installation (rsync oder scp), `gruntz` und die Daten liegen nebeneinander. `progress.ini`, `options.ini`, `savegame.txt` und `gruntz.log` entstehen neben dem Programm.
+Spieldaten (eigene Installation, nie im Repo): ein Ordner mit `GRUNTZ.REZ`, `GRUNTZ.VRZ`, `GRUNTZ.ZZZ`, `*.FNT`, `Gruntz.exe` (nur gelesen, f체r Texte) und `MOVIEZ/`. Vorgesehen ist `~/Games/gruntz`, die Daten kommen von der Windows-Installation (rsync oder scp), `gruntz` und die Daten liegen nebeneinander. `progress.ini`, `gruntz.ini`, `savegame.txt` und `gruntz.log` entstehen neben dem Programm.
 
 ## App bundle
 
