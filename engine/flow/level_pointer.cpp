@@ -37,6 +37,33 @@ void LevelPlay::show_target(int wx, int wy, bool use_tool) {
                                  : "#00AA00");
 }
 
+// A chip of the machine dragged onto an own, resting Grunt (Dizgruntled InputController.pickupChip).
+void LevelPlay::drop_chip(int slot, int x, int y) {
+    const std::string item = game_.machine_slots()[size_t(slot)];
+    if (x >= play_x() && x < play_x() + play_w()) {
+        int wx = 0, wy = 0;
+        to_world(x, y, wx, wy);
+        const int32_t id = game_.grunt_at(tile_at(wx, wy));
+        log_line("Seitenleiste: %s auf Grunt %d %s", item.c_str(), id,
+                 id && game_.give_slot(slot, id) ? "gegeben" : "nicht möglich");
+    } else if (bar_->shredder_at(x, y) && game_.discard_slot(slot)) {
+        // Game help "The Shredderz": take a chip and let it fall into the shredder.
+        log_line("Seitenleiste: %s geschreddert", item.c_str());
+    }
+}
+
+// A Grunt out of the oven (game help "The Gruntz Page"): take it and put it on an own creation pad. Dragged into the
+// playfield with the button held, the release puts it down or lays it back; released in the bar it stays at the
+// pointer, and the next click in the playfield puts it down (Dizgruntled InputController.dragGrunt).
+void LevelPlay::release_dragged_grunt(const PointerInput& p) {
+    grab_dragging_ = false;
+    if (p.x < play_x() || p.x >= play_x() + play_w()) return;
+    int wx = 0, wy = 0;
+    to_world(p.x, p.y, wx, wy);
+    if (help_text_.empty() && game_.creation_pad(tile_at(wx, wy))) game_.drop_cooked_grunt(tile_at(wx, wy), grab_oven_);
+    grab_baked_ = false;
+}
+
 SideBar::Action LevelPlay::bar_input(const PointerInput& p, int ms) {
     last_pointer_ = p;
     if (!bar_) return SideBar::Action::None;
@@ -54,34 +81,9 @@ SideBar::Action LevelPlay::bar_input(const PointerInput& p, int ms) {
     if (SideBar::GruntClick c; bar_->take_click(c)) grunt_clicked(c);
     if (bar_->take_toggle_sound() && sink_) sink_->play(kSideTabSound, 1.0f, 0.0f, false);
     if (SideBar::Pos pos{}; bar_->take_pos(pos)) set_bar_pos(pos);
-    // Chip aus der Maschine auf einen eigenen, ruhenden Grunt gezogen (Dizgruntled InputController.pickupChip).
     int slot = 0, x = 0, y = 0;
-    if (bar_->take_drop(slot, x, y) && help_text_.empty()) {
-        const std::string item = game_.machine_slots()[size_t(slot)];
-        if (x >= play_x() && x < play_x() + play_w()) {
-            int wx = 0, wy = 0;
-            to_world(x, y, wx, wy);
-            const int32_t id = game_.grunt_at(tile_at(wx, wy));
-            log_line("Seitenleiste: %s auf Grunt %d %s", item.c_str(), id,
-                     id && game_.give_slot(slot, id) ? "gegeben" : "nicht möglich");
-        } else if (bar_->shredder_at(x, y) && game_.discard_slot(slot)) {
-            // Spielhilfe "The Shredderz": Chip anfassen und in den Schredder fallen lassen.
-            log_line("Seitenleiste: %s geschreddert", item.c_str());
-        }
-    }
-    // Grunt aus dem Ofen (Spielhilfe "The Gruntz Page"): anfassen und auf einen eigenen Erschaffungspunkt setzen. Mit
-    // gedrückter Taste ins Spielfeld gezogen setzt das Loslassen ihn ab oder legt ihn zurück; in der Leiste losgelassen
-    // bleibt er am Zeiger, und der nächste Klick im Spielfeld setzt ihn ab (Dizgruntled InputController.dragGrunt).
-    if (grab_dragging_ && !p.left) {
-        grab_dragging_ = false;
-        if (p.x >= play_x() && p.x < play_x() + play_w()) {
-            int wx = 0, wy = 0;
-            to_world(p.x, p.y, wx, wy);
-            if (help_text_.empty() && game_.creation_pad(tile_at(wx, wy)))
-                game_.drop_cooked_grunt(tile_at(wx, wy), grab_oven_);
-            grab_baked_ = false;
-        }
-    }
+    if (bar_->take_drop(slot, x, y) && help_text_.empty()) drop_chip(slot, x, y);
+    if (grab_dragging_ && !p.left) release_dragged_grunt(p);
     int oven = 0;
     if (bar_->take_oven(oven)) {
         grab_baked_ = grab_dragging_ = true;
@@ -206,145 +208,172 @@ void LevelPlay::draw_action_box(Surface& target) {
     chip(g.toy, kToySlotX);
 }
 
-void LevelPlay::handle_pointer(const LevelInput& in) {
-    // T und Y (Hilfetext: Abkürzung für Rechtsklick und Wahl von Werkzeug bzw. Spielzeug), nur bei genau einem Grunt.
+// T and Y (help text: shortcut for a right click and the choice of tool or toy), only with exactly one Grunt.
+void LevelPlay::take_slot_keys(const LevelInput& in) {
     const bool tool_press = in.tool_key && !tool_key_was_, toy_press = in.toy_key && !toy_key_was_;
     tool_key_was_ = in.tool_key;
     toy_key_was_ = in.toy_key;
-    if (tool_press || toy_press) {
-        GruntInfo g;
-        const std::vector<int32_t> sel = game_.selection();
-        if (sel.size() == 1 && game_.grunt(sel.front(), g)) {
-            const Armed want = tool_press ? Armed::Tool : Armed::Toy;
-            const bool has = tool_press ? !g.tool.empty() : !g.toy.empty();
-            if (has && armed_ != want)
-                use_slot(want, g);
-            else
-                armed_ = Armed::None;
-        }
-    }
-    if (armed_ != Armed::None && (!ticker_ || ui_ms_ - armed_ms_ > 600)) {
-        const std::vector<int32_t> sel = game_.selection();
-        if (sel.size() != 1 || sel.front() != armed_grunt_) armed_ = Armed::None;
-    }
-    PointerInput p = in.pointer;
-    // Über der Seitenleiste oder beim Ziehen eines Chips oder Grunts: kein Befehl ins Spielfeld. Ein Drücken auf einen
-    // Side Tab oder das eingeklappte Bild gehört bis zum Loslassen der Leiste.
+    if (!tool_press && !toy_press) return;
+    GruntInfo g;
+    const std::vector<int32_t> sel = game_.selection();
+    if (sel.size() != 1 || !game_.grunt(sel.front(), g)) return;
+    const Armed want = tool_press ? Armed::Tool : Armed::Toy;
+    const bool has = tool_press ? !g.tool.empty() : !g.toy.empty();
+    if (has && armed_ != want)
+        use_slot(want, g);
+    else
+        armed_ = Armed::None;
+}
+
+// Over the side bar or while a chip or Grunt is dragged: no command into the playfield. A press on a side tab or the
+// folded picture belongs to the bar until it is released.
+PointerInput LevelPlay::field_pointer(const PointerInput& in) const {
+    PointerInput p = in;
     const bool on_bar = bar_shown() && p.x >= bar_x() && p.x < bar_x() + SideBar::kWidth;
     if (on_bar || (bar_ && bar_->dragging() >= 0) || grab_dragging_) p.left = p.right = false;
     if (bar_ && bar_->holds_left()) p.left = false;
     if (bar_ && bar_->holds_right()) p.right = false;
-    for (const PointerAction& a : pointer_.update(p)) {
+    return p;
+}
+
+// Grabbed by the number pad: the next click gives the item to the Grunt or puts the baked Grunt down.
+void LevelPlay::place_grabbed(int wx, int wy) {
+    const int32_t id = game_.grunt_at(tile_at(wx, wy));
+    if (grab_slot_ >= 0 && id && game_.give_slot(grab_slot_, id))
+        grab_slot_ = -1;
+    else if (grab_baked_ && game_.drop_cooked_grunt(tile_at(wx, wy), grab_oven_))
+        grab_baked_ = false;
+}
+
+// Ctrl+left click: select or deselect a Grunt.
+void LevelPlay::toggle_selected(int wx, int wy) {
+    const int32_t id = game_.grunt_at(tile_at(wx, wy));
+    if (!id) return;
+    const std::vector<int32_t> sel = game_.selection();
+    if (std::find(sel.begin(), sel.end(), id) != sel.end())
+        game_.deselect(id);
+    else
+        game_.select(id, true);
+}
+
+// Game help "Dynamic Mouse Pointer": a click works when the symbol moves. Otherwise the armed tool stays (a right
+// click or Esc cancels it), another own Grunt is selected (assumed).
+void LevelPlay::armed_click(const PointerAction& a, int wx, int wy) {
+    const bool toy = armed_ == Armed::Toy;
+    if (can_act_at(a.x0, a.y0, toy ? Game::Aim::Toy : Game::Aim::Tool)) {
+        armed_ = Armed::None;
+        if (toy)
+            game_.command_toy(wx, wy);
+        else
+            game_.command_use(wx, wy);
+        show_target(wx, wy, true);
+    } else if (game_.select_at(wx, wy, a.shift)) {
+        armed_ = Armed::None;
+    }
+}
+
+// A double click on an own Grunt opens or closes his side tab (help "Side Tabz"). The second click does not select
+// again. false: no such double click.
+bool LevelPlay::side_tab_double_click(const PointerAction& a) {
+    if (!bar_ || a.shift || !click_grunt_ || ui_ms_ - click_ms_ > kDoubleClickMs ||
+        std::abs(a.x0 - click_x_) > PointerTracker::kDragThreshold ||
+        std::abs(a.y0 - click_y_) > PointerTracker::kDragThreshold)
+        return false;
+    bar_->toggle_side_tab(bar_->statz_row_of(click_grunt_), game_);
+    if (bar_->take_toggle_sound() && sink_) sink_->play(kSideTabSound, 1.0f, 0.0f, false);
+    click_grunt_ = 0;
+    return true;
+}
+
+// Game help "Hot Keyz": a double click on a blinking creation pad puts a Grunt down there. So the first click sends
+// nobody there (assumed), the drop would hit him otherwise.
+void LevelPlay::creation_pad_click(TilePos t) {
+    if (t == pad_tile_ && ui_ms_ - pad_click_ms_ <= kDoubleClickMs) {
+        game_.drop_cooked_grunt(t);
+        pad_click_ms_ = -1000000;
+    } else {
+        pad_tile_ = t;
+        pad_click_ms_ = ui_ms_;
+    }
+}
+
+void LevelPlay::left_click(const PointerAction& a, int wx, int wy) {
+    if (action_grunt_ && action_box_click(a.x0, a.y0)) return;
+    if (grab_slot_ >= 0 || grab_baked_) {
+        place_grabbed(wx, wy);
+        return;
+    }
+    if (a.ctrl) {
+        toggle_selected(wx, wy);
+        return;
+    }
+    if (armed_ != Armed::None) {
+        armed_click(a, wx, wy);
+        return;
+    }
+    if (side_tab_double_click(a)) return;
+    click_grunt_ = own_grunt_at(wx, wy);
+    click_x_ = a.x0;
+    click_y_ = a.y0;
+    click_ms_ = ui_ms_;
+    // A left click selects an own Grunt. Otherwise it uses the tool only when the pointer shows it; without a tool
+    // symbol the selected Gruntz walk there (the help names the right button for that).
+    if (game_.select_at(wx, wy, a.shift)) return;
+    const bool use = can_act_at(a.x0, a.y0, Game::Aim::Pointer);
+    const TilePos t = tile_at(wx, wy);
+    if (!use && game_.cooked_grunts() > 0 && game_.creation_pad(t)) {
+        creation_pad_click(t);
+        return;
+    }
+    if (use)
+        game_.command_use(wx, wy);
+    else
+        game_.command_move(wx, wy);
+    show_target(wx, wy, use);
+}
+
+void LevelPlay::right_click(const PointerAction& a, int wx, int wy) {
+    if (action_grunt_ || armed_ != Armed::None || grab_slot_ >= 0 || grab_baked_) {
+        action_grunt_ = 0;
+        armed_ = Armed::None;
+        grab_slot_ = -1;
+        grab_baked_ = false;
+        return;
+    }
+    // A right click on an own Grunt: Action Optionz above him (only with the side bar, so in the real game).
+    GruntInfo g;
+    const int32_t id = bar_ ? game_.grunt_at(tile_at(wx, wy)) : 0;
+    if (id && game_.grunt(id, g) && g.team == game_.local_team() && g.alive) {
+        game_.select(id);
+        action_grunt_ = id;
+        box_x_ = (std::max)(play_x(), (std::min)(play_x() + play_w() - kActionW, a.x0 - kActionW / 2));
+        box_y_ = (std::max)(0, (std::min)(view_h_ - kActionH, a.y0 - kActionH - 24));
+        return;
+    }
+    game_.command_move(wx, wy);
+    show_target(wx, wy, false);
+}
+
+void LevelPlay::handle_pointer(const LevelInput& in) {
+    take_slot_keys(in);
+    if (armed_ != Armed::None && (!ticker_ || ui_ms_ - armed_ms_ > 600)) {
+        const std::vector<int32_t> sel = game_.selection();
+        if (sel.size() != 1 || sel.front() != armed_grunt_) armed_ = Armed::None;
+    }
+    for (const PointerAction& a : pointer_.update(field_pointer(in.pointer))) {
         int wx0 = 0, wy0 = 0, wx1 = 0, wy1 = 0;
         to_world(a.x0, a.y0, wx0, wy0);
         to_world(a.x1, a.y1, wx1, wy1);
         switch (a.kind) {
             case PointerAction::Kind::Click:
-                if (action_grunt_ && action_box_click(a.x0, a.y0)) break;
-                if (grab_slot_ >= 0 || grab_baked_) {
-                    // Per Ziffernblock gegriffen: der nächste Klick gibt den Gegenstand dem Grunt bzw. setzt den
-                    // gebackenen Grunt ab.
-                    const int32_t id = game_.grunt_at(tile_at(wx0, wy0));
-                    if (grab_slot_ >= 0 && id && game_.give_slot(grab_slot_, id))
-                        grab_slot_ = -1;
-                    else if (grab_baked_ && game_.drop_cooked_grunt(tile_at(wx0, wy0), grab_oven_))
-                        grab_baked_ = false;
-                    break;
-                }
-                if (a.ctrl) {
-                    // Strg+Linksklick: Grunt an- oder abwählen.
-                    const int32_t id = game_.grunt_at(tile_at(wx0, wy0));
-                    if (id) {
-                        const std::vector<int32_t> sel = game_.selection();
-                        if (std::find(sel.begin(), sel.end(), id) != sel.end())
-                            game_.deselect(id);
-                        else
-                            game_.select(id, true);
-                    }
-                    break;
-                }
-                if (armed_ != Armed::None) {
-                    // Spielhilfe "Dynamic Mouse Pointer": klicken lässt sich, wenn sich das Symbol bewegt. Sonst bleibt
-                    // die Vormerkung (Rechtsklick oder Esc hebt sie auf), ein anderer eigener Grunt wird gewählt
-                    // (vermutet).
-                    const bool toy = armed_ == Armed::Toy;
-                    if (can_act_at(a.x0, a.y0, toy ? Game::Aim::Toy : Game::Aim::Tool)) {
-                        armed_ = Armed::None;
-                        if (toy)
-                            game_.command_toy(wx0, wy0);
-                        else
-                            game_.command_use(wx0, wy0);
-                        show_target(wx0, wy0, true);
-                    } else if (game_.select_at(wx0, wy0, a.shift)) {
-                        armed_ = Armed::None;
-                    }
-                    break;
-                }
-                // Doppelklick auf einen eigenen Grunt öffnet bzw. schließt seinen Side Tab (Hilfe "Side Tabz"). Der
-                // zweite Klick wählt nicht noch einmal.
-                if (bar_ && !a.shift && click_grunt_ && ui_ms_ - click_ms_ <= kDoubleClickMs &&
-                    std::abs(a.x0 - click_x_) <= PointerTracker::kDragThreshold &&
-                    std::abs(a.y0 - click_y_) <= PointerTracker::kDragThreshold) {
-                    bar_->toggle_side_tab(bar_->statz_row_of(click_grunt_), game_);
-                    if (bar_->take_toggle_sound() && sink_) sink_->play(kSideTabSound, 1.0f, 0.0f, false);
-                    click_grunt_ = 0;
-                    break;
-                }
-                click_grunt_ = own_grunt_at(wx0, wy0);
-                click_x_ = a.x0;
-                click_y_ = a.y0;
-                click_ms_ = ui_ms_;
-                // Linksklick wählt einen eigenen Grunt. Sonst benutzt er das Werkzeug nur, wenn der Zeiger es zeigt;
-                // ohne Werkzeugsymbol laufen die gewählten Gruntz hin (die Hilfe nennt dafür die rechte Taste).
-                if (!game_.select_at(wx0, wy0, a.shift)) {
-                    const bool use = can_act_at(a.x0, a.y0, Game::Aim::Pointer);
-                    const TilePos t = tile_at(wx0, wy0);
-                    if (!use && game_.cooked_grunts() > 0 && game_.creation_pad(t)) {
-                        // Spielhilfe "Hot Keyz": Doppelklick auf einen blinkenden Erschaffungspunkt setzt dort einen
-                        // Grunt ab. Der erste Klick schickt deshalb niemanden hin (vermutet), sonst träfe der Abwurf
-                        // ihn.
-                        if (t == pad_tile_ && ui_ms_ - pad_click_ms_ <= kDoubleClickMs) {
-                            game_.drop_cooked_grunt(t);
-                            pad_click_ms_ = -1000000;
-                        } else {
-                            pad_tile_ = t;
-                            pad_click_ms_ = ui_ms_;
-                        }
-                        break;
-                    }
-                    if (use)
-                        game_.command_use(wx0, wy0);
-                    else
-                        game_.command_move(wx0, wy0);
-                    show_target(wx0, wy0, use);
-                }
+                left_click(a, wx0, wy0);
                 break;
             case PointerAction::Kind::Box:
                 game_.select_rect(wx0, wy0, wx1, wy1, a.shift);
                 break;
-            case PointerAction::Kind::RightClick: {
-                if (action_grunt_ || armed_ != Armed::None || grab_slot_ >= 0 || grab_baked_) {
-                    action_grunt_ = 0;
-                    armed_ = Armed::None;
-                    grab_slot_ = -1;
-                    grab_baked_ = false;
-                    break;
-                }
-                // Rechtsklick auf einen eigenen Grunt: Action Optionz über ihm (nur mit Seitenleiste, also im echten
-                // Spiel).
-                GruntInfo g;
-                const int32_t id = bar_ ? game_.grunt_at(tile_at(wx0, wy0)) : 0;
-                if (id && game_.grunt(id, g) && g.team == game_.local_team() && g.alive) {
-                    game_.select(id);
-                    action_grunt_ = id;
-                    box_x_ = (std::max)(play_x(), (std::min)(play_x() + play_w() - kActionW, a.x0 - kActionW / 2));
-                    box_y_ = (std::max)(0, (std::min)(view_h_ - kActionH, a.y0 - kActionH - 24));
-                    break;
-                }
-                game_.command_move(wx0, wy0);
-                show_target(wx0, wy0, false);
+            case PointerAction::Kind::RightClick:
+                right_click(a, wx0, wy0);
                 break;
-            }
         }
     }
 }

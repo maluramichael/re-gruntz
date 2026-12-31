@@ -422,6 +422,26 @@ void LevelPlay::apply_changes() {
     }
 }
 
+// At most one voice per Grunt: the new one replaces the old one (Dizgruntled speak).
+void LevelPlay::play_voice(const GameEvent& e) {
+    GruntSound& gs = grunt_sounds_[e.grunt_id];
+    if (gs.voice) sink_->stop(gs.voice);
+    float volume = 0, pan = 0;
+    sound_position(e.x, e.y, screen_left(), cam_y(), view_w_, view_h_, volume, pan);
+    GruntInfo info;
+    if (game_.grunt(e.grunt_id, info) && info.team == game_.local_team()) volume = (std::max)(volume, kVoiceMinVolume);
+    gs.voice = volume >= 0.01f ? sink_->play(e.sound, volume, pan, false) : 0;
+}
+
+// detail "<loser> <winner>": message FUN_0043f510.
+void LevelPlay::announce_conquest(const GameEvent& e) {
+    const int loser = e.detail.size() >= 1 ? e.detail[0] - '0' : 0;
+    const int winner = e.detail.size() >= 3 ? e.detail[2] - '0' : 0;
+    if (loser < 0 || loser >= 4 || winner < 0 || winner >= 4) return;
+    notice_ = team_names_[loser] + " was conquered by " + team_names_[winner] + "!";
+    notice_until_ms_ = int64_t(e.time_ms) + 5000;
+}
+
 void LevelPlay::handle_events() {
     for (const GameEvent& e : game_.take_events()) {
         if (e.only_team >= 0 && e.only_team != game_.local_team()) continue;  // Antwort an ein anderes Team
@@ -430,33 +450,16 @@ void LevelPlay::handle_events() {
             case GameEventKind::Sound:
                 play_at(e.sound, e.x, e.y);
                 break;
-            case GameEventKind::Voice: {
-                if (!sink_ || e.sound.empty()) break;
-                // Höchstens eine Stimme je Grunt: die neue ersetzt die alte (Dizgruntled speak).
-                GruntSound& gs = grunt_sounds_[e.grunt_id];
-                if (gs.voice) sink_->stop(gs.voice);
-                float volume = 0, pan = 0;
-                sound_position(e.x, e.y, screen_left(), cam_y(), view_w_, view_h_, volume, pan);
-                GruntInfo info;
-                if (game_.grunt(e.grunt_id, info) && info.team == game_.local_team())
-                    volume = (std::max)(volume, kVoiceMinVolume);
-                gs.voice = volume >= 0.01f ? sink_->play(e.sound, volume, pan, false) : 0;
+            case GameEventKind::Voice:
+                if (sink_ && !e.sound.empty()) play_voice(e);
                 break;
-            }
             case GameEventKind::Animation:
                 if (!view_->add_effect(e.animation, e.images, e.x, e.y, int32_t(e.time_ms), std::string(), e.on_top))
                     log_line("Effekt nicht ladbar: %s (%s)", e.animation.c_str(), e.images.c_str());
                 break;
-            case GameEventKind::Conquered: {
-                // detail "<Verlierer> <Sieger>": Meldung FUN_0043f510.
-                const int loser = e.detail.size() >= 1 ? e.detail[0] - '0' : 0;
-                const int winner = e.detail.size() >= 3 ? e.detail[2] - '0' : 0;
-                if (loser >= 0 && loser < 4 && winner >= 0 && winner < 4) {
-                    notice_ = team_names_[loser] + " was conquered by " + team_names_[winner] + "!";
-                    notice_until_ms_ = int64_t(e.time_ms) + 5000;
-                }
+            case GameEventKind::Conquered:
+                announce_conquest(e);
                 break;
-            }
             case GameEventKind::FortAlert:
                 // [Warlordz] NotifyString. The voice has the same volume wherever the camera is (0x0051b9d0).
                 notice_ = "ALERT - Your Fort is under attack!";

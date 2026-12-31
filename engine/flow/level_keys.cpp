@@ -9,27 +9,44 @@ namespace gruntz {
 // Tastenbelegung nach der Hilfe "Hot Keyz" (Karte 3442, 3512). Enter (Chat, nur im Netzspiel) nimmt schon
 // session_chat.cpp. Alt+F4 erledigt Windows. Für [ ] - + prüft das Original die Zeichen aus WM_CHAR (FUN_004cbb20: '['
 // ']' '-' '+' '='), das tut hier Window::take_keys; BracketLeft bis Plus stehen für diese Zeichen.
-void LevelPlay::handle_keys(const LevelInput& in) {
+void LevelPlay::handle_ctrl_key(int k) {
+    if (k == 'M')
+        requests_.push_back("music");
+    else if (k == 'S')
+        requests_.push_back("sfx");
+    else if (k == 'V')
+        requests_.push_back("voice");
+    else if (k == 'C') {
+        // Centre like C; the Grunt camera only with exactly one selected Grunt (FUN_0047ce60).
+        center_on_selection();
+        const std::vector<int32_t> sel = game_.selection();
+        if (sel.size() == 1) start_grunt_cam(sel.front());
+    } else if (k == key::Space) {
+        map_points_.emplace_back(cam_x() + play_w() / 2, cam_y() + view_h_ / 2);
+        map_point_ = int(map_points_.size()) - 1;
+    } else if (k >= '1' && k <= '9')
+        assign_group(k - '0');
+}
+
+// The number pad keys pick up the chips of the Grunt machine, slot by slot.
+void LevelPlay::grab_machine_slot(int k) {
     static const int kGrab[12] = {key::Num1, key::Num4,      key::Num7, key::NumLock, key::Num2, key::Num5,
                                   key::Num8, key::NumDivide, key::Num3, key::Num6,    key::Num9, key::NumMultiply};
+    for (int i = 0; i < 12; ++i)
+        if (k == kGrab[i]) {
+            const std::vector<std::string> slots = game_.machine_slots();
+            // As when dragging with the mouse: only once the chip lies in its place (1000 ms after falling in).
+            if (!slots[size_t(i)].empty() && game_.time_ms() - game_.machine_slot_time(i) >= 1000) {
+                grab_slot_ = i;
+                grab_baked_ = false;
+            }
+        }
+}
+
+void LevelPlay::handle_keys(const LevelInput& in) {
     for (const int k : in.keys) {
         if (in.ctrl) {
-            if (k == 'M')
-                requests_.push_back("music");
-            else if (k == 'S')
-                requests_.push_back("sfx");
-            else if (k == 'V')
-                requests_.push_back("voice");
-            else if (k == 'C') {
-                // Zentrieren wie C; die Grunt-Kamera nur bei genau einem gewählten Grunt (FUN_0047ce60).
-                center_on_selection();
-                const std::vector<int32_t> sel = game_.selection();
-                if (sel.size() == 1) start_grunt_cam(sel.front());
-            } else if (k == key::Space) {
-                map_points_.emplace_back(cam_x() + play_w() / 2, cam_y() + view_h_ / 2);
-                map_point_ = int(map_points_.size()) - 1;
-            } else if (k >= '1' && k <= '9')
-                assign_group(k - '0');
+            handle_ctrl_key(k);
             continue;
         }
         if (k == 'A' && bar_)
@@ -85,16 +102,7 @@ void LevelPlay::handle_keys(const LevelInput& in) {
             if (grab_slot_ >= 0) game_.discard_slot(grab_slot_);
             grab_slot_ = -1;
         } else {
-            for (int i = 0; i < 12; ++i)
-                if (k == kGrab[i]) {
-                    const std::vector<std::string> slots = game_.machine_slots();
-                    // Wie beim Ziehen mit der Maus: erst, wenn der Chip auf seinem Platz liegt (1000 ms nach dem
-                    // Einfallen).
-                    if (!slots[size_t(i)].empty() && game_.time_ms() - game_.machine_slot_time(i) >= 1000) {
-                        grab_slot_ = i;
-                        grab_baked_ = false;
-                    }
-                }
+            grab_machine_slot(k);
         }
     }
 }

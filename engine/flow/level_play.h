@@ -242,11 +242,24 @@ private:
         SoundSink::Handle handle = 0;
     };
 
+    void take_slot_keys(const LevelInput& in);
+    PointerInput field_pointer(const PointerInput& in) const;
+    void place_grabbed(int wx, int wy);
+    void toggle_selected(int wx, int wy);
+    void armed_click(const PointerAction& a, int wx, int wy);
+    bool side_tab_double_click(const PointerAction& a);
+    void creation_pad_click(TilePos t);
+    void left_click(const PointerAction& a, int wx, int wy);
+    void right_click(const PointerAction& a, int wx, int wy);
+    void drop_chip(int slot, int x, int y);
+    void release_dragged_grunt(const PointerInput& p);
     void handle_pointer(const LevelInput& in);
     void advance(int ms);  // Spiel weiterrechnen und alles Sichtbare und Hörbare nachziehen
     void show_target(int wx, int wy, bool use_tool);
     void apply_changes();
     void settle();  // nach game_.tick: Ansicht, Ereignisse, Posen, Hilfetext, Kontrollpunkt
+    void play_voice(const GameEvent& e);
+    void announce_conquest(const GameEvent& e);
     void handle_events();
     void update_poses();
     void grunt_animation_sounds();
@@ -331,6 +344,8 @@ private:
     void use_slot(Armed slot, const GruntInfo& g);           // Chip der Action Optionz bzw. T und Y
     void draw_range_line(Surface& target);
     void draw_cursor(Surface& target);
+    void handle_ctrl_key(int k);
+    void grab_machine_slot(int k);
     void handle_keys(const LevelInput& in);
     int32_t ease_id_ = 0;  // ease_camera: Grunt im Blick und seit wann (Videozeit)
     int ease_ms_ = 0;
