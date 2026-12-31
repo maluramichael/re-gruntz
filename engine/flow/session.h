@@ -196,6 +196,13 @@ private:
     // dialog after Game::lost_dialog_delay, in the network game the statistics follow without it.
     void check_level_end(int ms);
     void step_lost_dialog(const SessionInput& in);
+    bool update_internal_menu(int ms, const SessionInput& in);
+    void update_movie(int ms, const SessionInput& in);
+    void update_level(int ms, const SessionInput& eff);
+    void step_quit_dialog(int ms, const SessionInput& in, bool esc_press);
+    bool take_bar_action(int ms, SideBar::Action bar, bool net);
+    bool take_level_requests(bool net);
+    bool enter_secret_level(bool net);
     bool take_restart_keys(const SessionInput& in);  // R and F9; true: the level starts again
     void net_idle(int ms);  // Netzspiel läuft weiter, während Rückfrage oder Menüseite offen ist
     void update_net(int ms);
@@ -243,9 +250,7 @@ private:
     std::string pending_level_;
     std::string music_;        // laufende Frontend-Musik
     bool input_armed_ = true;  // nach Wechsel Level <-> Frontend erst nach Loslassen aller Tasten reagieren
-    bool escape_was_down_ = false;
-    bool pause_was_down_ = false;
-    bool restart_was_down_ = false;
+    bool escape_was_down_ = false, pause_was_down_ = false, restart_was_down_ = false;
     bool checkpoint_was_down_ = false;
     bool paused_ = false;
     bool completed_ = false;         // Level 32 gewonnen (Finale im Menü frei)
@@ -257,8 +262,7 @@ private:
     int quest_level(const std::string& path) const;
     void level_completed();
     std::string options_path_, options_seed_;
-    std::string save_path_;
-    std::string save_seed_;
+    std::string save_path_, save_seed_;
     std::string record_path_;
     void record();
     SaveGame level_state() const;  // of the running level, to be written to a file

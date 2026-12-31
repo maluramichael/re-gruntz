@@ -485,32 +485,172 @@ void Session::play_sound(const std::string& path) {
     if (sink_) sink_->play(path, 1.0f, 0.0f, false);
 }
 
+// The internal menu: while it is open, the game stands (in a network game it goes on, as with Optionz). true: this
+// step belongs to the menu.
+bool Session::update_internal_menu(int ms, const SessionInput& in) {
+    GameOptions o = frontend_.options();
+    const InternalMenu::Result m = menu_.update(in.keys, {in.pointer, menu_area()}, o);
+    if (m.options_changed) keep_options(o);
+    if (menu_was_open_ && !m.open) input_armed_ = false;  // Esc or the click that closed the menu does not go on
+    menu_was_open_ = m.open;
+    if (m.display_changed) display_dirty_ = true;
+    update_menu_actions(m);
+    if (m.open) {
+        // A key still down when the menu closes (F9 as menu key) must be released before the level sees it.
+        pause_was_down_ = restart_was_down_ = checkpoint_was_down_ = true;
+        if (level_) net_idle(ms);
+        return true;
+    }
+    // Just loaded or jumped: this step belongs to the loading.
+    return (m.action == InternalMenu::Action::Load || m.action == InternalMenu::Action::Teleport) && level_;
+}
+
+void Session::update_movie(int ms, const SessionInput& in) {
+    // A click or Esc skips (only after releasing the key that started the movie).
+    const bool down = in.pointer.left || in.pointer.right || in.escape;
+    if (!down) movie_skip_armed_ = true;
+    const bool skip = movie_skip_armed_ && down;
+    if (skip || !movie_->update(ms)) {
+        if (!next_movie()) {
+            input_armed_ = false;  // the key that skipped does nothing in the menu
+            update_music();
+        }
+    }
+}
+
+// The quit question is open: only Yes and No; Esc counts as No (assumed).
+void Session::step_quit_dialog(int ms, const SessionInput& in, bool esc_press) {
+    const LevelPlay::Answer a = level_->quit_dialog_input(in.pointer);
+    if (a == LevelPlay::Answer::Yes) {
+        leave_level(false);
+        return;
+    }
+    if (a == LevelPlay::Answer::No || esc_press) {
+        level_->close_quit_dialog();
+        input_armed_ = false;
+    }
+    net_idle(ms);
+}
+
+// true: the level is left or covered, nothing more happens in this step.
+bool Session::take_bar_action(int ms, SideBar::Action bar, bool net) {
+    if (bar == SideBar::Action::Quit) {
+        // Whether the original asks here too is not checked.
+        leave_level(false);
+        return true;
+    }
+    if (bar == SideBar::Action::Options || bar == SideBar::Action::Help) {
+        open_over_level(bar == SideBar::Action::Help);
+        net_idle(ms);
+        return true;
+    }
+    // A network game has neither pause nor saving, loading or restarting.
+    if (bar == SideBar::Action::Save) save_game();
+    if (bar == SideBar::Action::Load && load_game()) return true;
+    if (bar == SideBar::Action::Destruct && !paused_ && !net && level_->game().command_destruct()) log_line("Destruct");
+    return false;
+}
+
+static LevelInput level_input(const SessionInput& in) {
+    LevelInput li;
+    li.pointer = in.pointer;
+    li.scroll_left = in.scroll_left;
+    li.scroll_right = in.scroll_right;
+    li.scroll_up = in.scroll_up;
+    li.scroll_down = in.scroll_down;
+    li.edge_scroll = in.edge_scroll;
+    li.tool_key = in.tool_key;
+    li.toy_key = in.toy_key;
+    li.keys = in.keys;
+    li.ctrl = in.ctrl;
+    return li;
+}
+
+// Keys of the level for the session. true: a game was loaded.
+bool Session::take_level_requests(bool net) {
+    for (const std::string& r : level_->take_requests()) {
+        if (r == "save")
+            save_game();
+        else if (r == "load" && net)
+            continue;
+        else if (r == "load" && load_game())
+            return true;
+        else if (r == "music" || r == "sfx" || r == "voice")
+            toggle_sound(r);
+        else if (r == "help")
+            open_over_level(true);
+        else
+            log_line("Taste: %s (nicht umgesetzt)", r.c_str());
+    }
+    return false;
+}
+
+// true: the secret level has been entered.
+bool Session::enter_secret_level(bool net) {
+    const std::string secret = level_->take_secret_level();
+    if (secret.empty() || net) return false;
+    if (data_.find(secret)) {
+        log_line("Geheimlevel %s", secret.c_str());
+        enter_level(secret);
+        return true;
+    }
+    log_line("Geheimlevel %s liegt nicht im Archiv", secret.c_str());
+    return false;
+}
+
+void Session::update_level(int ms, const SessionInput& eff) {
+    const bool net = level_->networked();
+    if (frontend_.over_level()) {
+        // Optionz or help over the level: the game stands until the page is closed (in a network game it goes on).
+        step_frontend(ms, eff);
+        if (!frontend_.over_level()) input_armed_ = false;
+        net_idle(ms);
+        return;
+    }
+    if (level_->lost_dialog()) {
+        step_lost_dialog(eff);
+        return;
+    }
+    const bool esc_press = eff.escape && !escape_was_down_;
+    escape_was_down_ = eff.escape;
+    if (level_->quit_dialog()) {
+        step_quit_dialog(ms, eff, esc_press);
+        return;
+    }
+    // Esc closes a help text, Action Optionz or an armed tool first.
+    if (esc_press && !level_->close_overlay()) {
+        level_->open_quit_dialog(eff.pointer);
+        log_line("Esc: Rückfrage zum Verlassen");
+        net_idle(ms);
+        return;
+    }
+    const SideBar::Action bar = level_->bar_input(eff.pointer, ms);
+    // The side of the bar holds for the next level too (the original remembers it, "StatusBar Position").
+    if (level_->side_bar()) bar_left_ = level_->side_bar()->pos() == SideBar::Pos::Left;
+    if (take_bar_action(ms, bar, net)) return;
+    const bool pause_press = eff.pause && !pause_was_down_;
+    pause_was_down_ = eff.pause;
+    if (!net && (pause_press || bar == SideBar::Action::Pause)) {
+        set_paused(!paused_);
+        log_line(paused_ ? "Pause" : "weiter");
+    }
+    if (take_restart_keys(eff)) return;
+    if (paused_) return;  // game, camera and sound stand still; the same picture is drawn on
+    level_->update(ms, level_input(eff));
+    if (level_->side_bar()) bar_left_ = level_->side_bar()->pos() == SideBar::Pos::Left;  // also after [ and ]
+    if (take_level_requests(net) || enter_secret_level(net)) return;
+    check_level_end(ms);
+}
+
 void Session::update(int ms, const SessionInput& input) {
     if (quit_) return;
     const SessionInput in = take_performance_key(input);
     if (match_) update_net(ms);
     report_.update(ms);
     update_online(ms);
-    if (!movie_ && pending_level_.empty()) {
-        // Internes Menü: solange es offen ist, steht das Spiel (im Netzspiel läuft es weiter, wie bei Optionz).
-        GameOptions o = frontend_.options();
-        const InternalMenu::Result m = menu_.update(in.keys, {in.pointer, menu_area()}, o);
-        if (m.options_changed) keep_options(o);
-        if (menu_was_open_ && !m.open) input_armed_ = false;  // Esc oder Klick, der das Menü schloss, gilt nicht weiter
-        menu_was_open_ = m.open;
-        if (m.display_changed) display_dirty_ = true;
-        update_menu_actions(m);
-        if (m.open) {
-            // A key still down when the menu closes (F9 as menu key) must be released before the level sees it.
-            pause_was_down_ = restart_was_down_ = checkpoint_was_down_ = true;
-            if (level_) net_idle(ms);
-            return;
-        }
-        // Frisch geladen bzw. gesprungen: dieses Bild gehört dem Laden
-        if ((m.action == InternalMenu::Action::Load || m.action == InternalMenu::Action::Teleport) && level_) return;
-    }
-    // Nach einem Wechsel zwischen Level und Menü zählen Tasten erst nach dem Loslassen (kein Durchklicken, Esc im
-    // Level führt nicht gleich eine Menüseite zurück).
+    if (!movie_ && pending_level_.empty() && update_internal_menu(ms, in)) return;
+    // After a change between level and menu, keys count only after they were released (no clicking through, Esc in
+    // the level does not go back a menu page at once).
     if (!input_armed_ && !in.pointer.left && !in.pointer.right && !in.escape) input_armed_ = true;
     SessionInput eff = in;
     // The menu key belongs to the menu: it must not also save, load or continue the loading screen.
@@ -522,129 +662,20 @@ void Session::update(int ms, const SessionInput& input) {
     }
 
     if (movie_) {
-        // Klick oder Esc überspringt (erst nach dem Loslassen der Taste, mit der der Film gestartet wurde).
-        const bool down = in.pointer.left || in.pointer.right || in.escape;
-        if (!down) movie_skip_armed_ = true;
-        const bool skip = movie_skip_armed_ && down;
-        if (skip || !movie_->update(ms)) {
-            if (!next_movie()) {
-                input_armed_ = false;  // die Taste zum Überspringen löst im Menü nichts aus
-                update_music();
-            }
-        }
+        update_movie(ms, in);
         return;
     }
-
     if (!pending_level_.empty()) {
-        // Der Ladebildschirm ist gezeichnet, jetzt laden (blockiert für die Dauer des Ladens).
+        // The loading screen is drawn, now load (blocks for the time of loading).
         const std::string path = pending_level_;
         pending_level_.clear();
         jumped_ = false;
         enter_level(path);
         return;
     }
-
     eff = take_chat_input(eff);
     if (level_) {
-        const bool net = level_->networked();
-        if (frontend_.over_level()) {
-            // Optionz oder Hilfe über dem Level: das Spiel steht, bis die Seite zu ist (im Netzspiel läuft es weiter).
-            step_frontend(ms, eff);
-            if (!frontend_.over_level()) input_armed_ = false;
-            net_idle(ms);
-            return;
-        }
-        if (level_->lost_dialog()) {
-            step_lost_dialog(eff);
-            return;
-        }
-        const bool esc_press = eff.escape && !escape_was_down_;
-        escape_was_down_ = eff.escape;
-        if (level_->quit_dialog()) {
-            // Rückfrage offen: nur Yes und No; Esc zählt als No (vermutet).
-            const LevelPlay::Answer a = level_->quit_dialog_input(eff.pointer);
-            if (a == LevelPlay::Answer::Yes) {
-                leave_level(false);
-                return;
-            }
-            if (a == LevelPlay::Answer::No || esc_press) {
-                level_->close_quit_dialog();
-                input_armed_ = false;
-            }
-            net_idle(ms);
-            return;
-        }
-        if (esc_press && level_->close_overlay()) {
-            // Esc schließt erst Hilfetext, Action Optionz oder Vormerkung
-        } else if (esc_press) {
-            level_->open_quit_dialog(eff.pointer);
-            log_line("Esc: Rückfrage zum Verlassen");
-            net_idle(ms);
-            return;
-        }
-        const SideBar::Action bar = level_->bar_input(eff.pointer, ms);
-        // Die Seite der Leiste gilt auch für das nächste Level (das Original merkt sie sich, "StatusBar Position").
-        if (level_->side_bar()) bar_left_ = level_->side_bar()->pos() == SideBar::Pos::Left;
-        if (bar == SideBar::Action::Quit) {
-            // Ob das Original auch hier nachfragt, ist nicht geprüft.
-            leave_level(false);
-            return;
-        }
-        if (bar == SideBar::Action::Options || bar == SideBar::Action::Help) {
-            open_over_level(bar == SideBar::Action::Help);
-            net_idle(ms);
-            return;
-        }
-        // Im Netzspiel gibt es weder Pause noch Speichern, Laden oder Neustart.
-        if (bar == SideBar::Action::Save) save_game();
-        if (bar == SideBar::Action::Load && load_game()) return;
-        if (bar == SideBar::Action::Destruct && !paused_ && !net && level_->game().command_destruct())
-            log_line("Destruct");
-        const bool pause_press = eff.pause && !pause_was_down_;
-        pause_was_down_ = eff.pause;
-        if (!net && (pause_press || bar == SideBar::Action::Pause)) {
-            set_paused(!paused_);
-            log_line(paused_ ? "Pause" : "weiter");
-        }
-        if (take_restart_keys(eff)) return;
-        if (paused_) return;  // Spiel, Kamera und Ton stehen; gezeichnet wird weiter dasselbe Bild
-        LevelInput li;
-        li.pointer = eff.pointer;
-        li.scroll_left = eff.scroll_left;
-        li.scroll_right = eff.scroll_right;
-        li.scroll_up = eff.scroll_up;
-        li.scroll_down = eff.scroll_down;
-        li.edge_scroll = eff.edge_scroll;
-        li.tool_key = eff.tool_key;
-        li.toy_key = eff.toy_key;
-        li.keys = eff.keys;
-        li.ctrl = eff.ctrl;
-        level_->update(ms, li);
-        if (level_->side_bar()) bar_left_ = level_->side_bar()->pos() == SideBar::Pos::Left;  // auch nach [ und ]
-        for (const std::string& r : level_->take_requests()) {
-            if (r == "save")
-                save_game();
-            else if (r == "load" && net)
-                continue;
-            else if (r == "load" && load_game())
-                return;
-            else if (r == "music" || r == "sfx" || r == "voice")
-                toggle_sound(r);
-            else if (r == "help")
-                open_over_level(true);
-            else
-                log_line("Taste: %s (nicht umgesetzt)", r.c_str());
-        }
-        const std::string secret = level_->take_secret_level();
-        if (!secret.empty() && !net) {
-            if (data_.find(secret)) {
-                log_line("Geheimlevel %s", secret.c_str());
-                enter_level(secret);
-                return;
-            }
-            log_line("Geheimlevel %s liegt nicht im Archiv", secret.c_str());
-        }
-        check_level_end(ms);
+        update_level(ms, eff);
         return;
     }
 
