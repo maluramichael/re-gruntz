@@ -119,6 +119,27 @@ std::vector<int32_t> Game::selection() const {
 }
 
 namespace {
+// Sends g on its way to target. false: there is no way and nothing to reach from afar.
+bool order_grunt(Game::Impl& m, Grunt& g, TilePos target, const Grunt* enemy, bool use_tool, bool use_toy) {
+    // Zauberstab und Warpstein greifen nicht an: der Grunt geht nur neben den Gegner.
+    const bool no_swing = enemy && !use_toy && m.harmless(g);
+    const Grunt* victim = no_swing ? nullptr : enemy;
+    const bool tool = use_tool && !no_swing;
+    bool found = false;
+    m.plan(g, g.moving ? g.move_to : g.tile, target, tool, kIgnoreGrunts, found);
+    const bool ranged = tool && !use_toy && (victim || g.tool != "WINGZ");
+    if (!found && (!ranged || !m.can_use_ranged(g, target))) return false;
+    g.walking = true;
+    g.strike_back = false;
+    g.walk_target = target;
+    g.walk_use_tool = tool && !use_toy;
+    g.walk_use_toy = use_toy;
+    g.cast_wand = false;
+    g.enemy_id = victim ? victim->id : 0;
+    g.walk_retries = 0;
+    return true;
+}
+
 bool issue(Game::Impl& m, int32_t x, int32_t y, bool use_tool, bool use_toy = false) {
     if (m.state != GameState::Running) return false;
     const TilePos target = tile_at(x, y);
@@ -131,22 +152,7 @@ bool issue(Game::Impl& m, int32_t x, int32_t y, bool use_tool, bool use_toy = fa
     for (const int32_t id : m.sel()) {
         if (!m.commandable(id, m.actor)) continue;
         Grunt* g = m.find_grunt(id);
-        // Zauberstab und Warpstein greifen nicht an: der Grunt geht nur neben den Gegner.
-        const bool no_swing = enemy && !use_toy && m.harmless(*g);
-        const Grunt* victim = no_swing ? nullptr : enemy;
-        const bool tool = use_tool && !no_swing;
-        bool found = false;
-        m.plan(*g, g->moving ? g->move_to : g->tile, target, tool, kIgnoreGrunts, found);
-        const bool ranged = tool && !use_toy && (victim || g->tool != "WINGZ");
-        if (!found && (!ranged || !m.can_use_ranged(*g, target))) continue;
-        g->walking = true;
-        g->strike_back = false;
-        g->walk_target = target;
-        g->walk_use_tool = tool && !use_toy;
-        g->walk_use_toy = use_toy;
-        g->cast_wand = false;
-        g->enemy_id = victim ? victim->id : 0;
-        g->walk_retries = 0;
+        if (!order_grunt(m, *g, target, enemy, use_tool, use_toy)) continue;
         if (!first) first = g;
         if (g->action == GruntAction::Play && g->play_own) m.stop_toy(*g);
         if (!m.busy(*g)) m.restart(*g);
