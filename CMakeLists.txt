@@ -3,7 +3,7 @@
 # Windows: Visual Studio 2022 mit Toolset v141_xp (C++17, Windows SDK 7.1A, XP SP3 als Mindestversion), Aufbau wie re-nfsu.
 # macOS und Linux: clang und SDL2 über anvil::sdl, ohne Setup.
 cmake_minimum_required(VERSION 3.20)
-project(gruntz VERSION 0.11.0 LANGUAGES CXX)  # tools/release.py tags v<this>
+project(gruntz VERSION 0.12.0 LANGUAGES CXX)  # tools/release.py tags v<this>
 
 # RE_CHECK: Prüf-Builds von tools/check.py (Ninja, v143), siehe cmake/ReCheck.cmake.
 if(WIN32 AND NOT RE_CHECK AND (NOT CMAKE_GENERATOR_TOOLSET STREQUAL "v141_xp" OR NOT CMAKE_SIZEOF_VOID_P EQUAL 4))
