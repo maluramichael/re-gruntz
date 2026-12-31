@@ -543,7 +543,6 @@ struct Game::Impl {
     void reach_checkpoint(CheckpointObj& c);
     void set_pressed(SwitchObj& s, bool pressed);
     SwitchObj* switch_at(TilePos p);
-    bool lacks_switch_item(const SwitchObj& s, const Grunt* g) const;
     void lock_time_switch(SwitchObj& s, const std::vector<LinkRef>& refs);
     void press_many_switch(const SwitchObj& s, const std::vector<LinkRef>& refs, uint64_t tr, bool timed);
     void enable_linked_switches(const SwitchObj& s, bool timed);

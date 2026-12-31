@@ -248,13 +248,15 @@ SwitchObj* Game::Impl::switch_at(TilePos p) {
         if (s.tile == p) return &s;
     return nullptr;
 }
+namespace {
 // Checkpoint switches demand a certain tool or toy (item = pickup number). true: g does not carry it.
-bool Game::Impl::lacks_switch_item(const SwitchObj& s, const Grunt* g) const {
+bool lacks_switch_item(const SwitchObj& s, const Grunt* g) {
     const std::string need = pickup_item(s.item);
     const bool ok =
         g && (starts_with(need, "WARPSTONE") ? starts_with(g->tool, "WARPSTONEZ") : g->tool == need || g->toy == need);
     return !need.empty() && !ok;
 }
+}  // namespace
 
 // A time switch stays down until all its triggers have run through.
 void Game::Impl::lock_time_switch(SwitchObj& s, const std::vector<LinkRef>& refs) {

@@ -300,7 +300,7 @@ private:
     void click_main(const std::string& id, FrontendResult& r);
     void click_single_player(const std::string& id, FrontendResult& r);
     void click_moviez(const std::string& id, FrontendResult& r);
-    void click_lobby(const std::string& id, FrontendResult& r);
+    static void click_lobby(const std::string& id, FrontendResult& r);
     void click_options(const std::string& id);
     void click_battlez(const std::string& id);
     void click_battle_setup(const std::string& id);
