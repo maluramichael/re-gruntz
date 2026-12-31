@@ -271,6 +271,12 @@ private:
     void enter_page(Page p, int area = 0);
     void enter_loading(const std::string& level_path, int area);
     void layout_page();
+    void add_page_buttons();
+    void add_lobby_buttons();
+    void add_battle_setup_buttons();
+    void add_battlez_buttons();
+    void add_custom_buttons();
+    void place_in_free_space(bool net_page);
     void add_button(const std::string& id, bool enabled, const std::string& dir = std::string());
     void add_text_button(const std::string& id, const std::string& text, bool enabled);
     void layout_options();
@@ -291,8 +297,26 @@ private:
     void draw_battle_booty(Surface& s, int ox, int oy);
     void draw_options(Surface& s, int ox, int oy);
     std::string title_dir() const;
+    void click_main(const std::string& id, FrontendResult& r);
+    void click_single_player(const std::string& id, FrontendResult& r);
+    void click_moviez(const std::string& id, FrontendResult& r);
+    void click_lobby(const std::string& id, FrontendResult& r);
+    void click_options(const std::string& id);
+    void click_battlez(const std::string& id);
+    void click_battle_setup(const std::string& id);
+    void click_custom(const std::string& id);
     FrontendResult click(const Button& b);
     void go_back();
+    // Buttons and keys pressed in this step, mouse in 640x480 (-1: outside).
+    struct Presses {
+        bool press = false, release = false, esc = false, right = false, enter = false;
+        int mx = -1, my = -1;
+    };
+    Presses take_presses(const FrontendInput& in);
+    void hover_at_mouse(int mx, int my);
+    void hover_by_key(bool down);
+    FrontendResult update_menu(const FrontendInput& in, const Presses& k);
+    void leave_booty();
 
     const Sprite* pcx(const std::string& path);
     // Text aus der Stringtabelle von Gruntz.exe; leer (nichts gezeichnet), wenn die Exe fehlt oder ihn nicht hat.
@@ -302,6 +326,8 @@ private:
     const Sprite* button_frame(const Button& b, int frame);
     std::string page_dir() const;
     static std::string level_path(int area, int stage);
+    void draw_button(Surface& s, int ox, int oy, int i);
+    void draw_net_status(Surface& s, int ox, int oy);
     void draw_menu(Surface& s, int ox, int oy);
     void draw_loading(Surface& s, int ox, int oy);
     void draw_booty(Surface& s, int ox, int oy);

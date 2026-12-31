@@ -413,9 +413,54 @@ void Frontend::add_button(const std::string& id, bool enabled, const std::string
     buttons_.push_back(b);
 }
 
-void Frontend::layout_page() {
-    buttons_.clear();
-    // Reihenfolge der Einträge vermutet; gesperrt ist, was die Engine noch nicht kann.
+void Frontend::add_lobby_buttons() {
+    if (!lobby_.connecting) {
+        add_text_button("MAP", "MAP: " + lobby_.map, lobby_.host);
+        for (int i = 0; i < 4; ++i)
+            add_text_button("SEAT" + std::to_string(i + 1), std::to_string(i + 1) + ": " + lobby_.seats[i],
+                            lobby_.host && i > 0);
+        add_text_button("MAXGRUNTZ", "MAX GRUNTZ: " + std::to_string(lobby_.max_gruntz), lobby_.host);
+        if (lobby_.host) add_text_button("START", "START", lobby_.can_start);
+    }
+    add_button("BACK", kEnabled);
+}
+
+void Frontend::add_battle_setup_buttons() {
+    static const char* const kLevels[4] = {"NONE", "EASY", "NORMAL", "DIFFICULT"};
+    for (int i = 0; i < 3; ++i)
+        add_text_button("OPPONENT" + std::to_string(i + 1),
+                        "OPPONENT " + std::to_string(i + 1) + ": " + kLevels[options_.battle_opponent[i]], true);
+    add_text_button("MAXGRUNTZ", "MAX GRUNTZ: " + std::to_string(options_.battle_max_gruntz), true);
+    // At least one opponent (the OK button of the dialog is disabled otherwise).
+    add_text_button("START", "START",
+                    options_.battle_opponent[0] + options_.battle_opponent[1] + options_.battle_opponent[2] > 0);
+    add_button("BACK", true, std::string(kMenuImages) + "/SINGLEPLAYER/BACK");
+}
+
+void Frontend::add_battlez_buttons() {
+    scan_battlez_levels();
+    for (size_t i = 0; i < battlez_paths_.size(); ++i) {
+        std::string name = battlez_paths_[i].substr(battlez_paths_[i].find_last_of('/') + 1);
+        if (name.size() > 4) name.resize(name.size() - 4);
+        add_text_button("BATTLE" + std::to_string(i + 1), name, true);
+    }
+    add_button("BACK", true, std::string(kMenuImages) + "/SINGLEPLAYER/BACK");
+}
+
+void Frontend::add_custom_buttons() {
+    const size_t end = custom_pages_.show(custom_paths_.size(), kCustomRows);
+    for (size_t i = custom_pages_.first; i < end; ++i) {
+        std::string name = custom_paths_[i].substr(custom_paths_[i].find_last_of("/\\") + 1);
+        if (name.size() > 4) name.resize(name.size() - 4);
+        if (font_medium_) name = font_medium_->drawable(name);
+        add_text_button("CUSTOM" + std::to_string(i + 1), name, true);
+    }
+    if (custom_paths_.size() > kCustomRows) add_text_button("MORE", "MORE LEVELZ", kEnabled);
+    add_button("BACK", true, std::string(kMenuImages) + "/SINGLEPLAYER/BACK");
+}
+
+// Order of the entries assumed; disabled is what the engine cannot do yet.
+void Frontend::add_page_buttons() {
     switch (page_) {
         case Page::Main:
             add_button("SINGLEPLAYER", kEnabled);
@@ -457,15 +502,7 @@ void Frontend::layout_page() {
             layout_join();
             break;
         case Page::NetLobby:
-            if (!lobby_.connecting) {
-                add_text_button("MAP", "MAP: " + lobby_.map, lobby_.host);
-                for (int i = 0; i < 4; ++i)
-                    add_text_button("SEAT" + std::to_string(i + 1), std::to_string(i + 1) + ": " + lobby_.seats[i],
-                                    lobby_.host && i > 0);
-                add_text_button("MAXGRUNTZ", "MAX GRUNTZ: " + std::to_string(lobby_.max_gruntz), lobby_.host);
-                if (lobby_.host) add_text_button("START", "START", lobby_.can_start);
-            }
-            add_button("BACK", kEnabled);
+            add_lobby_buttons();
             break;
         case Page::Moviez:
             add_button("INTRO", movies_);
@@ -476,69 +513,27 @@ void Frontend::layout_page() {
             break;
         case Page::Options:
             layout_options();
-            return;
-        case Page::BattleSetup: {
-            static const char* const kLevels[4] = {"NONE", "EASY", "NORMAL", "DIFFICULT"};
-            for (int i = 0; i < 3; ++i)
-                add_text_button("OPPONENT" + std::to_string(i + 1),
-                                "OPPONENT " + std::to_string(i + 1) + ": " + kLevels[options_.battle_opponent[i]],
-                                true);
-            add_text_button("MAXGRUNTZ", "MAX GRUNTZ: " + std::to_string(options_.battle_max_gruntz), true);
-            // Mindestens ein Gegner (der OK-Knopf des Dialogs ist sonst gesperrt).
-            add_text_button(
-                "START", "START",
-                options_.battle_opponent[0] + options_.battle_opponent[1] + options_.battle_opponent[2] > 0);
-            add_button("BACK", true, std::string(kMenuImages) + "/SINGLEPLAYER/BACK");
             break;
-        }
-        case Page::Battlez: {
-            scan_battlez_levels();
-            for (size_t i = 0; i < battlez_paths_.size(); ++i) {
-                std::string name = battlez_paths_[i].substr(battlez_paths_[i].find_last_of('/') + 1);
-                if (name.size() > 4) name.resize(name.size() - 4);
-                add_text_button("BATTLE" + std::to_string(i + 1), name, true);
-            }
-            add_button("BACK", true, std::string(kMenuImages) + "/SINGLEPLAYER/BACK");
+        case Page::BattleSetup:
+            add_battle_setup_buttons();
             break;
-        }
-        case Page::Custom: {
-            const size_t end = custom_pages_.show(custom_paths_.size(), kCustomRows);
-            for (size_t i = custom_pages_.first; i < end; ++i) {
-                std::string name = custom_paths_[i].substr(custom_paths_[i].find_last_of("/\\") + 1);
-                if (name.size() > 4) name.resize(name.size() - 4);
-                if (font_medium_) name = font_medium_->drawable(name);
-                add_text_button("CUSTOM" + std::to_string(i + 1), name, true);
-            }
-            if (custom_paths_.size() > kCustomRows) add_text_button("MORE", "MORE LEVELZ", kEnabled);
-            add_button("BACK", true, std::string(kMenuImages) + "/SINGLEPLAYER/BACK");
+        case Page::Battlez:
+            add_battlez_buttons();
             break;
-        }
+        case Page::Custom:
+            add_custom_buttons();
+            break;
     }
+}
 
-    const int count = int(buttons_.size());
-    if (hover_ >= count) hover_ = -1;
-    if (pressed_ >= count) pressed_ = -1;
-
-    const Sprite* t = sprites_.frame(title_dir(), 1);
-    title_rect_ = Rect{};
-    const bool net_page = page_ == Page::NetHost || page_ == Page::NetJoin || page_ == Page::NetLobby;
-    // Seiten des Originals: feste Abstände ab der Überschrift.
-    if (page_ != Page::Custom && page_ != Page::Battlez && page_ != Page::BattleSetup && !net_page) {
-        if (t) title_rect_ = Rect{(kScreenW - t->width) / 2, kTitleTop, t->width, t->height};
-        int y = kTitleTop + title_rect_.h / 2 * 2 + kTitleGap;
-        for (Button& b : buttons_) {
-            b.r.x = (kScreenW - b.r.w) / 2;
-            b.r.y = y;
-            y += b.r.h / 2 * 2 + kButtonGap;
-        }
-        return;
-    }
-    // Eigene Seiten (das Original nutzte Dialoge): Überschrift oben, Knöpfe als Spalte mittig im freien Raum.
+// Own pages (the original used dialogs): title at the top, buttons as a column in the middle of the free space.
+void Frontend::place_in_free_space(bool net_page) {
     const int margin = 16;
-    if (t) title_rect_ = Rect{(kScreenW - t->width) / 2, margin, t->width, t->height};
+    if (const Sprite* t = sprites_.frame(title_dir(), 1))
+        title_rect_ = Rect{(kScreenW - t->width) / 2, margin, t->width, t->height};
     if (page_ == Page::NetJoin) return;  // layout_join has placed everything
     const int top = title_rect_.y + title_rect_.h + margin;
-    // Netzseiten: unten eine Statuszeile, for the host two.
+    // Network pages: a status line at the bottom, for the host two.
     const int more_lines = net_page ? (std::max)(0, int(net_status_lines().size()) - 1) : 0;
     const int bottom = kScreenH -
                        (page_ == Page::NetLobby && lobby_.host ? 58
@@ -548,13 +543,39 @@ void Frontend::layout_page() {
     int total = 0;
     for (const Button& b : buttons_) total += b.r.h;
     const int n = int(buttons_.size());
-    // Knopfbilder haben Schattenränder, leichtes Überlappen bei hohen Gebietstiteln ist unsichtbar.
+    // Button pictures have shadow borders, a slight overlap with high area titles cannot be seen.
     const int gap = n > 1 ? (std::max)(-6, (std::min)(24, (bottom - top - total) / (n - 1))) : 0;
     int y = top + (std::max)(0, (bottom - top - total - gap * (n - 1)) / 2);
     for (Button& b : buttons_) {
         b.r.x = (kScreenW - b.r.w) / 2;
         b.r.y = y;
         y += b.r.h + gap;
+    }
+}
+
+void Frontend::layout_page() {
+    buttons_.clear();
+    add_page_buttons();
+    if (page_ == Page::Options) return;
+
+    const int count = int(buttons_.size());
+    if (hover_ >= count) hover_ = -1;
+    if (pressed_ >= count) pressed_ = -1;
+
+    title_rect_ = Rect{};
+    const bool net_page = page_ == Page::NetHost || page_ == Page::NetJoin || page_ == Page::NetLobby;
+    if (page_ == Page::Custom || page_ == Page::Battlez || page_ == Page::BattleSetup || net_page) {
+        place_in_free_space(net_page);
+        return;
+    }
+    // Pages of the original: fixed distances from the title.
+    if (const Sprite* t = sprites_.frame(title_dir(), 1))
+        title_rect_ = Rect{(kScreenW - t->width) / 2, kTitleTop, t->width, t->height};
+    int y = kTitleTop + title_rect_.h / 2 * 2 + kTitleGap;
+    for (Button& b : buttons_) {
+        b.r.x = (kScreenW - b.r.w) / 2;
+        b.r.y = y;
+        y += b.r.h / 2 * 2 + kButtonGap;
     }
 }
 
@@ -575,6 +596,117 @@ bool Frontend::button_center(const std::string& id, int& x, int& y) const {
     return false;
 }
 
+void Frontend::click_main(const std::string& id, FrontendResult& r) {
+    if (id == "SINGLEPLAYER")
+        enter_page(Page::SinglePlayer);
+    else if (id == "OPTIONZ")
+        enter_page(Page::Options);
+    else if (id == "MULTIPLAYER")
+        enter_page(Page::Multiplayer);
+    else if (id == "MOVIEZ")
+        enter_page(Page::Moviez);
+    else if (id == "HELP") {
+        state_ = State::Help;
+        time_ms_ = 0;
+        buttons_.clear();
+    } else if (id == "QUIT")
+        r.action = FrontendResult::Action::Quit;
+}
+
+void Frontend::click_single_player(const std::string& id, FrontendResult& r) {
+    // Quick start: the highest unlocked level (in the original probably the next unsolved one).
+    if (id == "QUICKSTART")
+        enter_loading(level_path((quick_ - 1) / 4 + 1, (quick_ - 1) % 4 + 1), (quick_ - 1) / 4 + 1);
+    else if (id == "QUESTZ")
+        enter_page(Page::Questz);
+    else if (id == "CUSTOMLEVELZ") {
+        custom_pages_ = {};
+        enter_page(Page::Custom);
+    } else if (id == "BATTLEZ")
+        enter_page(Page::Battlez);
+    else if (id == "LOADGAME")
+        r.action = FrontendResult::Action::LoadGame;
+}
+
+void Frontend::click_moviez(const std::string& id, FrontendResult& r) {
+    if (id == "INTRO" || id == "FINAL" || id == "LOGO") {
+        r.action = FrontendResult::Action::PlayMovie;
+        r.level_path = id;
+    } else if (id == "CREDITZ") {
+        state_ = State::Credits;
+        time_ms_ = 0;
+        buttons_.clear();
+    }
+}
+
+void Frontend::click_lobby(const std::string& id, FrontendResult& r) {
+    if (id == "MAP")
+        r.action = FrontendResult::Action::NetMap;
+    else if (id == "MAXGRUNTZ")
+        r.action = FrontendResult::Action::NetMaxGruntz;
+    else if (id == "START")
+        r.action = FrontendResult::Action::NetStart;
+    else if (id.compare(0, 4, "SEAT") == 0) {
+        r.action = FrontendResult::Action::NetSeat;
+        r.value = id[4] - '1';
+    }
+}
+
+void Frontend::click_options(const std::string& id) {
+    if (id == "SKIPINTRO" || id == "EASY") {
+        bool& on = id == "EASY" ? options_.easy_mode : options_.skip_intro;
+        on = !on;
+        options_changed_ = true;
+        layout_page();
+        return;
+    }
+    const int delta = id.back() == '+' ? 1 : -1;
+    if (id.compare(0, 5, "SOUND") == 0)
+        options_.sound = GameOptions::next_volume(options_.sound, delta);
+    else if (id.compare(0, 5, "VOICE") == 0)
+        options_.voice = GameOptions::next_volume(options_.voice, delta);
+    else if (id.compare(0, 5, "MUSIC") == 0)
+        options_.music = GameOptions::next_volume(options_.music, delta);
+    else if (id.compare(0, 6, "SCROLL") == 0)
+        options_.scroll += delta;
+    options_.clamp();
+    options_changed_ = true;
+}
+
+void Frontend::click_battlez(const std::string& id) {
+    if (id.compare(0, 6, "BATTLE") != 0) return;
+    const size_t n = size_t(std::atoi(id.c_str() + 6)) - 1;
+    if (n >= battlez_paths_.size()) return;
+    battle_pending_ = battlez_paths_[n];
+    battle_pending_area_ = battlez_areas_[n];
+    enter_page(Page::BattleSetup);
+}
+
+void Frontend::click_battle_setup(const std::string& id) {
+    if (id.compare(0, 8, "OPPONENT") == 0) {
+        int& o = options_.battle_opponent[id[8] - '1'];
+        o = (o + 1) % 4;
+        options_changed_ = true;
+        layout_page();
+    } else if (id == "MAXGRUNTZ") {
+        options_.battle_max_gruntz = options_.battle_max_gruntz % 15 + 1;
+        options_changed_ = true;
+        layout_page();
+    } else if (id == "START") {
+        enter_loading(battle_pending_, battle_pending_area_);
+    }
+}
+
+void Frontend::click_custom(const std::string& id) {
+    if (id == "MORE") {
+        custom_pages_.next();
+        layout_page();
+    } else if (id.compare(0, 6, "CUSTOM") == 0) {
+        const size_t n = size_t(std::atoi(id.c_str() + 6)) - 1;
+        if (n < custom_paths_.size()) enter_loading(custom_paths_[n], custom_areas_[n]);
+    }
+}
+
 FrontendResult Frontend::click(const Button& b) {
     FrontendResult r;
     const std::string& id = b.id;
@@ -585,34 +717,10 @@ FrontendResult Frontend::click(const Button& b) {
     }
     switch (page_) {
         case Page::Main:
-            if (id == "SINGLEPLAYER")
-                enter_page(Page::SinglePlayer);
-            else if (id == "OPTIONZ")
-                enter_page(Page::Options);
-            else if (id == "MULTIPLAYER")
-                enter_page(Page::Multiplayer);
-            else if (id == "MOVIEZ")
-                enter_page(Page::Moviez);
-            else if (id == "HELP") {
-                state_ = State::Help;
-                time_ms_ = 0;
-                buttons_.clear();
-            } else if (id == "QUIT")
-                r.action = FrontendResult::Action::Quit;
+            click_main(id, r);
             break;
         case Page::SinglePlayer:
-            // Schnellstart: höchstes freigeschaltetes Level (im Original vermutlich das nächste ungelöste).
-            if (id == "QUICKSTART")
-                enter_loading(level_path((quick_ - 1) / 4 + 1, (quick_ - 1) % 4 + 1), (quick_ - 1) / 4 + 1);
-            else if (id == "QUESTZ")
-                enter_page(Page::Questz);
-            else if (id == "CUSTOMLEVELZ") {
-                custom_pages_ = {};
-                enter_page(Page::Custom);
-            } else if (id == "BATTLEZ")
-                enter_page(Page::Battlez);
-            else if (id == "LOADGAME")
-                r.action = FrontendResult::Action::LoadGame;
+            click_single_player(id, r);
             break;
         case Page::Questz:
             if (id == "TRAINING")
@@ -624,14 +732,7 @@ FrontendResult Frontend::click(const Button& b) {
             if (id.compare(0, 5, "STAGE") == 0) enter_loading(level_path(area_, id[5] - '0'), area_);
             break;
         case Page::Moviez:
-            if (id == "INTRO" || id == "FINAL" || id == "LOGO") {
-                r.action = FrontendResult::Action::PlayMovie;
-                r.level_path = id;
-            } else if (id == "CREDITZ") {
-                state_ = State::Credits;
-                time_ms_ = 0;
-                buttons_.clear();
-            }
+            click_moviez(id, r);
             break;
         case Page::Multiplayer:
             if (id == "HOST" || id == "JOIN") {
@@ -653,72 +754,19 @@ FrontendResult Frontend::click(const Button& b) {
             }
             break;
         case Page::NetLobby:
-            if (id == "MAP")
-                r.action = FrontendResult::Action::NetMap;
-            else if (id == "MAXGRUNTZ")
-                r.action = FrontendResult::Action::NetMaxGruntz;
-            else if (id == "START")
-                r.action = FrontendResult::Action::NetStart;
-            else if (id.compare(0, 4, "SEAT") == 0) {
-                r.action = FrontendResult::Action::NetSeat;
-                r.value = id[4] - '1';
-            }
+            click_lobby(id, r);
             break;
-        case Page::Options: {
-            if (id == "SKIPINTRO" || id == "EASY") {
-                bool& on = id == "EASY" ? options_.easy_mode : options_.skip_intro;
-                on = !on;
-                options_changed_ = true;
-                layout_page();
-                break;
-            }
-            const int delta = id.back() == '+' ? 1 : -1;
-            if (id.compare(0, 5, "SOUND") == 0)
-                options_.sound = GameOptions::next_volume(options_.sound, delta);
-            else if (id.compare(0, 5, "VOICE") == 0)
-                options_.voice = GameOptions::next_volume(options_.voice, delta);
-            else if (id.compare(0, 5, "MUSIC") == 0)
-                options_.music = GameOptions::next_volume(options_.music, delta);
-            else if (id.compare(0, 6, "SCROLL") == 0)
-                options_.scroll += delta;
-            options_.clamp();
-            options_changed_ = true;
+        case Page::Options:
+            click_options(id);
             break;
-        }
         case Page::Battlez:
-            if (id.compare(0, 6, "BATTLE") == 0) {
-                const size_t n = size_t(std::atoi(id.c_str() + 6)) - 1;
-                if (n < battlez_paths_.size()) {
-                    battle_pending_ = battlez_paths_[n];
-                    battle_pending_area_ = battlez_areas_[n];
-                    enter_page(Page::BattleSetup);
-                }
-            }
+            click_battlez(id);
             break;
         case Page::BattleSetup:
-            if (id.compare(0, 8, "OPPONENT") == 0) {
-                int& o = options_.battle_opponent[id[8] - '1'];
-                o = (o + 1) % 4;
-                options_changed_ = true;
-                layout_page();
-            } else if (id == "MAXGRUNTZ") {
-                options_.battle_max_gruntz = options_.battle_max_gruntz % 15 + 1;
-                options_changed_ = true;
-                layout_page();
-            } else if (id == "START") {
-                enter_loading(battle_pending_, battle_pending_area_);
-            }
+            click_battle_setup(id);
             break;
         case Page::Custom:
-            if (id == "MORE") {
-                custom_pages_.next();
-                layout_page();
-            } else if (id.compare(0, 6, "CUSTOM") == 0) {
-                const size_t n = size_t(std::atoi(id.c_str() + 6)) - 1;
-                if (n < custom_paths_.size()) {
-                    enter_loading(custom_paths_[n], custom_areas_[n]);
-                }
-            }
+            click_custom(id);
             break;
     }
     return r;
@@ -759,103 +807,125 @@ void Frontend::go_back() {
     }
 }
 
+Frontend::Presses Frontend::take_presses(const FrontendInput& in) {
+    const bool down = in.mouse_left, esc = in.escape;
+    if (!input_armed_) {
+        // Keys already down at the start trigger nothing.
+        if (!down && !esc) input_armed_ = true;
+        mouse_was_down_ = down;
+        escape_was_down_ = esc;
+    }
+    Presses k;
+    k.press = input_armed_ && down && !mouse_was_down_;
+    k.release = input_armed_ && !down && mouse_was_down_;
+    k.esc = input_armed_ && esc && !escape_was_down_;
+    k.right = input_armed_ && in.mouse_right && !right_was_down_;
+    k.enter = input_armed_ && in.enter;
+    right_was_down_ = in.mouse_right;
+    mouse_was_down_ = down;
+    escape_was_down_ = esc;
+    k.mx = in.mouse_x < 0 ? -1 : in.mouse_x - origin_x_;
+    k.my = in.mouse_y < 0 ? -1 : in.mouse_y - origin_y_;
+    return k;
+}
+
+void Frontend::hover_at_mouse(int mx, int my) {
+    int hover = -1;
+    for (int i = 0; i < int(buttons_.size()); ++i) {
+        const Rect& r = buttons_[size_t(i)].r;
+        if (buttons_[size_t(i)].enabled && mx >= r.x && mx < r.x + r.w && my >= r.y && my < r.y + r.h) hover = i;
+    }
+    if (hover != hover_ && hover >= 0) sound(kSoundSelect);
+    hover_ = hover;
+    hover_by_key_ = false;
+    last_mouse_x_ = mx;
+    last_mouse_y_ = my;
+}
+
+// Arrow up and down walk over the enabled buttons and wrap around at the end (wrapping assumed).
+void Frontend::hover_by_key(bool down) {
+    const int n = int(buttons_.size()), step = down ? 1 : -1;
+    const int from = hover_ >= 0 ? hover_ : down ? -1 : n;
+    for (int k = 1; k <= n; ++k) {
+        const int i = ((from + step * k) % n + n) % n;
+        if (!buttons_[size_t(i)].enabled) continue;
+        hover_ = i;
+        hover_by_key_ = true;
+        sound(kSoundSelect);
+        return;
+    }
+}
+
+FrontendResult Frontend::update_menu(const FrontendInput& in, const Presses& k) {
+    FrontendResult result;
+    if (input_armed_ && (page_ == Page::NetHost || page_ == Page::NetJoin) && (!in.typed.empty() || in.backspace))
+        type_text(in.typed, in.backspace);
+    // Enter after typing the address connects without the mouse having to be on CONNECT.
+    if (k.enter && hover_ < 0 && page_ == Page::NetJoin && !net_address_.empty()) {
+        sound(kSoundActivate);
+        result.action = FrontendResult::Action::JoinGame;
+        result.level_path = net_address_;
+        return result;
+    }
+    if (k.mx != last_mouse_x_ || k.my != last_mouse_y_ || k.press || k.release) hover_at_mouse(k.mx, k.my);
+    if (input_armed_ && (in.up || in.down)) hover_by_key(in.down);
+    if (k.enter && hover_ >= 0 && buttons_[size_t(hover_)].enabled) {
+        sound(kSoundActivate);
+        const Button b = buttons_[size_t(hover_)];  // a copy: click lays the page out anew
+        return click(b);
+    }
+    if (k.press) pressed_ = hover_;
+    if (k.release) {
+        const int hit = pressed_;
+        pressed_ = -1;
+        if (hit >= 0 && hit == hover_) {
+            sound(kSoundActivate);
+            const Button b = buttons_[size_t(hit)];  // a copy: click lays the page out anew
+            result = click(b);
+        }
+    }
+    if (k.esc && state_ == State::Menu) {
+        if (page_ == Page::Main) {
+            result.action = FrontendResult::Action::Quit;
+        } else {
+            if (page_ == Page::NetLobby) result.action = FrontendResult::Action::NetLeave;
+            go_back();
+        }
+    }
+    return result;
+}
+
+void Frontend::leave_booty() {
+    if (booty_.net)
+        enter_page(Page::Multiplayer);
+    else if (custom_started_)
+        enter_page(Page::Custom);
+    else if (booty_.battle)  // Battlez single game (card 3511)
+        enter_page(Page::Battlez);
+    else
+        enter_page(Page::Area, area_);
+}
+
 FrontendResult Frontend::update(int ms, const FrontendInput& in) {
     FrontendResult result;
     ms = (std::max)(0, ms);
     time_ms_ += ms;
     clock_ms_ += ms;
-
-    const bool down = in.mouse_left, esc = in.escape;
-    if (!input_armed_) {
-        // Tasten, die beim Start schon gedrückt sind, lösen nichts aus.
-        if (!down && !esc) input_armed_ = true;
-        mouse_was_down_ = down;
-        escape_was_down_ = esc;
-    }
-    const bool press = input_armed_ && down && !mouse_was_down_;
-    const bool release = input_armed_ && !down && mouse_was_down_;
-    const bool esc_press = input_armed_ && esc && !escape_was_down_;
-    const bool right_press = input_armed_ && in.mouse_right && !right_was_down_;
-    const bool enter_press = input_armed_ && in.enter;
-    right_was_down_ = in.mouse_right;
-    mouse_was_down_ = down;
-    escape_was_down_ = esc;
-    const int mx = in.mouse_x < 0 ? -1 : in.mouse_x - origin_x_;
-    const int my = in.mouse_y < 0 ? -1 : in.mouse_y - origin_y_;
-
+    const Presses k = take_presses(in);
+    const bool any = k.press || k.esc || k.enter;
     switch (state_) {
         case State::Attract:
             if (!title_screens_.empty()) title_index_ = (time_ms_ / kTitleMs) % int(title_screens_.size());
-            if (press || esc_press || enter_press) {
+            if (any) {
                 sound(kSoundActivate);
                 enter_page(Page::Main);
             }
             break;
-        case State::Menu: {
-            if (input_armed_ && (page_ == Page::NetHost || page_ == Page::NetJoin) &&
-                (!in.typed.empty() || in.backspace))
-                type_text(in.typed, in.backspace);
-            // Enter nach dem Tippen der Adresse verbindet, ohne dass die Maus auf CONNECT stehen muss.
-            if (enter_press && hover_ < 0 && page_ == Page::NetJoin && !net_address_.empty()) {
-                sound(kSoundActivate);
-                result.action = FrontendResult::Action::JoinGame;
-                result.level_path = net_address_;
-                break;
-            }
-            if (mx != last_mouse_x_ || my != last_mouse_y_ || press || release) {
-                int hover = -1;
-                for (int i = 0; i < int(buttons_.size()); ++i) {
-                    const Rect& r = buttons_[size_t(i)].r;
-                    if (buttons_[size_t(i)].enabled && mx >= r.x && mx < r.x + r.w && my >= r.y && my < r.y + r.h)
-                        hover = i;
-                }
-                if (hover != hover_ && hover >= 0) sound(kSoundSelect);
-                hover_ = hover;
-                hover_by_key_ = false;
-                last_mouse_x_ = mx;
-                last_mouse_y_ = my;
-            }
-            // Pfeil hoch und runter wandern über die wählbaren Knöpfe und laufen am Ende um (Umlauf vermutet).
-            if (input_armed_ && (in.up || in.down)) {
-                const int n = int(buttons_.size()), step = in.down ? 1 : -1;
-                const int from = hover_ >= 0 ? hover_ : in.down ? -1 : n;
-                for (int k = 1; k <= n; ++k) {
-                    const int i = ((from + step * k) % n + n) % n;
-                    if (!buttons_[size_t(i)].enabled) continue;
-                    hover_ = i;
-                    hover_by_key_ = true;
-                    sound(kSoundSelect);
-                    break;
-                }
-            }
-            if (enter_press && hover_ >= 0 && buttons_[size_t(hover_)].enabled) {
-                sound(kSoundActivate);
-                const Button b = buttons_[size_t(hover_)];  // Kopie: click baut die Seite neu auf
-                result = click(b);
-                break;
-            }
-            if (press) pressed_ = hover_;
-            if (release) {
-                const int hit = pressed_;
-                pressed_ = -1;
-                if (hit >= 0 && hit == hover_) {
-                    sound(kSoundActivate);
-                    const Button b = buttons_[size_t(hit)];  // Kopie: click baut die Seite neu auf
-                    result = click(b);
-                }
-            }
-            if (esc_press && state_ == State::Menu) {
-                if (page_ == Page::Main) {
-                    result.action = FrontendResult::Action::Quit;
-                } else {
-                    if (page_ == Page::NetLobby) result.action = FrontendResult::Action::NetLeave;
-                    go_back();
-                }
-            }
+        case State::Menu:
+            result = update_menu(in, k);
             break;
-        }
         case State::Help:
-            if (press || esc_press || enter_press) {
+            if (any) {
                 if (over_level_)
                     over_level_ = false;
                 else
@@ -864,13 +934,12 @@ FrontendResult Frontend::update(int ms, const FrontendInput& in) {
             break;
         case State::Credits: {
             const int scrolled = int(int64_t(time_ms_) * kCreditsSpeed / 1000);
-            if (press || esc_press || enter_press || (credits_height_ > 0 && scrolled > credits_height_ + kScreenH))
-                enter_page(Page::Moviez);
+            if (any || (credits_height_ > 0 && scrolled > credits_height_ + kScreenH)) enter_page(Page::Moviez);
             break;
         }
         case State::Loading:
             if (!loading_reported_ && time_ms_ >= kLoadingMs &&
-                (press || right_press || esc_press || (input_armed_ && in.key) ||
+                (k.press || k.right || k.esc || (input_armed_ && in.key) ||
                  (loading_auto_ms_ >= 0 && time_ms_ >= kLoadingMs + loading_auto_ms_))) {
                 loading_reported_ = true;
                 result.action = FrontendResult::Action::StartLevel;
@@ -879,16 +948,9 @@ FrontendResult Frontend::update(int ms, const FrontendInput& in) {
             break;
         case State::Booty:
             update_booty();
-            if (time_ms_ >= kBootyLockMs && (press || esc_press || enter_press) && click_booty()) {
+            if (time_ms_ >= kBootyLockMs && any && click_booty()) {
                 sound(kSoundActivate);
-                if (booty_.net)
-                    enter_page(Page::Multiplayer);
-                else if (custom_started_)
-                    enter_page(Page::Custom);
-                else if (booty_.battle)  // Battlez-Einzelspiel (Karte 3511)
-                    enter_page(Page::Battlez);
-                else
-                    enter_page(Page::Area, area_);
+                leave_booty();
             }
             break;
     }
@@ -948,37 +1010,29 @@ void Frontend::draw_cursor_coin(Surface& s, int cx, int cy) {
     if (const Sprite* c = sprites_.frame(kCursorSet, image)) s.blit(*c, cx - c->width / 2, cy - c->height / 2);
 }
 
-void Frontend::draw_menu(Surface& s, int ox, int oy) {
-    const std::string bg = title_screens_.empty() ? std::string() : title_screens_[size_t(title_index_)];
-    if (const Sprite* b = dimmed("bg:" + bg, pcx(bg), kBackgroundPercent)) s.blit(*b, ox, oy);
-    if (const Sprite* t = sprites_.frame(title_dir(), 1)) s.blit(*t, ox + title_rect_.x, oy + title_rect_.y);
-    if (page_ == Page::Options) draw_options(s, ox, oy);
-    if (page_ == Page::Custom && custom_paths_.empty() && font_small_)
-        font_small_->draw_centered(s, ox + kScreenW / 2, oy + 200, "No custom levelz in the Custom folder",
-                                   rgb(255, 216, 0), 2);
-
-    for (int i = 0; i < int(buttons_.size()); ++i) {
-        const Button& b = buttons_[size_t(i)];
-        const bool hot = i == hover_;
-        const bool held = hot && pressed_ == i && mouse_was_down_;
-        const int shift = held ? 2 : 0;  // gedrückt: um 2 Pixel versetzt (vermutet, es gibt kein eigenes Bild)
-        if (!b.text.empty()) {
-            // Schriftknopf: gelb wie die Levelnamen, unter der Maus weiß, gesperrt grau (eigene Wahl).
-            const uint32_t c = !b.enabled ? rgb(128, 128, 128) : hot ? rgb(255, 255, 255) : rgb(255, 216, 0);
-            const BitmapFont* font = b.small ? font_small_.get() : font_medium_.get();
-            if (font) font->draw_shadowed(s, ox + b.r.x + shift, oy + b.r.y + shift, b.text, c);
-        } else {
-            const Sprite* img = button_frame(b, !b.enabled ? 3 : hot ? 2 : 1);
-            if (!img) continue;
-            s.blit(*img, ox + b.r.x + shift, oy + b.r.y + shift);
-        }
-        if (hot) draw_cursor_coin(s, ox + b.r.x - 30, oy + b.r.y + b.r.h / 2);
-        // Schreibmarke hinter dem Feld, in das getippt wird, blinkend (die Spielschrift hat kein "_").
-        if ((page_ == Page::NetHost || page_ == Page::NetJoin) && b.id == focus_ && (clock_ms_ / 500) % 2 == 0)
-            s.fill_rect(ox + b.r.x + b.r.w + 4, oy + b.r.y + b.r.h / 4, 3, b.r.h / 2, rgb(255, 255, 255));
+void Frontend::draw_button(Surface& s, int ox, int oy, int i) {
+    const Button& b = buttons_[size_t(i)];
+    const bool hot = i == hover_;
+    const bool held = hot && pressed_ == i && mouse_was_down_;
+    const int shift = held ? 2 : 0;  // held: moved by 2 pixels (assumed, there is no picture of its own)
+    if (!b.text.empty()) {
+        // Text button: yellow like the level names, white under the mouse, grey when disabled (own choice).
+        const uint32_t c = !b.enabled ? rgb(128, 128, 128) : hot ? rgb(255, 255, 255) : rgb(255, 216, 0);
+        const BitmapFont* font = b.small ? font_small_.get() : font_medium_.get();
+        if (font) font->draw_shadowed(s, ox + b.r.x + shift, oy + b.r.y + shift, b.text, c);
+    } else {
+        const Sprite* img = button_frame(b, !b.enabled ? 3 : hot ? 2 : 1);
+        if (!img) return;
+        s.blit(*img, ox + b.r.x + shift, oy + b.r.y + shift);
     }
+    if (hot) draw_cursor_coin(s, ox + b.r.x - 30, oy + b.r.y + b.r.h / 2);
+    // Blinking caret behind the field typed into (the game font has no "_").
+    if ((page_ == Page::NetHost || page_ == Page::NetJoin) && b.id == focus_ && (clock_ms_ / 500) % 2 == 0)
+        s.fill_rect(ox + b.r.x + b.r.w + 4, oy + b.r.y + b.r.h / 4, 3, b.r.h / 2, rgb(255, 255, 255));
+}
 
-    // Mehrspieler: Statuszeile unten (warum eine Verbindung endete, was die Lobby meldet).
+// Multiplayer: status line at the bottom (why a connection ended, what the lobby reports).
+void Frontend::draw_net_status(Surface& s, int ox, int oy) {
     const bool net_page =
         page_ == Page::Multiplayer || page_ == Page::NetHost || page_ == Page::NetJoin || page_ == Page::NetLobby;
     if (net_page && font_small_) {
@@ -991,11 +1045,23 @@ void Frontend::draw_menu(Surface& s, int ox, int oy) {
     }
     if (page_ == Page::NetLobby && font_small_)
         font_small_->draw_centered(s, ox + kScreenW / 2, oy + kScreenH - 56, lobby_.note, rgb(255, 216, 0), 2);
+}
 
-    // Versionsangabe unten links (Original: TINY.FNT, reines Gelb ohne Schatten bei 5, 453).
+void Frontend::draw_menu(Surface& s, int ox, int oy) {
+    const std::string bg = title_screens_.empty() ? std::string() : title_screens_[size_t(title_index_)];
+    if (const Sprite* b = dimmed("bg:" + bg, pcx(bg), kBackgroundPercent)) s.blit(*b, ox, oy);
+    if (const Sprite* t = sprites_.frame(title_dir(), 1)) s.blit(*t, ox + title_rect_.x, oy + title_rect_.y);
+    if (page_ == Page::Options) draw_options(s, ox, oy);
+    if (page_ == Page::Custom && custom_paths_.empty() && font_small_)
+        font_small_->draw_centered(s, ox + kScreenW / 2, oy + 200, "No custom levelz in the Custom folder",
+                                   rgb(255, 216, 0), 2);
+    for (int i = 0; i < int(buttons_.size()); ++i) draw_button(s, ox, oy, i);
+    draw_net_status(s, ox, oy);
+
+    // Version at the bottom left (original: TINY.FNT, pure yellow without shadow at 5, 453).
     if (font_tiny_ && !version_.empty()) font_tiny_->draw(s, ox + 5, oy + 453, version_, rgb(255, 255, 0));
 
-    // Gebietsseite: Name des gewählten (sonst des ersten) Levels unter den Knöpfen.
+    // Area page: name of the chosen (else the first) level below the buttons.
     if (page_ == Page::Area && font_medium_) {
         int stage = 1;
         if (hover_ >= 0 && buttons_[size_t(hover_)].id.compare(0, 5, "STAGE") == 0)
