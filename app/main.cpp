@@ -98,9 +98,7 @@ static void set_up_window(Window& window, const Options& opt) {
     window.set_mode(window_mode(opt.mode));
 }
 
-static void set_up_session(Session& session, Window& window, const Options& opt, const ModSet& active_mods,
-                           scripting::LevelMods& level_mods) {
-    if (!active_mods.empty()) session.set_mods(active_mods, &level_mods);
+static void set_up_session(Session& session, Window& window, const Options& opt) {
     // The F10 menu never opens in background mode or under the autopilot. A test may ask for it (GRUNTZ_MENU_TEST),
     // and gets the teleporter with it, as such a run reads no settings.
     const bool menu_test = background_mode() && std::getenv("GRUNTZ_MENU_TEST");
@@ -390,7 +388,8 @@ int run_session(const Options& opt, const GameData& data, const ModSet& active_m
     scripting::LevelMods level_mods(active_mods, data.folder());
     log_step("menu");
     Session session(data, opt.width, opt.height, sink.get());
-    set_up_session(session, window, opt, active_mods, level_mods);
+    if (!active_mods.empty()) session.set_mods(active_mods, &level_mods);
+    set_up_session(session, window, opt);
     std::string hover_button = start_session(session, opt, data);
 
     int exit_code = 0;
