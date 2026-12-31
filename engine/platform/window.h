@@ -95,8 +95,9 @@ public:
 #endif
 
 private:
-    void prepare();  // what each system needs, game_window_win32.cpp and game_window_sdl.cpp
-    void collect();  // sorts the events of anvil into the members below
+    friend struct WindowTestAccess;  // tests/test_window_sdl.cpp
+    void prepare();                  // what each system needs, game_window_win32.cpp and game_window_sdl.cpp
+    void collect();                  // sorts the events of anvil into the members below
     void on_key_down(const re::WindowEvent& event);
     // The code take_keys() gives for '[' ']' '-' '+' if this event types one, otherwise 0.
     static int bar_key(const re::WindowEvent& event);

@@ -7,6 +7,20 @@
 #include "check.h"
 #include "platform/window.h"
 
+// Wheel and text go straight into the window: sdl2-compat (SDL2 on top of SDL3, what Homebrew installs as sdl2) crashes
+// on a text that comes through SDL_PushEvent and loses preciseY. Events of a real device are not affected.
+namespace re::sdl {
+struct WindowTestAccess {
+    static void handle(Window& w, const SDL_Event& e) { w.handle_event(&e); }
+};
+}  // namespace re::sdl
+
+namespace gruntz {
+struct WindowTestAccess {
+    static void handle(Window& w, const SDL_Event& e) { re::sdl::WindowTestAccess::handle(w, e); }
+};
+}  // namespace gruntz
+
 using namespace gruntz;
 using gruntz::test::check;
 
@@ -22,11 +36,11 @@ void key(SDL_EventType type, SDL_Keycode code, int repeat = 0) {
     SDL_PushEvent(&e);
 }
 
-void type(const char* text) {
+void type(Window& window, const char* text) {
     SDL_Event e = {};
     e.type = SDL_TEXTINPUT;
     SDL_strlcpy(e.text.text, text, sizeof(e.text.text));
-    SDL_PushEvent(&e);
+    WindowTestAccess::handle(window, e);
 }
 
 }  // namespace
@@ -58,12 +72,12 @@ GRUNTZ_TEST(window_sdl_keys) {
 
 GRUNTZ_TEST(window_sdl_text_and_wheel) {
     Window window("window_sdl_text", 160, 120, kHidden);
-    type("a");
+    type(window, "a");
     window.pump_messages();
     check(window.take_text().empty(), "no text while it is off");
     window.set_text_input(true);
-    type("Hi~");
-    type("\xC3\xA4");
+    type(window, "Hi~");
+    type(window, "\xC3\xA4");
     window.pump_messages();
     check(window.take_text() == "Hi~", "printable ASCII");
     window.set_text_input(false);
@@ -72,7 +86,7 @@ GRUNTZ_TEST(window_sdl_text_and_wheel) {
     e.type = SDL_MOUSEWHEEL;
     e.wheel.y = 2;
     e.wheel.preciseY = 2.5f;
-    SDL_PushEvent(&e);
+    WindowTestAccess::handle(window, e);
     window.pump_messages();
     check(window.take_wheel() == 2 && window.take_wheel() == 0, "whole notches, the rest stays");
 }

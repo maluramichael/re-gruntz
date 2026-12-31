@@ -447,6 +447,7 @@ GRUNTZ_TEST_DATA(ui_side_bar_statz_page) {
               "15 Zeilen gezeichnet");
     }
     // Kopf der ersten Zeile: bei voller Gesundheit grün, bei wenig Schaden gelb, bei viel rot.
+    auto& bar = *lp.side_bar();
     auto head_rgb = [&](int row) {
         Surface sh(640, 480);
         lp.draw(sh);
@@ -454,7 +455,7 @@ GRUNTZ_TEST_DATA(ui_side_bar_statz_page) {
         ScriptStep st;
         st.kind = ScriptStep::Kind::Button;
         st.text = "BAR:" + std::to_string(row);
-        lp.side_bar()->button_center(st.text, lp.play_w(), x, y);
+        bar.button_center(st.text, lp.play_w(), x, y);
         const uint32_t c = sh.pixels()[size_t(y) * 640 + size_t(x - 38)];  // Rand des Kopfplatzes (Grundfarbe)
         return std::array<int, 3>{int((c >> 16) & 255), int((c >> 8) & 255), int(c & 255)};
     };
