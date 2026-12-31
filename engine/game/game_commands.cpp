@@ -119,21 +119,29 @@ std::vector<int32_t> Game::selection() const {
 }
 
 namespace {
-// Sends g on its way to target. false: there is no way and nothing to reach from afar.
-bool order_grunt(Game::Impl& m, Grunt& g, TilePos target, const Grunt* enemy, bool use_tool, bool use_toy) {
+// Where a command sends the selected Gruntz and what they do there.
+struct WalkOrder {
+    TilePos target;
+    const Grunt* enemy = nullptr;  // living Grunt of another team on target
+    bool use_tool = false;
+    bool use_toy = false;
+};
+
+// Sends g on its way. false: there is no way and nothing to reach from afar.
+bool order_grunt(Game::Impl& m, Grunt& g, const WalkOrder& order) {
     // Zauberstab und Warpstein greifen nicht an: der Grunt geht nur neben den Gegner.
-    const bool no_swing = enemy && !use_toy && m.harmless(g);
-    const Grunt* victim = no_swing ? nullptr : enemy;
-    const bool tool = use_tool && !no_swing;
+    const bool no_swing = order.enemy && !order.use_toy && m.harmless(g);
+    const Grunt* victim = no_swing ? nullptr : order.enemy;
+    const bool tool = order.use_tool && !no_swing;
     bool found = false;
-    m.plan(g, g.moving ? g.move_to : g.tile, target, tool, kIgnoreGrunts, found);
-    const bool ranged = tool && !use_toy && (victim || g.tool != "WINGZ");
-    if (!found && (!ranged || !m.can_use_ranged(g, target))) return false;
+    m.plan(g, g.moving ? g.move_to : g.tile, order.target, tool, kIgnoreGrunts, found);
+    const bool ranged = tool && !order.use_toy && (victim || g.tool != "WINGZ");
+    if (!found && (!ranged || !m.can_use_ranged(g, order.target))) return false;
     g.walking = true;
     g.strike_back = false;
-    g.walk_target = target;
-    g.walk_use_tool = tool && !use_toy;
-    g.walk_use_toy = use_toy;
+    g.walk_target = order.target;
+    g.walk_use_tool = tool && !order.use_toy;
+    g.walk_use_toy = order.use_toy;
     g.cast_wand = false;
     g.enemy_id = victim ? victim->id : 0;
     g.walk_retries = 0;
@@ -148,11 +156,12 @@ bool issue(Game::Impl& m, int32_t x, int32_t y, bool use_tool, bool use_toy = fa
     if (enemy && (enemy->team == m.actor || !enemy->alive())) enemy = nullptr;
     if (enemy) use_tool = true;
     if (use_toy) use_tool = true;  // Spielzeug: neben das Ziel (Gegner oder Kachel für die Kiste)
+    const WalkOrder order{target, enemy, use_tool, use_toy};
     Grunt* first = nullptr;
     for (const int32_t id : m.sel()) {
         if (!m.commandable(id, m.actor)) continue;
         Grunt* g = m.find_grunt(id);
-        if (!order_grunt(m, *g, target, enemy, use_tool, use_toy)) continue;
+        if (!order_grunt(m, *g, order)) continue;
         if (!first) first = g;
         if (g->action == GruntAction::Play && g->play_own) m.stop_toy(*g);
         if (!m.busy(*g)) m.restart(*g);
