@@ -544,344 +544,365 @@ void Game::Impl::remove_puddle(size_t i) {
     object_changes.push_back(c);
 }
 
-// ---- Aufgaben ausführen ----
-void Game::Impl::run(const Task& t) {
+// Tasks of the level objects. false: the task belongs to a Grunt.
+bool Game::Impl::run_object_task(const Task& t) {
     switch (t.kind) {
         case TaskKind::CookGrunt:
             cook_grunt(t.owner, t.pos);
-            return;
+            return true;
         case TaskKind::WormholeOpened:
             wormhole_opened(t.owner);
-            return;
+            return true;
         case TaskKind::HazardEmit:
             hazard_emit(size_t(t.owner));
-            return;
+            return true;
         case TaskKind::HazardKill:
             hazard_kill(size_t(t.owner));
-            return;
+            return true;
         case TaskKind::HazardIdle:
             hazard_idle(size_t(t.owner), t.value);
-            return;
+            return true;
         case TaskKind::SpotCheck:
             spot_check(size_t(t.owner));
-            return;
+            return true;
         case TaskKind::MoverTick:
             mover_tick(size_t(t.owner));
-            return;
+            return true;
         case TaskKind::SlimeTick:
             slime_tick(size_t(t.owner));
-            return;
+            return true;
         case TaskKind::BallMove:
             ball_move(size_t(t.owner));
-            return;
+            return true;
         case TaskKind::BallTick:
-            if (t.gen == 1) {  // Schalter wieder loslassen
+            if (t.gen == 1) {  // release the switch again
                 for (SwitchObj& s : switches)
                     if (s.tile == t.pos) release_switch(s);
             } else {
                 ball_tick(size_t(t.owner));
             }
-            return;
+            return true;
         case TaskKind::BallGone:
             remove_visual(balls[size_t(t.owner)].visual);
-            return;
+            return true;
         case TaskKind::BallExplode:
             ball_explode(size_t(t.owner));
-            return;
+            return true;
         case TaskKind::Resurrect:
             spawn_resurrected(t.owner, t.pos);
-            return;
+            return true;
         case TaskKind::DropperTick:
             dropper_tick(size_t(t.owner));
-            return;
+            return true;
         case TaskKind::PoopSplat:
             poop_splat(t.owner);
-            return;
+            return true;
         case TaskKind::PoopGone:
-            for (size_t k = 0; k < poops.size(); ++k)
-                if (poops[k].id == t.owner) {
-                    remove_visual(poops[k].visual);
-                    remove_visual(poops[k].shadow);
-                    poops.erase(poops.begin() + std::ptrdiff_t(k));
-                    break;
-                }
-            return;
+            remove_poop(t.owner);
+            return true;
         case TaskKind::UfoRotate:
             movers[size_t(t.owner)].rotate_start = now;
             schedule(uint32_t(movers[size_t(t.owner)].rotate_rate), Task{TaskKind::UfoRotate, t.owner, 0, {}, 0});
-            return;
+            return true;
         case TaskKind::SpotResume: {
             SpotObj& s = spots[size_t(t.owner)];
             s.action_time += now - s.pause_time;
             s.paused = false;
-            return;
+            return true;
         }
         case TaskKind::WormholeClose:
             close_wormhole(t.owner);
-            return;
+            return true;
         case TaskKind::WormholeGone:
             wormhole_gone(t.owner);
-            return;
+            return true;
         case TaskKind::WormholeReopen:
             spawn_wormhole(t.pos, TilePos{t.value % w, t.value / w}, "Green", kPermanent, 0);
-            return;
+            return true;
         case TaskKind::TriggerDown:
             if (triggers[size_t(t.owner)].gen_down == t.gen) trigger_down(triggers[size_t(t.owner)]);
-            return;
+            return true;
         case TaskKind::TriggerUp:
             if (triggers[size_t(t.owner)].gen_up == t.gen) trigger_up(triggers[size_t(t.owner)], t.value);
-            return;
+            return true;
         case TaskKind::TriggerLoop:
             if (triggers[size_t(t.owner)].gen_loop == t.gen) trigger_loop(size_t(t.owner));
-            return;
+            return true;
         case TaskKind::SwitchEnable:
             if (switches[size_t(t.owner)].gen_enable == t.gen) enable_switch(switches[size_t(t.owner)]);
-            return;
+            return true;
         case TaskKind::Crumble:
             crumbling.erase(index(t.pos));
             toggle_tile(t.pos);
             update_tile(t.pos);
-            return;
+            return true;
         case TaskKind::Tinkle:
             sound("GAME/SOUNDZ/FINISHLEVEL", tile_center(t.pos.x), tile_center(t.pos.y));
-            return;
+            return true;
         case TaskKind::Megaphone:
             megaphone(t.owner);
-            return;
+            return true;
         case TaskKind::ProjectileImpact:
             projectile_impact(t.owner);
-            return;
+            return true;
         case TaskKind::ProjectileTick:
             projectile_tick(t.owner);
-            return;
+            return true;
         case TaskKind::TimeBombTick:
             for (const TimeBombObj& b : timebombs)
                 if (b.id == t.owner) sound("GAME/SOUNDZ/TIMEBOMB1", tile_center(t.pos.x), tile_center(t.pos.y));
-            return;
+            return true;
         case TaskKind::TimeBombFast:
             time_bomb_fast(t.owner, uint32_t(t.value));
-            return;
+            return true;
         case TaskKind::TimeBombExplode:
             time_bomb_explode(t.owner);
-            return;
+            return true;
         case TaskKind::BattleTick:
             battle_tick();
-            return;
+            return true;
         case TaskKind::BattleExit:
             battle_exit(t.owner);
-            return;
+            return true;
         case TaskKind::BattleEnd:
             battle_end();
-            return;
+            return true;
         case TaskKind::TimeUp:
             time_up();
-            return;
+            return true;
         case TaskKind::DestructDone:
-            // Der König ist weg: verloren, auch wenn inzwischen ein Grunt nachgekommen ist.
+            // The king is gone: lost, even if a Grunt has come along in the meantime.
             if (state == GameState::Running) lose(kKingGoneDelay);
-            break;
+            return false;
         case TaskKind::WinDone:
             for (Grunt& g : grunts)
                 if (g.exiting) g.removed = true;
             state = GameState::Won;
             push_event(GameEventKind::Won, 0, 0);
-            return;
+            return true;
         default:
-            break;
+            return false;
     }
-    Grunt* g = find_grunt(t.owner);
-    if (!g) return;
+}
+
+void Game::Impl::remove_poop(int32_t id) {
+    for (size_t k = 0; k < poops.size(); ++k)
+        if (poops[k].id == id) {
+            remove_visual(poops[k].visual);
+            remove_visual(poops[k].shadow);
+            poops.erase(poops.begin() + std::ptrdiff_t(k));
+            return;
+        }
+}
+
+// Timers of a Grunt with a generation of their own: they run beside his action. false: not such a timer.
+bool Game::Impl::run_grunt_timer(Grunt& g, const Task& t) {
     switch (t.kind) {
         case TaskKind::Hurt:
-            if (g->hurt_gen == t.gen && g->hurting && g->alive()) hurt(*g, t.value);
-            return;
+            if (g.hurt_gen == t.gen && g.hurting && g.alive()) hurt(g, t.value);
+            return true;
         case TaskKind::Charge:
-            if (g->charge_gen != t.gen || g->removed) return;
-            if (g->stamina < 20) ++g->stamina;
-            if (g->stamina < 20)
-                schedule(uint32_t(g->charge_step), Task{TaskKind::Charge, g->id, g->charge_gen, {}, 0});
-            else if (g->flee_id) {
-                g->follow_id = g->flee_id;
-                g->flee_id = 0;
-                if (!busy(*g)) check_idle(*g);
+            if (g.charge_gen != t.gen || g.removed) return true;
+            if (g.stamina < 20) ++g.stamina;
+            if (g.stamina < 20)
+                schedule(uint32_t(g.charge_step), Task{TaskKind::Charge, g.id, g.charge_gen, {}, 0});
+            else if (g.flee_id) {
+                g.follow_id = g.flee_id;
+                g.flee_id = 0;
+                if (!busy(g)) check_idle(g);
             }
-            return;
+            return true;
         case TaskKind::ToyTick:
-            if (g->toy_gen == t.gen && g->toy_time > 0) {
-                --g->toy_time;
-                schedule(uint32_t(t.value), Task{TaskKind::ToyTick, g->id, g->toy_gen, {}, t.value});
+            if (g.toy_gen == t.gen && g.toy_time > 0) {
+                --g.toy_time;
+                schedule(uint32_t(t.value), Task{TaskKind::ToyTick, g.id, g.toy_gen, {}, t.value});
             }
-            return;
+            return true;
         case TaskKind::ToyTravel:
-            if (g->toy_gen == t.gen && g->alive()) travel_toy(*g);
-            return;
+            if (g.toy_gen == t.gen && g.alive()) travel_toy(g);
+            return true;
         case TaskKind::ToyBreak:
-            if (g->toy_gen == t.gen && g->alive()) break_toy(*g);
-            return;
+            if (g.toy_gen == t.gen && g.alive()) break_toy(g);
+            return true;
         case TaskKind::FinishToy:
-            if (g->toy_gen == t.gen && g->alive()) finish_toy(*g);
-            return;
+            if (g.toy_gen == t.gen && g.alive()) finish_toy(g);
+            return true;
         case TaskKind::Fly:
-            // MoveController.fly: Flugzeit sinkt, bei 0 sind die Flügel weg und die Kachel zählt.
-            if (g->fly_gen == t.gen && g->flying && g->alive()) {
-                if (--g->flight > 0) {
-                    schedule(kFlyRate, Task{TaskKind::Fly, g->id, g->fly_gen, {}, 0});
-                } else {
-                    g->flying = false;
-                    g->tool.clear();
-                    g->rate = 600;
-                    if (!check_tile_death(*g) && !busy(*g)) check_idle(*g);
-                }
-            }
-            return;
+            if (g.fly_gen == t.gen && g.flying && g.alive()) fly_tick(g);
+            return true;
         case TaskKind::ConversionHurt:
-            // Alle kConversionTick Leben abziehen, solange der Grunt das Powerup trägt.
-            if (g->powerup_gen == t.gen && g->powerup == "CONVERSION" && g->alive()) {
-                g->health = std::max(0, g->health - kConversionDamage);
-                if (g->health == 0)
-                    goo(*g);
+            // Takes kConversionDamage health every kConversionTick while the Grunt carries the powerup.
+            if (g.powerup_gen == t.gen && g.powerup == "CONVERSION" && g.alive()) {
+                g.health = std::max(0, g.health - kConversionDamage);
+                if (g.health == 0)
+                    goo(g);
                 else
-                    schedule(kConversionTick, Task{TaskKind::ConversionHurt, g->id, g->powerup_gen, {}, 0});
+                    schedule(kConversionTick, Task{TaskKind::ConversionHurt, g.id, g.powerup_gen, {}, 0});
             }
-            return;
+            return true;
         case TaskKind::KnockBackDone:
-            // Angekommen; das Zucken (Struck) läuft weiter.
-            if (g->alive() && g->moving && g->move_to == t.pos && g->move_start + kKnockBack == now) {
-                g->tile = g->move_to;
-                g->moving = false;
-                // Nur Tod, Loch und tödliches Wasser sofort. Stacheln und das Einsteigen mit dem Schwimmreifen
-                // prüft das Ende des Zuckens, sonst begänne das Ein- und Aussteigen zweimal.
-                if (has(g->tile, kTraitDeath | kTraitHole) || (has(g->tile, kTraitWater) && !is_water_tool(g->tool)))
-                    check_tile_death(*g);
-            }
-            return;
+            if (g.alive() && g.moving && g.move_to == t.pos && g.move_start + kKnockBack == now) knocked_back(g);
+            return true;
         case TaskKind::EndPowerup:
-            if (g->powerup_gen == t.gen) {
-                g->powerup.clear();
-                g->rate = tool_info(g->tool).rate;
+            if (g.powerup_gen == t.gen) {
+                g.powerup.clear();
+                g.rate = tool_info(g.tool).rate;
             }
-            return;
+            return true;
+        default:
+            return false;
+    }
+}
+
+// MoveController.fly: the flight time sinks, at 0 the wings are gone and the tile counts.
+void Game::Impl::fly_tick(Grunt& g) {
+    if (--g.flight > 0) {
+        schedule(kFlyRate, Task{TaskKind::Fly, g.id, g.fly_gen, {}, 0});
+        return;
+    }
+    g.flying = false;
+    g.tool.clear();
+    g.rate = 600;
+    if (!check_tile_death(g) && !busy(g)) check_idle(g);
+}
+
+// Arrived; the twitching (Struck) goes on.
+void Game::Impl::knocked_back(Grunt& g) {
+    g.tile = g.move_to;
+    g.moving = false;
+    // Only death, hole and deadly water at once. Spikes and climbing in with the inner tube are checked at the end of
+    // the twitching, otherwise getting in and out would begin twice.
+    if (has(g.tile, kTraitDeath | kTraitHole) || (has(g.tile, kTraitWater) && !is_water_tool(g.tool)))
+        check_tile_death(g);
+}
+
+// The end of a step of the Grunt's current action; only for a living Grunt that is not leaving.
+void Game::Impl::run_grunt_action(Grunt& g, const Task& t) {
+    switch (t.kind) {
+        case TaskKind::FinishMove:
+            finish_move(g);
+            break;
+        case TaskKind::FinishStruck:
+            if (g.stamina < 20) flee(g, g.follow_id);  // AIController.onStruck
+            if (g.moving) {                            // sliding after the glove (AttackController.finishStruck)
+                g.tile = g.move_to;
+                g.moving = false;
+            }
+            set_idle(g);
+            check_idle(g);
+            break;
+        case TaskKind::FinishEntrance:
+        case TaskKind::FinishTool:
+            set_idle(g);
+            check_idle(g);
+            break;
+        case TaskKind::FinishPickup:
+            finish_pickup(g);
+            break;
+        case TaskKind::EnterWater:
+            g.tool = "TOOBWATER";
+            g.rate = tool_info(g.tool).rate;
+            set_idle(g);
+            check_idle(g);
+            break;
+        case TaskKind::ExitWater:
+            g.tool = "TOOB";
+            g.rate = tool_info(g.tool).rate;
+            set_idle(g);
+            check_idle(g);
+            break;
+        case TaskKind::Unfreeze:
+            g.death_kind = "UNFREEZE";
+            set_action(g, GruntAction::Death);
+            schedule_grunt(g, kUnfreezeDuration, TaskKind::FinishUnfreeze);
+            break;
+        case TaskKind::FinishUnfreeze:
+            g.frozen = false;
+            g.death_kind.clear();
+            set_idle(g);
+            check_idle(g);
+            break;
+        case TaskKind::ToolBreak:
+            tool_break(g, t.pos);
+            break;
+        case TaskKind::ToolDig:
+            tool_dig(g, t.pos, t.value);
+            break;
+        case TaskKind::WalkRetry:
+        case TaskKind::Think:
+            check_idle(g);
+            break;
+        case TaskKind::AttackHit:
+            attack_hit(g, t.value);
+            break;
+        case TaskKind::SpawnProjectile:
+            spawn_projectile(g, t.pos, t.value);
+            break;
+        case TaskKind::FinishRanged:
+            finish_ranged(g, t.value);
+            break;
+        case TaskKind::LightFuse: {
+            int32_t x = 0, y = 0;
+            position(g, x, y);
+            sound("GRUNTZ/SOUNDZ/BOMBGRUNT/BOMBZGRUNTI3B", x, y);
+            schedule_grunt(g, kBombDelay, TaskKind::StartRun, t.pos);
+            break;
+        }
+        case TaskKind::StartRun:
+            voice(g, "VOICES/GRUNTZ/BOMBGRUNT/ITEM", {"A", "B", "C", "D", "E", "F", "G", "H", "I"});
+            g.running = true;
+            g.run_from = g.tile;
+            g.run_to = t.pos;
+            if (g.ai == "Bomber")
+                if (const Grunt* e = find_grunt(g.enemy_id))
+                    if (e->alive()) g.run_to = e->occupied();
+            run_step(g);
+            break;
+        case TaskKind::FinishSpy:
+            finish_spy(g);
+            break;
+        case TaskKind::FinishWand:
+            finish_wand(g);
+            break;
+        case TaskKind::StartSuck:
+            start_suck(g, t.value);
+            break;
+        case TaskKind::FinishTeleport:
+            finish_teleport(g, t.pos);
+            break;
+        case TaskKind::FinishSuck:
+            finish_suck(g, t.value);
+            break;
+        case TaskKind::FinishBrick:
+            finish_brick(g, t.pos);
+            break;
+        case TaskKind::PlaceTimeBomb:
+            charge_stamina(g, kStepCost);
+            spawn_time_bomb(t.pos, kSlowBomb);
+            set_idle(g);
+            check_idle(g);
+            break;
+        case TaskKind::FinishAttack:
+            set_action(g, GruntAction::AttackIdle);
+            flee(g, t.value);
+            check_idle(g);
+            break;
         default:
             break;
     }
-    if (g->gen != t.gen) return;  // abgebrochen
+}
+
+void Game::Impl::run(const Task& t) {
+    if (run_object_task(t)) return;
+    Grunt* g = find_grunt(t.owner);
+    if (!g || run_grunt_timer(*g, t)) return;
+    if (g->gen != t.gen) return;  // cancelled
     if (t.kind == TaskKind::DeathDone) {
         death_done(*g);
         return;
     }
     if (!g->alive() || g->exiting) return;
-    switch (t.kind) {
-        case TaskKind::FinishMove:
-            finish_move(*g);
-            break;
-        case TaskKind::FinishStruck:
-            if (g->stamina < 20) flee(*g, g->follow_id);  // AIController.onStruck
-            if (g->moving) {                              // Rutschen nach dem Handschuh (AttackController.finishStruck)
-                g->tile = g->move_to;
-                g->moving = false;
-            }
-            set_idle(*g);
-            check_idle(*g);
-            break;
-        case TaskKind::FinishEntrance:
-        case TaskKind::FinishTool:
-            set_idle(*g);
-            check_idle(*g);
-            break;
-        case TaskKind::FinishPickup:
-            finish_pickup(*g);
-            break;
-        case TaskKind::EnterWater:
-            g->tool = "TOOBWATER";
-            g->rate = tool_info(g->tool).rate;
-            set_idle(*g);
-            check_idle(*g);
-            break;
-        case TaskKind::ExitWater:
-            g->tool = "TOOB";
-            g->rate = tool_info(g->tool).rate;
-            set_idle(*g);
-            check_idle(*g);
-            break;
-        case TaskKind::Unfreeze:
-            g->death_kind = "UNFREEZE";
-            set_action(*g, GruntAction::Death);
-            schedule_grunt(*g, kUnfreezeDuration, TaskKind::FinishUnfreeze);
-            break;
-        case TaskKind::FinishUnfreeze:
-            g->frozen = false;
-            g->death_kind.clear();
-            set_idle(*g);
-            check_idle(*g);
-            break;
-        case TaskKind::ToolBreak:
-            tool_break(*g, t.pos);
-            break;
-        case TaskKind::ToolDig:
-            tool_dig(*g, t.pos, t.value);
-            break;
-        case TaskKind::WalkRetry:
-        case TaskKind::Think:
-            check_idle(*g);
-            break;
-        case TaskKind::AttackHit:
-            attack_hit(*g, t.value);
-            break;
-        case TaskKind::SpawnProjectile:
-            spawn_projectile(*g, t.pos, t.value);
-            break;
-        case TaskKind::FinishRanged:
-            finish_ranged(*g, t.value);
-            break;
-        case TaskKind::LightFuse: {
-            int32_t x = 0, y = 0;
-            position(*g, x, y);
-            sound("GRUNTZ/SOUNDZ/BOMBGRUNT/BOMBZGRUNTI3B", x, y);
-            schedule_grunt(*g, kBombDelay, TaskKind::StartRun, t.pos);
-            break;
-        }
-        case TaskKind::StartRun:
-            voice(*g, "VOICES/GRUNTZ/BOMBGRUNT/ITEM", {"A", "B", "C", "D", "E", "F", "G", "H", "I"});
-            g->running = true;
-            g->run_from = g->tile;
-            g->run_to = t.pos;
-            if (g->ai == "Bomber")
-                if (const Grunt* e = find_grunt(g->enemy_id))
-                    if (e->alive()) g->run_to = e->occupied();
-            run_step(*g);
-            break;
-        case TaskKind::FinishSpy:
-            finish_spy(*g);
-            break;
-        case TaskKind::FinishWand:
-            finish_wand(*g);
-            break;
-        case TaskKind::StartSuck:
-            start_suck(*g, t.value);
-            break;
-        case TaskKind::FinishTeleport:
-            finish_teleport(*g, t.pos);
-            break;
-        case TaskKind::FinishSuck:
-            finish_suck(*g, t.value);
-            break;
-        case TaskKind::FinishBrick:
-            finish_brick(*g, t.pos);
-            break;
-        case TaskKind::PlaceTimeBomb:
-            charge_stamina(*g, kStepCost);
-            spawn_time_bomb(t.pos, kSlowBomb);
-            set_idle(*g);
-            check_idle(*g);
-            break;
-        case TaskKind::FinishAttack:
-            set_action(*g, GruntAction::AttackIdle);
-            flee(*g, t.value);
-            check_idle(*g);
-            break;
-        default:
-            break;
-    }
+    run_grunt_action(*g, t);
 }
 
 void Game::Impl::step() {

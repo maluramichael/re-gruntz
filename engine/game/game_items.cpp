@@ -42,72 +42,67 @@ void Game::Impl::count_found(const std::string& item) {
     else if (type == ItemType::Powerup)
         ++found_powerups;
 }
-void Game::Impl::pickup(Grunt& g, ItemObj& it) {
-    interrupt(g);
-    remove_item(it);
-    if (it.item == "TOYBOX" && it.team != g.team && !it.toy.empty()) {
-        // PickupController: Kiste eines anderen Teams -> der Grunt spielt sofort damit.
-        g.walking = false;
-        play_toy(g, it.toy, it.spell, kForeignToy);
-        return;
+void Game::Impl::count_battle_pickup(Grunt& g, ItemType type, const std::string& item) {
+    if (type == ItemType::Tool)
+        ++bt[g.team].tools;
+    else if (type == ItemType::Toy)
+        ++bt[g.team].toys;
+    else if (type == ItemType::Powerup)
+        ++bt[g.team].powerups;
+    else if (type == ItemType::Curse)
+        apply_curse(g, item);
+}
+
+void Game::Impl::take_powerup(Grunt& g, const ItemObj& it) {
+    g.powerup = it.item;
+    if (it.item == "DEATHTOUCH") g.rate = 800;
+    ++g.powerup_gen;
+    // Conversion has no default duration, it wears the Grunt down until his death. That a duration on the chip
+    // (Battlez maps) ends it too is assumed.
+    const bool conversion = it.item == "CONVERSION";
+    if (conversion) {
+        g.rate = tool_info(g.tool).rate;  // a replaced DEATHTOUCH would never end otherwise
+        schedule(kConversionTick, Task{TaskKind::ConversionHurt, g.id, g.powerup_gen, {}, 0});
     }
-    const ItemType type = item_type(it.item);
-    // Spielhilfe "Completing a Questz Level": gefundene Werkzeuge, Spielzeuge und Powerups. Was aus der
-    // Grunt-Maschine kommt (ohne Gegenstandsnummer), ist nicht gefunden: es zählte schon mit dem Megaphon
-    // (Gruntz.exe 1.01, 0x00465d50 und 0x004d1b90).
-    if (g.team == 0 && it.id) count_found(it.item == "MEGAPHONEZ" ? next_megaphone_item() : it.item);
-    if (battle && g.team >= 0 && g.team < 4) {
-        if (type == ItemType::Tool)
-            ++bt[g.team].tools;
-        else if (type == ItemType::Toy)
-            ++bt[g.team].toys;
-        else if (type == ItemType::Powerup)
-            ++bt[g.team].powerups;
-        else if (type == ItemType::Curse)
-            apply_curse(g, it.item);
-    }
+    if (!conversion || it.effect_ms)
+        schedule(it.effect_ms ? it.effect_ms : kPowerupDuration,
+                 Task{TaskKind::EndPowerup, g.id, g.powerup_gen, {}, 0});
+}
+
+void Game::Impl::use_utility(Grunt& g, const ItemObj& it) {
+    if (it.item == "TOYBOX" && !it.toy.empty()) {
+        g.toy = it.toy;
+        g.spell = it.spell;
+    } else if (it.item == "STOPWATCH") {
+        add_time(easy ? 2 * kStopwatchMs : kStopwatchMs);  // FUN_0044DC20
+    } else if (it.item == "MEGAPHONEZ" && human(g.team)) {
+        schedule(kMegaphoneDelay, Task{TaskKind::Megaphone, g.team, 0, {}, 0});
+    } else if (it.item == "HEALTH1")
+        g.health = std::min(20, g.health + 5);
+    else if (it.item == "HEALTH2")
+        g.health = std::min(20, g.health + 10);
+    else if (it.item == "HEALTH3")
+        g.health = 20;
+}
+
+void Game::Impl::take_item(Grunt& g, const ItemObj& it, ItemType type) {
     switch (type) {
         case ItemType::Tool:
             g.tool = it.item;
             g.rate = tool_info(it.item).rate;
             g.walk_use_tool = false;
             if (it.item == "WINGZ") g.flight = 20;
-            if (it.spell) g.spell = it.spell;  // PickupController: spell geht an den Grunt
+            if (it.spell) g.spell = it.spell;  // PickupController: the spell goes to the Grunt
             break;
         case ItemType::Toy:
             g.toy = it.item;
             if (it.spell) g.spell = it.spell;
             break;
-        case ItemType::Powerup: {
-            g.powerup = it.item;
-            if (it.item == "DEATHTOUCH") g.rate = 800;
-            ++g.powerup_gen;
-            // Die Bekehrung hat keine Vorgabedauer, sie zehrt bis zum Tod. Dass eine Dauer am Chip (Battlez-Karten)
-            // auch sie beendet, ist vermutet.
-            const bool conversion = it.item == "CONVERSION";
-            if (conversion) {
-                g.rate = tool_info(g.tool).rate;  // ein abgelöstes DEATHTOUCH endet sonst nie
-                schedule(kConversionTick, Task{TaskKind::ConversionHurt, g.id, g.powerup_gen, {}, 0});
-            }
-            if (!conversion || it.effect_ms)
-                schedule(it.effect_ms ? it.effect_ms : kPowerupDuration,
-                         Task{TaskKind::EndPowerup, g.id, g.powerup_gen, {}, 0});
+        case ItemType::Powerup:
+            take_powerup(g, it);
             break;
-        }
         case ItemType::Utility:
-            if (it.item == "TOYBOX" && !it.toy.empty()) {
-                g.toy = it.toy;
-                g.spell = it.spell;
-            } else if (it.item == "STOPWATCH") {
-                add_time(easy ? 2 * kStopwatchMs : kStopwatchMs);  // FUN_0044DC20
-            } else if (it.item == "MEGAPHONEZ" && human(g.team)) {
-                schedule(kMegaphoneDelay, Task{TaskKind::Megaphone, g.team, 0, {}, 0});
-            } else if (it.item == "HEALTH1")
-                g.health = std::min(20, g.health + 5);
-            else if (it.item == "HEALTH2")
-                g.health = std::min(20, g.health + 10);
-            else if (it.item == "HEALTH3")
-                g.health = 20;
+            use_utility(g, it);
             break;
         case ItemType::Reward:
             if (g.team == 0) {
@@ -120,6 +115,24 @@ void Game::Impl::pickup(Grunt& g, ItemObj& it) {
         default:
             break;
     }
+}
+
+void Game::Impl::pickup(Grunt& g, ItemObj& it) {
+    interrupt(g);
+    remove_item(it);
+    if (it.item == "TOYBOX" && it.team != g.team && !it.toy.empty()) {
+        // PickupController: a box of another team -> the Grunt plays with it at once.
+        g.walking = false;
+        play_toy(g, it.toy, it.spell, kForeignToy);
+        return;
+    }
+    const ItemType type = item_type(it.item);
+    // Game help "Completing a Questz Level": found tools, toys and powerups. What comes out of the Grunt machine
+    // (without an item number) is not found: it already counted with the megaphone (Gruntz.exe 1.01, 0x00465d50 and
+    // 0x004d1b90).
+    if (g.team == 0 && it.id) count_found(it.item == "MEGAPHONEZ" ? next_megaphone_item() : it.item);
+    if (battle && g.team >= 0 && g.team < 4) count_battle_pickup(g, type, it.item);
+    take_item(g, it, type);
     set_action(g, GruntAction::Item);
     const int32_t x = tile_center(g.tile.x), y = tile_center(g.tile.y);
     GameEvent& e = push_event(GameEventKind::Pickup, x, y, g.id);

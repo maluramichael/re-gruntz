@@ -248,61 +248,73 @@ SwitchObj* Game::Impl::switch_at(TilePos p) {
         if (s.tile == p) return &s;
     return nullptr;
 }
+// Checkpoint switches demand a certain tool or toy (item = pickup number). true: g does not carry it.
+bool Game::Impl::lacks_switch_item(const SwitchObj& s, const Grunt* g) const {
+    const std::string need = pickup_item(s.item);
+    const bool ok =
+        g && (starts_with(need, "WARPSTONE") ? starts_with(g->tool, "WARPSTONEZ") : g->tool == need || g->toy == need);
+    return !need.empty() && !ok;
+}
+
+// A time switch stays down until all its triggers have run through.
+void Game::Impl::lock_time_switch(SwitchObj& s, const std::vector<LinkRef>& refs) {
+    s.disabled = true;
+    int32_t max_time = 0;
+    for (const LinkRef& r : refs)
+        if (!r.checkpoint) max_time = std::max(max_time, triggers[r.index].delay + triggers[r.index].duration);
+    const size_t si = size_t(&s - switches.data());
+    schedule(uint32_t(max_time), Task{TaskKind::SwitchEnable, int32_t(si), ++s.gen_enable, {}, 0});
+}
+
+// A switch of several: it acts only once all others on the same tiles are down.
+void Game::Impl::press_many_switch(const SwitchObj& s, const std::vector<LinkRef>& refs, uint64_t tr, bool timed) {
+    if (!others_pressed(refs, s.tile)) return;
+    for (const LinkRef& r : refs) {
+        if (r.checkpoint)
+            reach_checkpoint(checkpoints[r.index]);
+        else
+            trigger_toggle(r.index, timed);
+    }
+    if (tr & kTraitCheckpointSwitch)
+        for (const LinkRef& r : refs)
+            if (!r.checkpoint)
+                for (const TilePos& sw : triggers[r.index].links)
+                    if (SwitchObj* o = switch_at(sw)) o->disabled = true;
+}
+
+// An orange switch enables the disabled switches it links to and fires their triggers.
+void Game::Impl::enable_linked_switches(const SwitchObj& s, bool timed) {
+    for (const TilePos& sw : s.links) {
+        SwitchObj* o = switch_at(sw);
+        if (!o || !o->disabled) continue;
+        enable_switch(*o);
+        if (std::vector<LinkRef>* l = links_of(sw)) {
+            const std::vector<LinkRef> copy = *l;
+            for (const LinkRef& r : copy)
+                if (!r.checkpoint) trigger_toggle(r.index, timed);
+        }
+    }
+}
+
 void Game::Impl::press_switch(SwitchObj& s, Grunt* g) {
     const uint64_t tr = traits_at(s.tile);
     if (!(tr & kTraitSwitch) || (tr & kTraitLowSwitch)) return;
-    // Kontrollpunkt-Schalter verlangen ein bestimmtes Werkzeug oder Spielzeug (item = Pickup-Nummer).
-    if ((tr & kTraitCheckpointSwitch) && s.item) {
-        const std::string need = pickup_item(s.item);
-        const bool ok = g && (starts_with(need, "WARPSTONE") ? starts_with(g->tool, "WARPSTONEZ")
-                                                             : g->tool == need || g->toy == need);
-        if (!need.empty() && !ok) return;
-    }
+    if ((tr & kTraitCheckpointSwitch) && s.item && lacks_switch_item(s, g)) return;
     const int32_t sx = tile_center(s.tile.x), sy = tile_center(s.tile.y);
     if (!(tr & kTraitCheckpointSwitch)) sound("GAME/SOUNDZ/SWITCHDOWN", sx, sy);
     set_pressed(s, kPressed);
     std::vector<LinkRef> refs;
     if (std::vector<LinkRef>* l = links_of(s.tile)) refs = *l;
     const bool timed = (tr & (kTraitTimeSwitch | kTraitSecretSwitch)) != 0;
-    if (tr & kTraitTimeSwitch) {
-        s.disabled = true;
-        int32_t max_time = 0;
-        for (const LinkRef& r : refs)
-            if (!r.checkpoint) max_time = std::max(max_time, triggers[r.index].delay + triggers[r.index].duration);
-        const size_t si = size_t(&s - switches.data());
-        schedule(uint32_t(max_time), Task{TaskKind::SwitchEnable, int32_t(si), ++s.gen_enable, {}, 0});
-    }
+    if (tr & kTraitTimeSwitch) lock_time_switch(s, refs);
     if (tr & kTraitManySwitch) {
-        if (others_pressed(refs, s.tile)) {
-            for (const LinkRef& r : refs) {
-                if (r.checkpoint)
-                    reach_checkpoint(checkpoints[r.index]);
-                else
-                    trigger_toggle(r.index, timed);
-            }
-            if (tr & kTraitCheckpointSwitch)
-                for (const LinkRef& r : refs)
-                    if (!r.checkpoint)
-                        for (const TilePos& sw : triggers[r.index].links)
-                            if (SwitchObj* o = switch_at(sw)) o->disabled = true;
-        }
+        press_many_switch(s, refs, tr, timed);
     } else if (tr & kTraitRedSwitch) {
         toggle_red_pyramids();
     } else {
         for (const LinkRef& r : refs)
             if (!r.checkpoint) trigger_toggle(r.index, timed);
-        if (tr & kTraitOrangeSwitch) {
-            for (const TilePos& sw : s.links) {
-                SwitchObj* o = switch_at(sw);
-                if (!o || !o->disabled) continue;
-                enable_switch(*o);
-                if (std::vector<LinkRef>* l = links_of(sw)) {
-                    const std::vector<LinkRef> copy = *l;
-                    for (const LinkRef& r : copy)
-                        if (!r.checkpoint) trigger_toggle(r.index, timed);
-                }
-            }
-        }
+        if (tr & kTraitOrangeSwitch) enable_linked_switches(s, timed);
     }
     if (g && g->team == 0 && ((tr & kTraitSecretSwitch) || secret_switch_tiles.count(index(s.tile))))
         found_secret_switch = true;

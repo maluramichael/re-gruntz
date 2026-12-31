@@ -6,6 +6,7 @@
 #include <cstdio>
 #include <map>
 #include <memory>
+#include <optional>
 #include <queue>
 #include <set>
 #include <stdexcept>
@@ -330,10 +331,15 @@ struct Game::Impl {
     void check_idle(Grunt& g);
     void restart(Grunt& g);
     bool lights_at_once(const Grunt& g) const;
+    std::optional<bool> chase_step(Grunt& g, TilePos& target);
+    std::optional<bool> approach_step(Grunt& g, TilePos target, bool& use_tool);
+    bool walk_step(Grunt& g, TilePos target, bool use_tool);
     bool continue_walk(Grunt& g);
     bool break_through(Grunt& g, TilePos target);
     bool time_bomb_near(const Grunt& g) const;
     // ---- Kachel unter dem Grunt (TileController.checkTile, checkTileDeath) ----
+    void speak_voice_triggers(Grunt& g, TilePos p);
+    bool follow_arrow(Grunt& g, TilePos p);
     bool check_tile(Grunt& g);
     ItemObj* item_for(const Grunt& g, TilePos p);
     bool check_tile_death(Grunt& g, bool picking = false);
@@ -376,6 +382,10 @@ struct Game::Impl {
     static std::string pickup_animation_name(const std::string& item);
     void remove_item(ItemObj& it);
     void count_found(const std::string& item);
+    void count_battle_pickup(Grunt& g, ItemType type, const std::string& item);
+    void take_powerup(Grunt& g, const ItemObj& it);
+    void use_utility(Grunt& g, const ItemObj& it);
+    void take_item(Grunt& g, const ItemObj& it, ItemType type);
     void pickup(Grunt& g, ItemObj& it);
     void add_megaphone_item(const WwdObject& o);
     std::string next_megaphone_item() const;
@@ -392,6 +402,8 @@ struct Game::Impl {
     void charge_stamina(Grunt& g, bool attack);
     bool tool_fits(const Grunt& g, TilePos p);
     bool harmless(const Grunt& g) const;
+    bool can_aim_tool(const Grunt& g, TilePos p, bool enemy, const std::string& tool);
+    bool can_point_tool(const Grunt& g, TilePos p, bool enemy);
     bool can_act(const Grunt& g, TilePos p, Game::Aim aim);
     bool use_tool_on(Grunt& g, TilePos target);
     // ---- Wurmlöcher (WormholeController, WormholeTriggerController, GruntController.teleport) ----
@@ -531,6 +543,10 @@ struct Game::Impl {
     void reach_checkpoint(CheckpointObj& c);
     void set_pressed(SwitchObj& s, bool pressed);
     SwitchObj* switch_at(TilePos p);
+    bool lacks_switch_item(const SwitchObj& s, const Grunt* g) const;
+    void lock_time_switch(SwitchObj& s, const std::vector<LinkRef>& refs);
+    void press_many_switch(const SwitchObj& s, const std::vector<LinkRef>& refs, uint64_t tr, bool timed);
+    void enable_linked_switches(const SwitchObj& s, bool timed);
     void press_switch(SwitchObj& s, Grunt* g);
     bool others_pressed(const std::vector<LinkRef>& refs, TilePos self) const;
     void enable_switch(SwitchObj& s);
@@ -540,6 +556,12 @@ struct Game::Impl {
     void win(Grunt& by);
 
     // ---- Aufgaben ausführen ----
+    bool run_object_task(const Task& t);
+    void remove_poop(int32_t id);
+    bool run_grunt_timer(Grunt& g, const Task& t);
+    void fly_tick(Grunt& g);
+    void knocked_back(Grunt& g);
+    void run_grunt_action(Grunt& g, const Task& t);
     void run(const Task& t);
 
     void step();
@@ -611,6 +633,21 @@ struct Game::Impl {
 
     static std::string quest_warpstone(const std::string& item, int quest_level);
 
+    void read_grunt_start(const WwdObject& o, int wwd_index, TilePos p, int32_t& next_grunt);
+    void read_icon(const WwdObject& o, int wwd_index, TilePos p, int quest_level);
+    void read_covered_powerup(const WwdObject& o, int wwd_index, TilePos p, int quest_level);
+    void read_ball_or_dropper(const WwdObject& o, int wwd_index, TilePos p);
+    void read_voice_trigger(const WwdObject& o, TilePos p);
+    void read_mover(const WwdObject& o, int wwd_index, TilePos p);
+    void read_tile_trigger(const WwdObject& o, TilePos p);
+    void read_giant_rock(const WwdObject& o, TilePos p, int quest_level);
+    void read_object(const WwdObject& o, int i, TilePos p, int quest_level, int32_t& next_grunt);
+    void init_switches();
+    void start_triggers(uint32_t lead);
+    void start_spots();
+    void start_balls(uint32_t lead);
+    void start_movers(const WwdLevel& level);
+    void start_grunts();
     void load(const GameData& data, const WwdLevel& level, int quest_level, uint32_t lead_ms);
 };
 

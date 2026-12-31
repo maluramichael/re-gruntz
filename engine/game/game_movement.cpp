@@ -336,91 +336,97 @@ bool Game::Impl::lights_at_once(const Grunt& g) const {
     return g.tool == "BOMB" && (g.ai == "Bomber" || (human(g.team) && g.ai.empty()));
 }
 
-bool Game::Impl::continue_walk(Grunt& g) {
-    TilePos target = g.walk_target;
-    bool use_tool = g.walk_use_tool;
-    if (g.enemy_id) {
-        Grunt* e = find_grunt(g.enemy_id);
-        // Geister sind keine Bedrohung (AttackController.posesThreat, bei jedem Schritt neu geprüft).
-        // Auch ein inzwischen bekehrter Gegner (jetzt im eigenen Team) wird nicht weiter angegriffen.
-        if (!e || !e->alive() || e->powerup == "GHOST" || e->team == g.team) {
-            g.walking = false;
-            g.enemy_id = 0;
-            return false;
-        }
-        target = e->occupied();
-        // AIController.onWalk
-        if ((g.ai == "Defender" || g.ai == "ObjectGuard") && chebyshev(g.guard, target) > alert_distance(g) + 2) {
-            g.walking = false;
-            g.enemy_id = 0;
-            return g.ai == "Defender" ? walk_to(g, g.guard) : guard_object(g);
-        }
-        // Spielhilfe "Enemy Gruntz": Dumb Chaser, Smart Chaser und Hit & Runner lassen ab, wenn sie den Gegner
-        // nicht mehr spüren. Ein Smart Chaser jagt kein stärkeres Werkzeug, wehrt sich aber aus seiner Reichweite,
-        // wenn er angegriffen wurde. Ein Post Guard verlässt seinen Platz unter keinen Umständen.
-        const bool reach = chebyshev(g.tile, target) == 1 || can_use_ranged(g, target);
-        const bool chaser = g.ai == "DumbChaser" || g.ai == "SmartChaser" || g.ai == "HitAndRun";
-        // strike_back: nach dem ersten Angriff (engaged) oder nach einem Treffer läuft ein eigener Grunt nicht mehr
-        // nach, er greift nur an, was in Reichweite steht (Gruntz.exe FUN_0045b5c0).
-        if ((chaser && !poses_threat(g, *e)) || (!reach && (g.ai == "PostGuard" || g.strike_back)) ||
-            (g.ai == "SmartChaser" && is_weaker(g, *e) && (g.provoked_id != e->id || !reach))) {
-            g.walking = false;
-            g.enemy_id = 0;
-            g.provoked_id = 0;
-            return false;
-        }
-        // Nach dem Legen erst weg von der Zeitbombe (ai_think), dann weiter.
-        if (g.ai == "TimeBomb" && time_bomb_near(g)) {
-            g.walking = false;
-            g.enemy_id = 0;
-            return false;
-        }
-        // Spielhilfe "Toyz": wer ein Spielzeug übergibt, geht dafür neben den Gegner, statt zu schießen oder die
-        // Bombe zu zünden (Dizgruntled AttackController.engage schießt zuerst).
-        if (g.walk_use_toy && !g.toy.empty() && g.toy != "SCROLL") {
-            if (chebyshev(g.tile, target) == 1) return use_toy(g, *e);
-        } else {
-            if (lights_at_once(g) && use_tool_on(g, target)) {
-                g.walking = false;
-                return true;
-            }
-            if (use_ranged(g, target, e)) return true;
-            if (chebyshev(g.tile, target) == 1) {
-                if (g.tool == "BOMB" || g.tool == "TIMEBOMB") return use_tool_on(g, target);
-                return start_attack(g, *e);
-            }
-        }
-        use_tool = true;  // neben den Gegner
-    } else {
-        if (g.tile == target) {
-            g.walking = false;
-            return false;
-        }
-        if (g.ai == "Defender" && find_enemy(g)) return true;  // AIController.onWalk: unterwegs Gegner suchen
-        if (g.walk_use_toy && !g.toy.empty() && chebyshev(g.tile, target) == 1) {
-            g.walking = false;
-            return drop_toybox(g, target);
-        }
-        if (use_tool && (lights_at_once(g) ? use_tool_on(g, target) : use_ranged(g, target, nullptr))) {
-            g.walking = false;
-            return true;
-        }
-        if (use_tool && !g.tool.empty() && chebyshev(g.tile, target) == 1) {
-            // Ohne Ausdauer wartet er neben einem passenden Ziel, bis der Balken weg ist, statt hinzulaufen: bei
-            // einem Loch wäre das sein Tod (Karte 3757, Hilfe "Stamina": er muss warten, bis er wieder kann).
-            if (g.stamina < 20 && tool_fits(g, target)) {
-                face(g, target);
-                set_idle(g);
-                schedule_grunt(g, kAttackRetryDelay, TaskKind::WalkRetry);
-                return true;
-            }
-            if (use_tool_on(g, target)) {
-                g.walking = false;
-                return true;
-            }
-            g.walk_use_tool = use_tool = false;  // Werkzeug passt nicht: hinlaufen (ToolController.useTool false)
-        }
+// A step after the enemy g.enemy_id. A value: the step is decided with it. None: walk on towards target, which is
+// set to the enemy.
+std::optional<bool> Game::Impl::chase_step(Grunt& g, TilePos& target) {
+    Grunt* e = find_grunt(g.enemy_id);
+    // Ghosts are no threat (AttackController.posesThreat, checked anew at every step). An enemy converted in the
+    // meantime (now in the own team) is not attacked any more either.
+    if (!e || !e->alive() || e->powerup == "GHOST" || e->team == g.team) {
+        g.walking = false;
+        g.enemy_id = 0;
+        return false;
     }
+    target = e->occupied();
+    // AIController.onWalk
+    if ((g.ai == "Defender" || g.ai == "ObjectGuard") && chebyshev(g.guard, target) > alert_distance(g) + 2) {
+        g.walking = false;
+        g.enemy_id = 0;
+        return g.ai == "Defender" ? walk_to(g, g.guard) : guard_object(g);
+    }
+    // Game help "Enemy Gruntz": Dumb Chaser, Smart Chaser and Hit & Runner give up when they no longer sense the
+    // enemy. A Smart Chaser does not hunt a stronger tool, but strikes back from his reach when he was attacked. A
+    // Post Guard leaves his place under no circumstances.
+    const bool reach = chebyshev(g.tile, target) == 1 || can_use_ranged(g, target);
+    const bool chaser = g.ai == "DumbChaser" || g.ai == "SmartChaser" || g.ai == "HitAndRun";
+    // strike_back: after the first attack (engaged) or after a hit an own Grunt no longer follows, he only attacks
+    // what stands in reach (Gruntz.exe FUN_0045b5c0).
+    if ((chaser && !poses_threat(g, *e)) || (!reach && (g.ai == "PostGuard" || g.strike_back)) ||
+        (g.ai == "SmartChaser" && is_weaker(g, *e) && (g.provoked_id != e->id || !reach))) {
+        g.walking = false;
+        g.enemy_id = 0;
+        g.provoked_id = 0;
+        return false;
+    }
+    // After placing it, first away from the time bomb (ai_think), then on.
+    if (g.ai == "TimeBomb" && time_bomb_near(g)) {
+        g.walking = false;
+        g.enemy_id = 0;
+        return false;
+    }
+    // Game help "Toyz": who hands over a toy walks next to the enemy for it, instead of shooting or lighting the bomb
+    // (Dizgruntled AttackController.engage shoots first).
+    if (g.walk_use_toy && !g.toy.empty() && g.toy != "SCROLL") {
+        if (chebyshev(g.tile, target) == 1) return use_toy(g, *e);
+        return std::nullopt;
+    }
+    if (lights_at_once(g) && use_tool_on(g, target)) {
+        g.walking = false;
+        return true;
+    }
+    if (use_ranged(g, target, e)) return true;
+    if (chebyshev(g.tile, target) == 1) {
+        if (g.tool == "BOMB" || g.tool == "TIMEBOMB") return use_tool_on(g, target);
+        return start_attack(g, *e);
+    }
+    return std::nullopt;
+}
+
+// A step towards g.walk_target without an enemy. A value: the step is decided with it. None: walk on; use_tool is
+// cleared when the tool does not fit the target.
+std::optional<bool> Game::Impl::approach_step(Grunt& g, TilePos target, bool& use_tool) {
+    if (g.tile == target) {
+        g.walking = false;
+        return false;
+    }
+    if (g.ai == "Defender" && find_enemy(g)) return true;  // AIController.onWalk: look for enemies on the way
+    if (g.walk_use_toy && !g.toy.empty() && chebyshev(g.tile, target) == 1) {
+        g.walking = false;
+        return drop_toybox(g, target);
+    }
+    if (use_tool && (lights_at_once(g) ? use_tool_on(g, target) : use_ranged(g, target, nullptr))) {
+        g.walking = false;
+        return true;
+    }
+    if (!use_tool || g.tool.empty() || chebyshev(g.tile, target) != 1) return std::nullopt;
+    // Without stamina he waits next to a fitting target until the bar is gone, instead of walking there: at a hole
+    // that would be his death (card 3757, help "Stamina": he has to wait until he can again).
+    if (g.stamina < 20 && tool_fits(g, target)) {
+        face(g, target);
+        set_idle(g);
+        schedule_grunt(g, kAttackRetryDelay, TaskKind::WalkRetry);
+        return true;
+    }
+    if (use_tool_on(g, target)) {
+        g.walking = false;
+        return true;
+    }
+    g.walk_use_tool = use_tool = false;  // the tool does not fit: walk there (ToolController.useTool false)
+    return std::nullopt;
+}
+
+// The next tile on the way to target; past other Gruntz if they block it, a few retries later.
+bool Game::Impl::walk_step(Grunt& g, TilePos target, bool use_tool) {
     bool found = false;
     std::vector<TilePos> path = plan(g, g.tile, target, use_tool, kIgnoreGrunts, found);
     if (!found && g.enemy_id && breaker(g)) return break_through(g, target);
@@ -447,6 +453,18 @@ bool Game::Impl::continue_walk(Grunt& g) {
     }
     g.walking = false;
     return false;
+}
+
+bool Game::Impl::continue_walk(Grunt& g) {
+    TilePos target = g.walk_target;
+    bool use_tool = g.walk_use_tool;
+    if (g.enemy_id) {
+        if (const std::optional<bool> decided = chase_step(g, target)) return *decided;
+        use_tool = true;  // next to the enemy
+    } else {
+        if (const std::optional<bool> decided = approach_step(g, target, use_tool)) return *decided;
+    }
+    return walk_step(g, target, use_tool);
 }
 
 // Kein freier Weg zum Gegner: dem Weg durch das Brechbare folgen. Steht es vor ihm, bricht der Handschuh es auf;
@@ -500,14 +518,7 @@ bool Game::Impl::check_tile(Grunt& g) {
         if (s.tile == p) press_switch(s, &g);
     if (!g.alive()) return true;
     if (check_wormholes(g, p)) return true;
-    if (human(g.team))
-        for (VoiceTriggerObj& v : voice_triggers) {
-            const int dx = p.x - v.tile.x, dy = p.y - v.tile.y;
-            if (v.spoken || (dx == 0 && dy == 0) || dx < -v.left || dx > v.right || dy < -v.top || dy > v.bottom)
-                continue;
-            v.spoken = true;
-            voice(g, v.voice, {});
-        }
+    if (human(g.team)) speak_voice_triggers(g, p);
     if (battle) {
         if (try_conquer(g, p)) return true;
     } else {
@@ -517,18 +528,31 @@ bool Game::Impl::check_tile(Grunt& g) {
                 return true;
             }
     }
+    return follow_arrow(g, p);
+}
+
+void Game::Impl::speak_voice_triggers(Grunt& g, TilePos p) {
+    for (VoiceTriggerObj& v : voice_triggers) {
+        const int dx = p.x - v.tile.x, dy = p.y - v.tile.y;
+        if (v.spoken || (dx == 0 && dy == 0) || dx < -v.left || dx > v.right || dy < -v.top || dy > v.bottom) continue;
+        v.spoken = true;
+        voice(g, v.voice, {});
+    }
+}
+
+// Arrows and intersections push the Grunt on. true: he moves.
+bool Game::Impl::follow_arrow(Grunt& g, TilePos p) {
     Facing dir = g.facing;
     const bool cross = TileRules::is_intersection(tile_at(p));
-    if (cross || TileRules::arrow_direction(tile_at(p), dir)) {
-        int dx = 0, dy = 0;
-        facing_delta(dir, dx, dy);
-        const TilePos to{p.x + dx, p.y + dy};
-        // Anders als ein Pfeil drückt die Kreuzung niemanden in eine Wand (vermutet).
-        if (cross && (!valid(to) || has(to, kTraitSolid | kTraitNogo))) return false;
-        g.walking = false;
-        const bool forced = true;
-        if (valid(to)) return move(g, to, forced);
-    }
+    if (!cross && !TileRules::arrow_direction(tile_at(p), dir)) return false;
+    int dx = 0, dy = 0;
+    facing_delta(dir, dx, dy);
+    const TilePos to{p.x + dx, p.y + dy};
+    // Unlike an arrow, the intersection pushes nobody into a wall (assumed).
+    if (cross && (!valid(to) || has(to, kTraitSolid | kTraitNogo))) return false;
+    g.walking = false;
+    const bool forced = true;
+    if (valid(to)) return move(g, to, forced);
     return false;
 }
 

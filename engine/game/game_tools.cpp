@@ -70,40 +70,46 @@ bool Game::Impl::harmless(const Grunt& g) const {
     const std::string tool = combat_tool(g);
     return tool == "WAND" || starts_with(tool, "WARPSTONE");
 }
-// Siehe Game::can_act.
-bool Game::Impl::can_act(const Grunt& g, TilePos p, Game::Aim aim) {
-    if (state != GameState::Running || !g.alive() || g.exiting || !valid(p)) return false;
-    const Grunt* o = grunt_on(p);
-    const bool enemy = o && o->team != g.team && o->alive() && o->powerup != "GHOST";
-    if (aim == Game::Aim::Toy) {
-        if (g.toy.empty() || g.toy == "SCROLL") return false;
-        if (p == g.tile) return !busy(g);  // selbst spielen (Dizgruntled InputController.useDragItem)
-        return o ? enemy : box_fits(g, p);
+// can_act with a tool armed (T, the chip of the Action Optionz).
+bool Game::Impl::can_aim_tool(const Grunt& g, TilePos p, bool enemy, const std::string& tool) {
+    // Ranged weapon: only in reach (game help "Weapon Range Line"), tornados only at enemies ("Wingz").
+    if (ranged_info(tool)) return can_use_ranged(g, p) && (enemy || tool != "WINGZ");
+    if (enemy || g.tool == "BOMB" || g.tool == "SPY") return true;  // a spy anywhere: he lights all around (assumed)
+    if (g.tool == "SPRING") {
+        int32_t extra = 0;
+        return passable(g, p, kIgnoreGrunts, extra);
     }
-    // Eigene Gruntz sind kein Ziel: ein Klick auf sie wählt sie.
-    if (g.tool.empty() || harmless(g) || p == g.tile || (o && !enemy)) return false;
-    const std::string tool = combat_tool(g);
-    if (aim == Game::Aim::Tool) {
-        // Fernwaffe: nur in Reichweite (Spielhilfe "Weapon Range Line"), Tornados nur auf Gegner ("Wingz").
-        if (ranged_info(tool)) return can_use_ranged(g, p) && (enemy || tool != "WINGZ");
-        if (enemy || g.tool == "BOMB" || g.tool == "SPY") return true;  // Spion überall: er leuchtet ringsum (vermutet)
-        if (g.tool == "SPRING") {
-            int32_t extra = 0;
-            return passable(g, p, kIgnoreGrunts, extra);
-        }
-        return tool_fits(g, p);
-    }
-    // Ohne Vormerkung: Gegner mit jedem Werkzeug (vermutet), sonst nur die fünf Werkzeuge, bei denen die Hilfe
-    // "left-click when the dynamic mouse pointer changes" sagt.
+    return tool_fits(g, p);
+}
+
+// can_act without anything armed: enemies with every tool (assumed), else only the five tools for which the help says
+// "left-click when the dynamic mouse pointer changes".
+bool Game::Impl::can_point_tool(const Grunt& g, TilePos p, bool enemy) {
     if (enemy) return true;
     if (g.tool == "SPY") {
-        // Spielhilfe "Spyz": Ziegel, Brechbares, Erdhügel und Spielzeugkisten (Zuordnung zu den Kacheln vermutet).
+        // Game help "Spyz": bricks, breakables, dirt mounds and toy boxes (mapping to the tiles assumed).
         if (brickz_at(p) || has(p, kTraitBreak | kTraitDig)) return true;
         for (const ItemObj& it : items)
             if (it.present && !it.hidden && it.item == "TOYBOX" && it.tile == p) return true;
         return false;
     }
     return g.tool != "TIMEBOMB" && tool_fits(g, p);
+}
+
+// See Game::can_act.
+bool Game::Impl::can_act(const Grunt& g, TilePos p, Game::Aim aim) {
+    if (state != GameState::Running || !g.alive() || g.exiting || !valid(p)) return false;
+    const Grunt* o = grunt_on(p);
+    const bool enemy = o && o->team != g.team && o->alive() && o->powerup != "GHOST";
+    if (aim == Game::Aim::Toy) {
+        if (g.toy.empty() || g.toy == "SCROLL") return false;
+        if (p == g.tile) return !busy(g);  // play himself (Dizgruntled InputController.useDragItem)
+        return o ? enemy : box_fits(g, p);
+    }
+    // Own Gruntz are no target: a click on them selects them.
+    if (g.tool.empty() || harmless(g) || p == g.tile || (o && !enemy)) return false;
+    if (aim == Game::Aim::Tool) return can_aim_tool(g, p, enemy, combat_tool(g));
+    return can_point_tool(g, p, enemy);
 }
 bool Game::Impl::use_tool_on(Grunt& g, TilePos target) {
     face(g, target);
