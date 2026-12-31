@@ -2,11 +2,13 @@
 .local/bin and runs the test (Windows). macOS: tools/build-mac.sh.
 
     uv run --no-project python -I tools/build.py [--no-test] [--game <folder>] [--version 0.1.0]
-                                                 [--build-timeout 1800] [--test-timeout 2400]
+                                                 [--build-timeout 1800] [--test-timeout 2400] [--filter <part>]
 
 --version sets the version number in the setup (docs/installer.md), without it the last one stays. Build and test run
 have an outer time limit in seconds: then the whole process tree ends, for the test with the name of the hanging case.
-The limit of the test run is above the time limit per case (tests/main.cpp, 1800 s).
+The limit of the test run is above the time limit per case (tests/main.cpp, 1800 s). --filter runs only the cases whose
+name contains <part>, for the loop after a change; such a run writes no test-results.json, so tools/progress.py and the
+pre-push hook still need a full run.
 Needs Visual Studio 2022 with "MSVC v141 x86/x64 (14.16)" and "C++ Windows XP Support for VS 2017 (v141)".
 """
 from __future__ import annotations
@@ -70,6 +72,7 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--version")
     p.add_argument("--build-timeout", type=float, default=1800, metavar="SECONDS")
     p.add_argument("--test-timeout", type=float, default=2400, metavar="SECONDS")
+    p.add_argument("--filter", default="", metavar="PART", help="only the test cases whose name contains PART")
     o = p.parse_args(argv)
     if not machine.WINDOWS:
         sys.exit("only for Windows: Visual Studio builds the XP programs; on a Mac sh tools/build-mac.sh -t")
@@ -103,7 +106,8 @@ def main(argv: list[str] | None = None) -> None:
 
     if not o.no_test:
         os.environ["GRUNTZ_BACKGROUND"] = "1"  # the test always runs in the background mode (handbook 18)
-        limited("gruntz_test", o.test_timeout, [bin_ / "gruntz_test.exe", game], lines=True)
+        limited("gruntz_test", o.test_timeout, [bin_ / "gruntz_test.exe", game, *([o.filter] if o.filter else [])],
+                lines=True)
 
 
 if __name__ == "__main__":
