@@ -60,8 +60,7 @@ public:
         std::vector<std::string> a;
         for (std::string s; in >> s;) a.push_back(s);
         const auto num = [&](size_t i) { return i < a.size() ? std::atoi(a[i].c_str()) : -1; };
-        Game* g = host_.game();
-        if (!g) {
+        if (!host_.game()) {
             if ((verb == "until" && !a.empty() && a[0] == "won") || verb == "wait") return won_or_fail();
             return fail("das Level ist schon zu Ende");
         }
@@ -72,42 +71,18 @@ public:
         if (verb == "toy") return order(num(0), TilePos{num(1), num(2)}, Order::Toy, true);
         if (verb == "attack") return attack(num(0), num(1));
         if (verb == "fire" && a.size() > 2) return order(num(0), TilePos{num(1), num(2)}, Order::Use, false);
-        if (verb == "toyon" || verb == "useon" || verb == "fire") {
-            // Erst warten, bis der Grunt bereit ist, dann auf die Kachel klicken, auf der der andere jetzt steht.
-            if (!ready(num(0))) return false;
-            GruntInfo other;
-            if (!info(num(1), other)) return fail("Grunt " + std::to_string(num(1)) + " ist weg");
-            return order(num(0), other.tile, verb == "toyon" ? Order::Toy : Order::Use, verb != "fire");
-        }
+        if (verb == "toyon" || verb == "useon" || verb == "fire") return order_on(verb, num(0), num(1));
         if (verb == "storm" && a.size() >= 4) {
             std::vector<int> spare;
             for (size_t i = 4; i < a.size(); ++i) spare.push_back(num(i));
             return storm(TilePos{num(0), num(1)}, TilePos{num(2), num(3)}, spare);
         }
-        if (verb == "cast") {
-            if (!ready(num(0))) return false;
-            if (!pick(num(0)) || !host_.game()->command_cast()) return fail("Zaubern geht nicht");
-            if (a.size() > 1 && a[1] == "nowait") return true;
-            return settle(num(0), TilePos{-1, -1});
-        }
+        if (verb == "cast") return cast(num(0), a.size() > 1 && a[1] == "nowait");
         if (verb == "read") return read(num(0));
-        if (verb == "stop") {
-            if (!pick(num(0))) return false;
-            host_.game()->stop_selection();
-            return settle(num(0), TilePos{-1, -1});
-        }
+        if (verb == "stop") return stop(num(0));
         if (verb == "give") return give(num(0), num(1));
         if (verb == "drop") return drop(TilePos{num(0), num(1)});
-        if (verb == "until" || verb == "expect") {
-            if (a.empty()) return fail("Bedingung fehlt");
-            const bool waiting = verb == "until";
-            for (int t = 0;; t += kStepMs) {
-                if (condition(a)) return true;
-                if (!waiting || t >= kOrderCapMs) return fail("Bedingung nicht erfüllt: " + line);
-                host_.step();
-                if (!host_.game()) return a[0] == "won" ? won_or_fail() : fail("das Level ist zu Ende");
-            }
-        }
+        if (verb == "until" || verb == "expect") return expect_condition(a, verb == "until", line);
         return fail("unbekannter Befehl: " + verb);
     }
 
@@ -124,6 +99,31 @@ private:
     bool pass(int ms) {
         for (int t = 0; t < ms && host_.game(); t += kStepMs) host_.step();
         return host_.game() ? true : won_or_fail();
+    }
+    bool order_on(const std::string& verb, int id, int other_id) {
+        if (!ready(id)) return false;
+        GruntInfo other;
+        if (!info(other_id, other)) return fail("Grunt " + std::to_string(other_id) + " ist weg");
+        return order(id, other.tile, verb == "toyon" ? Order::Toy : Order::Use, verb != "fire");
+    }
+    bool cast(int id, bool nowait) {
+        if (!ready(id)) return false;
+        if (!pick(id) || !host_.game()->command_cast()) return fail("Zaubern geht nicht");
+        return nowait || settle(id, TilePos{-1, -1});
+    }
+    bool stop(int id) {
+        if (!pick(id)) return false;
+        host_.game()->stop_selection();
+        return settle(id, TilePos{-1, -1});
+    }
+    bool expect_condition(const std::vector<std::string>& a, bool waiting, const std::string& line) {
+        if (a.empty()) return fail("Bedingung fehlt");
+        for (int t = 0;; t += kStepMs) {
+            if (condition(a)) return true;
+            if (!waiting || t >= kOrderCapMs) return fail("Bedingung nicht erfüllt: " + line);
+            host_.step();
+            if (!host_.game()) return a[0] == "won" ? won_or_fail() : fail("das Level ist zu Ende");
+        }
     }
     bool info(int id, GruntInfo& out) { return host_.game() && host_.game()->grunt(id, out) && out.alive; }
     // Auswählen wie ein Linksklick auf den Grunt (nur, wenn er nicht schon allein gewählt ist).
