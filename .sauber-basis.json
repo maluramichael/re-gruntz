@@ -160,6 +160,7 @@
  "launcher/launcher_logic.cpp|readability-function-cognitive-complexity": 1,
  "launcher/launcher_logic.cpp|readability-simplify-boolean-expr": 1,
  "launcher/launcher_resource.h|cppcoreguidelines-macro-usage": 82,
+ "setup/setup.cpp|readability-function-size": 1,
  "tests/check.h|sauber-bool-argument": 2,
  "tests/main.cpp|cppcoreguidelines-avoid-non-const-global-variables": 2,
  "tests/main.cpp|cppcoreguidelines-owning-memory": 2,

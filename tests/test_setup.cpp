@@ -27,6 +27,8 @@ namespace {
 constexpr const char* kInstalled[] = {"re-gruntz.exe",   "re-gruntz-launcher.exe", "LICENSE.txt",        "NOTICE.txt",
                                       "THIRD_PARTY.txt", "OFL-Archivo.txt",        "re-gruntz-setup.exe"};
 constexpr bool kFiles = false, kFolders = true;  // list_dir
+constexpr bool kOfTheUser = false;               // registry_value
+constexpr bool kOverwrite = true;                // copy_file
 constexpr int kTimeLimitMs = 300000;             // a child gets little time on a busy machine
 
 std::string built(const char* name) {
@@ -85,7 +87,7 @@ struct Bench {
 
     std::string in_dir(const std::string& name) const { return join_path(places.install_dir, name); }
     std::string value(const std::string& name) const {
-        return re::launcher::registry_value(false, places.apps_key, name);
+        return re::launcher::registry_value(kOfTheUser, places.apps_key, name);
     }
 };
 
@@ -168,7 +170,7 @@ GRUNTZ_TEST(setup_installs_and_uninstalls) {
     Bench bench("install");
     // The setup itself lies in a folder with an umlaut too.
     const std::string own = join_path(bench.cd, "re-gruntz-setup.exe");
-    check(re::copy_file(bench.exe, own, true), "copy of the setup");
+    check(re::copy_file(bench.exe, own, kOverwrite), "copy of the setup");
     bench.exe = own;
     const std::string dir = join_path(bench.root, "Zubeh\xc3\xb6r"), film = join_path(dir, "MOVIEZ\\GRUNTZ.FEC");
     bench.places.install_dir = dir;

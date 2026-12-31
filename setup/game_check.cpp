@@ -19,7 +19,7 @@ struct KnownVersion {
     const char* exe_sha256;
     const char* rez_sha256;
 };
-const KnownVersion kKnown[] = {
+constexpr KnownVersion kKnown[] = {
     {"1.00", "6e319f07e683008e797e247d2178a306067e8a021b6f130bd517839115868bb7",
      "f5ec3c77c94c7af08cfa4ef0fffc7c42ae7578c707d25af1daa40731d2d76d92"},
     {"1.01", "ef636e84cd547efe3e835811aefa6cd20964dadb9c2b427aa13860e52b2228d4",
@@ -27,7 +27,7 @@ const KnownVersion kKnown[] = {
 };
 
 // What the engine needs: the REZ always, the VRZ for the voices. Gruntz.exe counts for its hash only.
-const char* const kRequired[] = {"GRUNTZ.REZ", "GRUNTZ.VRZ"};
+constexpr const char* kRequired[] = {"GRUNTZ.REZ", "GRUNTZ.VRZ"};
 
 }  // namespace
 

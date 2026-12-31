@@ -18,7 +18,7 @@ using namespace re::setup;
 constexpr char kInstallName[] = "re-gruntz";
 constexpr char kMovieSwitch[] = "/movies";  // a folder with MOVIEZ\GRUNTZ.FEC instead of the CD
 constexpr char kMovieFolder[] = "MOVIEZ";
-const char* const kPart = ".part";  // a copy that is not complete yet
+constexpr char kPart[] = ".part";  // a copy that is not complete yet
 
 GameCheck check(const std::string& game) {
     const gruntz::setup::FolderCheck found = gruntz::setup::check_game_dir(game);
