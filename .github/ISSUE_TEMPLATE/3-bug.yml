@@ -20,13 +20,15 @@ body:
     validations:
       required: false
   # game:end
+  # game:start
   - type: textarea
     id: log
     attributes:
       label: Log or error message
-      description: Remove private paths if there are any.
+      description: gruntz.log beside the program. Remove private paths if there are any.
     validations:
       required: false
+  # game:end
   - type: textarea
     id: screenshots
     attributes:

@@ -8,7 +8,7 @@ on:
   # At once when a build of master ends red, also after an attempt that this workflow started itself. The schedule is only
   # the fallback: GitHub starts it late (on 2026-12-24 not once in the first five hours).
   workflow_run:
-    workflows: [build, platforms]
+    workflows: [build, platforms, linux tests]
     types: [completed]
     branches: [master]
   schedule:
@@ -45,7 +45,7 @@ jobs:
                   return None
               raise SystemExit(done.stderr)
 
-          for workflow in ("build.yml", "platforms.yml"):
+          for workflow in ("build.yml", "platforms.yml", "linux-tests.yml"):
               found = gh(f"repos/{repo}/actions/workflows/{workflow}/runs?branch=master&per_page=10")
               # A fork may call its branch master too, so pull requests do not count.
               runs = [r for r in (found or {}).get("workflow_runs", []) if r["event"] != "pull_request"]

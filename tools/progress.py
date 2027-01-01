@@ -22,8 +22,8 @@ is not taken either, nor one whose cases do not match tests/ (a build from befor
 lacks on this system (a test of Direct3D 9 on the Mac), but that the source in tests/ still has, keeps its last
 result; the progress numbers of the last run are then kept too.
   {"failures": 0, "cases": {"name": true, ...}, "skipped": [...], "progress": {"schluessel": [erledigt, gesamt]}}
-The numbers same_as_original and walk_like_original come from recordings of the original that exist only locally
-(docs/original-vergleich.md). If a run does not report one, the last recorded value stays.
+A number of KEPT_NUMBERS comes from local material that not every run has: if a run does not report it, the last
+recorded value stays. MEASURED_LINES adds lines about such numbers to docs/progress.md.
 
 Aufruf:
   uv run --no-project python -I tools/progress.py            Ausgaben aus den Eingaben neu schreiben
@@ -58,14 +58,18 @@ TEST_MACROS = ("GRUNTZ_TEST", "GRUNTZ_TEST_DATA")  # Makros, mit denen Testfäll
 EXTRA = None
 # Commits auf master, an denen --backfill einen Stand rekonstruiert (Betreff beginnt so). Leer: jeder Commit.
 BACKFILL_SUBJECTS: tuple[str, ...] = ()
-# Numbers from local material that not every test run has: (key, line for docs/progress.md).
-ORIGINAL = [
-    ("same_as_original", "Same as the original (start screen and sound at level start): {} of {} levels."),
-    ("walk_like_original", "Same as the original (first walk order, tile reached and travel time): {} of {} levels."),
-]
-# The campaign played with player commands (tests/test_playthrough.cpp, docs/durchspielen.md).
-AUTOPILOT = ("autopilot_levels",
-             "Autopilot solves {} of {} levels with real player commands (automated run, not played by hand).")
+# Comparison with recordings of the original (docs/original-vergleich.md) and the campaign played with player
+# commands (tests/test_playthrough.cpp, docs/durchspielen.md), for docs/progress.md.
+MEASURED_LINES = (
+    ("same_as_original", "**Same as the original (start screen and sound at level start): {} of {} levels.** "
+                         "How it is measured: [original-vergleich.md](original-vergleich.md) (German)."),
+    ("walk_like_original", "**Same as the original (first walk order, tile reached and travel time): {} of {} levels.** "
+                           "How it is measured: [original-vergleich.md](original-vergleich.md) (German)."),
+    ("autopilot_levels", "**Autopilot solves {} of {} levels with real player commands (automated run, not played by "
+                         "hand).** Routes and open levels: [durchspielen.md](durchspielen.md) (German)."),
+)
+# The recordings of the original exist only locally.
+KEPT_NUMBERS = ("same_as_original", "walk_like_original")
 
 REPO = Path(__file__).resolve().parent.parent
 FEATURES = REPO / "progress" / "features.txt"
@@ -135,15 +139,8 @@ def count(m: dict) -> tuple[int, int]:
 
 
 def measured_lines(results: dict) -> list[str]:
-    """The comparison with the original and the autopilot, only for docs/progress.md."""
     values = results.get("progress", {})
-    lines = [f"**{line.format(*values[key])}** How it is measured: [original-vergleich.md](original-vergleich.md) "
-             "(German)." for key, line in ORIGINAL if values.get(key)]
-    key, line = AUTOPILOT
-    if values.get(key):
-        lines.append(f"**{line.format(*values[key])}** Routes and open levels: [durchspielen.md](durchspielen.md) "
-                     "(German).")
-    return lines
+    return [line.format(*values[key]) for key, line in MEASURED_LINES if values.get(key)]
 
 
 LIGHT = {"bg": "#ffffff", "ink": "#1f2328", "mute": "#59636e", "grid": "#d1d9e0", "tested": "#0969da"}
@@ -364,7 +361,7 @@ def record(features, rows: list[dict]) -> tuple[dict, list[dict]] | None:
     old = load_results()
     elsewhere = still_in_source(set(old.get("cases", [])) - set(ran))
     before = old.get("progress", {})
-    kept = before if elsewhere else {key: before[key] for key, _ in ORIGINAL if key in before}
+    kept = before if elsewhere else {key: before[key] for key in KEPT_NUMBERS if key in before}
     progress = {**kept, **raw.get("progress", {})}
     results = {"cases": sorted({k for k, v in ran.items() if v is True} | elsewhere),
                "progress": {k: progress[k] for k in sorted(progress)}}

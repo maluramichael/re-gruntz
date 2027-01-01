@@ -27,6 +27,7 @@ env:
   XP_TOOLSET: "true"  # "false" für Projekte ohne XP-Ziel oder ohne v141_xp (HANDBUCH.md Abschnitt 1)
   XP_SKIP: ""  # Dritt-DLLs, die das Setup erst ab Windows 7/8 ablegt
   LINUX_ARCHIVE: "1"  # "1": job linux builds the Linux archive with tools/linux_package.py, a release carries it
+  PORTABLE_ZIP: "1"  # "1": build_setup.py --portable, artifact <PROJECT>-portable, a release carries the zip
 
 jobs:
   build:
@@ -101,7 +102,8 @@ jobs:
         shell: pwsh
         run: |
           $version = if ($env:GITHUB_REF_TYPE -eq "tag") { $env:GITHUB_REF_NAME.TrimStart("v") } else { "dev-$($env:GITHUB_SHA.Substring(0, 7))" }
-          if (Test-Path tools/build_setup.py) { python -I tools/build_setup.py --version $version --portable }
+          $portable = @(if ($env:PORTABLE_ZIP -eq "1") { "--portable" })
+          if (Test-Path tools/build_setup.py) { python -I tools/build_setup.py --version $version @portable }
           else { pwsh -File tools/build-setup.ps1 -Version $version }  # not ported yet
           if ($LASTEXITCODE -ne 0) { throw "Setup-Build fehlgeschlagen" }
 
@@ -120,6 +122,7 @@ jobs:
           if-no-files-found: error
 
       - uses: actions/upload-artifact@v7
+        if: env.PORTABLE_ZIP == '1'
         with:
           name: ${{ env.PROJECT }}-portable
           path: .local/bin/${{ env.PROJECT }}-*-portable.zip
@@ -182,6 +185,6 @@ jobs:
         run: |
           if [ -f tools/release-notes.md ]; then set -- --notes-file tools/release-notes.md; else set -- --generate-notes; fi
           if [ "$LINUX_ARCHIVE" = 1 ]; then set -- ".local/bin/$PROJECT-linux-x86_64.tar.gz" "$@"; fi
-          set -- ".local/bin/$PROJECT-${GITHUB_REF_NAME#v}-portable.zip" "$@"
+          if [ "$PORTABLE_ZIP" = 1 ]; then set -- ".local/bin/$PROJECT-${GITHUB_REF_NAME#v}-portable.zip" "$@"; fi
           # LICENSE und NOTICE als eigene Assets: Apache-2.0 verlangt beide bei jeder Weitergabe (re-nfsu).
           gh release create "$GITHUB_REF_NAME" ".local/bin/$PROJECT-setup.exe" LICENSE NOTICE --title "$PROJECT ${GITHUB_REF_NAME#v}" "$@"

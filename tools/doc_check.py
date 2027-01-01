@@ -35,6 +35,7 @@ from urllib.parse import unquote
 
 # Project
 MAX_LINES = 300
+KNOWN_LONG = ()  # docs that are over the limit and known, e.g. ("docs/formats.md",); split them and take them off
 # Files whose links and paths are not checked (default: foreign code, and script tests, they name made-up paths)
 SKIP = r"(^|/)third_party/|(^|/)doc_check\.py$|(^|/)tools/test_[^/]+\.py$"
 # Targets that may be missing, as regex on the repo path: paths of other repos, generated or ignored files
@@ -140,7 +141,7 @@ def check(root: Path, paths: bool = True) -> list[Finding]:
         text = read_text(root / name)
         if text is None:
             continue
-        if name in docs and (count := len(lines_of(text))) > MAX_LINES:
+        if name in docs and name not in KNOWN_LONG and (count := len(lines_of(text))) > MAX_LINES:
             findings.append(Finding(name, 1, "too-long", f"{count} lines, at most {MAX_LINES}: split by topic"))
         dead: set[tuple[int, str]] = set()
         skipped = re.search(SKIP, name)

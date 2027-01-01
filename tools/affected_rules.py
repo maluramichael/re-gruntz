@@ -54,7 +54,7 @@ def window_icon(root, match):
 # test sources and patterns of case names, or a function (root, match) giving one. A C++ source also selects what the
 # record or the include graph gives.
 RULES = (
-    (r"docs/modding\.md$", ("tests/test_mods_interface.cpp",), "read as text by the test"),
+    (r"docs/modding[.]md$", ("tests/test_mods_interface.cpp",), "read as text by the test"),
     (r"docs/examples/", ("^mods_examples_run$",), "the example mods, run by the test"),
     (r"README\.md$", ("^report_readme$",), "read as text by the test"),
     (r"(LICENSE|NOTICE|THIRD_PARTY\.md)$", ("tests/test_setup.cpp",), "packed into the setup, which the test installs"),

@@ -53,6 +53,13 @@ class DocCheck(unittest.TestCase):
         self.write("docs/frame.md", "x\n" * 301)
         self.assertEqual([("docs/frame.md", 1, "too-long")], self.found())
 
+    def test_known_long_docs(self) -> None:
+        self.write("docs/frame.md", "x\n" * 301)
+        with mock.patch.object(doc_check, "KNOWN_LONG", ("docs/frame.md",)):
+            self.assertEqual([], self.found())
+            self.write("docs/engine.md", "x\n" * 301)
+            self.assertIn(("docs/engine.md", 1, "too-long"), self.found())
+
     def test_line_limit_only_for_docs(self) -> None:
         self.write("NOTES.md", "x\n" * 900)
         self.assertEqual([], self.found())

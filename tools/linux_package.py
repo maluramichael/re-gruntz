@@ -1,15 +1,17 @@
-"""The Linux download: builds re-gruntz-linux-<machine>.tar.gz and starts it on another distribution. Needs Docker.
+"""The Linux download: builds re-<game>-linux-<machine>.tar.gz and starts it on another distribution. Needs Docker.
 
     uv run --no-project python -I tools/linux_package.py build [--version 0.3.0]
     uv run --no-project python -I tools/linux_package.py try [--image debian:12] [--data <game folder>]
 
-build compiles in the container of tools/linux/Dockerfile (old glibc, SDL2 built in), runs gruntz_test there without
-game data and packs the programs, the routes, the SoundFont of the music and the licences to .local/bin. Without
---version the build is a "dev" build. try unpacks the archive in a fresh container of another distribution and starts
-launcher and game on a virtual screen: without game data the game has to stop by naming what is missing, with --data
-it draws the main menu. Pictures and logs end up in .local/linux-try. docs/linux.md says more.
+build compiles in the container of tools/linux/Dockerfile (old glibc, SDL2 built in), runs the test program of the block
+there without game data and packs the programs and the further files to .local/bin. Without --version the version is
+the one of project() in CMakeLists.txt, or with VERSION_FROM_PROJECT off the build is a dev build. try unpacks the archive in a fresh container of another distribution and starts
+launcher and game on a virtual screen: without game data the game has to get as far as naming what is missing, with
+--data it draws a picture of the game. Pictures and logs end up in .local/linux-try. The same steps run in the job
+"linux" of .github/workflows/build.yml.
 
-Adapted from re-playbook/templates/tools/linux_package.py (with tools/linux/Dockerfile and tools/linux/README.txt).
+Template: re-playbook/templates/tools/linux_package.py, with tools/linux/Dockerfile, tools/linux/README.txt and
+test_linux_package.py (handbook 13). In a project only the block "Project" changes.
 """
 from __future__ import annotations
 
@@ -19,6 +21,7 @@ import hashlib
 import io
 import os
 import platform
+import re
 import shlex
 import shutil
 import sys
@@ -41,6 +44,9 @@ FILES = ("LICENSE", "NOTICE", "THIRD_PARTY.md", "tools/linux/README.txt",
          "tools/linux/TimGM6mb-LICENSE.txt")  # files of the repo, packed beside the programs
 FOLDERS = {"routes": "*.route"}  # folders of the repo and what of them is packed
 VERSION_OPTION = "GRUNTZ_VERSION"
+VERSION_FROM_PROJECT = False  # cmake/Version.cmake names an unreleased build dev-<commit>
+# One folder for the programs and the SoundFont.
+CMAKE_OPTIONS = ("-DCMAKE_RUNTIME_OUTPUT_DIRECTORY=/src/.local/build-linux-package/bin",)
 NEWEST_GLIBC = (2, 28)  # what README.txt promises, the glibc of tools/linux/Dockerfile
 TEST_PROGRAM = ("bin/gruntz_test", "/nonexistent")  # build path and arguments, run in the build container
 BACKGROUND_ENV = "GRUNTZ_BACKGROUND"
@@ -48,6 +54,7 @@ BACKGROUND_ENV = "GRUNTZ_BACKGROUND"
 LAUNCHER = ("re-gruntz-launcher", "-background", "-shot", "/try/launcher.png", "-quit")
 GAME = ("gruntz", "-data", "/game", "-background", "-menu", "main", "-shot", "/try/menu.bmp", "-shot-at", "1",
         "-quit", "2")
+DATA_ARGS = ()
 LOG = "gruntz.log"  # the log of the game beside the program
 READY = "game folder: /game"  # in the log: the game started (app/main.cpp)
 MISSING = "Abbruch:"  # in the log without game data: it stopped and said why
@@ -65,18 +72,28 @@ def archive_path() -> Path:
     return REPO / f".local/bin/{PROJECT}-linux-{MACHINE}.tar.gz"
 
 
+def project_version(cmake_lists: str) -> str:
+    found = re.search(r"\bproject\s*\([^)]*?\bVERSION\s+([0-9][0-9.]*)", cmake_lists)
+    if not found:
+        sys.exit("no version in project() of CMakeLists.txt, give --version")
+    return found[1]
+
+
 def build_steps(version: str | None) -> str:
-    version_option = f'-D{VERSION_OPTION}="$VERSION"' if version else f"-U{VERSION_OPTION}"
+    options = [*CMAKE_OPTIONS]
+    # -U: a build folder from a release build keeps the option in its cache.
+    chosen = (f' -D{VERSION_OPTION}="$VERSION"' if version else f" -U{VERSION_OPTION}") if VERSION_OPTION else ""
+    targets = f" --target {shlex.join(TARGETS)}" if TARGETS else ""
     lines = [
         "set -eu",
-        f"cmake -S . -B {BUILD} -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH=/opt/sdl2 {version_option} \\",
-        f"  -DCMAKE_RUNTIME_OUTPUT_DIRECTORY=/src/{BUILD}/bin \\",
+        f"cmake -S . -B {BUILD} -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH=/opt/sdl2{chosen} {shlex.join(options)} \\",
         '  -DCMAKE_EXE_LINKER_FLAGS="-static-libstdc++ -static-libgcc -Wl,--as-needed"',
-        f'cmake --build {BUILD} --parallel "$(nproc)" --target {shlex.join(TARGETS)}',
+        f'cmake --build {BUILD} --parallel "$(nproc)"{targets}',
     ]
-    program, *arguments = TEST_PROGRAM
-    lines.append(f"{BACKGROUND_ENV}=1 SDL_AUDIODRIVER=dummy LIBGL_ALWAYS_SOFTWARE=1 "
-                 f"xvfb-run -a {shlex.join([f'{BUILD}/{program}', *arguments])}")
+    if TEST_PROGRAM:
+        program, *arguments = TEST_PROGRAM
+        lines.append(f"{BACKGROUND_ENV}=1 SDL_AUDIODRIVER=dummy LIBGL_ALWAYS_SOFTWARE=1 "
+                     f"xvfb-run -a {shlex.join([f'{BUILD}/{program}', *arguments])}")
     stage = STAGE.relative_to(REPO).as_posix()
     for path, name in PROGRAMS.items():
         lines.append(f"strip -o {shlex.quote(f'{stage}/{name}')} {shlex.quote(f'{BUILD}/{path}')}")
@@ -88,7 +105,12 @@ def build_steps(version: str | None) -> str:
 
 
 def try_steps() -> str:
-    launcher = shlex.join([f"{PROJECT}/{LAUNCHER[0]}", *LAUNCHER[1:]])
+    launcher = ""
+    if LAUNCHER:
+        launcher = f"""status=0
+timeout 60 xvfb-run -a {shlex.join([f"{PROJECT}/{LAUNCHER[0]}", *LAUNCHER[1:]])} || status=$?
+echo "$status" > launcher.exit
+"""
     game = shlex.join([f"{PROJECT}/{GAME[0]}", *GAME[1:]])
     return f"""set -eu
 export DEBIAN_FRONTEND=noninteractive
@@ -100,11 +122,8 @@ fi
 . /etc/os-release && echo "$PRETTY_NAME, $(ldd --version | head -n 1)"
 cd /try && tar xzf /archive.tar.gz
 export SDL_AUDIODRIVER=dummy LIBGL_ALWAYS_SOFTWARE=1 {BACKGROUND_ENV}=1
-status=0
-timeout 60 xvfb-run -a {launcher} || status=$?
-echo "$status" > launcher.exit
-status=0
-timeout 300 xvfb-run -a {game} || status=$?
+{launcher}status=0
+timeout 300 xvfb-run -a {game} "$@" || status=$?
 echo "$status" > game.exit
 chown -R "$OWNER" /try
 """
@@ -163,10 +182,13 @@ def pack(stage: Path, repo: Path, archive: Path) -> None:
 
 
 def build(version: str | None) -> None:
+    if not version and VERSION_FROM_PROJECT:
+        version = project_version((REPO / "CMakeLists.txt").read_text(encoding="utf-8"))
     clean_folder(STAGE)
     run("docker", "build", "-t", IMAGE, REPO / "tools/linux")
     run("docker", "run", "--rm", "--init", "--user", owner(), "-e", "HOME=/tmp", "-e", f"VERSION={version or ''}",
-        "-v", f"{REPO}:/src", "-w", "/src", IMAGE, "sh", "-c", build_steps(version), failure="build in the container failed")
+        "-v", f"{REPO}:/src", "-w", "/src", IMAGE, "sh", "-c", build_steps(version),
+        failure="build in the container failed")
     for name in PROGRAMS.values():
         libraries, glibc = needs((STAGE / f"{name}.needs").read_text(encoding="utf-8"))
         print(f"{name}: glibc {'.'.join(map(str, glibc))}, {', '.join(libraries)}")
@@ -182,9 +204,9 @@ def read(path: Path) -> str:
     return path.read_text(encoding="utf-8", errors="replace") if path.is_file() else ""
 
 
-def picture(args: tuple[str, ...], folder: Path) -> Path:
+def picture(args: tuple[str, ...], folder: Path) -> Path | None:
     """The file in folder that a start writes its picture to: the argument below /try."""
-    return next(folder / arg.removeprefix("/try/") for arg in args if arg.startswith("/try/"))
+    return next((folder / arg.removeprefix("/try/") for arg in args if arg.startswith("/try/")), None)
 
 
 def try_problems(folder: Path, with_data: bool) -> list[str]:
@@ -192,14 +214,17 @@ def try_problems(folder: Path, with_data: bool) -> list[str]:
     log = read(folder / PROJECT / LOG)
     game_exit = read(folder / "game.exit").strip()
     problems = []
-    if read(folder / "launcher.exit").strip() != "0" or not picture(LAUNCHER, folder).is_file():
-        problems.append("the launcher did not draw its window")
+    if LAUNCHER:
+        shot = picture(LAUNCHER, folder)
+        if read(folder / "launcher.exit").strip() != "0" or (shot and not shot.is_file()):
+            problems.append("the launcher did not draw its window")
     if READY not in log:
         problems.append(f"the log of the game lacks {READY!r}")
     if with_data:
-        if game_exit != "0" or not picture(GAME, folder).is_file():
+        shot = picture(GAME, folder)
+        if game_exit != "0" or (shot and not shot.is_file()):
             problems.append("the game drew no picture")
-    elif game_exit != str(MISSING_EXIT) or MISSING not in log:
+    elif game_exit != str(MISSING_EXIT) or MISSING.upper() not in log.upper():
         problems.append("the game did not stop with the reason")
     return problems
 
@@ -211,7 +236,7 @@ def try_archive(image: str, data: Path | None) -> None:
     clean_folder(TRY)
     game = ["-v", f"{data.resolve()}:/game:ro"] if data else []
     run("docker", "run", "--rm", "--init", "-e", f"OWNER={owner()}", "-v", f"{archive}:/archive.tar.gz:ro",
-        "-v", f"{TRY}:/try", *game, image, "sh", "-c", try_steps(),
+        "-v", f"{TRY}:/try", *game, image, "sh", "-c", try_steps(), "try", *(DATA_ARGS if data else ()),
         failure=f"{image}: container failed")
     log = TRY / PROJECT / LOG
     print(read(log) or f"no {LOG}")
@@ -225,7 +250,7 @@ def main(argv: list[str] | None = None) -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     commands = p.add_subparsers(dest="command", required=True)
     b = commands.add_parser("build")
-    b.add_argument("--version", help="without it a dev build")
+    b.add_argument("--version", help="without it see VERSION_FROM_PROJECT")
     t = commands.add_parser("try")
     t.add_argument("--image", default="debian:12")
     t.add_argument("--data", type=Path)

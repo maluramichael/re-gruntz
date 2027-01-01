@@ -57,8 +57,8 @@ def cmake_version(repo: Path) -> str:
 def readme() -> str:
     launcher = next((name for _, name in PORTABLE if "launcher" in name), "the launcher")
     return (f"{PROJECT} (portable)\n\n"
-            f"{PROJECT} is a new engine for the original game. It needs your own copy of the game, which is not\n"
-            "in this zip, and does not change it.\n\n"
+            f"{PROJECT} is an unofficial fan-made engine for the original game. It needs your own copy of the\n"
+            "game, which is not in this zip, and does not change it.\n\n"
             "Extract this folder anywhere you can write to, not into the folder of the game and not into\n"
             f"Program Files. Start {launcher} and choose the folder of your copy of the game there.\n\n"
             "To remove it, delete the folder. Nothing is written to the registry or the Start menu.\n")
