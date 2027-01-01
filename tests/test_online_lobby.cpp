@@ -351,8 +351,10 @@ GRUNTZ_TEST_DATA(flow_online_lobby_join_from_list) {
     Online o(game_dir);
     o.host.set_lobby(o.server.setting());
     o.guest.set_lobby(o.server.setting());
+    o.guest.set_lan(0);  // like a hidden gruntz.exe: only the lobby server asks, no search in the home network
     o.guest.jump_to("join");
     check(o.until([&] { return o.list().info == "No open games right now."; }), "empty list: " + o.list().info);
+    check(o.guest.on_network() && !o.guest.match(), "asking the lobby server paces an unattended run");
     shot(o.guest, "online-join-empty.bmp");
     check(o.open_game(), "host");
     check(o.until([&] { return o.list().games.size() == 1; }), "the game appears on the JOIN page");
