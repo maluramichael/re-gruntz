@@ -25,6 +25,7 @@ re-gruntz is a new engine in C++ for Gruntz (Monolith Productions, 1999), for Wi
 | macOS | `sh tools/build-mac.sh -t` builds and tests, `-i` installs to `~/Games/gruntz`, `-a` builds `Gruntz.app` into `/Applications` |
 | Linux | `sh tools/build-linux.sh -t` builds and tests, `-i` installs game and launcher to `~/Games/gruntz` ([docs/linux.md](docs/linux.md)) |
 | Before a pull request | Windows `uv run --no-project python -I tools/check.py`, macOS `sh tools/check.sh`; everywhere `uv run --no-project python -I tools/check_files.py` |
+| Tests of a change | `uv run --no-project python -I tools/affected.py` lists the cases your change can break, each with its reason; `--run` builds and runs them (`--explain <case>`, `--full`; how it chooses: the head of [tools/affected.py](tools/affected.py)) |
 | Run | `.local/bin/gruntz.exe -data .local/game -level 1 [-shot picture.bmp -shot-at 2]`; without switches it opens the menu |
 
 Python only through `uv run --no-project python -I <tool>`. Requirements: [docs/building.md](docs/building.md), [docs/macos.md](docs/macos.md), [docs/linux.md](docs/linux.md). Tests that need game data skip themselves without it, so report the number of skipped cases. Game data in `.local/game/`: `GRUNTZ.REZ`, `GRUNTZ.VRZ`, `GRUNTZ.ZZZ` and `*.FNT` from your own installation.
