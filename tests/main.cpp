@@ -81,6 +81,17 @@ void write_results(const std::vector<std::pair<std::string, bool>>& cases, const
     std::printf("Ergebnisse: %s\n", path.c_str());
 }
 
+// A run of one case ("=name") gets a temp folder of its own: tools/affected.py runs four cases at once, and cases of
+// one topic use the same folder names (re-gruntz-custom-host, gruntz.ini). Its number in the list is the folder name:
+// short, some cases create deep folders and Windows ends a path at 260 characters. "" for every other run.
+// ponytail: two runs of the same case still share the folder.
+std::string case_folder(const std::string& filter) {
+    const std::vector<Registry::Entry>& all = Registry::all();
+    for (size_t i = 0; i < all.size(); ++i)
+        if (filter == std::string("=") + all[i].name) return std::to_string(i);
+    return "";
+}
+
 #ifdef _WIN32
 // CRT-Meldungen (assert, Iteratorprüfung, /RTC1, abort, Absturz) nach stderr statt in ein Fenster: ein Dialog hielte
 // den unbeaufsichtigten Lauf an (HANDBUCH.md Abschnitt 18; aus re-playbook anvil src/test_main.cpp).
@@ -109,12 +120,18 @@ void CALLBACK time_up(void* name, BOOLEAN) {
     TerminateProcess(GetCurrentProcess(), 124);
 }
 
+bool make_dir(const std::string& path) {
+    return CreateDirectoryA(path.c_str(), nullptr) || GetLastError() == ERROR_ALREADY_EXISTS;
+}
+
 // Eigener Temp-Ordner neben der Exe: Fälle legen unter %TEMP% Ordner mit festen Namen an und leeren sie vorher, zwei
 // Testprogramme (Worktrees, normal und ASan) löschten sich so gegenseitig die Dateien (aus re-playbook
-// anvil src/test_main.cpp). ponytail: zwei Läufe derselben Exe teilen sich den Ordner weiter.
-void own_temp_dir() {
-    const std::string temp = exe_dir() + "\\test-temp";
-    if (!CreateDirectoryA(temp.c_str(), nullptr) && GetLastError() != ERROR_ALREADY_EXISTS) return;
+// anvil src/test_main.cpp). Darunter der eigene Ordner eines einzelnen Falls (case_folder).
+void own_temp_dir(const std::string& filter) {
+    std::string temp = exe_dir() + "\\test-temp";
+    if (!make_dir(temp)) return;
+    const std::string own = case_folder(filter);
+    if (!own.empty() && make_dir(temp + "\\" + own)) temp += "\\" + own;
     for (const char* var : {"TMP", "TEMP"}) {
         SetEnvironmentVariableA(var, temp.c_str());
         _putenv_s(var, temp.c_str());
@@ -165,13 +182,17 @@ private:
     std::thread thread_;
 };
 
+bool make_dir(const std::string& path) {
+    struct stat st;
+    return mkdir(path.c_str(), 0755) == 0 || (stat(path.c_str(), &st) == 0 && S_ISDIR(st.st_mode));
+}
+
 // Eigener Temp-Ordner neben dem Programm (wie unter Windows): zwei Testprogramme löschen sich sonst Dateien.
-void own_temp_dir() {
-    const std::string temp = gruntz::path_join(exe_dir(), "test-temp");
-    if (mkdir(temp.c_str(), 0755) != 0 && !gruntz::file_exists(temp)) {
-        struct stat st;
-        if (stat(temp.c_str(), &st) != 0 || !S_ISDIR(st.st_mode)) return;
-    }
+void own_temp_dir(const std::string& filter) {
+    std::string temp = gruntz::path_join(exe_dir(), "test-temp");
+    if (!make_dir(temp)) return;
+    const std::string own = case_folder(filter);
+    if (!own.empty() && make_dir(gruntz::path_join(temp, own))) temp = gruntz::path_join(temp, own);
     for (const char* var : {"TMPDIR", "TMP", "TEMP"}) setenv(var, temp.c_str(), 1);
 }
 
@@ -230,9 +251,9 @@ int main(int argc, char** argv) {
         return 0;
     }
     re::limit_memory("GRUNTZ_TEST_MEM_MB");
-    own_temp_dir();
     const std::string game = argc > 1 ? argv[1] : ".local/game";
     const std::string filter = argc > 2 ? argv[2] : "";
+    own_temp_dir(filter);
     // Spieldaten vorhanden? Ohne sie laufen nur die Fälle, die keine brauchen (GRUNTZ_TEST_DATA, check.h).
     const bool have_data = gruntz::file_exists(gruntz::path_join(game, "GRUNTZ.REZ"));
     if (!have_data) std::printf("Keine Spieldaten in %s: Fälle mit Spieldaten werden übersprungen\n", game.c_str());
