@@ -31,11 +31,6 @@ RECORD_BUILD = [["cmake", "-S", ".", "-B", RECORD_DIR, "-G", "Visual Studio 17 2
                 ["cmake", "--build", RECORD_DIR, "--config", "Release", "--target", "gruntz_test", "gruntz",
                  "re_gruntz_launcher", "re_gruntz_setup", "--", "/nologo", "/v:minimal", "/m:4",
                  "/p:XPDeprecationWarning=false"]]
-# Where the sources of a library or of the objects linked into a program directly are: main.obj of the test is
-# tests/main.cpp, not app/main.cpp or launcher/main.cpp, and showcase.obj of the engine is engine/flow/showcase.cpp.
-OBJECT_FOLDERS = {"gruntz_test.exe": "tests/", "gruntz.exe": "app/", "re-gruntz-launcher.exe": "launcher/",
-                  "re-gruntz-setup.exe": "setup/", "gruntz_engine": "engine/", "gruntz_launcher_model": "launcher/",
-                  "gruntz_setup_check": "setup/"}
 CACHE = {"win32": ".local/build/CMakeCache.txt", "darwin": ".local/build-mac/CMakeCache.txt",
          "linux": ".local/build-linux/CMakeCache.txt"}
 GAME = ".local/game"  # in the main work tree
