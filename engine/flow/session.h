@@ -16,8 +16,8 @@
 #include "flow/movie_play.h"
 #include "flow/net_game.h"
 #include "flow/online_lobby.h"
-#include "flow/pointer.h"
 #include "flow/script.h"
+#include "flow/session_input.h"
 #include "flow/sound_sink.h"
 #include "frontend/frontend.h"
 #include "mods/mod_set.h"
@@ -33,21 +33,6 @@ struct ConnectError;
 
 class NetSim;
 class Surface;
-
-struct SessionInput {
-    PointerInput pointer;  // Bildpixel
-    bool escape = false;   // Esc gedrückt (Zustand)
-    bool pause = false;  // P gedrückt (Zustand): Level anhalten oder weiter (Taste vermutet, nicht am Original geprüft)
-    // Vorläufige Tasten, bis das Spielmenü (Karte 3263) Knöpfe dafür hat: R Level neu, C zurück zum Kontrollpunkt.
-    bool restart = false;
-    bool checkpoint = false;
-    bool scroll_left = false, scroll_right = false, scroll_up = false, scroll_down = false;
-    bool edge_scroll = false;
-    bool tool_key = false, toy_key = false;  // T und Y (LevelInput)
-    std::vector<int> keys;  // Karte 3442: in diesem Bild neu gedrückte Tasten (flow/keys.h), siehe LevelInput
-    std::string text;       // typed characters of this frame (Window::take_text), for the chat
-    bool ctrl = false;
-};
 
 // "-level 5" sucht LEVEL5.WWD in allen Gebieten (Patch zuerst, wie GameData::find), sonst gilt der Wert als
 // Archivpfad (".WWD" wird ergänzt). Wirft, wenn eine Levelnummer nicht zu finden ist.
