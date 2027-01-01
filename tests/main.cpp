@@ -1,4 +1,6 @@
 // gruntz_test.exe <spielverzeichnis> [filter]: führt alle registrierten Fälle aus (optional nur Namen mit filter).
+// "=name" as the filter runs only the case of exactly that name, "gruntz_test.exe --list" prints the names of all cases
+// (tools/affected.py starts the cases one by one, as anvil src/test_main.cpp does).
 // Ohne Filter schreibt der Lauf test-results.json neben die Exe: Ergebnis je Fall, übersprungene Fälle und die
 // Fortschrittszahlen, Grundlage für tools/progress.py (re-playbook HANDBUCH.md Abschnitt 16, nach re-sacredgold).
 // Im Debug-Build (tools/check.py, RE_CHECK=leak) läuft jeder Fall zweimal; was beim zweiten Lauf liegen bleibt, ist
@@ -190,6 +192,12 @@ bool dir_exists(const std::string& path) {
 #endif
 }
 
+// "text" takes every case whose name contains it, "=text" only the case of exactly that name.
+bool selected(const std::string& name, const std::string& filter) {
+    if (!filter.empty() && filter[0] == '=') return filter.compare(1, std::string::npos, name) == 0;
+    return name.find(filter) != std::string::npos;
+}
+
 void run_case(const Registry::Entry& e, const std::string& game) {
     try {
         e.fn(game);
@@ -217,6 +225,10 @@ int main(int argc, char** argv) {
 #ifdef _WIN32
     quiet_crt();
 #endif
+    if (argc > 1 && std::string(argv[1]) == "--list") {
+        for (const Registry::Entry& e : Registry::all()) std::printf("%s\n", e.name);
+        return 0;
+    }
     re::limit_memory("GRUNTZ_TEST_MEM_MB");
     own_temp_dir();
     const std::string game = argc > 1 ? argv[1] : ".local/game";
@@ -233,7 +245,7 @@ int main(int argc, char** argv) {
     std::vector<std::string> skipped, skipped_original;
     const unsigned long limit = timeout_ms();
     for (const Registry::Entry& e : Registry::all()) {
-        if (!filter.empty() && std::string(e.name).find(filter) == std::string::npos) continue;
+        if (!selected(e.name, filter)) continue;
         if (e.needs_data && !have_data) {
             std::printf("== %s (übersprungen, braucht Spieldaten)\n", e.name);
             skipped.push_back(e.name);
