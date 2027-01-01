@@ -11,7 +11,7 @@ uv run --no-project python -I tools/build.py     # configures Win32 / v141_xp, b
 uv run --no-project python -I tools/build.py --filter integration_   # the same, but only the cases with that in the name
 ```
 
-With game data the whole run takes about six minutes on a busy machine, the largest cases are `flow_autopilot_campaign` and the comparisons with the original (`original_*`). After a change, build and run the cases of the topic with `--filter`; before a push, run everything once. A filtered run writes no `test-results.json`, so `tools/progress.py` still needs the full run.
+With game data the whole run takes about six minutes on a busy machine, the largest cases are `flow_autopilot_campaign` and the comparisons with the original (`original_*`). After a change, build and run the cases of the topic with `--filter`; before a push, run everything once. A filtered run deletes the old `test-results.json` and writes none, so `tools/progress.py` records only after a full run.
 
 Copy `GRUNTZ.REZ`, `GRUNTZ.VRZ`, `GRUNTZ.ZZZ` (if patched) and the `*.FNT` files of your installation to `.local/game/`. The test program checks all readers against these files; without them those cases are skipped.
 

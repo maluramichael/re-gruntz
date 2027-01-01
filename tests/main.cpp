@@ -226,8 +226,9 @@ int main(int argc, char** argv) {
     if (!have_data) std::printf("Keine Spieldaten in %s: Fälle mit Spieldaten werden übersprungen\n", game.c_str());
     // Aufnahmen des Originals (GRUNTZ_TEST_ORIGINAL), nur lokal neben den Spieldaten.
     const bool have_original = have_data && dir_exists(game + "/../orig-ref/level");
-    // Vor einem vollen Lauf das alte Ergebnis löschen: nach einem Absturz darf kein alter Stand aufgezeichnet werden.
-    if (filter.empty()) std::remove(results_path().c_str());
+    // Delete the old result before every run, filtered or not: after a crash or a filtered run of a newer build, the
+    // pre-push hook (tools/progress.py --record) would otherwise record an old full run under the current commit.
+    std::remove(results_path().c_str());
     std::vector<std::pair<std::string, bool>> cases;
     std::vector<std::string> skipped, skipped_original;
     const unsigned long limit = timeout_ms();
