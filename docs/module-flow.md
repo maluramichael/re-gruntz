@@ -226,13 +226,15 @@ Entwicklerhilfen, im normalen Start alle aus. Der Launcher hat dafür die Gruppe
 | Schalter | Wirkung |
 |---|---|
 | `-speed N` | N Logikschritte je gezeichnetem Bild. Skriptzeiten und `-shot-at` zählen in Logikschritten, das Bild an einem Tick ist bei jedem Tempo bytegleich |
-| `-headless` | Hintergrundmodus ohne Bildbremse, gezeichnet wird nur für Aufnahmen. Braucht `-script`, `-shot`, `-quit` oder `-solve` |
+| `-headless` | Hintergrundmodus, gezeichnet wird nur für Aufnahmen. Braucht `-script`, `-shot`, `-quit` oder `-solve` |
 | `-solve` | Autopilot (`engine/flow/autopilot`): wartet 12 s auf die Gruntz, gibt dem ersten den Warpstein, setzt ihn ans Fort. Log "Autopilot: gewonnen", kopflos ohne weiteren Schalter Exitcode 0 oder 2 |
 | `-script @datei` | Schritte aus einer Datei, Zeilen mit `#` sind Kommentare. Neue Befehle `teleport TX TY` und `give WERKZEUG`, dazu `key CODE` für Tasten im Level (`flow/script.h`) |
 | `-record datei` | Befehlsstand des Levels (Format `flow/save_game.h`) beim Verlassen des Levels und beim Programmende schreiben |
 | `-replay datei` | Level starten und den Befehlsstand sofort nachrechnen, danach weiterspielen |
 
-Mit `-headless` oder `-speed` zählt `-quit` in Ablaufzeit statt in Uhrzeit.
+Ohne Bildbremse laufen alle unbeaufsichtigten Läufe (`-headless`, `-shot`, `-script`): feste Schritte von 20 ms ohne Pause. Nur mit Netz (Partie oder Liste der offenen Spiele) hält `app/main.cpp` sie auf der Uhr, weil deren Fristen in Update-ms zählen.
+
+Mit `-headless` oder `-speed` zählt `-quit` in Ablaufzeit statt in Uhrzeit. Sonst zählt es in Uhrzeit, und ein gezeichneter Lauf mit `-shot` oder `-script` kommt bis dahin weiter als die Uhr; Bilder und Skripte zählen in Schritten und bleiben gleich.
 
 Grenzen:
 
