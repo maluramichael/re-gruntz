@@ -8,6 +8,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ENGINE = Path(__file__).resolve().parent / "affected.py"
 RULES = '''
@@ -268,6 +269,21 @@ class Map(unittest.TestCase):
             functions, main, data = affected.read_map(path)
         self.assertEqual(functions, {0x1000: "game_lib:ship.obj", 0x1030: "test_main.obj", 0x1040: "menu.obj"})
         self.assertEqual((main, data), (0x1030, {"game_lib:core.obj"}))
+
+    def test_an_object_of_a_common_name_belongs_to_the_folder_of_its_program(self):
+        sys.path.insert(0, str(ENGINE.parent))
+        import affected
+        sources = {"main.obj": {"app/main.cpp", "tests/main.cpp"}, "game_lib:show.obj": {"app/show.cpp", "src/show.cpp"},
+                   "options.obj": {"app/options.cpp"}}
+        with mock.patch.object(affected.project, "OBJECT_FOLDERS", {}, create=True):
+            self.assertEqual(affected.sources_in(sources, "game_test.exe", "main.obj"),
+                             {"app/main.cpp", "tests/main.cpp"})
+        folders = {"game_test.exe": "tests/", "game.exe": "app/", "game_lib": "src/"}
+        self.enterContext(mock.patch.object(affected.project, "OBJECT_FOLDERS", folders, create=True))
+        self.assertEqual(affected.sources_in(sources, "game_test.exe", "main.obj"), {"tests/main.cpp"})
+        self.assertEqual(affected.sources_in(sources, "game.exe", "main.obj"), {"app/main.cpp"})
+        self.assertEqual(affected.sources_in(sources, "game.exe", "game_lib:show.obj"), {"src/show.cpp"})
+        self.assertEqual(affected.sources_in(sources, "game_test.exe", "options.obj"), {"app/options.cpp"})
 
     def test_pre_push_compares_with_what_the_remote_has(self):
         sys.path.insert(0, str(ENGINE.parent))

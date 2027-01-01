@@ -8,7 +8,7 @@ EVERYTHING = "*"
 SOURCES = r"(engine|app|launcher|setup|tests)/.+\.(cpp|h|inc|mm)$"  # C++ read for the include graph
 INCLUDE_DIRS = ("engine", "app", "launcher", "setup", "")  # after the folder of the including file
 TESTS = r"tests/[^/]+\.cpp$"  # the test sources, each with its cases
-CASE = r"^GRUNTZ_TEST(?:_DATA|_ORIGINAL)?\((\w+)\)"  # tests/check.h; _ORIGINAL also needs the recordings of the original
+CASE = r"^GRUNTZ_TEST(?:_DATA|_ORIGINAL)?\((\w+)\)"  # tests/check.h; _ORIGINAL: with the recordings of the original
 # Tests that start a program beside the test (the launcher, which starts the engine; the setup) need all its code.
 STARTS = {
     r"tests/test_launcher_program\.cpp$": ("launcher/main.cpp", "app/main.cpp"),
@@ -31,6 +31,11 @@ RECORD_BUILD = [["cmake", "-S", ".", "-B", RECORD_DIR, "-G", "Visual Studio 17 2
                 ["cmake", "--build", RECORD_DIR, "--config", "Release", "--target", "gruntz_test", "gruntz",
                  "re_gruntz_launcher", "re_gruntz_setup", "--", "/nologo", "/v:minimal", "/m:4",
                  "/p:XPDeprecationWarning=false"]]
+# Where the sources of a library or of the objects linked into a program directly are: main.obj of the test is
+# tests/main.cpp, not app/main.cpp or launcher/main.cpp, and showcase.obj of the engine is engine/flow/showcase.cpp.
+OBJECT_FOLDERS = {"gruntz_test.exe": "tests/", "gruntz.exe": "app/", "re-gruntz-launcher.exe": "launcher/",
+                  "re-gruntz-setup.exe": "setup/", "gruntz_engine": "engine/", "gruntz_launcher_model": "launcher/",
+                  "gruntz_setup_check": "setup/"}
 CACHE = {"win32": ".local/build/CMakeCache.txt", "darwin": ".local/build-mac/CMakeCache.txt",
          "linux": ".local/build-linux/CMakeCache.txt"}
 GAME = ".local/game"  # in the main work tree

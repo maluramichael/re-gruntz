@@ -384,6 +384,15 @@ def sources_of(objects: set[str], build: Path, graph: Graph) -> dict[str, set[st
     return found
 
 
+def sources_in(sources: dict[str, set[str]], exe: str, obj: str) -> set[str]:
+    """The sources of an object of `exe`. Of several with its name, those below the folder that OBJECT_FOLDERS of the
+    project gives for its library, or for the program when it is linked in directly (main.obj of the test and of the
+    game); all of them if none is there."""
+    found = sources.get(obj, set())
+    folder = setting("OBJECT_FOLDERS", {}).get(obj.rpartition(":")[0] or exe)
+    return {s for s in found if folder and s.startswith(folder)} or found
+
+
 def make_record(game: str, log: Path) -> bool:
     """Runs every case under the debugger and stores what each ran. Also a full run: False if a case failed."""
     build_dir, program = ROOT / project.RECORD_DIR, ROOT / project.RECORD_PROGRAM
@@ -410,7 +419,7 @@ def make_record(game: str, log: Path) -> bool:
         for exe, rvas in ran.items():
             functions = maps.get(exe, ({},))[0]
             for obj in {functions[rva] for rva in rvas}:
-                files |= sources.get(obj, set())
+                files |= sources_in(sources, exe, obj)
         return case, code, files, time.monotonic() - begin
 
     last = nearest_record()
