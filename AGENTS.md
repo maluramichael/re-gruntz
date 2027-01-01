@@ -1,6 +1,6 @@
 # For coding agents
 
-re-gruntz is a new engine in C++ for Gruntz (Monolith Productions, 1999), for Windows XP and later and natively for macOS (Apple Silicon) and Linux (never through Wine). It reads the data files of the player's own copy and rebuilds the game: no code from the original EXE, no hooks, no original DLLs. People read [CONTRIBUTING.md](CONTRIBUTING.md); this file is the short version for you, plus what you would otherwise search for.
+re-gruntz is a new engine in C++ for Gruntz (Monolith Productions, 1999), for Windows XP and later and natively for macOS (Apple Silicon) and Linux (never through Wine). It reads the data files of the player's own copy and recreates the game mechanics: no code from the original EXE, no hooks, no original DLLs. People read [CONTRIBUTING.md](CONTRIBUTING.md); this file is the short version for you, plus what you would otherwise search for.
 
 ## Hard limits
 
@@ -43,11 +43,11 @@ Python only through `uv run --no-project python -I <tool>`. Requirements: [docs/
 
 Shared code lives in [anvil](https://github.com/maluramichael/anvil), pulled by FetchContent on a fixed tag in `CMakeLists.txt`, never on master. Raise it with `uv run --no-project python -I tools/anvil_bump.py --to latest --cmd "uv run --no-project python -I tools/build.py"`. Changes to that code belong in anvil.
 
-Other people's work (format descriptions, open rebuilds) is read and then written cleanly here, with the origin in a code comment or in `docs/`. Run nothing from a foreign clone without having read it. Known sources: Dizgruntled (MIT), OpenClaw (GPL, format knowledge only), gruntz-tomalla (derived from the EXE, read only), gruntz-unityverse (MIT), see [THIRD_PARTY.md](THIRD_PARTY.md).
+Other people's work (format descriptions, open engines) is read and then written cleanly here, with the origin in a code comment or in `docs/`. Run nothing from a foreign clone without having read it. Known sources: Dizgruntled (MIT), OpenClaw (GPL, format knowledge only), gruntz-tomalla (derived from the EXE, read only), gruntz-unityverse (MIT), see [THIRD_PARTY.md](THIRD_PARTY.md).
 
 ## Code quality
 
-Write simple, direct code that reads from top to bottom, and leave every place you work in a little cleaner than you found it. Read these two before larger work, they hold for all our game rebuilds: [50 C++ mistakes and how to avoid them](https://github.com/maluramichael/anvil/blob/master/docs/cpp-rules.md) and [clean code](https://github.com/maluramichael/anvil/blob/master/docs/clean-code.md) (structure, managers, ECS, call chains, comments). What this file says about this project goes first.
+Write simple, direct code that reads from top to bottom, and leave every place you work in a little cleaner than you found it. Read these two before larger work, they hold for all our game engines: [50 C++ mistakes and how to avoid them](https://github.com/maluramichael/anvil/blob/master/docs/cpp-rules.md) and [clean code](https://github.com/maluramichael/anvil/blob/master/docs/clean-code.md) (structure, managers, ECS, call chains, comments). What this file says about this project goes first.
 
 - Search before you write: use or extend the helper that exists. The same logic or value in two places becomes one, when both change for the same reason.
 - Do not let huge files and functions grow. Put new code into a file of its own and move out the part you work on, by topic.
