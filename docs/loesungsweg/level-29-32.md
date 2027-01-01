@@ -18,7 +18,7 @@ Komplettlösung: https://gooroosgruntz.info/8GS1.html
 
 Gewonnen (`routes/34_level30.route`, Levelzeit 1586 s, 11.12.2026). Direkt gestartet geprüft. Münzen und Geheimnisse ausgelassen.
 
-- Die Handschuh-Gegner brauchen genau gewählte Angriffsposten, sonst fliehen sie über die Pfeile in den Todesblock und lassen keine Pfütze. Die Flucht im Nachbau meidet keine Pfeile und lässt die zufällige Abwertung aus Dizgruntled weg (nicht am Original gemessen).
+- Die Handschuh-Gegner brauchen genau gewählte Angriffsposten, sonst fliehen sie über die Pfeile in den Todesblock und lassen keine Pfütze. Die Flucht in der Engine meidet keine Pfeile und lässt die zufällige Abwertung aus Dizgruntled weg (nicht am Original gemessen).
 - Die Schwertwache 34 stirbt durch `drop 77 18`. Der Gauntletz-Grunt muss vor dem Kontrollpunkt (47,18) mit dem Westen fertig sein, danach gibt es keinen Rückweg.
 - Flügel-Plattform (Schritt 26): die Verfolger treffen aus bis zu 4 Kacheln und stoßen den Getroffenen, deshalb nur auf Kacheln ohne benachbartes Loch stehen.
 - Der grüne Trittschalter der Lösung liegt unter dem Kristall (23,43). Die lila Schalter (11,46) und (16,46) senken (9,67) und (10,67).
@@ -45,7 +45,7 @@ Komplettlösung: https://gooroosgruntz.info/8GS3.html
 Gewonnen (`routes/36_level32.route`, Levelzeit 3349 s, 11.12.2026). Direkt gestartet geprüft.
 
 - Schritt 18 (rote Pyramiden und Stacheln im Wechsel): je Stufe 1500 ms auf der gesenkten Pyramide warten, dann erst auf die Stacheln.
-- Schritt 12: die Route nutzt, dass der Nachbau die Bemerk-Reichweite der Verfolger als Quadrat prüft. Mit dem Kreis der Exe (#3904) muss diese Stelle neu gefahren werden.
+- Schritt 12: die Route nutzt, dass die Engine die Bemerk-Reichweite der Verfolger als Quadrat prüft. Mit dem Kreis der Exe (#3904) muss diese Stelle neu gefahren werden.
 - Endkampf: alle gemeinsam auf einen Gegner. Ein Treffer beendet das Spielen eines beschenkten Gegners, Spielzeug hilft deshalb nur bei den Gegnern, die gerade nicht Ziel sind.
 - Burg: sechs Gruntz genügen (vier Halter, Schaufel, Gauntletz). Seit #3910 setzt im Burgkampf niemand mehr von selbst nach; die Route klickt jeden Angriff einzeln, und der Ausgang hängt auf 500 ms genau am Zeitpunkt des Marschs. Der Gauntletz-Grunt stirbt planmäßig am schwarzen Ziegel (72,10).
 - Möglicherweise weicht die Defender-KI ab: der Gunhat im Burgeingang ließ Gruntz neben sich vorbei und schoss auf einen weiter entfernten. Nicht untersucht.

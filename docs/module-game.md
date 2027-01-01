@@ -41,7 +41,7 @@ Koordinaten: Weltpixel der Hauptebene wie die WWD-Objekte, Kachel = Pixel / 32, 
 
 ## Regeln und Herkunft
 
-Hauptquelle ist Dizgruntled (MIT, `_extern/gruntz-dizgruntled`, Stand `301536c`). Tabellen und Regeln sind nachgebaut, nicht als Code übernommen; jede Stelle nennt die Datei im Kommentar. Keine Zeile stammt aus `Gruntz.exe`.
+Hauptquelle ist Dizgruntled (MIT, `_extern/gruntz-dizgruntled`, Stand `301536c`). Tabellen und Regeln sind umgesetzt, nicht als Code übernommen; jede Stelle nennt die Datei im Kommentar. Keine Zeile stammt aus `Gruntz.exe`.
 
 | Regel | Quelle | Stand |
 |---|---|---|

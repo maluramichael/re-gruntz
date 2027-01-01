@@ -1,5 +1,7 @@
 # Manual
 
+re-gruntz is an unofficial fan-made engine for Gruntz. It brings no game files, you play with your own copy of the game.
+
 You need Windows XP SP3 (32 bit) or newer and your own copy of Gruntz. Nothing else has to be installed. For [macOS](#macos) and [Linux](#linux) see below.
 
 ## Setup

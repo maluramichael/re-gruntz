@@ -7,7 +7,7 @@ Stand: 08.12.2026. Recherche rein lesend, nichts heruntergeladen oder ausgeführ
 - Das **gedruckte Handbuch** ist ein dünnes Heft (französische Microïds-Ausgabe, Scan auf archive.org). Es enthält **keine** Steuerungsbeschreibung, sondern verweist auf das Hilfe-Handbuch im Spiel (`GRUNTZ.HLP`, Startmenü "Manuel de GRUNTZ"). Steuerung, Werkzeuge und Spielzeuge stehen also nur in dieser WinHelp-Datei.
 - `GRUNTZ.HLP` liegt auf der CD (ISO bei archive.org), war aber im Rahmen dieser Recherche **nicht lesbar** (siehe "Was nicht gelang"). Ein englischer Klartext des Handbuchs liegt laut Verzeichnis bei museo8bits, der Server war von hier aus nicht erreichbar.
 - Belegt ist die Steuerung stattdessen durch die **Hilfeboxen aus dem Spiel selbst** (Texte der Original-Textdaten, IDs 33032 bis 33357, als Transkription auf gooroosgruntz.info) und durch Fanseiten. Das sind keine Handbuchseiten, aber Originalstrings von Monolith. Handbuch-Seitenzahlen gibt es deshalb nicht.
-- **Antwort auf die Schaufel-Frage:** Mit Schaufel füllt ein **Linksklick auf das Loch** es zu (kein T nötig). Ein **Rechtsklick auf das Loch** lässt den Grunt hineinlaufen und sterben. Das Original warnt ausdrücklich davor. Der Nachbau-Teil "Rechtsklick läuft ins Loch" ist also originalgetreu, "Linksklick läuft ins Loch, erst T schaufelt" **nicht**.
+- **Antwort auf die Schaufel-Frage:** Mit Schaufel füllt ein **Linksklick auf das Loch** es zu (kein T nötig). Ein **Rechtsklick auf das Loch** lässt den Grunt hineinlaufen und sterben. Das Original warnt ausdrücklich davor. Der Engine-Teil "Rechtsklick läuft ins Loch" ist also originalgetreu, "Linksklick läuft ins Loch, erst T schaufelt" **nicht**.
 
 ## Quellen
 
@@ -96,9 +96,9 @@ Gruppen mit Tasten (Strg+Ziffer o. ä.): in keiner gefundenen Quelle erwähnt, *
 | F12 | Screenshot als BMP im Spielordner | Q4 |
 | F4, F6, F7, F9, F10, F11 | ohne Wirkung | Q4 |
 | Eingabe | Fenster für Cheatcodes | Q4 |
-| Esc | In den Menüs: Option oder Menü verlassen (Q1). Quit im Spiel: nur auf der F1-Seite des Nachbaus genannt, in den Quellen nicht belegt | Q1 |
+| Esc | In den Menüs: Option oder Menü verlassen (Q1). Quit im Spiel: nur auf der F1-Seite der Engine genannt, in den Quellen nicht belegt | Q1 |
 
-Die Tastenliste in Q4 deckt sich mit der F1-Hilfeseite, die der Nachbau zeigt (T, Y, H, A/S/D/F/G, F2/F3, F5/F8, F12). Auf Seitenebene weicht Q4 nur darin ab, dass Q4 die Buchstaben A/D/G/S als Panel-Wechsel beschreibt.
+Die Tastenliste in Q4 deckt sich mit der F1-Hilfeseite, die die Engine zeigt (T, Y, H, A/S/D/F/G, F2/F3, F5/F8, F12). Auf Seitenebene weicht Q4 nur darin ab, dass Q4 die Buchstaben A/D/G/S als Panel-Wechsel beschreibt.
 
 ### Kamera (Q3)
 
@@ -149,14 +149,14 @@ Werkzeugeinsatz kostet Ausdauer, angezeigt als blauer Balken, Roidz (Powerup) he
 
 Weitere Hinweise: Ein Spielzeug kann von einem Grunt zum anderen weitergegeben werden (Q6). Toy Boxes können Werkzeugdiebe ablenken (Q3 33280).
 
-## Prüfung des Nachbaus
+## Prüfung der Engine
 
-Laut den gefundenen Originaltexten ist der Nachbau an dieser Stelle **falsch**:
+Laut den gefundenen Originaltexten ist die Engine an dieser Stelle **falsch**:
 
 1. Linksklick auf ein Loch mit Schaufel muss das Loch zuschütten, nicht den Grunt hineinlaufen lassen (Q3 33061, 33063).
 2. Nur der **Rechtsklick** auf ein Loch lässt ihn hineinlaufen (Q3 33061). Das ist ein bewusstes Risiko des Originals.
 3. T ist nicht Voraussetzung für die Schaufel, sondern Abkürzung für das Aktionsmenü (Q3 33266). Es darf gerne zusätzlich funktionieren.
-4. Die F1-Seite des Nachbaus ("linke Maustaste = Select grunt or use item") passt zum Original: Linksklick wählt aus oder benutzt ein Werkzeug, wenn der Cursor es anzeigt.
+4. Die F1-Seite der Engine ("linke Maustaste = Select grunt or use item") passt zum Original: Linksklick wählt aus oder benutzt ein Werkzeug, wenn der Cursor es anzeigt.
 
 Vorbehalt: Die entscheidenden Sätze stammen aus den Hilfeboxen des Spiels (transkribiert auf einer Fanseite), nicht aus dem gedruckten Handbuch und nicht direkt aus `GRUNTZ.HLP`. Gegenprüfung bei Gelegenheit direkt in der Datei (siehe unten) oder im Original-Spiel.
 
@@ -166,7 +166,7 @@ Vorbehalt: Die entscheidenden Sätze stammen aus den Hilfeboxen des Spiels (tran
 - Der englische Klartext https://www.museo8bits.com/biblioteca/pc/manuales/gruntz/gruntz_manual_en.txt war nicht erreichbar (Verbindung abgelehnt). Falls er das gedruckte englische Handbuch ist, enthält er voraussichtlich ebenfalls nur das Kurzheft.
 - Das PDF des (französischen) Handbuchs: https://archive.org/download/Gruntz/gruntz_manual.pdf
 
-## Umsetzung im Nachbau (Karte 3757)
+## Umsetzung in der Engine (Karte 3757)
 
 Stand: 09.12.2026. Belegt durch Tests, nicht durch das Original.
 

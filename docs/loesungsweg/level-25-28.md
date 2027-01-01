@@ -42,7 +42,7 @@ Aus Daten gelesen: Karte 42x42, 2 eigene Gruntz, 3 Gegner, Fort (3,23), Warpstei
 - Wellenbrücken (23..25,35), (27,33), (26..30,32): je 2 s oben, Takt 10 s, eine Kachel je Sekunde versetzt. Auf den Bröckelkacheln (26,35), (27,35), (28,34) nur 400 ms warten.
 - Grunt 2 tritt 19,6 s später auf den gelben Halteschalter (35,37), sonst reicht das Fenster von 3,2 s am roten Halteschalter (33,20) nicht.
 - Seit #3904 läuft der Schwert-Gegner nicht mehr von selbst hinterher: Grunt 2 lockt ihn bis (11,2) und gibt ihm das Quietschtier ohne Pause. Die Wartezeiten sind auf die Golfbälle abgestimmt, die letzte Überquerung des Stachelfelds hat `reach` geplant.
-- Grunt 1 trinkt die Zap Cola (34,1), nur so besiegen beide den Schwert-Gegner. Die Lösung lässt ihn mit dem Quietschtier am Leben, im Nachbau greift er nach rund 10 s wieder an (ob das Original anders ist, ist nicht gemessen).
+- Grunt 1 trinkt die Zap Cola (34,1), nur so besiegen beide den Schwert-Gegner. Die Lösung lässt ihn mit dem Quietschtier am Leben, in der Engine greift er nach rund 10 s wieder an (ob das Original anders ist, ist nicht gemessen).
 - Beobachtet: Liegt ein Gegenstand auf einem Schalter, drückt ein Grunt den Schalter beim Aufheben nicht.
 
 ## Level 28
@@ -53,7 +53,7 @@ Komplettlösung: https://gooroosgruntz.info/7MM4.html
 
 Stand 11.12.2026: gewonnen (`routes/32_level28.route`, Levelzeit 1028000 ms). Der Warpstein (64,9) liegt auf einer Bröckelkachel, der einzigen Brücke zum König: aufheben, weiter nach (64,8), dann (63,5).
 
-Bröckelkacheln und Aufheben (#3897): In `Gruntz.exe` greift ein Gegenstand, sobald das Grunt-Bild genau auf ihm steht (`FUN_004759C0` mit exaktem Vergleich). Der Lauf prüft die Ankunft vor dem Bewegen (`FUN_0045F1E0`) und betritt die Kachel erst einen Durchlauf später, das Aufheben kommt ihm also zuvor. Im Nachbau läuft der Bröckel-Timer deshalb erst nach dem Aufheben. Dass die Kachel nach dem Aufheben doch noch bricht, ist vermutet; auf XP ist nichts davon gemessen.
+Bröckelkacheln und Aufheben (#3897): In `Gruntz.exe` greift ein Gegenstand, sobald das Grunt-Bild genau auf ihm steht (`FUN_004759C0` mit exaktem Vergleich). Der Lauf prüft die Ankunft vor dem Bewegen (`FUN_0045F1E0`) und betritt die Kachel erst einen Durchlauf später, das Aufheben kommt ihm also zuvor. In der Engine läuft der Bröckel-Timer deshalb erst nach dem Aufheben. Dass die Kachel nach dem Aufheben doch noch bricht, ist vermutet; auf XP ist nichts davon gemessen.
 
 Was auf dem Weg galt:
 

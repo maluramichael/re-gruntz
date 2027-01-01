@@ -77,7 +77,7 @@ Aus dieser Zeit seit dem Laden rechnen (statisch gelesen):
 |---|---|---|
 | Selbstlaufende Brücke | ab `points` ms: umgeschaltet, solange `(Zeit - points) % (damage + health) < damage`; ohne `health` gilt `damage` (`FUN_00516820`, `FUN_00512aa0`) | 20 Level |
 | Falle | ab `points` ms: Fenster aus Animation + `AniPad` 500, Pause `damage`, ohne `damage` so lang wie das Fenster (`FUN_004fb8d0`, `FUN_004fc1e0`, `FUN_004fc2d0`) | 23 Level |
-| Rolling ball | `points` is its lifetime, not a start delay: it rolls at once and blows up where it is after `points` ms (constructor `0x004af810`, tick `FUN_004b0130`; rebuilt with card 3554) | no level and no Battlez map sets it |
+| Rolling ball | `points` is its lifetime, not a start delay: it rolls at once and blows up where it is after `points` ms (constructor `0x004af810`, tick `FUN_004b0130`; implemented with card 3554) | no level and no Battlez map sets it |
 
 Die Scheinwerfer stehen während des Wartens (an den Aufnahmen aus Karte 3530 gesehen). Regenwolken und Flieger bewegen sich im Code je Bild, der Küchenschleim liest die Levelzeit nicht; sie bekommen keinen Vorlauf (aus dem Code geschlossen, nicht am Original gesehen; die Abwurfpause der Flieger beginnt erst mit dem ersten Abwurf, `FUN_004c5a20`). Das UFO ist nicht einzeln gelesen. Nebenbei berichtigt: Die Falle ruht `damage` + 500 ms, die Engine hatte 400 (aus Dizgruntled).
 
@@ -222,7 +222,7 @@ Das Original legt keine Farbe über den Grund, es hellt ihn auf (statisch gelese
 
 **UFO (card 3554).** The recordings of 31 show one with both lights. Laid over the empty ground of a later recording, each light matches in all 1492 pixels. The UFO itself is half transparent (draw mode 8, level 0x80, `FUN_004b4a80`): at 50 % and with 5 bit per channel no pixel is off by more than 8, at the former 60 % (Dizgruntled) about 60 % of them are. The engine blends with 8 bit per channel, which leaves 14 % of the UFO pixels slightly over that limit. Read from the code (`FUN_004b11f0`, `FUN_004b1ae0`): the lights start 64 pixels to the left and right, always turn counterclockwise and need 2 * `faceDir` ms per turn (3000 if 0). The recordings show the same direction.
 
-Dieselbe Funktion baut farbige Tabellen für andere `powerup`-Werte und eine dunkle, mit der die Regenwolke gezeichnet wird (seit dem 10.12.2026 nachgebaut, siehe Stand oben). Die farbigen kommen in der Kampagne nicht vor.
+Dieselbe Funktion baut farbige Tabellen für andere `powerup`-Werte und eine dunkle, mit der die Regenwolke gezeichnet wird (seit dem 10.12.2026 umgesetzt, siehe Stand oben). Die farbigen kommen in der Kampagne nicht vor.
 
 ## Who the lights hit (card 5731)
 
@@ -278,13 +278,13 @@ Tests: `feature_dropper_sound`, `audio_sound_intervals`.
 
 ## Die Ebene "Back" (Karte 3527)
 
-Level mit einer zweiten Ebene namens "Back": 13 bis 20 (Gebiete 4 und 5), 29 bis 32 (Gebiet 8) und die Battlez-Karten Casino Conflictz, Flying Fiascoz und Star Warz. Die WWD-Felder nennen 100 % Kamerabewegung; die Exe überschreibt das (`FUN_004ebea0`, statisch gelesen, die Ebene sucht sie unter dem Namen `BACK`). Nachbau in `engine/scene/back_scroll.h`.
+Level mit einer zweiten Ebene namens "Back": 13 bis 20 (Gebiete 4 und 5), 29 bis 32 (Gebiet 8) und die Battlez-Karten Casino Conflictz, Flying Fiascoz und Star Warz. Die WWD-Felder nennen 100 % Kamerabewegung; die Exe überschreibt das (`FUN_004ebea0`, statisch gelesen, die Ebene sucht sie unter dem Namen `BACK`). Umgesetzt in `engine/scene/back_scroll.h`.
 
 - Eigenbewegung aus ATTRIBUTEZ `[BackPlane]`: alle 60 ms (`ScrollTime`) 1 Pixel nach links (`ScrollDistX`), senkrecht nichts (`ScrollDistY` 0). Versäumte Schritte werden nicht nachgeholt, mit dem Bildtakt kommen deshalb weniger als 16,7 Pixel je Sekunde heraus (Original im Versuchsaufbau rund 16).
 - Kamera: im Bild, in dem ein Schritt fällig ist, dazu ein Zwanzigstel der Kamerabewegung dieses einen Bilds, abgeschnitten wie `__ftol`. Die Bewegung der Bilder dazwischen geht verloren. Beim Scrollen steht der Hintergrund also fast am Bildschirm.
 - Startlage: Startpunkt der WWD plus ein Zwanzigstel der Kameramitte am Start (die darf im Original bis 160 Pixel an den linken und rechten Rand, bei 640x480 mit Seitenleiste). Belegt an den Aufnahmen: In 13 bis 18, 20, 29, 31 und 32 liegt das Muster in beiden Richtungen genau dort (das Muster wiederholt sich alle 256 Pixel; 19 und 30 zeigen beim Start keinen Hintergrund).
 
-Nicht nachgebaut oder ungeprüft:
+Nicht umgesetzt oder ungeprüft:
 
 - Die Exe setzt die gemerkte Kameramitte nie zurück. Nach einem Levelwechsel oder Laden rechnet sie vom letzten Stand aus; hier beginnt jedes Level wie im frisch gestarteten Spiel. Das verschiebt nur das Muster.
 - Die Exe rechnet je gezeichnetem Bild, die Engine je Spielschritt.

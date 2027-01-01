@@ -1,5 +1,7 @@
 # Building and running from source
 
+How to build re-gruntz, an unofficial fan-made engine for Gruntz, from source.
+
 ## Requirements
 
 Building needs Windows 10 or 11; the result runs on XP, but the sources do not build on XP itself. Visual Studio 2022 with the "MSVC v141" toolset and "C++ Windows XP Support for VS 2017 (v141)", plus CMake. For macOS see [macos.md](macos.md), for Linux [linux.md](linux.md).

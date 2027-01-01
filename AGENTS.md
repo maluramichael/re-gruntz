@@ -1,6 +1,6 @@
 # For coding agents
 
-re-gruntz is a new engine in C++ for Gruntz (Monolith Productions, 1999), for Windows XP and later and natively for macOS (Apple Silicon) and Linux (never through Wine). It reads the data files of the player's own copy and recreates the game mechanics: no code from the original EXE, no hooks, no original DLLs. People read [CONTRIBUTING.md](CONTRIBUTING.md); this file is the short version for you, plus what you would otherwise search for.
+re-gruntz is an unofficial fan-made engine for Gruntz (Monolith Productions, 1999), written from scratch in C++, for Windows XP and later and natively for macOS (Apple Silicon) and Linux (never through Wine). It reads the data files of the player's own copy and runs the game mechanics with its own code: no code from the original EXE, no hooks, no original DLLs. People read [CONTRIBUTING.md](CONTRIBUTING.md); this file is the short version for you, plus what you would otherwise search for.
 
 ## Hard limits
 

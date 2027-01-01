@@ -1,7 +1,7 @@
 # Contributing
 
 <!-- game:start -->
-You do not have to write code. Playing a level and telling us what is off is the most useful thing right now: [docs/testing.md](docs/testing.md). Coding agents start at [AGENTS.md](AGENTS.md).
+re-gruntz is an unofficial fan project, and everyone who likes the game can help. You do not have to write code. Playing a level and telling us what is off is the most useful thing right now: [docs/testing.md](docs/testing.md). Coding agents start at [AGENTS.md](AGENTS.md).
 <!-- game:end -->
 
 <!-- game:start -->

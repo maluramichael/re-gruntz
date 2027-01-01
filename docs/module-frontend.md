@@ -172,7 +172,7 @@ Tests `feature_menu_options`, `feature_menu_custom_levels`, `feature_menu_custom
 ## Offene Punkte
 
 - Battlez: siehe docs/module-battlez.md (Kartenliste, Setup, Statz-Seite). Optionen ohne "High Detail" und Videoauflösung (die steht beim Launcher bzw. in `gruntz.ini`).
-- Booty screen: the entrance of the original is not rebuilt (go-karts and bomb gruntz that bring the rows, gruntz that walk in with the letters, eight gruntz that cross the screen during the flight, their voices). The engine shows the end state of these scenes at once.
+- Booty screen: the entrance of the original is not implemented (go-karts and bomb gruntz that bring the rows, gruntz that walk in with the letters, eight gruntz that cross the screen during the flight, their voices). The engine shows the end state of these scenes at once.
 - After a lost level the original has one way to this screen, the key S of its dialog (0x00486100), and crashed there in the one run tried. The engine shows the screen with the title "Booty!".
 - Ob die FNT-Pixelwerte Deckkraft oder Palettenindizes sind, ist offen.
 - Lauf auf dem XP-Testrechner steht aus (dieses Paket lief nur auf dem Entwicklungsrechner).

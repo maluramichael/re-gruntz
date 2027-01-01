@@ -1,6 +1,6 @@
 # Internes Menü (Karte 3797, Playbook Handbuch 37)
 
-Eine Taste öffnet im Level und auf den Menüseiten ein Fenster mit den Einstellungen und den Spielständen. Im Level liegt es mittig auf dem Spielfeld, neben der Seitenleiste; auf den Menüseiten mittig im Bild. Es ist das Menü aller Nachbauten: das Gerüst (`re::menu`, `re/menu.h`) kommt aus anvil, hier stehen nur die Einträge und der Anschluss an die Engine.
+Eine Taste öffnet im Level und auf den Menüseiten ein Fenster mit den Einstellungen und den Spielständen. Im Level liegt es mittig auf dem Spielfeld, neben der Seitenleiste; auf den Menüseiten mittig im Bild. Es ist das Menü aller unserer Engines: das Gerüst (`re::menu`, `re/menu.h`) kommt aus anvil, hier stehen nur die Einträge und der Anschluss an die Engine.
 
 ## Bedienung
 

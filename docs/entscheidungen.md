@@ -8,7 +8,7 @@ Entschieden beim Bauen, ohne Rückfrage.
 
 | Entscheidung | Begründung |
 |---|---|
-| The window is a thin class over `re::Window` of anvil on every system (`engine/platform/window.h`), keys, typed characters and speed keys come from its event list | One window for all rebuilds: a fix reaches every game. The own Win32 window, the GDI output and the SDL adapter with its event watch are gone (GRU-6595) |
+| The window is a thin class over `re::Window` of anvil on every system (`engine/platform/window.h`), keys, typed characters and speed keys come from its event list | One window for all our engines: a fix reaches every game. The own Win32 window, the GDI output and the SDL adapter with its event watch are gone (GRU-6595) |
 | Das Bild geht in Fenstergröße an anvil, `present` streckt selbst auf das Zielrechteck von `fit_view` | Das Spiel passt das Bild selbst ein (die Ansicht wächst mit dem Fenster), anvil würde sonst ein zweites Mal einpassen |
 | Musik über den DLS-Synthesizer von Apple (AudioToolbox) mit demselben Sequenzer, Taktgeber als `std::thread` | macOS hat kein `midiOut`; der DLS-Synthesizer mit der Klangbank des Systems braucht keine eigene Datei. Es klingt anders als der Microsoft-Synthesizer unter Windows (nicht verglichen) |
 | Ohne Setup, Launcher und die Win32-Testfälle | Beide Programme sind Win32; ein App-Bundle mit Icon ist eine eigene Karte |
@@ -89,7 +89,7 @@ So ist die Tabelle entstanden: `gen.py` disassembliert die acht Funktionen mit `
 | Booty screen: since 2026-12-30 the layout of the original, before that an own one with two columns | The places were read in the program (`module-frontend.md`, "Booty screen") |
 | WARP-Buchstaben eines Gebiets sind die Vereinigung der vier Level, gespeichert wird nur bei einem Sieg; statt der Cheatcodes des Originals steht eine Meldung | Die Engine hat keine Cheats |
 | Destruct wirkt beim ersten Klick, ohne Rückfrage | Die Hilfe sagt "If you left-click the Destruct Button ... all of your Gruntz will self destruct"; ob das Original warnt (`DestructButtonWarningDelay`, sieben Knopfbilder), ist nicht geprüft |
-| Easy Mode nachgebaut, ab Werk aus (#3553) | Wirkung an der Exe belegt, nur Questz (Liste in `module-game.md`). Schalter im internen Menü und im Launcher (`easy_mode` in `gruntz.ini`), gilt ab dem nächsten Levelstart, steht im Spielstand. Der Autopilot spielt ohne |
+| Easy Mode umgesetzt, ab Werk aus (#3553) | Wirkung an der Exe belegt, nur Questz (Liste in `module-game.md`). Schalter im internen Menü und im Launcher (`easy_mode` in `gruntz.ini`), gilt ab dem nächsten Levelstart, steht im Spielstand. Der Autopilot spielt ohne |
 | Über einer ausspionierten Spielzeugkiste steht das kleine Symbol ihres Spielzeugs, bis die Kiste weg ist | Die Hilfe sagt, der Spion sehe den Inhalt, nicht wie. Vermutet |
 | Die Übersichtskarte nahm bis zur Entscheidung vom 07.12.2026 (oben) die mittlere Kachelfarbe; heute ist sie nur noch der Rückfall | Gewählt war zuerst "beim Start berechnen". v0.2.0 hat dafür die Farbfunktionen der Spieler-Exe in einem kleinen x86-Interpreter ablaufen lassen. Das ist Ausführen von Exe-Code und widerspricht `AGENTS.md`, deshalb ist der Interpreter entfernt |
 | Solange ein Grunt gebacken ist, schickt ein Linksklick niemanden auf den eigenen Erschaffungspunkt | Der Doppelklick setzt den Grunt dort ab; sonst zerquetscht er den, der gerade dorthin geschickt wurde. Der Rechtsklick läuft weiterhin hin |

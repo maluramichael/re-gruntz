@@ -1,6 +1,6 @@
 # Help us test
 
-You need your own copy of the game and an evening. No code, no tools. The best testers are people who remember how Gruntz felt.
+re-gruntz is an unofficial fan-made engine for Gruntz, and it gets better with every fan who tries it. You need your own copy of the game and an evening. No code, no tools. The best testers are people who remember how Gruntz felt.
 
 The automated tests know that every level can be won: an autopilot solves all of them with the commands a player has. Nobody has played them all by hand, and a test does not know whether a Grunt moves, fights and dies the way it should. That is what we ask you for.
 
