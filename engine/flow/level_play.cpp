@@ -290,7 +290,9 @@ void LevelPlay::advance(int ms) {
     settle();
     grunt_animation_sounds();
     object_animation_sounds();
-    // After the sounds of this step, with the same rule as draw(): a drawn run keeps the same effects as before.
+    // After the sounds of this step, with the same rule as draw(). With one step per picture a drawn run keeps the same
+    // effects as before. With -speed N (N steps per picture) an effect that ended within a picture is gone for its
+    // remaining steps: if it scrolls into view then, the event of its last frame no longer sounds. Only sound changes.
     view_->drop_ended_effects(int32_t(game_.time_ms()));
     update_ambient();
 }
