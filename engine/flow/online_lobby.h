@@ -40,6 +40,9 @@ public:
     bool listed() const { return client_ && client_->listed(); }
     // Of the lobby server, once it was asked; stays known while a match runs and nothing is asked.
     const std::optional<net::NetAddress>& server_address() const { return address_; }
+    // Talks to the lobby server or the home network. Their timeouts count in update ms, so an unattended run must not
+    // step faster than the clock meanwhile.
+    bool active() const { return client_ || lan_host_ || lan_search_; }
 
     // Once per frame, ms since the last call.
     void update(int ms);

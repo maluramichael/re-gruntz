@@ -165,6 +165,8 @@ public:
     void join_game(std::unique_ptr<net::Link> link);
     bool start_net_game();  // Host in der Lobby
     net::Match* match() { return match_.get(); }
+    // A match, the lobby server or the home network: their deadlines count in update ms against another program.
+    bool on_network() const { return match_ || online_.active(); }
     // Is a chat line being typed (session_chat.cpp)? Then the window has to deliver characters.
     const Chat& chat() const { return chat_; }
 

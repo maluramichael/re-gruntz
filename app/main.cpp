@@ -358,8 +358,8 @@ void SessionLoop::run() {
         SessionInput in = read_input(fit);
         if (run_steps(ms, in)) break;
         // With a network an unattended run is no faster than the clock either: deadlines and moves would not match
-        // the other side otherwise.
-        if (automated_ && session_.match()) re::sleep_ms(kAutomatedStepMs);
+        // the other side otherwise, and the list of open games would give up before the lobby server answers.
+        if (automated_ && session_.on_network()) re::sleep_ms(kAutomatedStepMs);
         if (opt_.headless) continue;
         session_.draw(screen_);
         if (!automated_) dissolve.apply(screen_, session_.screen_id(), ms);

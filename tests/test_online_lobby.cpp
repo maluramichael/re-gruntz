@@ -259,6 +259,21 @@ GRUNTZ_TEST(online_lobby_setting) {
     check(hidden.state() == OnlineLobby::State::Off, "a hidden run asks no server outside");
 }
 
+// app/main.cpp keeps an unattended run at the clock while the list is active: its timeouts count in update ms.
+GRUNTZ_TEST(online_lobby_active_only_while_asking) {
+    OnlineLobby lobby;
+    lobby.set_server(kNoLobby);
+    lobby.set_lan(free_port());
+    lobby.update(20);
+    check(!lobby.active(), "nobody looks at the list: nothing to pace");
+    lobby.browse(true);
+    lobby.update(20);
+    check(lobby.active(), "searching the home network");
+    lobby.browse(false);
+    lobby.update(20);
+    check(!lobby.active(), "the search stops with the list");
+}
+
 GRUNTZ_TEST(online_lobby_lists_refreshes_and_withdraws) {
     Server server;
     auto host = client_of(server, kHost);
@@ -489,6 +504,7 @@ GRUNTZ_TEST_DATA(flow_lan_join_without_lobby_server) {
     o.guest.jump_to("join");
     check(o.until([&] { return o.list().info == "No game in your network yet. Type an address."; }),
           "empty list: " + o.list().info);
+    check(o.guest.on_network() && !o.guest.match(), "searching the home network paces an unattended run");
     check(o.open_game() && o.until([&] { return o.list().games.size() == 1; }), "found in the home network");
     if (o.list().games.empty()) return;
     const NetGamesView::Game game = o.list().games[0];
