@@ -8,6 +8,8 @@
 #include <string>
 #include <vector>
 
+#include "anim/frame_timing.h"
+#include "assets/animation.h"
 #include "assets/rez_archive.h"
 #include "audio/sound_table.h"
 #include "check.h"
@@ -283,6 +285,17 @@ GRUNTZ_TEST_DATA(integration_level_view_changes) {
     check(view.effect_count() == 0, "effect removed after its time without drawing (headless runs)");
     play.draw(s);
     check(view.effect_count() == 0, "Effekt nach seiner Dauer entfernt");
+
+    // The last millisecond of an effect still counts, from its end on it is gone: the same rule as draw().
+    const int32_t start = int32_t(game.time_ms());
+    const Animation rockbreak = Animation::decode(data.load("AREA1/ANIZ/ROCKBREAK.ANI"));
+    const int32_t end = start + total_duration_ms(frame_timings(rockbreak));
+    check(end > start && view.add_effect("AREA1/ANIZ/ROCKBREAK", "AREA1/IMAGEZ/ROCKBREAK", 500, 400, start),
+          "second effect");
+    view.drop_ended_effects(end - 1);
+    check(view.effect_count() == 1, "the effect still runs 1 ms before its end");
+    view.drop_ended_effects(end);
+    check(view.effect_count() == 0, "the effect is gone at its end");
 
     // Münze aufheben: Objekt verschwindet, Pose zeigt GRUNTZ/ANIZ/PICKUPS/COIN.
     int32_t id = 0;
