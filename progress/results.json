@@ -421,6 +421,7 @@
   "no_music_sink_passes_everything_else",
   "no_music_switch",
   "objects_brickz",
+  "online_lobby_active_only_while_asking",
   "online_lobby_lists_refreshes_and_withdraws",
   "online_lobby_many_games_and_other_versions",
   "online_lobby_setting",
